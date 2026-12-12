@@ -1937,14 +1937,14 @@ describe('reader swipe cancellation', () => {
       },
     );
 
-    it.each(['confirmed', 'outranked', 'missing-due-day', 'gap-with-cached-target', 'completed-locally', 'missing-day-identity', 'missing-boundary', 'newer-server-resume', 'newer-local-archive'])(
+    it.each(['confirmed', 'outranked', 'missing-due-day', 'gap-with-cached-target', 'completed-locally', 'missing-day-identity', 'missing-boundary', 'newer-server-resume', 'newer-local-archive', 'newer-source-archived-remotely'])(
       'only opens a proven active reading and leaves the source untouched (%s)',
       async (selection) => {
         seedMissingDayThree();
         const source = useUnfoldStore.getState().devotionals[0];
         const target: Devotional = {
           ...source, id: ACTIVE_DEVOTIONAL_ID, currentDay: 4, title: 'Synthetic active series',
-          createdAt: '2026-09-12T17:47:57.590Z',
+          createdAt: selection === 'newer-source-archived-remotely' ? '2026-09-10T17:47:57.590Z' : '2026-09-12T17:47:57.590Z',
           days: [1, 2, 3, 4].map((day) => ({
             ...makeDay(day, { isRead: day < 4, bodyText: 'Synthetic active reading' }),
             id: canonicalGeneratedDayId(ACTIVE_DEVOTIONAL_ID, day), devotionalId: ACTIVE_DEVOTIONAL_ID,
@@ -1959,7 +1959,7 @@ describe('reader swipe cancellation', () => {
             ...target, archivedAt: heldArchiveClock, archivedStateAt: heldArchiveClock,
           }] });
         }
-        const shouldOpen = selection === 'confirmed' || selection === 'newer-server-resume';
+        const shouldOpen = selection === 'confirmed' || selection === 'newer-server-resume' || selection === 'newer-source-archived-remotely';
         const queued = [{
           table: 'notes' as const, id: 'synthetic-retained-note', deleted: false, clientUpdatedAt: TYPING_AT,
           data: { content: 'Synthetic note remains unchanged.' },

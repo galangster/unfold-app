@@ -148,6 +148,7 @@ export function findPulledActiveReading(
     || !candidate.currentDay || !Number.isInteger(candidate.currentDay) || candidate.currentDay < 1
     || !candidate.createdAt || !Number.isFinite(Date.parse(candidate.createdAt))
     || !candidate.seriesStartDate || wasSeriesDeleted(devotionalId, candidate.updatedAt)
+    || new Set(canonical.map((series) => series.id)).size !== canonical.length
     || !isStrictActiveSeriesWinner(devotionalId, canonical)) return null;
   if (getServerOwnedSeriesTotalDays({ totalDays: candidate.totalDays ?? 0, seriesArc: candidate.seriesArc }) <= 0) return null;
   const shell = buildPulledDevotionalShell(devotionalId, pulled);
@@ -159,10 +160,13 @@ export function findPulledActiveReading(
     && (candidate.archivedAt !== null || serverArchiveClock <= heldArchiveClock);
   if (!shell || isSeriesComplete(shell) || isDevotionalArchived(shell) || conflictsWithHeldArchive
     || (previous && (previous.currentDay > shell.currentDay || heldArchiveClock > serverArchiveClock))
-    || pendingLifecycleClocksById().size > 0
-    || !canPulledSeriesTakeEmptyToday(devotionalId, [...held.filter((d) => d.id !== devotionalId), {
-      ...shell, createdAt: candidate.createdAt ?? shell.createdAt,
-    }], canonical)) return null;
+    || pendingLifecycleClocksById().size > 0) return null;
+  // This explicit full pull can prove a newer cached sibling was archived.
+  // Apply the same lifecycle clocks as full sync for ranking only, never to storage.
+  const ranked = applyPulledSeriesLifecycleToDevotionals([
+    ...held.filter((series) => series.id !== devotionalId), { ...shell, createdAt: candidate.createdAt },
+  ], devotionalId, pulled);
+  if (!canPulledSeriesTakeEmptyToday(devotionalId, ranked, canonical)) return null;
   const day = getTodayReaderDayNumber(shell, now);
   const calendarDay = getCalendarDayNumber(shell, now);
   const exact = pulled.days.filter((row) => row.dayNumber === day);
