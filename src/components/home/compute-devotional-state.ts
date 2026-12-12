@@ -21,6 +21,7 @@ export type DayLabel = 'Overdue' | 'Today' | 'Tomorrow';
 export type DailyRecoveryCardState = DailyGenerationRecoveryState & {
   onCheckAgain: () => Promise<void>;
   onRetry: () => Promise<void>;
+  onOpenReadingOptions?: () => void;
 };
 
 export type DevotionalCardState =

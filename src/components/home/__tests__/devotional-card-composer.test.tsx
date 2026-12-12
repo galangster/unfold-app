@@ -1141,6 +1141,27 @@ describe('DevotionalCard daily recovery', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('opens reading options instead of asking a read-only series to prepare another day', () => {
+    const onCheckAgain = jest.fn();
+    const onRetry = jest.fn();
+    const onOpenReadingOptions = jest.fn();
+    const tree = renderInAct(
+      <DevotionalCard state={{ ...baseState, activity: 'unknown', dayNumber: 3, recovery: {
+        status: 'blocked', reason: 'series-read-only', onCheckAgain, onRetry, onOpenReadingOptions,
+      } }} />,
+    );
+    expect(textContent(tree.root)).toContain('Day 3');
+    expect(textContent(tree.root)).not.toContain('Open Today');
+    expect(findByLabel(tree, 'Check Again')).toHaveLength(0);
+    expect(findByLabel(tree, 'Try Again')).toHaveLength(0);
+    const button = findByLabel(tree, 'Open reading options')[0];
+    expect(button.props.accessibilityHint).toContain('Day 3');
+    act(() => button.props.onPress());
+    expect(onOpenReadingOptions).toHaveBeenCalledTimes(1);
+    expect(onCheckAgain).not.toHaveBeenCalled();
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
   it('offers Check Again without retry copy when the server exhausted retries', () => {
     const tree = renderInAct(
       <DevotionalCard

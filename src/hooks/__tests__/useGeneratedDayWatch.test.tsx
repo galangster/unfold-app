@@ -23,7 +23,12 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 jest.mock('@/lib/generation-api', () => ({
-  ApiError: class ApiError extends Error {},
+  ApiError: class ApiError extends Error {
+    constructor(message: string, status: number, code: string) {
+      super(message);
+      Object.assign(this, { status, code });
+    }
+  },
   findDayJob: (...args: unknown[]) => mockFindDayJob(...args),
   submitGenerationJob: (...args: unknown[]) => mockSubmitGenerationJob(...args),
   pollJobStatus: (...args: unknown[]) => mockPollJobStatus(...args),
@@ -32,32 +37,45 @@ jest.mock('@/lib/generation-api', () => ({
   normalizeGenerationResult: (result: { devotionalDay: unknown; devotionalId: string }) => result,
 }));
 
-jest.mock('@/lib/generation-session', () => ({
-  captureSyncSession: () => 1,
-  isSyncSessionCurrent: () => true,
-  SyncSessionInvalidatedError: class SyncSessionInvalidatedError extends Error {},
-}));
-
 import {
   resetGeneratedDayWatchDiscoveryThrottleForTests,
   useGeneratedDayWatch,
   type GeneratedDayWatchResult,
 } from '../useGeneratedDayWatch';
-import { resetDailyGenerationRecoveryForTesting } from '@/lib/daily-generation-recovery';
+import { ApiError } from '@/lib/generation-api';
+import {
+  acknowledgeDailyGenerationResume,
+  acknowledgeVerifiedDailyGenerationResume,
+  DAILY_GENERATION_POLL_INTERVAL_MS,
+  hasDailyGenerationReadOnlyVerdict,
+  resetDailyGenerationRecoveryForTesting,
+} from '@/lib/daily-generation-recovery';
+import {
+  beginLocalResetSession,
+  captureSyncSession,
+  endLocalResetSession,
+  resetSyncSessionFenceForTesting,
+} from '@/lib/generation-session';
 
 function Probe({
   onDay,
   onValue,
   canMutate = true,
+  devotionalId = 'devo-1',
+  dayNumber = 2,
+  enabled = true,
 }: {
   onDay: jest.Mock;
   onValue: (value: GeneratedDayWatchResult) => void;
   canMutate?: boolean;
+  devotionalId?: string;
+  dayNumber?: number;
+  enabled?: boolean;
 }) {
   const value = useGeneratedDayWatch({
-    devotionalId: 'devo-1',
-    dayNumber: 2,
-    enabled: true,
+    devotionalId,
+    dayNumber,
+    enabled,
     canMutate,
     onDay,
   });
@@ -73,6 +91,7 @@ describe('useGeneratedDayWatch', () => {
       mockOnAppState = listener as (state: AppStateStatus) => void;
       return { remove: jest.fn() };
     });
+    resetSyncSessionFenceForTesting();
     resetDailyGenerationRecoveryForTesting();
     resetGeneratedDayWatchDiscoveryThrottleForTests();
     mockSubmitGenerationJob.mockResolvedValue({ jobId: 'job-new', status: 'pending', devotionalId: 'devo-1' });
@@ -122,10 +141,207 @@ describe('useGeneratedDayWatch', () => {
       await Promise.resolve();
     });
 
-    expect(mockFindDayJob).toHaveBeenCalledWith('devo-1', 2, 1);
+    expect(mockFindDayJob).toHaveBeenCalledWith('devo-1', 2, captureSyncSession());
     expect(onDay).toHaveBeenCalledWith('devo-1', day);
     expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
     act(() => tree?.unmount());
+  });
+
+  it('continues read-only discovery on foreground and reconnect after the server refuses submission', async () => {
+    mockFindDayJob.mockResolvedValue(null);
+    jest.useFakeTimers();
+    mockSubmitGenerationJob.mockRejectedValueOnce(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+    const onDay = jest.fn();
+    const onValue = jest.fn();
+    let tree: { unmount: () => void } | null = null;
+
+    await act(async () => { tree = renderer.create(<Probe onDay={onDay} onValue={onValue} />); });
+    await act(async () => { mockOnAppState?.('background'); mockOnAppState?.('active'); });
+    await act(async () => { mockOnNetwork({ isConnected: false, isInternetReachable: false }); });
+    await act(async () => { mockOnNetwork({ isConnected: true, isInternetReachable: true }); });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({
+      state: { status: 'blocked', reason: 'series-read-only' },
+    }));
+    expect(onDay).not.toHaveBeenCalled();
+    act(() => tree?.unmount());
+  });
+
+  it.each(['failed', 'offline', 'service', 'absent', 'running', 'complete'])(
+    'reflects a canceled sibling’s refusal without restarting the %s watch', async (state) => {
+      jest.useFakeTimers();
+      let refuse!: (reason: unknown) => void;
+      mockSubmitGenerationJob.mockImplementationOnce(() => new Promise((_resolve, reject) => { refuse = reject; }));
+      const day = { id: 'day-4', devotionalId: 'devo-1', dayNumber: 4 };
+      const job = { jobType: 'day', jobId: 'job-4', devotionalId: 'devo-1', dayNumber: 4 };
+      const complete = { ...job, status: 'complete', result: { devotionalId: 'devo-1', devotionalDay: day } };
+      mockFindDayJob.mockImplementation(async (id, number) => {
+        if (id !== 'devo-1' || number !== 4 || state === 'absent') return null;
+        if (state === 'offline') throw new Error('Offline');
+        if (state === 'service') throw new ApiError('Unavailable', 503, 'UNAVAILABLE');
+        if (state === 'complete') return complete;
+        return { ...job, status: state === 'running' ? 'processing' : 'failed', canRetry: true };
+      });
+      const onDay = jest.fn();
+      const onValue = jest.fn();
+      const other = jest.fn();
+      const current = () => onValue.mock.calls.at(-1)![0] as GeneratedDayWatchResult;
+      const render = (number: number) => <>
+        <Probe onDay={onDay} onValue={onValue} dayNumber={number} canMutate={number === 3 || state !== 'absent'} />
+        <Probe onDay={onDay} onValue={other} devotionalId="other" canMutate={false} />
+      </>;
+      let tree!: { unmount: () => void; update: (element: React.ReactElement) => void };
+      await act(async () => { tree = renderer.create(render(3)); });
+      await act(async () => { tree.update(render(4)); });
+      if (state === 'failed') expect(current().state).toMatchObject({ status: 'failed', canRetry: true });
+      if (state === 'absent') expect(current().state).toEqual({ status: 'idle', discovered: true });
+      other.mockClear();
+      await act(async () => { refuse(new ApiError('Not active', 409, 'SERIES_NOT_ACTIVE')); });
+
+      expect(current().state).toEqual(state === 'complete' ? { status: 'complete', jobId: 'job-4' } : {
+        status: 'blocked', reason: 'series-read-only', ...(state === 'absent' ? { discovered: true } : {}),
+      });
+      expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+      expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+      expect(mockRetryJob).not.toHaveBeenCalled();
+      expect(other).not.toHaveBeenCalled();
+      if (state !== 'complete') {
+        mockFindDayJob.mockResolvedValueOnce(complete);
+        await act(async () => { await current().checkAgain(); });
+      }
+      expect(current().state.status).toBe('complete');
+      expect(onDay).toHaveBeenCalledTimes(1);
+      expect(onDay).toHaveBeenCalledWith('devo-1', day);
+      act(() => tree.unmount());
+    },
+  );
+
+  it('rebinds an already running watch after confirmed activation with no prop or route change', async () => {
+    jest.useFakeTimers();
+    const onDay = jest.fn();
+    const onValue = jest.fn();
+    const current = () => onValue.mock.calls.at(-1)![0] as GeneratedDayWatchResult;
+    const job = { jobType: 'day', devotionalId: 'devo-1', dayNumber: 2, status: 'processing' };
+    mockFindDayJob.mockResolvedValueOnce({ ...job, jobId: 'before' }).mockResolvedValue({ ...job, jobId: 'after' });
+    let finishOldPoll!: (value: unknown) => void;
+    mockPollJobStatus.mockImplementationOnce(() => new Promise((resolve) => { finishOldPoll = resolve; }));
+    let tree!: { unmount: () => void };
+    await act(async () => { tree = renderer.create(<Probe onDay={onDay} onValue={onValue} />); });
+    expect(current().state).toEqual({ status: 'running', jobId: 'before' });
+    await act(async () => { jest.advanceTimersByTime(DAILY_GENERATION_POLL_INTERVAL_MS); });
+    expect(mockPollJobStatus).toHaveBeenCalledTimes(1);
+
+    // Background sync already enabled this watch before the resume was acknowledged.
+    await act(async () => {
+      acknowledgeDailyGenerationResume(captureSyncSession(), 'devo-1');
+      expect(mockFindDayJob).toHaveBeenCalledTimes(1);
+    });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(2);
+    expect(current().state).toEqual({ status: 'running', jobId: 'after' });
+    await act(async () => {
+      finishOldPoll({ ...job, jobId: 'before', status: 'complete', result: { devotionalDay: { ...job, id: 'old' } } });
+      await current().checkAgain();
+    });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    expect(current().state).toEqual({ status: 'running', jobId: 'after' });
+    expect(onDay).not.toHaveBeenCalled();
+    expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('renews only the enabled series and session, never an old identity or disabled watch', async () => {
+    mockFindDayJob.mockResolvedValue(null);
+    const old = captureSyncSession();
+    const stale = jest.fn();
+    const disabled = jest.fn();
+    const other = jest.fn();
+    const onDay = jest.fn();
+    let prior!: { unmount: () => void };
+    let tree!: { unmount: () => void };
+    await act(async () => { prior = renderer.create(<Probe onDay={onDay} onValue={stale} canMutate={false} />); });
+    endLocalResetSession(beginLocalResetSession());
+    const current = captureSyncSession();
+    await act(async () => {
+      tree = renderer.create(<>
+        <Probe onDay={onDay} onValue={jest.fn()} canMutate={false} />
+        <Probe onDay={onDay} onValue={other} canMutate={false} devotionalId="other" />
+        <Probe onDay={onDay} onValue={disabled} enabled={false} />
+      </>);
+    });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    stale.mockClear();
+    disabled.mockClear();
+    other.mockClear();
+    await act(async () => { acknowledgeDailyGenerationResume(old, 'devo-1'); });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    await act(async () => { acknowledgeDailyGenerationResume(current, 'devo-1'); });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(4);
+    expect(mockFindDayJob).toHaveBeenLastCalledWith('devo-1', 2, current);
+    expect(stale).not.toHaveBeenCalled();
+    expect(disabled).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+    expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+    act(() => { prior.unmount(); tree.unmount(); });
+    await act(async () => { acknowledgeDailyGenerationResume(current, 'devo-1'); });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(4);
+  });
+
+  it('shares one new submission after activation and ignores the retired flight’s late refusal', async () => {
+    jest.useFakeTimers();
+    const session = captureSyncSession();
+    mockFindDayJob.mockResolvedValue(null);
+    let rejectOld!: (reason: unknown) => void;
+    mockSubmitGenerationJob.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectOld = reject; }));
+    const first = jest.fn();
+    const second = jest.fn();
+    let tree!: { unmount: () => void };
+    await act(async () => {
+      tree = renderer.create(<>
+        <Probe onDay={jest.fn()} onValue={first} />
+        <Probe onDay={jest.fn()} onValue={second} />
+      </>);
+    });
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      acknowledgeDailyGenerationResume(session, 'devo-1');
+      expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+    });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(4);
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(2);
+    await act(async () => { rejectOld(new ApiError('Paused', 409, 'SERIES_ARCHIVED')); });
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(false);
+    for (const listener of [first, second]) {
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ state: { status: 'running', jobId: 'job-new' } }));
+    }
+    act(() => tree.unmount());
+  });
+
+  it('keeps a verified lookup observe-only until the next enabled mount', async () => {
+    jest.useFakeTimers({ now: 1_000 });
+    mockFindDayJob.mockResolvedValue(null);
+    mockSubmitGenerationJob.mockRejectedValueOnce(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+    const onDay = jest.fn();
+    const onValue = jest.fn();
+    let tree!: { unmount: () => void; update: (element: React.ReactElement) => void };
+    await act(async () => { tree = renderer.create(<Probe onDay={onDay} onValue={onValue} />); });
+    const winner = { id: 'devo-1', generationMode: 'progressive' as const, archivedAt: null, archivedStateAt: new Date(2_000).toISOString() };
+    await act(async () => {
+      jest.advanceTimersByTime(3_000);
+      expect(acknowledgeVerifiedDailyGenerationResume(captureSyncSession(), 'devo-1', {
+        devotional: winner, canonicalSeries: [winner], timestamp: new Date(3_000).toISOString(),
+      })).toBe(true);
+    });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(2);
+    await act(async () => { await (onValue.mock.calls.at(-1)![0] as GeneratedDayWatchResult).checkAgain(); });
+    expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    await act(async () => { tree.update(<Probe onDay={onDay} onValue={onValue} canMutate={false} />); });
+    await act(async () => { tree.update(<Probe onDay={onDay} onValue={onValue} />); });
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+    await act(async () => { tree.update(<Probe onDay={onDay} onValue={onValue} enabled={false} />); });
+    await act(async () => { tree.update(<Probe onDay={onDay} onValue={onValue} />); });
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(2);
+    act(() => tree.unmount());
   });
 
   it('throttles repeated foreground discovery for a recovery key', async () => {

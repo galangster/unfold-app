@@ -2,7 +2,9 @@ import {
   applyPulledDevotionalContent,
   applyPulledDevotionalContentToDevotionals,
   applyPulledDevotionalMetadataToDevotionals,
+  findPulledActiveReading,
 } from '@/lib/devotional-pulled-content';
+import { isStrictActiveSeriesWinner } from '@/lib/devotional-active-selection';
 import type { PulledDevotionalContent } from '@/lib/devotional-sync-pull';
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { replaceSyncOutbox } from '@/lib/sync-outbox';
@@ -61,6 +63,36 @@ describe('pulled devotional content application', () => {
     replaceSyncOutbox([]);
     resetDeletedSeriesForTesting();
   });
+
+  it.each(['newer', 'missing', 'equal', 'stale', 'different-series', 'held-competitor', 'wrong-day-owner', 'pending-intent', 'duplicate'])(
+    'proves an older active reading against a locally newer series without applying its remote archive (%s)', (proof) => {
+      const created = '2026-04-25T07:00:00.000Z';
+      const resumed = '2026-04-25T08:00:00.000Z';
+      const archived = '2026-04-25T09:00:00.000Z';
+      const source = { ...baseDevotional, id: 'source', createdAt: created, archivedAt: null, archivedStateAt: resumed };
+      const held = proof === 'held-competitor' ? [source, { ...source, id: 'other-live' }] : [source];
+      const active = { ...baseDevotional, archivedAt: null };
+      const remote = {
+        ...source, id: proof === 'different-series' ? 'another' : source.id, archivedAt: archived,
+        archivedStateAt: proof === 'missing' ? undefined : proof === 'equal' ? resumed : proof === 'stale' ? created : archived,
+      };
+      const canonicalSeries = proof === 'duplicate' ? [active, { ...remote, archivedStateAt: resumed }, remote] : [active, remote];
+      const pulled = pulledContent({
+        devotional: active, canonicalSeries,
+        days: [{ ...dayTwo, dayNumber: 1, id: 'day-devotional-1-1', devotionalId: proof === 'wrong-day-owner' ? source.id : active.id }],
+      });
+      if (proof === 'pending-intent') {
+        replaceSyncOutbox([{
+          table: 'devotionals', id: source.id, deleted: false, clientUpdatedAt: resumed,
+          data: { archivedAt: null, archivedStateAt: resumed },
+        }]);
+      }
+      const before = JSON.stringify({ held, pulled });
+      expect(isStrictActiveSeriesWinner(active.id, canonicalSeries)).toBe(true);
+      expect(findPulledActiveReading(active.id, pulled, held, new Date(pulled.timestamp))).toBe(proof === 'newer' ? 1 : null);
+      expect(JSON.stringify({ held, pulled })).toBe(before);
+    },
+  );
 
   // 2026-10-09 release audit round 7: a sync applied another device's delete
   // while a pull of the same series was out, and the pull then restored it.

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity, type TextProps } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
@@ -20,6 +20,13 @@ import { useUnfoldStore } from '@/lib/store';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
+import { ReaderText } from '@/components/reading/ReaderText';
+
+// Invalidate only the native text measurements on a live type-size change.
+// Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
+function JournalText(props: TextProps) {
+  return <ReaderText {...props} maxFontSizeMultiplier={0} />;
+}
 
 function SoapSectionDisplay({
   label,
@@ -37,7 +44,7 @@ function SoapSectionDisplay({
       accessibilityLabel={`${label}. ${value}`}
       style={{ marginBottom: Spacing['6'] }}
     >
-      <Text
+      <JournalText
         style={{
           ...Typography.cardMeta,
           color: colors.textMuted,
@@ -45,8 +52,8 @@ function SoapSectionDisplay({
         }}
       >
         {label}
-      </Text>
-      <Text
+      </JournalText>
+      <JournalText
         style={{
           fontFamily: FontFamily.body,
           fontSize: FontSize.base,
@@ -55,7 +62,7 @@ function SoapSectionDisplay({
         }}
       >
         {value}
-      </Text>
+      </JournalText>
     </View>
   );
 }
@@ -103,12 +110,12 @@ export default function JournalDetailScreen() {
             </TouchableOpacity>
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['6'] }}>
-            <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted, marginBottom: Spacing['1'] }}>
+            <JournalText style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted, marginBottom: Spacing['1'] }}>
               Entry not found
-            </Text>
-            <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, textAlign: 'center' }}>
+            </JournalText>
+            <JournalText style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, textAlign: 'center' }}>
               This entry may have been removed.
-            </Text>
+            </JournalText>
           </View>
           </View>
         </SafeAreaView>
@@ -151,7 +158,7 @@ export default function JournalDetailScreen() {
           <View style={readableFrameStyle}>
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
             <View style={{ marginBottom: Spacing['6'] }}>
-              <Text
+              <JournalText
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: 21,
@@ -160,10 +167,10 @@ export default function JournalDetailScreen() {
                 }}
               >
                 {devotional?.title ?? 'Journal entry'}
-              </Text>
+              </JournalText>
 
               {dayTitle ? (
-                <Text
+                <JournalText
                   style={{
                     fontFamily: FontFamily.ui,
                     fontSize: FontSize.sm,
@@ -172,17 +179,17 @@ export default function JournalDetailScreen() {
                   }}
                 >
                   {dayTitle}
-                </Text>
+                </JournalText>
               ) : null}
 
-              <Text
+              <JournalText
                 style={{
                   ...Typography.cardMeta,
                   color: colors.textMuted,
                 }}
               >
                 {`Day ${entry.dayNumber} · ${entryDate}`}
-              </Text>
+              </JournalText>
             </View>
 
             <View
@@ -195,7 +202,7 @@ export default function JournalDetailScreen() {
             />
 
             {entry.content.trim().length > 0 && (
-              <Text
+              <JournalText
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: 17,
@@ -204,7 +211,7 @@ export default function JournalDetailScreen() {
                 }}
               >
                 {entry.content}
-              </Text>
+              </JournalText>
             )}
 
             {hasSoapContent && soapResponses && (
@@ -227,7 +234,7 @@ export default function JournalDetailScreen() {
                         marginBottom: Spacing['6'],
                       }}
                     >
-                      <Text
+                      <JournalText
                         style={{
                           fontFamily: FontFamily.bodyItalic,
                           fontSize: FontSize.sm,
@@ -237,8 +244,8 @@ export default function JournalDetailScreen() {
                         }}
                       >
                         {qr.question}
-                      </Text>
-                      <Text
+                      </JournalText>
+                      <JournalText
                         style={{
                           fontFamily: FontFamily.body,
                           fontSize: FontSize.base,
@@ -247,7 +254,7 @@ export default function JournalDetailScreen() {
                         }}
                       >
                         {qr.response}
-                      </Text>
+                      </JournalText>
                     </View>
                   ))}
               </View>
@@ -289,7 +296,7 @@ export default function JournalDetailScreen() {
                       />
                     )}
                     <View style={{ flex: 1 }}>
-                      <Text
+                      <JournalText
                         style={{
                           fontFamily: FontFamily.body,
                           fontSize: 15,
@@ -299,9 +306,9 @@ export default function JournalDetailScreen() {
                         }}
                       >
                         {prayer.text}
-                      </Text>
+                      </JournalText>
                       {prayer.isAnswered && prayer.answeredAt && (
-                        <Text
+                        <JournalText
                           style={{
                             ...Typography.cardMeta,
                             color: colors.textMuted,
@@ -309,7 +316,7 @@ export default function JournalDetailScreen() {
                           }}
                         >
                           {`Answered ${format(new Date(prayer.answeredAt), 'MMM d, yyyy')}`}
-                        </Text>
+                        </JournalText>
                       )}
                     </View>
                   </View>

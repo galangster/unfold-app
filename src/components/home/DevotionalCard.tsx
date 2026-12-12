@@ -600,21 +600,29 @@ function PreparingState({
   const isActivityActive = state.activity === 'active';
 
   const recovery = state.recovery;
+  const isReadOnly = recovery?.status === 'blocked' && recovery.reason === 'series-read-only';
   const notice = getDailyGenerationNotice(recovery, state.dayNumber);
   const isChecking = recovery?.status === 'checking';
   const isFailed = recovery?.status === 'failed';
   const canRetry = isFailed && recovery.canRetry && recovery.failureKind === 'job';
-  const action = recovery && (
-    recovery.status === 'checking'
-    || recovery.status === 'slow'
-    || recovery.status === 'offline'
-    || recovery.status === 'blocked'
-    || recovery.status === 'service-error'
-    || recovery.status === 'failed'
-  ) ? {
-      label: isChecking ? 'Checking...' : canRetry ? 'Try Again' : 'Check Again',
-      onPress: canRetry ? recovery.onRetry : recovery.onCheckAgain,
-    } : null;
+  const action = isReadOnly
+    ? recovery.onOpenReadingOptions && {
+        label: 'Open reading options',
+        onPress: recovery.onOpenReadingOptions,
+        hint: `Looks for a saved copy of Day ${state.dayNumber} before offering your active reading`,
+      }
+    : recovery && (
+      recovery.status === 'checking'
+      || recovery.status === 'slow'
+      || recovery.status === 'offline'
+      || recovery.status === 'blocked'
+      || recovery.status === 'service-error'
+      || recovery.status === 'failed'
+    ) ? {
+        label: isChecking ? 'Checking...' : canRetry ? 'Try Again' : 'Check Again',
+        onPress: canRetry ? recovery.onRetry : recovery.onCheckAgain,
+        hint: canRetry ? 'Retries this failed reading job' : 'Checks the server for this reading',
+      } : null;
   const title = notice
     ? `${notice.title}.`
     : isFailed
@@ -635,7 +643,7 @@ function PreparingState({
                 ? 'Your first devotional isn’t available yet.'
                 : `Day ${state.dayNumber} isn’t available yet.`;
   const subtitle = notice
-    ? notice.body
+    ? isReadOnly ? `Look for a saved copy of Day ${state.dayNumber} or find your active reading.` : notice.body
     : isFailed
       ? recovery.failureKind === 'job'
         ? canRetry
@@ -679,7 +687,7 @@ function PreparingState({
               disabled={isChecking}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              accessibilityHint={canRetry ? 'Retries this failed reading job' : 'Checks the server for this reading'}
+              accessibilityHint={action.hint}
               accessibilityState={{ disabled: isChecking, busy: isChecking }}
               style={[
                 styles.preparingRecoveryButton,

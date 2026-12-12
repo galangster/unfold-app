@@ -442,13 +442,13 @@ const {
   resetGeneratedDayWatchDiscoveryThrottleForTests,
 } = require('@/hooks/useGeneratedDayWatch') as typeof import('@/hooks/useGeneratedDayWatch');
 const {
-  resetDailyGenerationRecoveryForTesting,
+  createDailyGenerationRecovery, hasDailyGenerationReadOnlyVerdict, resetDailyGenerationRecoveryForTesting,
 } = require('@/lib/daily-generation-recovery') as typeof import('@/lib/daily-generation-recovery');
 const { ApiError } = require('@/lib/generation-api') as typeof import('@/lib/generation-api');
 const { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox, replaceSyncOutbox, resetDrainStateForTesting } = jest.requireActual('@/lib/sync-outbox') as typeof import('@/lib/sync-outbox');
 const originalFetch = globalThis.fetch;
 let mockAcceptedResume: { id: string; archivedAt: string | null; archivedStateAt: string } | undefined;
-const { beginLocalResetSession, endLocalResetSession } = jest.requireActual('@/lib/sync-session-fence') as typeof import('@/lib/sync-session-fence');
+const { beginLocalResetSession, captureSyncSession: captureRecoverySession, endLocalResetSession } = jest.requireActual('@/lib/sync-session-fence') as typeof import('@/lib/sync-session-fence');
 
 const ACTIVE_DEVOTIONAL_ID = 'devo-active-today';
 
@@ -1250,6 +1250,62 @@ describe('reader swipe cancellation', () => {
     act(() => tree!.unmount());
   });
 
+  async function renderRefusedPausedSeries() {
+    seedShelleyMissingDay();
+    mockDailyGenerationState = { status: 'blocked', reason: 'series-read-only', discovered: true };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let tree!: ReaderTree;
+    await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+    mockPullDevotionalContent.mockClear();
+    const button = (accessibilityLabel: string) => tree.root.findByProps({ accessibilityLabel }).props;
+    // Retain the original handlers: the second tap can precede a disabled render.
+    const open = button('Open active reading').onPress as () => Promise<void>;
+    const resume = button('Continue this series').onPress as () => void;
+    return { alert, button, open, resume };
+  }
+
+  it('blocks continuation until an active reading lookup settles', async () => {
+    const { alert, button, open, resume } = await renderRefusedPausedSeries();
+    let finish!: (result: unknown) => void;
+    mockPullDevotionalContent.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    let lookup!: Promise<void>;
+    act(() => { lookup = open(); resume(); });
+    expect(alert).not.toHaveBeenCalled();
+    expect(button('Continue this series').disabled).toBe(true);
+    expect(button('Continue this series').accessibilityState).toEqual({ disabled: true, busy: false });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+
+    await act(async () => { finish(emptyPull()); await lookup; });
+    expect(button('Continue this series').disabled).toBe(false);
+    act(resume);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks active reading lookup through confirmation and the resume push, then releases it on failure', async () => {
+    const { alert, button, open, resume } = await renderRefusedPausedSeries();
+    let fail!: (error: Error) => void;
+    globalThis.fetch = jest.fn(() => new Promise<Response>((_, reject) => { fail = reject; }));
+    await act(async () => { resume(); await open(); });
+    expect(mockPullDevotionalContent).not.toHaveBeenCalled();
+    expect(button('Open active reading').disabled).toBe(true);
+    act(() => alert.mock.calls[0][2]!.find((choice) => choice.text === 'Cancel')!.onPress!());
+    expect(button('Open active reading').disabled).toBe(false);
+
+    act(resume);
+    const confirm = alert.mock.calls[1][2]!.find((choice) => choice.text === 'Continue this series')!;
+    await act(async () => { confirm.onPress!(); await flushEffects(); });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(button('Open active reading').accessibilityState).toEqual({ disabled: true, busy: false });
+    await act(async () => { await open(); });
+    expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1); // Only the resume preflight.
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockSetParams).not.toHaveBeenCalled();
+    await act(async () => { fail(new Error('Offline')); await flushEffects(); });
+    expect(button('Open active reading').disabled).toBe(false);
+    expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
+  });
+
   it('requires confirmation once and preserves progress when continuing the paused series', async () => {
     seedShelleyMissingDay();
     const before = useUnfoldStore.getState().devotionals;
@@ -1845,6 +1901,243 @@ describe('reader swipe cancellation', () => {
       if (change !== 'unmount') act(() => tree!.unmount());
     },
   );
+
+  describe('Day 3 read-only fixture', () => {
+    function seedMissingDayThree() {
+      seedReader();
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((series) => ({
+          ...series, currentDay: 2, days: series.days.slice(0, 2),
+        })),
+      }));
+      routeParams.dayNumber = '3';
+      mockUseRealGeneratedDayWatch = true;
+    }
+
+    it.each(['SERIES_ARCHIVED', 'SERIES_NOT_ACTIVE'])(
+      'does not offer a forbidden Day 3 retry after the server returns %s',
+      async (code) => {
+        seedMissingDayThree();
+        mockSubmitGenerationJob.mockRejectedValue(new ApiError('Series is read-only', 409, code));
+        let tree: ReaderTree;
+        await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+        expect(mockSubmitGenerationJob).toHaveBeenCalledWith(expect.objectContaining({
+          devotionalId: DEVOTIONAL_ID, dayNumber: 3,
+        }));
+        expect(JSON.stringify(tree!.toJSON())).toContain('This series is read-only');
+        expect(tree!.root.findAllByProps({ accessibilityLabel: 'Check for day 3' })).toHaveLength(0);
+        const open = tree!.root.findByProps({ accessibilityLabel: 'Open active reading' });
+        expect(open.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+        await act(async () => { await (open.props.onPress as () => Promise<void>)(); await flushEffects(); });
+        expect(JSON.stringify(tree!.toJSON())).toContain('Couldn’t open the active reading');
+        expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+        expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+        act(() => tree!.unmount());
+      },
+    );
+
+    it.each(['confirmed', 'outranked', 'missing-due-day', 'gap-with-cached-target', 'completed-locally', 'missing-day-identity', 'missing-boundary', 'newer-server-resume', 'newer-local-archive', 'newer-source-archived-remotely'])(
+      'only opens a proven active reading and leaves the source untouched (%s)',
+      async (selection) => {
+        seedMissingDayThree();
+        const source = useUnfoldStore.getState().devotionals[0];
+        const target: Devotional = {
+          ...source, id: ACTIVE_DEVOTIONAL_ID, currentDay: 4, title: 'Synthetic active series',
+          createdAt: selection === 'newer-source-archived-remotely' ? '2026-09-10T17:47:57.590Z' : '2026-09-12T17:47:57.590Z',
+          days: [1, 2, 3, 4].map((day) => ({
+            ...makeDay(day, { isRead: day < 4, bodyText: 'Synthetic active reading' }),
+            id: canonicalGeneratedDayId(ACTIVE_DEVOTIONAL_ID, day), devotionalId: ACTIVE_DEVOTIONAL_ID,
+          })),
+        };
+        if (selection === 'newer-server-resume' || selection === 'newer-local-archive') {
+          const serverClock = '2026-09-14T17:47:57.590Z';
+          const heldArchiveClock = selection === 'newer-server-resume' ? '2026-09-13T17:47:57.590Z' : TYPING_AT;
+          target.archivedAt = null;
+          target.archivedStateAt = serverClock;
+          useUnfoldStore.setState({ devotionals: [source, {
+            ...target, archivedAt: heldArchiveClock, archivedStateAt: heldArchiveClock,
+          }] });
+        }
+        const shouldOpen = selection === 'confirmed' || selection === 'newer-server-resume' || selection === 'newer-source-archived-remotely';
+        const queued = [{
+          table: 'notes' as const, id: 'synthetic-retained-note', deleted: false, clientUpdatedAt: TYPING_AT,
+          data: { content: 'Synthetic note remains unchanged.' },
+        }];
+        enqueueSyncChanges(queued);
+        mockSubmitGenerationJob.mockRejectedValue(new ApiError('Series is read-only', 409, 'SERIES_NOT_ACTIVE'));
+        if (selection === 'gap-with-cached-target') useUnfoldStore.setState({ devotionals: [source, target] });
+        if (selection === 'completed-locally') {
+          target.totalDays = 4;
+          useUnfoldStore.setState({ devotionals: [source, {
+            ...target, days: target.days.map((day) => ({ ...day, isRead: true })),
+          }] });
+        }
+        const archivedSource = { ...source, archivedAt: TYPING_AT, archivedStateAt: TYPING_AT };
+        const canonical = selection === 'outranked'
+          ? [source, target, { ...target, id: 'newer-active', createdAt: '2026-09-13T17:47:57.590Z' }]
+          : [archivedSource, target];
+        mockPullDevotionalContent.mockImplementation(async (_id, options) => ({
+          ...emptyPull(), devotional: source,
+          ...(options?.includeActiveAlternative ? { activeAlternative: {
+            ...emptyPull(), devotional: selection === 'missing-boundary' ? { ...target, totalDays: undefined } : target,
+            canonicalSeries: canonical,
+            days: selection === 'missing-due-day' ? target.days.slice(0, 3)
+              : selection === 'gap-with-cached-target' ? target.days.filter((day) => day.dayNumber !== 3)
+                : selection === 'missing-day-identity' ? target.days.map((day) => day.dayNumber === 4 ? { ...day, id: undefined } : day)
+                  : target.days,
+          } } : {}),
+        }));
+        let tree: ReaderTree;
+        await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+        expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+        const open = tree!.root.findByProps({ accessibilityLabel: 'Open active reading' });
+        mockPullDevotionalContent.mockClear();
+        jest.requireMock('../devotional-sync-pull').commitDevotionalPullCursor.mockClear();
+        const before = useUnfoldStore.getState().devotionals;
+        await act(async () => { await (open.props.onPress as () => Promise<void>)(); await flushEffects(); });
+        expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
+        expect(useUnfoldStore.getState().currentDevotionalId).toBe(shouldOpen ? ACTIVE_DEVOTIONAL_ID : DEVOTIONAL_ID);
+        if (shouldOpen) {
+          expect(mockWebViewProps.current?.day?.bodyText).toBe('Synthetic active reading');
+          expect(routeParams.dayNumber).toBe('4');
+          expect(routeParams.devotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
+        } else {
+          expect(JSON.stringify(tree!.toJSON())).toContain('Couldn’t open the active reading');
+          expect(useUnfoldStore.getState().devotionals).toBe(before);
+          expect(jest.requireMock('../devotional-sync-pull').commitDevotionalPullCursor).not.toHaveBeenCalled();
+        }
+        const stillHeld = useUnfoldStore.getState().devotionals.find((d) => d.id === DEVOTIONAL_ID);
+        expect(stillHeld?.days).toHaveLength(2);
+        expect(stillHeld?.archivedAt).toBeFalsy();
+        expect(peekSyncOutbox()).toEqual(queued);
+        expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+        act(() => tree!.unmount());
+      },
+    );
+
+    it.each(['stay', 'back', 'blur-and-return', 'shortened-on-server'])('only applies an exact source day while the explicit tap is still current (%s)', async (exit) => {
+      seedMissingDayThree();
+      mockSubmitGenerationJob.mockRejectedValue(new ApiError('Series is read-only', 409, 'SERIES_NOT_ACTIVE'));
+      let tree: ReaderTree;
+      await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+      const open = tree!.root.findByProps({ accessibilityLabel: 'Open active reading' });
+      let deliver!: (result: unknown) => void;
+      mockPullDevotionalContent.mockImplementationOnce(() => new Promise((resolve) => { deliver = resolve; }));
+      let operation!: Promise<void>;
+      await act(async () => { operation = (open.props.onPress as () => Promise<void>)(); await flushEffects(); });
+      if (exit === 'back') act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back' }).props.onPress as () => void)());
+      if (exit === 'blur-and-return') {
+        act(() => { mockFocused = false; tree!.update(<ReadingScreen />); });
+        act(() => { mockFocused = true; tree!.update(<ReadingScreen />); });
+      }
+      const exact = makeDay(3, { isRead: false, bodyText: 'Exact reading arrived after the refusal.' });
+      const held = useUnfoldStore.getState().devotionals;
+      await act(async () => {
+        deliver({
+          ...emptyPull(), days: [exact],
+          ...(exit === 'shortened-on-server' ? { devotional: { id: DEVOTIONAL_ID, totalDays: 2 } } : {}),
+        });
+        await operation;
+        await flushEffects();
+      });
+      if (exit === 'stay') expect(mockWebViewProps.current?.day?.bodyText).toBe(exact.bodyText);
+      else expect(useUnfoldStore.getState().devotionals).toBe(held);
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      act(() => tree!.unmount());
+    });
+
+    it('keeps Today selection on the initial Reader pull after a refusal from Today', async () => {
+      seedMissingDayThree();
+      const source = useUnfoldStore.getState().devotionals[0];
+      const todayAttempt = createDailyGenerationRecovery({
+        session: captureRecoverySession(), devotionalId: DEVOTIONAL_ID, dayNumber: 3, canMutate: true,
+        dependencies: {
+          findDayJob: async () => null,
+          submitGenerationJob: async () => { throw new ApiError('Archived', 409, 'SERIES_ARCHIVED'); },
+        },
+        onDay: () => {}, onState: () => {},
+      });
+      await todayAttempt.start();
+      const archived = { ...source, archivedAt: TYPING_AT, archivedStateAt: TYPING_AT };
+      const target = { ...source, id: ACTIVE_DEVOTIONAL_ID, currentDay: 4, createdAt: TYPING_AT };
+      mockPullDevotionalContent.mockResolvedValue({
+        ...emptyPull(), devotional: archived, canonicalSeries: [archived, target],
+      });
+      let tree: ReaderTree;
+      await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+      expect(tree!.root.findByProps({ accessibilityLabel: 'Open active reading' })).toBeDefined();
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+      expect(useUnfoldStore.getState().devotionals).toEqual([source]);
+      expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+      expect(jest.requireMock('../devotional-sync-pull').commitDevotionalPullCursor).not.toHaveBeenCalled();
+      act(() => tree!.unmount());
+      todayAttempt.cancel();
+    });
+
+    it('returns to the same series only after a newer resume is proved, without preparing from the tap', async () => {
+      seedMissingDayThree();
+      mockSubmitGenerationJob.mockRejectedValue(new ApiError('Series is read-only', 409, 'SERIES_NOT_ACTIVE'));
+      const firstReadAt = Date.now();
+      let tree: ReaderTree;
+      await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+      const scope = captureRecoverySession();
+      expect(hasDailyGenerationReadOnlyVerdict(scope, DEVOTIONAL_ID)).toBe(true);
+      await act(async () => { jest.advanceTimersByTime(4000); await flushEffects(); });
+      const held = useUnfoldStore.getState().devotionals[0];
+      const resumed = { ...held, archivedAt: null, archivedStateAt: new Date(firstReadAt + 2000).toISOString() };
+      mockPullDevotionalContent.mockResolvedValueOnce({
+        ...emptyPull(), timestamp: new Date(firstReadAt + 3000).toISOString(),
+        devotional: resumed, canonicalSeries: [resumed],
+      });
+      const open = tree!.root.findByProps({ accessibilityLabel: 'Open active reading' });
+      await act(async () => { await (open.props.onPress as () => Promise<void>)(); await flushEffects(); });
+      expect(hasDailyGenerationReadOnlyVerdict(scope, DEVOTIONAL_ID)).toBe(false);
+      expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/(today)');
+      expect(useUnfoldStore.getState().devotionals).toEqual([held]);
+      expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      act(() => tree!.unmount());
+    });
+
+    it('opens the exact persisted Day 3 from full pull without submitting generation', async () => {
+      seedMissingDayThree();
+      const day = makeDay(3, { isRead: false, bodyText: 'Synthetic original Day 3.' });
+      mockPullDevotionalContent.mockImplementation(async () => ({ ...emptyPull(), days: [day] }));
+      let tree: ReaderTree;
+      await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+      expect(mockWebViewProps.current?.day?.bodyText).toBe('Synthetic original Day 3.');
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+      expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      act(() => tree!.unmount());
+    });
+
+    it('recovers the exact completed job without generating or consuming queued writing', async () => {
+      seedMissingDayThree();
+      const queued = [{
+        table: 'notes' as const, id: 'synthetic-day3-note', deleted: false, clientUpdatedAt: TYPING_AT,
+        data: { content: 'Synthetic note must remain queued.' },
+      }];
+      enqueueSyncChanges(queued);
+      const day = makeDay(3, { isRead: false, bodyText: 'Synthetic completed-job Day 3.' });
+      mockFindDayJob.mockResolvedValue({
+        jobId: 'day-three-already-complete', jobType: 'day', status: 'complete',
+        devotionalId: DEVOTIONAL_ID, dayNumber: 3,
+        result: { devotionalId: DEVOTIONAL_ID, devotionalDay: day },
+      });
+      let tree: ReaderTree;
+      await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+      expect(mockWebViewProps.current?.day?.bodyText).toBe('Synthetic completed-job Day 3.');
+      expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+      expect(peekSyncOutbox()).toEqual(queued);
+      act(() => tree!.unmount());
+    });
+  });
 
   it('offers Open Today after pull and discovery confirm a paused day is absent', async () => {
     seedPausedMissingDay();

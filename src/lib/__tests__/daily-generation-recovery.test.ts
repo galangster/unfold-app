@@ -1,19 +1,31 @@
-jest.mock('../mmkv-storage', () => ({
-  mmkvStorage: { getItem: jest.fn(() => null) },
-}));
+jest.mock('../mmkv-storage', () => {
+  const values = new Map<string, string>();
+  return {
+    mmkvStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+    getDeviceId: () => 'test-device-id',
+  };
+});
 jest.mock('../api-config', () => ({
   PRIMARY_BACKEND_URL: 'https://backend.test',
   getAuthHeaders: jest.fn(async () => ({ 'X-Device-ID': 'test-device-id' })),
 }));
 
 import {
+  acknowledgeDailyGenerationResume,
+  acknowledgeVerifiedDailyGenerationResume,
   createDailyGenerationRecovery,
+  hasDailyGenerationReadOnlyVerdict,
   resetDailyGenerationRecoveryForTesting,
   type DailyGenerationRecoveryDependencies,
   type DailyGenerationRecoveryState,
 } from '../daily-generation-recovery';
 import { ApiError, type GenerationJobResponse } from '../generation-api';
-import type { SyncPushChange } from '../sync-types';
+import { captureSyncSession } from '../generation-session';
+import { drainSyncChange, drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox, replaceSyncOutbox, resetDrainStateForTesting } from '../sync-outbox';
+import type { SyncPushChange, SyncPushResult } from '../sync-types';
 
 function generatedDay(dayNumber = 2, devotionalId = 'devo-1') {
   return {
@@ -50,6 +62,14 @@ function deferred<T>() {
 
 const NOW = new Date('2026-09-08T12:00:00.000Z').getTime();
 
+function activationProof(activated: number, pulled = 10_000) {
+  const winner = {
+    id: 'devo-1', generationMode: 'progressive' as const, archivedAt: null,
+    archivedStateAt: new Date(NOW + activated).toISOString(),
+  };
+  return { devotional: winner, canonicalSeries: [winner], timestamp: new Date(NOW + pulled).toISOString() };
+}
+
 function queuedRead(dayNumber = 1, devotionalId = 'devo-1'): SyncPushChange {
   return {
     table: 'devotional_days',
@@ -73,7 +93,7 @@ function settle() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function setup(overrides: Partial<DailyGenerationRecoveryDependencies> = {}) {
+function setup(overrides: Partial<DailyGenerationRecoveryDependencies> = {}, session = 7, dayNumber = 2) {
   const states: DailyGenerationRecoveryState[] = [];
   const onDay = jest.fn();
   const pendingSleep = deferred<void>();
@@ -93,8 +113,8 @@ function setup(overrides: Partial<DailyGenerationRecoveryDependencies> = {}) {
   };
   const controller = createDailyGenerationRecovery({
     devotionalId: 'devo-1',
-    dayNumber: 2,
-    session: 7,
+    dayNumber,
+    session,
     canMutate: true,
     dependencies,
     onDay,
@@ -537,6 +557,287 @@ describe('daily generation recovery', () => {
     expect(dependencies.submitGenerationJob).not.toHaveBeenCalled();
   });
 
+  it.each(['SERIES_ARCHIVED', 'SERIES_NOT_ACTIVE'])('honors %s on retry without looking up the same failed job', async (code) => {
+    const { controller, dependencies, states } = setup({
+      findDayJob: jest.fn(async () => job({ status: 'failed', canRetry: true })),
+      retryJob: jest.fn(async () => { throw new ApiError('Series is read-only', 409, code); }),
+    });
+    await controller.start();
+    await controller.retry();
+    await controller.retry();
+
+    expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    expect(dependencies.findDayJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.retryJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.submitGenerationJob).not.toHaveBeenCalled();
+  });
+
+  it.each(['SERIES_ARCHIVED', 'SERIES_NOT_ACTIVE'])('keeps %s read-only during checks and remounts but still delivers the exact missing day', async (code) => {
+    const findDayJob = jest.fn().mockResolvedValue(null);
+    const submitGenerationJob = jest.fn().mockRejectedValue(new ApiError('Read-only', 409, code));
+    const first = setup({ findDayJob, submitGenerationJob });
+    await first.controller.start();
+    await first.controller.checkAgain();
+    await first.controller.setOnline(false);
+    await first.controller.setOnline(true);
+    expect(first.states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    first.controller.cancel();
+
+    const next = setup({ findDayJob, submitGenerationJob });
+    await next.controller.start();
+    expect(next.states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    findDayJob.mockResolvedValueOnce(job({ status: 'batched' }));
+    await next.controller.checkAgain();
+    findDayJob.mockResolvedValueOnce(job({ status: 'failed', canRetry: true }));
+    await next.controller.checkAgain();
+    await next.controller.retry();
+    expect(next.states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    expect(next.dependencies.retryJob).not.toHaveBeenCalled();
+    expect(submitGenerationJob).toHaveBeenCalledTimes(1);
+
+    findDayJob.mockResolvedValueOnce({ ...completedJob(), dayNumber: 3 });
+    await next.controller.checkAgain();
+    expect(next.onDay).not.toHaveBeenCalled();
+    findDayJob.mockResolvedValueOnce(completedJob());
+    await next.controller.checkAgain();
+    expect(next.onDay).toHaveBeenCalledWith('devo-1', expect.objectContaining({ id: 'day-devo-1-2' }));
+    expect(next.states.at(-1)?.status).toBe('complete');
+  });
+
+  it('rechecks mutation rights on a retry offered before a sibling watch learned the series is read-only', async () => {
+    const findDayJob = jest.fn(async () => job({ status: 'failed', canRetry: true }));
+    const retryJob = jest.fn().mockRejectedValue(new ApiError('Paused', 409, 'SERIES_NOT_ACTIVE'));
+    const first = setup({ findDayJob, retryJob });
+    const second = setup({ findDayJob, retryJob });
+    await first.controller.start();
+    await second.controller.start();
+    await first.controller.retry();
+    await second.controller.retry();
+    expect(retryJob).toHaveBeenCalledTimes(1);
+    expect(second.states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+  });
+
+  it('does not promote a refused batched job or let a conflict ID override the series verdict', async () => {
+    const findDayJob = jest.fn().mockResolvedValueOnce(job({ status: 'batched' }))
+      .mockResolvedValue(job({ jobId: 'different-batch', status: 'batched' }));
+    const { controller, dependencies, states } = setup({
+      findDayJob,
+      submitGenerationJob: jest.fn().mockRejectedValue(new ApiError('Paused', 409, 'SERIES_ARCHIVED', 'conflict')),
+    });
+    await controller.start();
+    expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    await controller.checkAgain();
+    expect(dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.pollJobStatus).not.toHaveBeenCalled();
+  });
+
+  it('a refusal survives leaving Today without changing any other series, session or paused continuation', async () => {
+    const session = captureSyncSession();
+    const pending = deferred<never>();
+    const today = setup({ submitGenerationJob: jest.fn(() => pending.promise) }, session);
+    const start = today.controller.start();
+    await settle();
+    today.controller.cancel();
+    pending.reject(new ApiError('Paused', 409, 'SERIES_NOT_ACTIVE'));
+    await start;
+    expect(today.states.at(-1)?.status).toBe('checking');
+
+    const next = setup({}, session);
+    const paused = jest.fn();
+    const watch = (devotionalId: string, canMutate: boolean) => createDailyGenerationRecovery({
+      devotionalId, dayNumber: 2, session, canMutate, dependencies: next.dependencies, onDay: next.onDay, onState: paused,
+    });
+    await watch('devo-1', false).start();
+    expect(paused).toHaveBeenLastCalledWith({ status: 'blocked', reason: 'series-read-only', discovered: true });
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'another-series')).toBe(false);
+    expect(hasDailyGenerationReadOnlyVerdict(session + 1, 'devo-1')).toBe(false);
+    acknowledgeDailyGenerationResume(session, 'another-series');
+    await next.controller.start();
+    expect(next.states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    expect(next.dependencies.submitGenerationJob).not.toHaveBeenCalled();
+    await watch('another-series', true).start();
+    expect(next.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    const otherSession = setup({}, session + 1);
+    await otherSession.controller.start();
+    expect(otherSession.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+
+    acknowledgeDailyGenerationResume(session, 'devo-1');
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(false);
+    const resumed = setup({}, session);
+    await resumed.controller.start();
+    expect(resumed.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(resumed.states.at(-1)?.status).toBe('running');
+  });
+
+  it('keeps a locally paused reader read-only without treating a job as absence, then delivers the exact fulfilled day', async () => {
+    const session = captureSyncSession();
+    const first = setup({ submitGenerationJob: jest.fn().mockRejectedValue(new ApiError('Paused', 409, 'SERIES_ARCHIVED')) }, session);
+    await first.controller.start();
+    const onState = jest.fn();
+    const onDay = jest.fn();
+    const findDayJob = jest.fn()
+      .mockResolvedValueOnce(job({ status: 'failed', dayNumber: 3, canRetry: true }))
+      .mockResolvedValueOnce(job({ status: 'complete', dayNumber: 3, result: { devotionalId: 'devo-1', devotionalDay: generatedDay(3) } }));
+    const reader = createDailyGenerationRecovery({
+      devotionalId: 'devo-1', dayNumber: 3, session, canMutate: false, onState, onDay,
+      dependencies: { ...first.dependencies, findDayJob },
+    });
+    await reader.start();
+    expect(onState).toHaveBeenLastCalledWith({ status: 'blocked', reason: 'series-read-only' });
+    await reader.checkAgain();
+    expect(onDay).toHaveBeenCalledWith('devo-1', expect.objectContaining({ id: 'day-devo-1-3' }));
+    expect(first.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(first.dependencies.retryJob).not.toHaveBeenCalled();
+  });
+
+  it('only a fresh unambiguous server winner on an explicit check can release a cross-device refusal', async () => {
+    const session = captureSyncSession();
+    const first = setup({ submitGenerationJob: jest.fn().mockRejectedValue(new ApiError('Paused', 409, 'SERIES_NOT_ACTIVE')) }, session);
+    await first.controller.start();
+    const clock = (ms: number) => new Date(NOW + ms).toISOString();
+    const winner = { id: 'devo-1', generationMode: 'progressive' as const, archivedAt: null, archivedStateAt: clock(2_000) };
+    const response = { devotional: winner, canonicalSeries: [winner], timestamp: clock(3_000) };
+    const stale = { ...winner, archivedStateAt: clock(0) };
+    const future = { ...winner, archivedStateAt: clock(4_100) };
+    const archived = { ...winner, archivedAt: clock(1_500) };
+    const wall = jest.spyOn(Date, 'now').mockReturnValue(NOW + 4_000);
+    try {
+      for (const rejected of [
+        { ...response, seriesDeleted: true },
+        { ...response, devotional: undefined },
+        { ...response, canonicalSeries: undefined },
+        { ...response, canonicalSeries: [] },
+        { ...response, devotional: archived, canonicalSeries: [archived] },
+        { ...response, devotional: future, canonicalSeries: [future], timestamp: clock(4_200) },
+        { ...response, canonicalSeries: [winner, { ...winner, id: 'other' }] },
+        { ...response, canonicalSeries: [winner, { ...winner, id: 'newer', archivedStateAt: clock(2_100) }] },
+        { ...response, canonicalSeries: [winner, winner] },
+        { ...response, canonicalSeries: [stale] },
+        { ...response, devotional: stale, canonicalSeries: [stale] },
+        { ...response, timestamp: clock(1_000) },
+        { ...response, timestamp: clock(7_000) },
+        { ...response, timestamp: 'unknown' },
+      ]) {
+        expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', rejected)).toBe(false);
+      }
+      expect(acknowledgeVerifiedDailyGenerationResume(session + 1, 'devo-1', response)).toBe(false);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'other', response)).toBe(false);
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', response)).toBe(true);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', response)).toBe(false);
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(false);
+      expect(first.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+      const today = setup({}, session);
+      await today.controller.start();
+      expect(today.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    } finally {
+      wall.mockRestore();
+    }
+  });
+
+  it.each(['submit', 'retry', 'demand'])('orders a delayed %s refusal by the original request, not its arrival', async (path) => {
+    const session = captureSyncSession();
+    let time = NOW + 2_000;
+    const pending = deferred<never>();
+    const findDayJob = jest.fn(async () => path === 'submit' ? null : job({ status: path === 'retry' ? 'failed' : 'batched' }));
+    const run = async ({ controller }: ReturnType<typeof setup>) => {
+      await controller.start();
+      if (path === 'retry') await controller.retry();
+    };
+    const first = setup({
+      now: () => time, findDayJob,
+      retryJob: jest.fn(() => pending.promise),
+      submitGenerationJob: jest.fn(() => pending.promise),
+    }, session);
+    const started = run(first);
+    await settle();
+    expect(path === 'retry' ? first.dependencies.retryJob : first.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+
+    // Server refuses at t2, another device resumes at t3. A second listener
+    // joining the same job at t4 must not move its original issue time.
+    time = NOW + 4_000;
+    const sibling = setup({ now: () => time, findDayJob }, session);
+    const joined = run(sibling);
+    await settle();
+    time = NOW + 5_000;
+    pending.reject(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+    await Promise.all([started, joined]);
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+    expect(first.states.at(-1)).toMatchObject({ status: 'blocked', reason: 'series-read-only' });
+
+    const wall = jest.spyOn(Date, 'now').mockReturnValue(NOW + 10_000);
+    try {
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(2_000))).toBe(false);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(3_000, 5_000))).toBe(false);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(3_000, 11_000))).toBe(false);
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(3_000))).toBe(true);
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(false);
+      expect(sibling.dependencies.submitGenerationJob).not.toHaveBeenCalled();
+      expect(sibling.dependencies.retryJob).not.toHaveBeenCalled();
+      expect(first.dependencies.submitGenerationJob).toHaveBeenCalledTimes(path === 'retry' ? 0 : 1);
+      expect(first.dependencies.retryJob).toHaveBeenCalledTimes(path === 'retry' ? 1 : 0);
+    } finally {
+      wall.mockRestore();
+    }
+  });
+
+  it('keeps the newest refused request across days and retires late callbacks after verified activation', async () => {
+    const session = captureSyncSession();
+    let time = NOW + 1_000;
+    const submit = (dayNumber: number) => {
+      const pending = deferred<never>();
+      const { controller } = setup({ now: () => time, submitGenerationJob: jest.fn(() => pending.promise) }, session, dayNumber);
+      return { pending, started: controller.start() };
+    };
+    const oldest = submit(2);
+    await settle();
+    time = NOW + 2_000;
+    const earlier = submit(3);
+    await settle();
+    time = NOW + 4_000;
+    const newer = submit(4);
+    await settle();
+    time = NOW + 5_000;
+    newer.pending.reject(new ApiError('Not active', 409, 'SERIES_NOT_ACTIVE'));
+    await newer.started;
+    time = NOW + 6_000;
+    earlier.pending.reject(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+    await earlier.started;
+
+    const wall = jest.spyOn(Date, 'now').mockReturnValue(NOW + 10_000);
+    try {
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(3_000))).toBe(false);
+      expect(acknowledgeVerifiedDailyGenerationResume(session, 'devo-1', activationProof(5_000))).toBe(true);
+      oldest.pending.reject(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+      await oldest.started;
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(false);
+    } finally {
+      wall.mockRestore();
+    }
+  });
+
+  it('a verified resume cannot inherit a stale submit flight or its late refusal', async () => {
+    const session = captureSyncSession();
+    const pending = deferred<never>();
+    const old = setup({ submitGenerationJob: jest.fn(() => pending.promise) }, session);
+    const start = old.controller.start();
+    await settle();
+    acknowledgeDailyGenerationResume(session, 'devo-1');
+    const next = setup({}, session);
+    const restarted = next.controller.start();
+    await settle();
+    pending.reject(new ApiError('Paused', 409, 'SERIES_ARCHIVED'));
+    await Promise.all([start, restarted]);
+    expect(next.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(next.states.at(-1)?.status).toBe('running');
+    expect(old.states.at(-1)?.status).toBe('checking');
+    const active = setup({ findDayJob: jest.fn(async () => job({ status: 'failed', canRetry: true })) }, session);
+    await active.controller.start();
+    expect(active.states.at(-1)).toMatchObject({ status: 'failed', canRetry: true });
+  });
+
   it('treats an ambiguous retry transport failure as connection loss without submitting', async () => {
     const { controller, dependencies, states } = setup({
       findDayJob: jest.fn(async () => job({ status: 'failed', canRetry: true })),
@@ -780,6 +1081,193 @@ describe('daily generation recovery when the server is waiting on the last read'
     resetDailyGenerationRecoveryForTesting();
   });
 
+  async function cancelPendingDayThree(session: number) {
+    const pending = deferred<never>();
+    const previous = setup({ submitGenerationJob: jest.fn(() => pending.promise) }, session, 3);
+    const started = previous.controller.start();
+    await settle();
+    expect(previous.dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    previous.controller.cancel();
+    return async () => {
+      pending.reject(new ApiError('Not active', 409, 'SERIES_NOT_ACTIVE'));
+      await started;
+      expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+      expect(previous.states.at(-1)?.status).toBe('checking');
+    };
+  }
+
+  it.each(['held', 'queued'])('never pushes a %s read after a canceled sibling reports a refusal', async (source) => {
+    const session = captureSyncSession();
+    const refuse = await cancelPendingDayThree(session);
+    const read = queuedRead(3);
+    const outbox = source === 'queued' ? [read] : [];
+    const pending = deferred<never>();
+    const { controller, dependencies, states } = setup({
+      peekSyncOutbox: jest.fn(() => outbox),
+      requeueLocalRead: jest.fn(() => read),
+      submitGenerationJob: jest.fn(() => pending.promise),
+    }, session, 4);
+    const active = controller.start();
+    await settle();
+    expect(dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    await refuse();
+    pending.reject(dayNotReady('ahead_of_reading'));
+    await active;
+
+    expect(dependencies.requeueLocalRead).not.toHaveBeenCalled();
+    expect(dependencies.drainSyncChange).not.toHaveBeenCalled();
+    expect(dependencies.findDayJob).toHaveBeenCalledTimes(1);
+    expect(outbox).toEqual(source === 'queued' ? [read] : []);
+    expect(states).toEqual([
+      { status: 'checking', operation: 'discover' },
+      { status: 'blocked', reason: 'series-read-only' },
+    ]);
+  });
+
+  it.each(['submit', 'demand', 'retry', 'transport', 'service', 'calendar'])(
+    'keeps a sibling refusal ahead of a late %s failure or conflict', async (path) => {
+      const session = captureSyncSession();
+      const refuse = await cancelPendingDayThree(session);
+      const pending = deferred<never>();
+      const { controller, dependencies, states } = setup({
+        findDayJob: jest.fn(async () => path === 'retry' || path === 'demand'
+          ? job({ dayNumber: 4, status: path === 'retry' ? 'failed' : 'batched' }) : null),
+        submitGenerationJob: jest.fn(() => pending.promise),
+        retryJob: jest.fn(() => pending.promise),
+      }, session, 4);
+      if (path === 'retry') await controller.start();
+      const active = path === 'retry' ? controller.retry() : controller.start();
+      await settle();
+      expect(path === 'retry' ? dependencies.retryJob : dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+      await refuse();
+      const errors: Record<string, Error> = {
+        transport: new Error('offline'),
+        service: new ApiError('Unavailable', 503, 'UNAVAILABLE'),
+        calendar: dayNotReady('ahead_of_calendar'),
+      };
+      pending.reject(errors[path] ?? new ApiError('Conflict', 409, 'JOB_EXISTS', 'another-job'));
+      await active;
+      expect(dependencies.pollJobStatus).not.toHaveBeenCalled();
+      expect(dependencies.findDayJob).toHaveBeenCalledTimes(1);
+      expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+    },
+  );
+
+  it.each(['accepted', 'timeout', 'error'])('leaves an existing read push alone but stops recovery if refused during it (%s)', async (outcome) => {
+    const session = captureSyncSession();
+    const refuse = await cancelPendingDayThree(session);
+    const read = queuedRead(3);
+    const saving = deferred<SyncPushResult | undefined>();
+    const { controller, dependencies, states } = setup({
+      peekSyncOutbox: jest.fn(() => [read]),
+      submitGenerationJob: jest.fn().mockRejectedValue(dayNotReady('ahead_of_reading')),
+      drainSyncChange: jest.fn(() => saving.promise),
+    }, session, 4);
+    const active = controller.start();
+    await settle();
+    expect(dependencies.drainSyncChange).toHaveBeenCalledWith(read, session, { deadlineAt: NOW + 5_000, canStartFollowUp: expect.any(Function) });
+    await refuse();
+    if (outcome === 'error') saving.reject(new Error('offline'));
+    else saving.resolve(outcome === 'timeout' ? undefined : {
+      table: 'devotional_days', id: read.id, status: 'accepted', serverUpdatedAt: new Date(NOW).toISOString(),
+    });
+    await active;
+    expect(dependencies.findDayJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.peekSyncOutbox).toHaveBeenCalledTimes(1);
+    expect(dependencies.drainSyncChange).toHaveBeenCalledTimes(1);
+    expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+  });
+
+  it('still delivers an exact conflict result already requested before the refusal', async () => {
+    const session = captureSyncSession();
+    const refuse = await cancelPendingDayThree(session);
+    const pending = deferred<GenerationJobResponse>();
+    const { controller, dependencies, onDay, states } = setup({
+      submitGenerationJob: jest.fn().mockRejectedValue(new ApiError('Conflict', 409, 'JOB_EXISTS', 'job-1')),
+      pollJobStatus: jest.fn(() => pending.promise),
+    }, session, 4);
+    const active = controller.start();
+    await settle();
+    expect(dependencies.pollJobStatus).toHaveBeenCalledWith('job-1', session);
+    await refuse();
+    pending.resolve(job({
+      dayNumber: 4, status: 'complete', result: { devotionalId: 'devo-1', devotionalDay: generatedDay(4) },
+    }));
+    await active;
+    expect(onDay).toHaveBeenCalledWith('devo-1', expect.objectContaining({ id: 'day-devo-1-4' }));
+    expect(states.at(-1)?.status).toBe('complete');
+    expect(hasDailyGenerationReadOnlyVerdict(session, 'devo-1')).toBe(true);
+    expect(dependencies.drainSyncChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['allowed', 'refused', 'retired'])('rechecks permission before following an older outbox drain (%s)', async (scope) => {
+    const session = captureSyncSession();
+    const older = queuedRead(1, 'another-series');
+    const held = queuedRead(3);
+    const pending = deferred<Response>();
+    const requests: SyncPushChange[][] = [];
+    const accepted = (changes: SyncPushChange[]) => ({
+      ok: true,
+      json: async () => ({ results: changes.map(({ table, id }) => ({
+        table, id, status: 'accepted', serverUpdatedAt: new Date(NOW).toISOString(),
+      })) }),
+    } as Response);
+    const fetch = jest.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const { changes } = JSON.parse(init!.body as string);
+      requests.push(changes);
+      return requests.length === 1 ? pending.promise : accepted(changes);
+    });
+    resetDrainStateForTesting();
+    replaceSyncOutbox([]);
+    try {
+      const refuse = scope === 'refused' ? await cancelPendingDayThree(session) : null;
+      enqueueSyncChanges([older]);
+      const firstCycle = drainSyncOutbox();
+      await settle();
+      expect(requests).toEqual([[older]]);
+
+      // The held read misses the immutable first snapshot. Actual outbox
+      // code joins the older cycle and normally starts a second one for it.
+      const { controller, dependencies, states } = setup({
+        now: Date.now,
+        peekSyncOutbox,
+        requeueLocalRead: jest.fn(() => { enqueueSyncChanges([held]); return held; }),
+        drainSyncChange: jest.fn(drainSyncChange),
+        submitGenerationJob: jest.fn().mockRejectedValueOnce(dayNotReady('ahead_of_reading'))
+          .mockResolvedValue({ jobId: 'next', status: 'pending', devotionalId: 'devo-1' }),
+      }, session, 4);
+      const active = controller.start();
+      await settle();
+      expect(dependencies.drainSyncChange).toHaveBeenCalledTimes(1);
+      expect(peekSyncOutbox()).toEqual([older, held]);
+      if (refuse) await refuse();
+      if (scope === 'retired') acknowledgeDailyGenerationResume(session, 'devo-1');
+      pending.resolve(accepted([older]));
+      await Promise.all([firstCycle, active]);
+
+      if (scope === 'allowed') {
+        expect(states.at(-1)?.status).toBe('running');
+        expect(dependencies.submitGenerationJob).toHaveBeenCalledTimes(2);
+      } else {
+        expect(requests).toEqual([[older]]);
+        expect(peekSyncOutbox()).toEqual([held]);
+        expect(dependencies.submitGenerationJob).toHaveBeenCalledTimes(1);
+        if (refuse) expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'series-read-only' });
+        // Normal sync still owns the durable read and can deliver it later.
+        await drainSyncOutbox();
+      }
+      expect(requests).toEqual([[older], [held]]);
+      expect(peekSyncOutbox()).toEqual([]);
+      controller.cancel();
+    } finally {
+      pending.resolve(accepted([older]));
+      fetch.mockRestore();
+      resetDrainStateForTesting();
+      replaceSyncOutbox([]);
+    }
+  });
+
   it('saves the queued read, then re-checks once and starts the day', async () => {
     const read = queuedRead(1);
     const submitGenerationJob = jest.fn()
@@ -801,7 +1289,7 @@ describe('daily generation recovery when the server is waiting on the last read'
     await controller.start();
 
     expect(drainSyncChange).toHaveBeenCalledTimes(1);
-    expect(drainSyncChange).toHaveBeenCalledWith(read, 7, { deadlineAt: NOW + 5_000 });
+    expect(drainSyncChange).toHaveBeenCalledWith(read, 7, { deadlineAt: NOW + 5_000, canStartFollowUp: expect.any(Function) });
     expect(dependencies.findDayJob).toHaveBeenCalledTimes(2);
     expect(submitGenerationJob).toHaveBeenCalledTimes(2);
     expect(states).toContainEqual({ status: 'blocked', reason: 'read-sync-pending' });
@@ -829,7 +1317,7 @@ describe('daily generation recovery when the server is waiting on the last read'
 
     expect(requeueLocalRead).toHaveBeenCalledTimes(1);
     expect(requeueLocalRead).toHaveBeenCalledWith('devo-1', 1);
-    expect(drainSyncChange).toHaveBeenCalledWith(held, 7, { deadlineAt: NOW + 5_000 });
+    expect(drainSyncChange).toHaveBeenCalledWith(held, 7, { deadlineAt: NOW + 5_000, canStartFollowUp: expect.any(Function) });
     expect(submitGenerationJob).toHaveBeenCalledTimes(2);
     expect(states.at(-1)).toMatchObject({ status: 'running', jobId: 'job-new' });
     controller.cancel();

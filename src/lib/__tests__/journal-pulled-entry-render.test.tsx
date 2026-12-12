@@ -5,9 +5,9 @@
  * both screens threw `.trim` on undefined into the root error boundary.
  */
 import React from 'react';
+import { ScrollView, Text as NativeText } from 'react-native';
+import type { ReactTestRenderer } from 'react-test-renderer';
 
-// react-test-renderer types are not installed in this app; keep this aligned
-// with the existing component-test pattern.
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
@@ -246,6 +246,50 @@ describe('journal screens with a sync-restored entry', () => {
       .findAll((node: any) => typeof node.type !== 'string' && node.props.children === 'Restored freewrite text from the server');
     expect(texts.length).toBeGreaterThan(0);
     act(() => tree.unmount());
+  });
+
+  it('remeasures uncapped journal text on live Dynamic Type changes without remounting the scroll view', () => {
+    pullServerEntry();
+    useUnfoldStore.setState((state) => ({
+      journalEntries: state.journalEntries.map((entry) => ({
+        ...entry,
+        questionResponses: [{ question: 'What stood out?', response: 'A quiet moment.' }],
+        soapResponses: { scripture: '', observation: 'A detail.', application: '', prayer: '' },
+        prayerRequests: [{
+          id: 'prayer-1', text: 'A prayer.', isAnswered: true,
+          createdAt: entry.createdAt, answeredAt: entry.createdAt,
+        }],
+      })),
+    }));
+
+    const dimensions = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions');
+    const viewport = { width: 402, height: 874, scale: 3, fontScale: 1 };
+    dimensions.mockReturnValue(viewport);
+    let tree!: ReactTestRenderer;
+    try {
+      act(() => { tree = renderer.create(<JournalDetailScreen />); });
+      const scroll = tree.root.findByType(ScrollView);
+      const original = scroll.findAllByType(NativeText);
+      const copy = original.map((node) => node.props.children);
+      expect(copy).toEqual(expect.arrayContaining([
+        'Test Series', 'Day 1', expect.stringMatching(/^Day 1 ·/), SERVER_FREEWRITE_ROW.data.content,
+        'What stood out?', 'A quiet moment.', 'Observation', 'A detail.', 'A prayer.', expect.stringMatching(/^Answered /),
+      ]));
+      let previous = original;
+      for (const fontScale of [1.8, 3.1, 1]) {
+        dimensions.mockReturnValue({ ...viewport, fontScale });
+        act(() => tree.update(<JournalDetailScreen />));
+        expect(tree.root.findByType(ScrollView)).toBe(scroll);
+        const hosts = scroll.findAllByType(NativeText);
+        expect(hosts.map((node) => node.props.children)).toEqual(copy);
+        expect(hosts.every((node, index) => node !== previous[index])).toBe(true);
+        expect(hosts.every((node) => node.props.maxFontSizeMultiplier === 0 && !node.props.numberOfLines)).toBe(true);
+        previous = hosts;
+      }
+    } finally {
+      act(() => tree?.unmount());
+      dimensions.mockRestore();
+    }
   });
 });
 

@@ -15,6 +15,7 @@ import {
   serializeDevotionalPullCursor,
 } from './devotional-pull-cursor';
 import type { CommittedDevotionalPull, DevotionalPullCursor, DevotionalPullScope } from './devotional-pull-cursor';
+import { isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { extractDevotionalLifecycle } from './devotional-lifecycle';
 import { bindPulledDevotionalSession } from './devotional-pulled-content';
 import { logger } from './logger';
@@ -58,6 +59,8 @@ export type PulledDevotionalContent = {
   seriesDeleted?: boolean;
   /** All nondeleted rows, needed to prove selection after a force-full pull. */
   canonicalSeries?: PulledDevotionalMetadata[];
+  /** Only projected on an explicit recovery full pull, from the same server snapshot. */
+  activeAlternative?: PulledDevotionalContent;
   days: DevotionalDay[];
   timestamp: string;
 };
@@ -207,6 +210,7 @@ export type PullDevotionalContentOptions = {
    * distrust the cursor.
    */
   forceFull?: boolean;
+  includeActiveAlternative?: boolean;
   /** Bound an explicit resume verification; ordinary pull behavior stays unchanged. */
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -319,8 +323,24 @@ export async function pullDevotionalContent(
     operation.assertCurrent();
     bindPulledDevotionalSession(pulled, session);
 
+    if (options.includeActiveAlternative && decision.mode === 'full') {
+      const candidates = pulled.canonicalSeries ?? [];
+      const winner = candidates.find((row) => row.id !== devotionalId && isStrictActiveSeriesWinner(row.id, candidates));
+      if (winner) {
+        const alternative = extractPulledDevotionalContent(payload, winner.id);
+        bindPulledDevotionalSession(alternative, session);
+        pulled.activeAlternative = alternative;
+      }
+    }
+
     if (isValidTimestamp(payload.timestamp)) {
       pendingCursors.set(pulled, { scope, mode: decision.mode, timestamp: payload.timestamp, startedAt, session });
+      if (pulled.activeAlternative?.devotional) {
+        pendingCursors.set(pulled.activeAlternative, {
+          scope: currentDevotionalPullScope(pulled.activeAlternative.devotional.id),
+          mode: 'full', timestamp: payload.timestamp, startedAt, session,
+        });
+      }
     } else {
       logger.warn('[sync/devotional-pull] response has no server timestamp; cursor will not advance');
     }

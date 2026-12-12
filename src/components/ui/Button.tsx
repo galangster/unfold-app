@@ -1,6 +1,6 @@
 /**
  * Unfold Design System — Button
- * Standardized button component with 5 variants and 3 sizes.
+ * Standardized button component with 5 variants and 4 sizes.
  * Uses design tokens internally. Theme-aware (dark/light/accent).
  */
 
@@ -14,7 +14,9 @@ import {
   StyleSheet,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
+import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { logger } from '@/lib/logger';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -26,7 +28,7 @@ import { renderIcon, DISABLED_OPACITY } from './utils';
 // ---------------------------------------------------------------------------
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'icon';
-type ButtonSize = 'lg' | 'md' | 'sm';
+type ButtonSize = 'hero' | 'lg' | 'md' | 'sm';
 
 interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   variant?: ButtonVariant;
@@ -45,6 +47,14 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
 // ---------------------------------------------------------------------------
 
 const SIZE_CONFIG = {
+  hero: {
+    height: Spacing[14],
+    paddingHorizontal: Spacing[4],
+    paddingVertical: Spacing[4],
+    iconSize: Spacing[6],
+    radius: Radius.full,
+    typography: Typography.uiHero,
+  },
   lg: {
     height: 52,
     paddingHorizontal: Spacing[6], // 24
@@ -153,8 +163,9 @@ export function Button({
   const getTextColor = () => {
     switch (variant) {
       case 'primary':
-        // White text on accent — works for both dark/light since accent is mid-tone
-        return colors.contrastText ?? '#FFFFFF';
+        return size === 'hero'
+          ? accentFillInk(colors.accent, colors.contrastText ?? colors.background)
+          : colors.contrastText ?? '#FFFFFF';
       case 'secondary':
         return colors.text;
       case 'ghost':
@@ -191,11 +202,8 @@ export function Button({
   // --- Render ------------------------------------------------------------
 
   const isIconOnly = variant === 'icon';
-  const iconOnlySize = {
-    lg: 52,
-    md: 44,
-    sm: 32,
-  }[size];
+  // On live Dynamic Type changes only the text should remeasure, not the focused control.
+  const LabelText = size === 'hero' ? ReaderText : Text;
 
   return (
     <TouchableOpacity
@@ -213,7 +221,7 @@ export function Button({
           borderRadius: isIconOnly ? sizeConfig.height / 2 : sizeConfig.radius,
           paddingHorizontal: isIconOnly ? 0 : sizeConfig.paddingHorizontal,
           paddingVertical: isIconOnly ? 0 : sizeConfig.paddingVertical,
-          width: isIconOnly ? iconOnlySize : undefined,
+          width: isIconOnly ? sizeConfig.height : undefined,
           ...variantStyles,
         },
         fullWidth && styles.fullWidth,
@@ -241,7 +249,7 @@ export function Button({
 
         {/* Label */}
         {label && !loading && !isIconOnly && (
-          <Text
+          <LabelText
             style={[
               sizeConfig.typography,
               styles.label,
@@ -249,7 +257,7 @@ export function Button({
             ]}
           >
             {label}
-          </Text>
+          </LabelText>
         )}
 
         {/* Right icon */}

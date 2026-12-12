@@ -484,6 +484,33 @@ describe('devotional sync pull recovery', () => {
     expect(emptyLine.days[0]?.nextPick).toBeUndefined();
   });
 
+  it.each(['winner', 'tie', 'ordinary'])('projects only a proved alternative from the same full snapshot (%s)', async (kind) => {
+    const alternativeId = 'server-active-series';
+    const timestamp = '2026-04-25T12:00:00.000Z';
+    const originalCreated = '2026-04-22T12:00:00.000Z';
+    function metadata(id: string, createdAt: string) {
+      return { id, updatedAt: timestamp, deleted: false, data: { createdAt, generationMode: 'progressive' } };
+    }
+    const targetDay = dayRecord(4);
+    respondWith({ timestamp, changes: {
+      devotionals: [metadata(DEVOTIONAL_ID, originalCreated), metadata(alternativeId,
+        kind === 'tie' ? originalCreated : '2026-04-23T12:00:00.000Z')],
+      devotional_days: [dayRecord(2), { ...targetDay, data: { ...targetDay.data, devotionalId: alternativeId } }],
+    } });
+    const source = await pullDevotionalContent(DEVOTIONAL_ID, { forceFull: true, includeActiveAlternative: kind !== 'ordinary' });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(source.days.map((day) => day.dayNumber)).toEqual([2]);
+    expect(storedCursor()).toBeNull();
+    if (kind !== 'winner') {
+      expect(source.activeAlternative).toBeUndefined();
+      return;
+    }
+    expect(source.activeAlternative?.devotional?.id).toBe(alternativeId);
+    expect(source.activeAlternative?.days.map((day) => day.dayNumber)).toEqual([4]);
+    expect(commitDevotionalPullCursor(source.activeAlternative!)).toBe(true);
+    expect(storedCursor()?.devotionalId).toBe(alternativeId);
+  });
+
   it('posts an authenticated full pull and extracts the requested devotional', async () => {
     seedLocalDevotional();
     mockFetch.mockResolvedValue({

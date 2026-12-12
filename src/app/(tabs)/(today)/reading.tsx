@@ -3,6 +3,7 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
 import { clearBookOpening } from '@/lib/book-opening';
 import { markBookReaderReadyWithSnapshot } from '@/lib/book-opening-capture';
+import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationResume, hasDailyGenerationReadOnlyVerdict } from '@/lib/daily-generation-recovery';
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
 import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useAutoHide } from '@/hooks/useAutoHide';
@@ -59,7 +60,8 @@ import {
   SyncPullRateLimitedError,
   type SyncCheckCooldown,
 } from '@/lib/sync-pull-backoff';
-import { applyPulledDevotionalContent } from '@/lib/devotional-pulled-content';
+import { applyPulledDevotionalContent, findExactPulledReading, findPulledActiveReading } from '@/lib/devotional-pulled-content';
+import { peekSyncOutbox } from '@/lib/sync-outbox';
 import { canPulledSeriesTakeEmptyToday } from '@/lib/devotional-resume-selection';
 import {
   captureSyncSession,
@@ -466,19 +468,30 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const missingDevotionalPullFailedRef = useRef<Record<string, true>>({});
   const [missingDevotionalRetryKey, setMissingDevotionalRetryKey] = useState(0);
   const readingMountedRef = useRef(true);
+  const activeReadingLookupRef = useRef<AbortController | null>(null);
+  const [activeReadingLookup, setActiveReadingLookup] = useState<{ key: string; error?: string } | null>(null);
   const pausedRecoveryContextRef = useRef<PausedSeriesRecoveryContext | null>(null);
   const continuationDialogRef = useRef<PausedSeriesRecoveryContext | null>(null);
   const continuationPendingRef = useRef<PausedSeriesResume | null>(null);
-  const [isContinuingSeries, setIsContinuingSeries] = useState(false);
+  const [continuationPhase, setContinuationPhase] = useState<'confirming' | 'resuming' | null>(null);
+  const isContinuingSeries = continuationPhase === 'resuming';
   const [continuationError, setContinuationError] = useState<string | null>(null);
 
+  const cancelActiveReadingLookup = useCallback(() => {
+    const request = activeReadingLookupRef.current;
+    activeReadingLookupRef.current = null;
+    request?.abort();
+    if (readingMountedRef.current) setActiveReadingLookup(null);
+  }, []);
+
   const cancelContinuation = useCallback(() => {
+    cancelActiveReadingLookup();
     continuationPendingRef.current?.cancel();
     continuationPendingRef.current = null;
     continuationDialogRef.current = null;
-    setIsContinuingSeries(false);
+    setContinuationPhase(null);
     setContinuationError(null);
-  }, []);
+  }, [cancelActiveReadingLookup]);
 
   const handleReaderBack = useCallback(() => {
     cancelContinuation();
@@ -494,7 +507,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   useEffect(() => {
     continuationDialogRef.current = null;
-    if (!continuationPendingRef.current) setContinuationError(null);
+    if (!continuationPendingRef.current) {
+      setContinuationPhase(null);
+      setContinuationError(null);
+    }
   }, [effectiveDevotionalId, viewingDay, currentDevotionalId, isReadingFocused]);
 
   const translateX = useSharedValue(0);
@@ -1919,15 +1935,25 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       if (!isRecoveryCurrent()) {
         return 'skipped';
       }
-      applyPulledDevotionalContent({
-        devotionalId: currentDevotional.id,
-        pulled,
-        updateDevotionalDays,
-        updateDevotionals: updateSyncedDevotionals,
-      });
-      commitDevotionalPullCursor(pulled);
-
-      const targetDay = pulled.days.find((day) => day.dayNumber === viewingDay);
+      const isReadOnlyRecovery = isProgressiveDay
+        && hasDailyGenerationReadOnlyVerdict(session, currentDevotional.id);
+      const targetDay = isReadOnlyRecovery
+        ? findExactPulledReading(currentDevotional.id, viewingDay, pulled, currentDevotional)
+        : pulled.days.find((day) => day.dayNumber === viewingDay);
+      if (isReadOnlyRecovery) {
+        // This is a handoff to reading options, not consent to switch series.
+        // The reader can recover its exact saved day without applying a full
+        // selection/lifecycle update or advancing the full-pull cursor.
+        if (targetDay) updateDevotionalDays(currentDevotional.id, [targetDay]);
+      } else {
+        applyPulledDevotionalContent({
+          devotionalId: currentDevotional.id,
+          pulled,
+          updateDevotionalDays,
+          updateDevotionals: updateSyncedDevotionals,
+        });
+        commitDevotionalPullCursor(pulled);
+      }
       if (targetDay) {
         void logBugEvent('reading-sync-recovery', 'recovered-missing-day-from-sync-pull', {
           devotionalId: currentDevotional.id,
@@ -2023,8 +2049,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   });
 
   useEffect(() => {
-    setDiscoveredAbsentKey((previous) => (
-      nextConfirmedAbsentKey(previous, dailyRecoveryKey, dailyGeneration.state)
+    const verdict = dailyGeneration.state;
+    setDiscoveredAbsentKey((previous) => nextConfirmedAbsentKey(
+      previous, dailyRecoveryKey,
+      verdict.status === 'blocked' && verdict.reason === 'series-read-only' && verdict.discovered
+        ? { status: 'idle', discovered: true } : verdict,
     ));
   }, [dailyGeneration.state, dailyRecoveryKey]);
 
@@ -2034,7 +2063,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     dayNumber: viewingDay,
     confirmedMissingDayKey,
     discoveredAbsentKey,
-    generationState: dailyGeneration.state,
+    generationState: dailyGeneration.state.status === 'blocked'
+      && dailyGeneration.state.reason === 'series-read-only' && dailyGeneration.state.discovered
+      ? { status: 'idle', discovered: true } : dailyGeneration.state,
     isCheckingForSyncedDay,
     isFocused: isReadingFocused,
     isOnline,
@@ -2043,16 +2074,112 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   pausedRecoveryContextRef.current = pausedRecoveryContext;
   const continuationDay = getPausedSeriesContinuationDay(pausedRecoveryContext, calendarNow);
 
+  useLayoutEffect(() => () => {
+    if (activeReadingLookupRef.current) cancelActiveReadingLookup();
+  }, [effectiveDevotionalId, viewingDay, params.dayRequest, currentDevotionalId, isReadingFocused, isOnline, readBudgetBlocked, cancelActiveReadingLookup]);
+
+  // Both actions own the same selection. Guard at tap time as well as in
+  // render: the other handler can still fire before disabled reaches native.
+  const seriesActionInFlight = () => Boolean(
+    activeReadingLookupRef.current || continuationDialogRef.current || continuationPendingRef.current,
+  );
+
+  const openVerifiedActiveReading = async () => {
+    if (!dailyRecoveryKey || !effectiveDevotionalId || seriesActionInFlight() || !isOnline || readBudgetBlocked) return;
+    const sourceId = effectiveDevotionalId;
+    const key = dailyRecoveryKey;
+    const activeAtTap = useUnfoldStore.getState().currentDevotionalId;
+    const session = captureSyncSession();
+    const request = new AbortController();
+    const stillHere = () => {
+      const latest = pausedRecoveryContextRef.current;
+      const currentSource = useUnfoldStore.getState().devotionals.find((series) => series.id === sourceId);
+      return activeReadingLookupRef.current === request && readingMountedRef.current && !request.signal.aborted && isSyncSessionCurrent(session)
+        && latest?.isFocused && latest.isOnline && !latest.readBudgetBlocked
+        && latest.devotional?.id === sourceId && latest.dayNumber === viewingDay
+        && selectRenderableDevotionalDay(currentSource, viewingDay).status !== 'ready';
+    };
+    activeReadingLookupRef.current = request;
+    setActiveReadingLookup({ key });
+    const applyOnlyReading = (id: string, pulled: Awaited<ReturnType<typeof pullDevotionalContent>>) => {
+      applyPulledDevotionalContent({
+        devotionalId: id, pulled, updateDevotionalDays,
+        updateDevotionals: (update) => useUnfoldStore.setState((state) => ({
+          // Passing no current series prevents applying unrelated sibling lifecycle changes.
+          devotionals: update(state.devotionals),
+        })),
+      });
+      commitDevotionalPullCursor(pulled);
+    };
+    const options = { forceFull: true, includeActiveAlternative: true, timeoutMs: 8_000, signal: request.signal };
+    try {
+      const source = await pullDevotionalContent(sourceId, options);
+      if (!stillHere() || useUnfoldStore.getState().currentDevotionalId !== activeAtTap) return;
+      const heldSource = useUnfoldStore.getState().devotionals.find((series) => series.id === sourceId);
+      const exact = findExactPulledReading(sourceId, viewingDay, source, heldSource);
+      if (exact) {
+        // Recover just the requested day; do not advance the full-pull cursor.
+        updateDevotionalDays(sourceId, [exact]);
+        return;
+      }
+      const pulled = source.activeAlternative;
+      const target = pulled?.devotional;
+      if (!pulled || !target || target.id === sourceId) {
+        // A different device may have resumed the original series after the
+        // refusal. A fresh matching clock can clear the refusal without this
+        // button preparing content or switching the local selection.
+        const accepted = source.devotional;
+        const held = useUnfoldStore.getState().devotionals;
+        const noPendingLifecycle = !peekSyncOutbox().some((change) =>
+          change.table === 'devotionals' && (change.deleted || Boolean(change.data.archivedStateAt)));
+        if (activeAtTap === sourceId && heldSource && accepted?.id === sourceId
+          && accepted.archivedAt === null && !heldSource.archivedAt && noPendingLifecycle
+          && (heldSource.archivedStateAt ?? '') <= (accepted.archivedStateAt ?? '')
+          && canPulledSeriesTakeEmptyToday(sourceId, held.map((series) => series.id === sourceId
+            ? { ...series, createdAt: accepted.createdAt ?? series.createdAt, archivedStateAt: accepted.archivedStateAt }
+            : series), source.canonicalSeries)
+          && acknowledgeVerifiedDailyGenerationResume(session, sourceId, source)) {
+          router.navigate('/(tabs)/(today)');
+          return;
+        }
+        throw new Error('No verified active reading');
+      }
+      const day = findPulledActiveReading(target.id, pulled, useUnfoldStore.getState().devotionals);
+      if (day === null) throw new Error('Active reading not ready');
+      applyOnlyReading(target.id, pulled);
+      // This explicit tap aligns local Today with the proved server target.
+      // Do not archive the source, write progress, or start any generation here.
+      setCurrentDevotional(target.id);
+      if (useUnfoldStore.getState().currentDevotionalId !== target.id) throw new Error('Active selection refused');
+      acknowledgeDailyGenerationResume(session, target.id);
+      router.setParams({ devotionalId: target.id, dayNumber: String(day), readOnly: '' });
+      setViewingDay(day);
+    } catch {
+      if (stillHere()) {
+        setActiveReadingLookup({ key, error: 'Couldn’t open the active reading. Try again, or go back.' });
+        setCheckCooldown(syncCheckCooldown(Date.now()));
+      }
+    } finally {
+      if (activeReadingLookupRef.current === request) {
+        activeReadingLookupRef.current = null;
+        if (readingMountedRef.current) setActiveReadingLookup((state) => state?.key === key && !state.error ? null : state);
+      }
+    }
+  };
+
   const handleContinueSeries = () => {
-    if (!currentDevotional || continuationDay === null || continuationDialogRef.current || continuationPendingRef.current) return;
+    if (!currentDevotional || continuationDay === null || seriesActionInFlight()) return;
     const devotionalId = currentDevotional.id;
     const activeId = currentDevotionalId;
     const session = captureSyncSession();
     const activeTitle = devotionals.find((series) => series.id === activeId)?.title;
     const confirmation = pausedRecoveryContext;
     continuationDialogRef.current = confirmation;
+    setContinuationPhase('confirming');
     const closeConfirmation = () => {
-      if (continuationDialogRef.current === confirmation) continuationDialogRef.current = null;
+      if (continuationDialogRef.current !== confirmation) return;
+      continuationDialogRef.current = null;
+      if (readingMountedRef.current) setContinuationPhase(null);
     };
 
     Alert.alert(
@@ -2076,7 +2203,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             || getPausedSeriesContinuationDay(pausedRecoveryContextRef.current!) !== continuationDay) return;
           const pending = createPausedSeriesResume({ devotionalId, expectedActiveId: activeId, session, isViewCurrent });
           continuationPendingRef.current = pending;
-          setIsContinuingSeries(true);
+          setContinuationPhase('resuming');
           setContinuationError(null);
           void (async () => {
             try {
@@ -2093,7 +2220,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             } finally {
               if (continuationPendingRef.current === pending) {
                 continuationPendingRef.current = null;
-                if (readingMountedRef.current) setIsContinuingSeries(false);
+                if (readingMountedRef.current) setContinuationPhase(null);
               }
             }
           })();
@@ -2349,10 +2476,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     );
     const usesDailyRecovery = isCanonicalProgressiveDevotional(currentDevotional);
     const dailyState = dailyGeneration.state;
+    const needsActiveLookup = dailyState.status === 'blocked' && dailyState.reason === 'series-read-only';
     // Only the current series gets new days. Once a full pull confirms this
     // day of a paused series is not on the server, another check cannot produce
     // it. A job that was already running when the series was left still shows.
     const isPausedSeriesDay = usesDailyRecovery
+      && !needsActiveLookup
       && !isViewingActiveSeries
       && confirmedMissingDayKey === dailyRecoveryKey
       && discoveredAbsentKey === dailyRecoveryKey
@@ -2370,22 +2499,29 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       && dailyState.status === 'failed'
       && dailyState.canRetry
       && dailyState.failureKind === 'job';
-    const isCheckBusy = usesDailyRecovery ? isDailyChecking : isCheckingForSyncedDay;
+    const activeLookup = activeReadingLookup?.key === dailyRecoveryKey ? activeReadingLookup : null;
+    const isOpeningActiveReading = Boolean(activeLookup && !activeLookup.error);
+    const isContinuationDisabled = continuationPhase !== null || isOpeningActiveReading;
+    const isCheckBusy = (usesDailyRecovery ? isDailyChecking : isCheckingForSyncedDay)
+      || (needsActiveLookup && isOpeningActiveReading);
     // Each check is a full pull plus a job lookup against the per-user read
     // budget, so the button rests between checks instead of taking every tap.
-    const isCheckResting = checkCooldown !== null && !canRetryDailyJob;
-    const isPrimaryActionDisabled = !isPausedSeriesDay && (isCheckBusy || isCheckResting || readBudgetBlocked);
+    const isCheckResting = checkCooldown !== null && !canRetryDailyJob && (!needsActiveLookup || Boolean(activeLookup?.error));
+    const isPrimaryActionDisabled = !isPausedSeriesDay && (isCheckBusy || isCheckResting || readBudgetBlocked
+      || (needsActiveLookup && (!isOnline || continuationPhase !== null)));
     const primaryActionLabel = isPausedSeriesDay
       ? 'Open Today'
       : isCheckBusy
         ? 'Checking...'
         : readBudgetBlocked
           ? 'Try again in a minute'
-          : canRetryDailyJob
-            ? 'Try Again'
-            : isCheckResting
-              ? 'Checked just now'
-            : `Check for Day ${viewingDay}`;
+          : needsActiveLookup
+            ? isCheckResting ? 'Try again shortly' : 'Open active reading'
+            : canRetryDailyJob
+              ? 'Try Again'
+              : isCheckResting
+                ? 'Checked just now'
+                : `Check for Day ${viewingDay}`;
     const dailyHeadline = notice
       ? notice.title
       : dailyState.status === 'failed'
@@ -2402,7 +2538,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     const dailyBody = notice
       ? continuationDay !== null
         ? `Make this your active series to continue from Day ${viewingDay}, or open Today to read your active series.`
-        : notice.body
+        : needsActiveLookup ? 'This reading can’t be prepared in this series. Open your active reading to keep going.' : notice.body
       : dailyState.status === 'failed'
         ? dailyState.failureKind === 'job'
           ? canRetryDailyJob
@@ -2607,12 +2743,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={handleContinueSeries}
-                  disabled={isContinuingSeries}
+                  disabled={isContinuationDisabled}
                   accessibilityRole="button"
                   accessibilityLabel="Continue this series"
                   accessibilityHint="Asks to make this your active series, keeping your saved progress"
-                  accessibilityState={{ disabled: isContinuingSeries, busy: isContinuingSeries }}
+                  accessibilityState={{ disabled: isContinuationDisabled, busy: isContinuingSeries }}
                   style={{
+                    opacity: isContinuationDisabled ? 0.65 : 1,
                     backgroundColor: retryCtaButtonBg,
                     paddingVertical: Spacing['4'],
                     borderRadius: Radius.card,
@@ -2627,6 +2764,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   </Text>
                 </TouchableOpacity>
               )}
+              {needsActiveLookup && activeLookup?.error && (
+                <Text accessibilityRole="alert" style={{ fontFamily: FontFamily.ui, color: colors.textMuted, textAlign: 'center' }}>
+                  {activeLookup.error}
+                </Text>
+              )}
               {continuationError && (
                 <Text accessibilityRole="alert" style={{ fontFamily: FontFamily.ui, color: colors.textMuted, textAlign: 'center' }}>
                   {continuationError}
@@ -2637,6 +2779,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   if (isPausedSeriesDay) {
                     cancelContinuation();
                     router.navigate('/(tabs)/(today)');
+                    return;
+                  }
+                  if (needsActiveLookup) {
+                    await openVerifiedActiveReading();
                     return;
                   }
                   if (usesDailyRecovery && canRetryDailyJob) {
@@ -2650,8 +2796,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 }}
                 disabled={isPrimaryActionDisabled}
                 accessibilityRole="button"
-                accessibilityLabel={isPausedSeriesDay ? 'Open Today' : canRetryDailyJob ? `Try preparing day ${viewingDay} again` : `Check for day ${viewingDay}`}
-                accessibilityHint={isPausedSeriesDay ? 'Goes to your reading on Today' : canRetryDailyJob ? 'Retries this failed reading job' : 'Checks the server for the latest devotional day'}
+                accessibilityLabel={isPausedSeriesDay ? 'Open Today' : needsActiveLookup ? 'Open active reading' : canRetryDailyJob ? `Try preparing day ${viewingDay} again` : `Check for day ${viewingDay}`}
+                accessibilityHint={isPausedSeriesDay ? 'Goes to your reading on Today' : needsActiveLookup ? 'Finds and opens the reading in your active series' : canRetryDailyJob ? 'Retries this failed reading job' : 'Checks the server for the latest devotional day'}
                 accessibilityState={{
                   disabled: isPrimaryActionDisabled,
                   busy: isCheckBusy,

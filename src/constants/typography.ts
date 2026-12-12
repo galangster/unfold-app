@@ -8,6 +8,11 @@ import { FontFamily, FontSize, LineHeight } from './fonts';
 
 export const Typography = {
   // Display — PP Editorial New for headings
+  wordmark: {
+    fontFamily: FontFamily.display,
+    fontSize: 50,
+    letterSpacing: -0.5,
+  },
   displayLg: {
     fontFamily: FontFamily.display,
     fontSize: 32,
@@ -43,6 +48,12 @@ export const Typography = {
   },
 
   // UI — Inter for buttons, labels, controls
+  uiHero: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: 17,
+    lineHeight: 22,
+    letterSpacing: 0.3,
+  },
   uiLg: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.base, // 16
