@@ -1119,6 +1119,25 @@ export default function HomeScreen() {
     }
   };
 
+  // The reader restores this exact day first. Switching series, if needed,
+  // belongs to a separate explicit action there, after fresh server proof.
+  const recoverySession = captureSyncSession();
+  const readingOptionsOpened = useRef(false);
+  useEffect(() => {
+    if (!isTodayFocused) readingOptionsOpened.current = false;
+  }, [isTodayFocused]);
+  const handleOpenReadingOptions = () => {
+    if (readingOptionsOpened.current || !currentDevotional || !isTodayFocused || !isSyncSessionCurrent(recoverySession)) return;
+    const store = useUnfoldStore.getState();
+    const latest = getCurrentDevotional(store.devotionals, store.currentDevotionalId);
+    if (latest?.id !== currentDevotional.id || latest.currentDay !== currentDevotional.currentDay) return;
+    readingOptionsOpened.current = true;
+    router.push({
+      pathname: '/(tabs)/(today)/reading',
+      params: { devotionalId: latest.id, dayNumber: String(latest.currentDay) },
+    });
+  };
+
   const handleOpenBible = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/(tabs)/(bible)');
@@ -1962,6 +1981,7 @@ export default function HomeScreen() {
           ...dailyGeneration.state,
           onCheckAgain: dailyGeneration.checkAgain,
           onRetry: dailyGeneration.retry,
+          onOpenReadingOptions: handleOpenReadingOptions,
         }
       : null,
     preparingInflightSeries: isPreparingInflightSeries

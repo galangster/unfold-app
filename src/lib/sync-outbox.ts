@@ -264,7 +264,12 @@ type InFlightDrain = {
   promise: Promise<void>;
 };
 
-type SyncDrainOptions = { deadlineAt?: number };
+type SyncDrainOptions = {
+  deadlineAt?: number;
+  /** A caller joining an older cycle can lose permission to start another.
+   * Never cancel the shared cycle or remove queued data on its behalf. */
+  canStartFollowUp?: () => boolean;
+};
 
 let inflight: InFlightDrain | null = null;
 const acknowledgementListeners = new Set<(pair: SyncAcknowledgementPair, session: number) => void>();
@@ -291,6 +296,7 @@ export async function drainSyncChange(
     // A single-flight cycle has an immutable initial snapshot. Fresh work
     // queued during that cycle gets its own cycle, using the existing backoff.
     if (!acknowledged && joinedOlderDrain && isSyncSessionCurrent(session)
+      && (!options.canStartFollowUp || options.canStartFollowUp())
       && peekSyncOutbox().some((entry) => syncSnapshotsEqual(entry, change))) {
       observer.assertCurrent();
       await observer.wait(drainSyncOutbox());

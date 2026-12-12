@@ -10,6 +10,9 @@ import {
 } from './generation-api';
 import { isSyncSessionCurrent, SyncSessionInvalidatedError } from './generation-session';
 import type { DevotionalDay } from './store';
+import type { PulledDevotionalContent } from './devotional-sync-pull';
+import { isStrictActiveSeriesWinner } from './devotional-active-selection';
+import { lifecycleTimestampMs } from './devotional-lifecycle';
 import { drainSyncChange, peekSyncOutbox } from './sync-outbox';
 import { requeueHeldDayRead } from './devotional-read-sync';
 import type { SyncPushChange } from './sync-types';
@@ -33,7 +36,9 @@ export type DailyGenerationRecoveryState =
   | { status: 'offline'; jobId?: string }
   // read-sync-pending: the server has not yet received the read of the day
   // before, and its pacing gate waits for it.
-  | { status: 'blocked'; reason: 'day-not-ready' | 'read-sync-pending' | 'series-read-only' }
+  | { status: 'blocked'; reason: 'day-not-ready' | 'read-sync-pending' }
+  // Only a locally paused watcher with an empty lookup may offer continuation.
+  | { status: 'blocked'; reason: 'series-read-only'; discovered?: true }
   | { status: 'service-error'; jobId?: string }
   | { status: 'complete'; jobId?: string };
 
@@ -91,11 +96,88 @@ const defaultDependencies: DailyGenerationRecoveryDependencies = {
   isSessionCurrent: isSyncSessionCurrent,
 };
 
-const submissionFlights = new Map<string, Promise<Pick<GenerationJobResponse, 'jobId' | 'status' | 'devotionalId'>>>();
-const retryFlights = new Map<string, Promise<{ jobId: string; status: string }>>();
-const demandFlights = new Map<string, Promise<Pick<GenerationJobResponse, 'jobId' | 'status' | 'devotionalId'>>>();
+type SubmissionFlight = { issuedAt: number; promise: ReturnType<typeof submitGenerationJob> };
+type RetryFlight = { issuedAt: number; promise: ReturnType<typeof retryJob> };
+const submissionFlights = new Map<string, SubmissionFlight>();
+const retryFlights = new Map<string, RetryFlight>();
+const demandFlights = new Map<string, SubmissionFlight>();
 const demandAttempts = new Set<string>();
 const knownJobs = new Map<string, GenerationJobResponse>();
+
+// A server refusal applies to the series, not just the screen or day that
+// asked. It survives a Today → reader handoff, but never crosses identities.
+type Refusal = { issuedAt: number; receivedAt: number };
+type Revision = { readonly id: number; readonly observeOnly: boolean };
+const initialRevision: Revision = { id: 0, observeOnly: false };
+const seriesAccess = new Map<string, { revision: Revision; refusal: Refusal | null }>();
+const accessListeners = new Set<() => void>();
+
+export function subscribeDailyGenerationAccess(listener: () => void): () => void {
+  accessListeners.add(listener);
+  return () => { accessListeners.delete(listener); };
+}
+
+function notifyAccessChanged(): void {
+  for (const listener of [...accessListeners]) listener();
+}
+
+export function dailyGenerationRevision(session: number, devotionalId: string): Revision {
+  return seriesAccess.get(`${session}:${devotionalId}`)?.revision ?? initialRevision;
+}
+
+export function hasDailyGenerationReadOnlyVerdict(session: number, devotionalId: string | null | undefined): boolean {
+  return !!devotionalId && isSyncSessionCurrent(session) && seriesAccess.get(`${session}:${devotionalId}`)?.refusal != null;
+}
+
+function retireDailyGenerationWatches(session: number, devotionalId: string, observeOnly: boolean): void {
+  if (!isSyncSessionCurrent(session)) return;
+  const access = seriesAccess.get(`${session}:${devotionalId}`);
+  if (!access) return;
+  // Retire old watches and flights. Even a late refusal cannot undo the resume.
+  access.revision = { id: access.revision.id + 1, observeOnly };
+  access.refusal = null;
+  // Sync may already have mounted an eligible watcher with unchanged props.
+  // Only its session/series snapshot changes. Discovery remains a hook effect.
+  notifyAccessChanged();
+}
+
+/** Only after a user-confirmed switch has proved and activated the server winner. */
+export function acknowledgeDailyGenerationResume(session: number, devotionalId: string): void {
+  retireDailyGenerationWatches(session, devotionalId, false);
+}
+
+/**
+ * Only for an explicit reader action after a fresh full pull, never focus or
+ * passive sync. The caller also checks the current local selection and outbox.
+ * This grants no mutation itself: only a newly mounted watch may re-evaluate.
+ */
+export function acknowledgeVerifiedDailyGenerationResume(
+  session: number,
+  devotionalId: string,
+  pulled: Pick<PulledDevotionalContent, 'devotional' | 'canonicalSeries' | 'seriesDeleted' | 'timestamp'>,
+): boolean {
+  const refusal = seriesAccess.get(`${session}:${devotionalId}`)?.refusal;
+  const { devotional, canonicalSeries } = pulled;
+  if (refusal == null || !isSyncSessionCurrent(session) || pulled.seriesDeleted || !canonicalSeries
+    || devotional?.id !== devotionalId || devotional.generationMode !== 'progressive' || devotional.archivedAt !== null
+    || !isStrictActiveSeriesWinner(devotionalId, canonicalSeries)) return false;
+  const matches = canonicalSeries.filter((candidate) => candidate.id === devotionalId);
+  if (matches.length !== 1 || matches[0].archivedAt !== null || matches[0].archivedStateAt !== devotional.archivedStateAt) return false;
+
+  // A different device can resume while a refusal is in transit. The full
+  // snapshot must postdate receipt, but the activation need only postdate
+  // the refused request on both clocks. Neither local time nor focus is proof.
+  const activatedAt = lifecycleTimestampMs(devotional.archivedStateAt);
+  const pulledAt = lifecycleTimestampMs(pulled.timestamp);
+  const now = Date.now();
+  const { issuedAt, receivedAt } = refusal;
+  if (!Number.isFinite(now) || !Number.isFinite(issuedAt) || !Number.isFinite(receivedAt)
+    || receivedAt < issuedAt || now < receivedAt || pulledAt <= receivedAt
+    || activatedAt <= issuedAt || activatedAt > now || activatedAt > pulledAt
+    || pulledAt - activatedAt >= now - issuedAt) return false;
+  retireDailyGenerationWatches(session, devotionalId, true);
+  return true;
+}
 
 function isActiveStatus(status: string): status is 'pending' | 'processing' | 'batched' {
   return status === 'pending' || status === 'processing' || status === 'batched';
@@ -116,6 +198,10 @@ function isTransientRequestFailure(error: unknown): boolean {
 
 function nextPollDelayMs(failedPolls: number): number {
   return Math.min(DAILY_GENERATION_POLL_INTERVAL_MS * 2 ** failedPolls, DAILY_GENERATION_POLL_BACKOFF_MAX_MS);
+}
+
+function isReadOnlySeries(error: ApiError): boolean {
+  return error.code === 'SERIES_ARCHIVED' || error.code === 'SERIES_NOT_ACTIVE';
 }
 
 function isWaitingOnRead(error: unknown): boolean {
@@ -147,7 +233,11 @@ function resultMatchesDay(job: GenerationJobResponse, devotionalId: string, dayN
 export function createDailyGenerationRecovery(options: ControllerOptions): DailyGenerationRecoveryController {
   const deps: DailyGenerationRecoveryDependencies = { ...defaultDependencies, ...options.dependencies };
   const { devotionalId, dayNumber, session, canMutate, onDay, onState } = options;
-  const identityKey = `${session}:${devotionalId}:${dayNumber}`;
+  const seriesKey = `${session}:${devotionalId}`;
+  const access = seriesAccess.get(seriesKey) ?? { revision: initialRevision, refusal: null };
+  seriesAccess.set(seriesKey, access);
+  const revision = access.revision;
+  const identityKey = `${seriesKey}:${revision.id}:${dayNumber}`;
   let currentState: DailyGenerationRecoveryState = { status: 'idle' };
   let online = true;
   let cancelled = false;
@@ -155,11 +245,42 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
   let retryFlight: Promise<void> | null = null;
   let pollToken = 0;
 
-  const isCurrent = () => !cancelled && deps.isSessionCurrent(session);
+  const isCurrentScope = () => access.revision === revision && deps.isSessionCurrent(session);
+  const isCurrent = () => !cancelled && isCurrentScope();
   const publish = (state: DailyGenerationRecoveryState) => {
     if (!isCurrent()) return;
     currentState = state;
     onState(state);
+  };
+
+  const showReadOnly = () => publish({ status: 'blocked', reason: 'series-read-only' });
+
+  // A request may settle after navigation. Remember the verdict for a sibling
+  // watch in this same scope, without publishing into the unmounted view.
+  const recordReadOnly = (error: unknown, issuedAt?: number): boolean => {
+    if (!(error instanceof ApiError) || !isReadOnlySeries(error)) return false;
+    if (isCurrentScope()) {
+      // The API gives no decision timestamp. Attach the lower bound to the
+      // original mutation, not a later subscriber. Unknown reads fail closed.
+      const receivedAt = deps.now();
+      const firstRefusal = access.refusal == null;
+      access.refusal = {
+        issuedAt: Math.max(access.refusal?.issuedAt ?? 0, issuedAt ?? receivedAt),
+        receivedAt: Math.max(access.refusal?.receivedAt ?? 0, receivedAt),
+      };
+      showReadOnly();
+      if (firstRefusal) notifyAccessChanged();
+    }
+    return true;
+  };
+
+  // A sibling day can be refused while this request is in flight. Keep
+  // observing exact results, but don't recover a failure or write on its behalf.
+  const stopFailureRecovery = (): boolean => {
+    if (!isCurrent()) return true;
+    if (access.refusal == null) return false;
+    showReadOnly();
+    return true;
   };
 
   const markConnectionLost = (jobId?: string) => {
@@ -167,8 +288,8 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     publish({ status: 'offline', ...(jobId ? { jobId } : {}) });
   };
 
-  const markRequestFailure = (error: unknown, jobId?: string) => {
-    if (!isCurrent()) return;
+  const markRequestFailure = (error: unknown, jobId?: string, issuedAt?: number) => {
+    if (recordReadOnly(error, issuedAt) || stopFailureRecovery()) return;
     if (!(error instanceof ApiError)) {
       markConnectionLost(jobId);
       return;
@@ -177,15 +298,12 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
       publish({ status: 'blocked', reason: isWaitingOnRead(error) ? 'read-sync-pending' : 'day-not-ready' });
       return;
     }
-    if (error.code === 'SERIES_ARCHIVED' || error.code === 'SERIES_NOT_ACTIVE') {
-      publish({ status: 'blocked', reason: 'series-read-only' });
-      return;
-    }
     publish({ status: 'service-error', ...(jobId ? { jobId } : {}) });
   };
 
   const markInvalid = (jobId: string) => {
     knownJobs.delete(identityKey);
+    if (stopFailureRecovery()) return;
     publish({
       status: 'failed',
       jobId,
@@ -227,25 +345,27 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     })();
   };
 
+  const issueSubmission = (): SubmissionFlight => ({
+    issuedAt: deps.now(),
+    promise: deps.submitGenerationJob({ devotionalId, dayNumber, jobType: 'day', session }),
+  });
+
   async function demandBatchedJob(job: GenerationJobResponse): Promise<void> {
-    const demandKey = `${session}:${job.jobId}`;
+    const demandKey = `${identityKey}:${job.jobId}`;
     demandAttempts.add(demandKey);
-    const shared = demandFlights.get(demandKey) ?? deps.submitGenerationJob({
-      devotionalId,
-      dayNumber,
-      jobType: 'day',
-      session,
-    });
+    const shared = demandFlights.get(demandKey) ?? issueSubmission();
     demandFlights.set(demandKey, shared);
 
+    let issuedAt = shared.issuedAt;
     try {
-      const demanded = await shared;
+      const demanded = await shared.promise;
       if (!isCurrent()) return;
+      issuedAt = deps.now();
       const authoritative = await deps.pollJobStatus(demanded.jobId, session);
       if (!isCurrent()) return;
       await observe(authoritative);
     } catch (error) {
-      if (isSessionCancellation(error) || !isCurrent()) return;
+      if (recordReadOnly(error, issuedAt) || isSessionCancellation(error) || stopFailureRecovery()) return;
       if (error instanceof ApiError && error.status === 409 && error.existingJobId) {
         try {
           const terminal = await deps.pollJobStatus(error.existingJobId, session);
@@ -272,7 +392,13 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     }
 
     knownJobs.set(identityKey, job);
-    const demandKey = `${session}:${job.jobId}`;
+    if (access.refusal != null && job.status !== 'complete') {
+      // A job may still finish. Keep observing without promoting or retrying it.
+      showReadOnly();
+      if (isActiveStatus(job.status)) poll(job);
+      return;
+    }
+    const demandKey = `${identityKey}:${job.jobId}`;
     if (job.status === 'batched' && canMutate && !demandAttempts.has(demandKey)) {
       await demandBatchedJob(job);
       return;
@@ -321,12 +447,12 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     markInvalid(job.jobId);
   }
 
-  const submitShared = (): Promise<Pick<GenerationJobResponse, 'jobId' | 'status' | 'devotionalId'>> => {
+  const submitShared = (): SubmissionFlight => {
     const existing = submissionFlights.get(identityKey);
     if (existing) return existing;
-    const flight = deps.submitGenerationJob({ devotionalId, dayNumber, jobType: 'day', session });
+    const flight = issueSubmission();
     submissionFlights.set(identityKey, flight);
-    void flight.finally(() => {
+    void flight.promise.finally(() => {
       if (submissionFlights.get(identityKey) === flight) submissionFlights.delete(identityKey);
     }).catch(() => undefined);
     return flight;
@@ -339,17 +465,6 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
       ? deps.peekSyncOutbox().find((change) => isQueuedReadOf(change, devotionalId, dayNumber - 1))
       : undefined
   );
-
-  /** True once the queued read has reached the server, within a short wait. */
-  const saveQueuedRead = async (read: SyncPushChange): Promise<boolean> => {
-    const acknowledged = await deps.drainSyncChange(read, session, {
-      deadlineAt: deps.now() + DAILY_GENERATION_READ_SYNC_TIMEOUT_MS,
-    });
-    if (acknowledged) return acknowledged.status !== 'rejected';
-    // A queued record leaves the outbox only once the server takes it, so a
-    // read that is gone landed before this wait could observe it.
-    return !deps.peekSyncOutbox().some((change) => change.table === read.table && change.id === read.id);
-  };
 
   const discover = async (readSyncAttempted = false): Promise<void> => {
     if (!isCurrent()) return;
@@ -408,14 +523,19 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
         }
       }
 
+      if (access.refusal != null) {
+        publish({ status: 'blocked', reason: 'series-read-only', ...(!canMutate ? { discovered: true as const } : {}) });
+        return;
+      }
       if (!canMutate) {
         publish({ status: 'idle', discovered: true });
         return;
       }
 
       const queuedRead = readSyncAttempted ? undefined : findQueuedPreviousRead();
+      const submission = submitShared();
       try {
-        const submitted = await submitShared();
+        const submitted = await submission.promise;
         if (!isCurrent()) return;
         const submittedJob: GenerationJobResponse = {
           ...submitted,
@@ -428,7 +548,7 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
         knownJobs.set(identityKey, submittedJob);
         await observe(submittedJob);
       } catch (error) {
-        if (isSessionCancellation(error) || !isCurrent()) return;
+        if (recordReadOnly(error, submission.issuedAt) || isSessionCancellation(error) || stopFailureRecovery()) return;
         if (error instanceof ApiError && error.status === 409 && error.existingJobId) {
           const adopted = await deps.pollJobStatus(error.existingJobId, session);
           if (!isCurrent()) return;
@@ -444,8 +564,15 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
           : undefined;
         if (read) {
           publish({ status: 'blocked', reason: 'read-sync-pending' });
-          const saved = await saveQueuedRead(read);
-          if (!isCurrent()) return;
+          if (stopFailureRecovery()) return;
+          const acknowledged = await deps.drainSyncChange(read, session, {
+            deadlineAt: deps.now() + DAILY_GENERATION_READ_SYNC_TIMEOUT_MS,
+            canStartFollowUp: () => isCurrent() && access.refusal == null,
+          });
+          if (stopFailureRecovery()) return;
+          // A read absent from the outbox landed before the wait could observe it.
+          const saved = acknowledged ? acknowledged.status !== 'rejected'
+            : !deps.peekSyncOutbox().some((change) => change.table === read.table && change.id === read.id);
           if (saved) {
             await discover(true);
             return;
@@ -471,8 +598,13 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
   };
 
   const retry = (): Promise<void> => {
+    if (!isCurrent()) return Promise.resolve();
     if (retryFlight) return retryFlight;
     if (currentState.status !== 'failed' || !currentState.canRetry || currentState.failureKind !== 'job') {
+      return Promise.resolve();
+    }
+    if (access.refusal != null) {
+      showReadOnly();
       return Promise.resolve();
     }
     if (!online) {
@@ -480,13 +612,13 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
       return Promise.resolve();
     }
     const failedJobId = currentState.jobId;
-    const retryKey = `${session}:${failedJobId}`;
+    const retryKey = `${identityKey}:${failedJobId}`;
     publish({ status: 'checking', operation: 'retry' });
-    const shared = retryFlights.get(retryKey) ?? deps.retryJob(failedJobId, session);
+    const shared = retryFlights.get(retryKey) ?? { issuedAt: deps.now(), promise: deps.retryJob(failedJobId, session) };
     retryFlights.set(retryKey, shared);
     const flight = (async () => {
       try {
-        const retried = await shared;
+        const retried = await shared.promise;
         if (!isCurrent()) return;
         const next: GenerationJobResponse = {
           jobId: retried.jobId,
@@ -499,14 +631,14 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
         knownJobs.set(identityKey, next);
         await observe(next);
       } catch (error) {
-        if (isSessionCancellation(error) || !isCurrent()) return;
-        // 409: the job is no longer this retry's to take. Another check already
-        // retried it, or its retries are spent. Show what the server holds now.
-        if (error instanceof ApiError && error.status === 409) {
-          await checkAgain();
+        if (isSessionCancellation(error)) return;
+        // A read-only verdict is about the series, not a job race. Looking up
+        // the old failed job again could offer the same forbidden retry.
+        if (error instanceof ApiError && error.status === 409 && !isReadOnlySeries(error)) {
+          if (!stopFailureRecovery()) await checkAgain();
           return;
         }
-        markRequestFailure(error, failedJobId);
+        markRequestFailure(error, failedJobId, shared.issuedAt);
       } finally {
         if (retryFlights.get(retryKey) === shared) retryFlights.delete(retryKey);
       }
@@ -545,4 +677,6 @@ export function resetDailyGenerationRecoveryForTesting(): void {
   demandFlights.clear();
   demandAttempts.clear();
   knownJobs.clear();
+  seriesAccess.clear();
+  accessListeners.clear();
 }

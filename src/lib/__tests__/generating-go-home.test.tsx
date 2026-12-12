@@ -152,10 +152,11 @@ jest.mock('@/hooks/useAccessibility', () => ({
   }),
 }));
 
+let mockLightAccent: string | undefined;
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
-    isDark: true,
-    colors: {
+    isDark: !mockLightAccent,
+    colors: mockLightAccent ? { ...jest.requireActual('@/constants/colors').LightColors, accent: mockLightAccent } : {
       accent: '#C8A55C',
       backgroundElevated: '#181614',
       text: '#f5f0e8',
@@ -164,7 +165,8 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 import { act, create } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { LightColors } from '@/constants/colors';
 
 import GeneratingScreen from '@/app/generating';
 import {
@@ -278,6 +280,7 @@ async function press(tree: Tree, label: string) {
 const mounted: Tree[] = [];
 
 beforeEach(() => {
+  mockLightAccent = undefined;
   jest.useFakeTimers();
   jest.clearAllMocks();
   resetSyncSessionFenceForTesting();
@@ -404,6 +407,22 @@ describe('regression: Jordan item 6 — Go home from /generating', () => {
     await press(tree, 'Try again');
     expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(3);
     expect(mockSubmitGenerationJob.mock.calls[2][0].requestId).toBe(requestId);
+  });
+
+  it.each([
+    ['#9A7B3C', '#000000'], // saved light Gold
+    ['#4A8A5A', '#000000'], // Forest
+    ['#A86840', '#000000'], // Ember
+    ['#3A6FA0', LightColors.background], // Ocean already has sufficient contrast
+  ])('renders the retry label in the correct ink on %s', async (accent, ink) => {
+    mockLightAccent = accent;
+    mockSubmitGenerationJob.mockRejectedValueOnce(new Error('Request rejected'));
+    const tree = await renderScreen();
+    mounted.push(tree);
+
+    const retry = findPressable(tree, 'Try again');
+    expect(StyleSheet.flatten(retry.props.style).backgroundColor).toBe(accent);
+    expect(StyleSheet.flatten(retry.findByType(Text).props.style).color).toBe(ink);
   });
 
   it('does not automatically retry a permanent initial submission error', async () => {

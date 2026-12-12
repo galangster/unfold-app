@@ -1214,7 +1214,7 @@ export default function GeneratingScreen() {
               accessibilityRole="button"
               style={[genStyles.retryButton, { backgroundColor: colors.buttonBackground, opacity: isGenerating ? 0.6 : 1 }]}
             >
-              <Text style={[genStyles.retryButtonText, { color: colors.background }]}>
+              <Text style={[genStyles.retryButtonText, { color: colors.contrastText }]}>
                 Try again
               </Text>
             </TouchableOpacity>

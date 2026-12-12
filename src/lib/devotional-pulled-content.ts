@@ -1,10 +1,15 @@
 import type { Devotional, DevotionalDay } from './store';
+import { isSeriesComplete } from './book-of-seasons';
 import type { PulledDevotionalContent } from './devotional-sync-pull';
 import type { ActiveSeriesCandidate } from './devotional-active-selection';
+import { getCalendarDayNumber, getTodayReaderDayNumber, isDevotionalDaySelectable } from './devotional-day-access';
+import { canPulledSeriesTakeEmptyToday } from './devotional-resume-selection';
+import { isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { canonicalGeneratedDayId } from './devotional-canonical-days';
 import {
   didDevotionalLifecycleChange,
   isDevotionalArchived,
+  lifecycleTimestampMs,
   mergeDevotionalLifecycle,
   parseLifecycleTimestamp,
 } from './devotional-lifecycle';
@@ -104,6 +109,81 @@ function buildPulledDevotionalShell(
     ...(pulled.devotional?.seriesArc ? { seriesArc: pulled.devotional.seriesArc } : {}),
     ...lifecycle,
   };
+}
+
+/** An exact saved reading in both known boundaries, without implying activation. */
+export function findExactPulledReading(
+  devotionalId: string,
+  dayNumber: number,
+  pulled: PulledDevotionalContent,
+  held: Devotional | null | undefined,
+): DevotionalDay | undefined {
+  if (pulled.seriesDeleted || wasSeriesDeleted(devotionalId, pulled.devotional?.updatedAt)) return;
+  const localLimit = getServerOwnedSeriesTotalDays(held);
+  const pulledLimit = getServerOwnedSeriesTotalDays({
+    totalDays: pulled.devotional?.totalDays ?? 0, seriesArc: pulled.devotional?.seriesArc,
+  });
+  if ([localLimit, pulledLimit].some((limit) => limit > 0 && dayNumber > limit)) return;
+  const rows = pulled.days.filter((day) => day.dayNumber === dayNumber);
+  const exact = rows[0];
+  return rows.length === 1 && exact?.devotionalId === devotionalId
+    && exact.id === canonicalGeneratedDayId(devotionalId, dayNumber) ? exact : undefined;
+}
+
+/**
+ * Prove the destination from exact fresh rows before any local store edit.
+ * A cached day cannot fill a hole in this proof, and a newer local intent or
+ * locally advanced progress must not be overridden by a full pull.
+ */
+export function findPulledActiveReading(
+  devotionalId: string,
+  pulled: PulledDevotionalContent,
+  held: readonly Devotional[],
+  now = new Date(),
+): number | null {
+  const candidate = pulled.devotional;
+  const canonical = pulled.canonicalSeries ?? [];
+  const previous = held.find((series) => series.id === devotionalId);
+  if (pulled.seriesDeleted || candidate?.id !== devotionalId || candidate.generationMode !== 'progressive'
+    || !candidate.currentDay || !Number.isInteger(candidate.currentDay) || candidate.currentDay < 1
+    || !candidate.createdAt || !Number.isFinite(Date.parse(candidate.createdAt))
+    || !candidate.seriesStartDate || wasSeriesDeleted(devotionalId, candidate.updatedAt)
+    || !isStrictActiveSeriesWinner(devotionalId, canonical)) return null;
+  if (getServerOwnedSeriesTotalDays({ totalDays: candidate.totalDays ?? 0, seriesArc: candidate.seriesArc }) <= 0) return null;
+  const shell = buildPulledDevotionalShell(devotionalId, pulled);
+  const heldArchiveClock = Math.max(lifecycleTimestampMs(previous?.archivedStateAt), lifecycleTimestampMs(previous?.archivedAt));
+  const serverArchiveClock = lifecycleTimestampMs(candidate.archivedStateAt);
+  // A verified newer remote resume may supersede a stale cached archive.
+  // Do not select on an omitted, equal or older lifecycle intent.
+  const conflictsWithHeldArchive = isDevotionalArchived(previous)
+    && (candidate.archivedAt !== null || serverArchiveClock <= heldArchiveClock);
+  if (!shell || isSeriesComplete(shell) || isDevotionalArchived(shell) || conflictsWithHeldArchive
+    || (previous && (previous.currentDay > shell.currentDay || heldArchiveClock > serverArchiveClock))
+    || pendingLifecycleClocksById().size > 0
+    || !canPulledSeriesTakeEmptyToday(devotionalId, [...held.filter((d) => d.id !== devotionalId), {
+      ...shell, createdAt: candidate.createdAt ?? shell.createdAt,
+    }], canonical)) return null;
+  const day = getTodayReaderDayNumber(shell, now);
+  const calendarDay = getCalendarDayNumber(shell, now);
+  const exact = pulled.days.filter((row) => row.dayNumber === day);
+  if (exact.length !== 1 || exact[0]?.devotionalId !== devotionalId
+    || exact[0]?.id !== canonicalGeneratedDayId(devotionalId, day)
+    || calendarDay === null || day > calendarDay || !isDevotionalDaySelectable(shell, day, now)) return null;
+  if (previous) {
+    const limit = getServerOwnedSeriesTotalDays(shell);
+    if (isSeriesComplete(previous) || (limit > 0 && previous.days.some((local) => local.dayNumber > limit))) return null;
+    // Match the day merge's local read precedence before deciding whether we
+    // would reopen a finished series or pass the reader's daily pace.
+    const localByDay = new Map(previous.days.map((local) => [local.dayNumber, local]));
+    for (const incoming of shell.days) {
+      const local = localByDay.get(incoming.dayNumber);
+      localByDay.set(incoming.dayNumber, local?.isRead
+        ? { ...incoming, isRead: true, readAt: local.readAt } : incoming);
+    }
+    const merged = { ...shell, days: [...localByDay.values()] };
+    if (isSeriesComplete(merged) || getTodayReaderDayNumber(merged, now) !== day) return null;
+  }
+  return day;
 }
 
 export function applyPulledDevotionalMetadataToDevotionals(

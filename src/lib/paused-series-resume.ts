@@ -11,6 +11,7 @@ import { createSyncOperation } from './sync-operation';
 import { pullDevotionalContent } from './devotional-sync-pull';
 import { isProgressiveSeriesCandidate, isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { pausedSeriesResumeClocks } from './paused-series-recovery';
+import { acknowledgeDailyGenerationResume } from './daily-generation-recovery';
 
 /** One confirmed, view-owned resume. It never becomes background outbox work. */
 export function createPausedSeriesResume(options: {
@@ -90,6 +91,7 @@ export function createPausedSeriesResume(options: {
         if (!useUnfoldStore.getState().activateAcknowledgedDevotionalResume(options.devotionalId, options.expectedActiveId, previous.archivedStateAt, intentClock)) {
           throw new Error('Series changed before activation');
         }
+        acknowledgeDailyGenerationResume(options.session, options.devotionalId);
         if (pulled.days.length > 0) useUnfoldStore.getState().updateDevotionalDays(options.devotionalId, pulled.days);
         return pulled;
       } finally { operation.dispose(); }

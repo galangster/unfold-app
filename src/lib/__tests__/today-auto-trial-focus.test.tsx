@@ -546,6 +546,40 @@ describe('Today across local midnight', () => {
     jest.useRealTimers();
   });
 
+  it('opens the exact blocked day without a submit, retry, or selection change, and ignores stale presses', async () => {
+    const source = { ...onScheduleSeries, currentDay: 3, days: onScheduleSeries.days.slice(0, 2) };
+    mockTodayStoreState.devotionals = [source];
+    const blocked = { state: { status: 'blocked', reason: 'series-read-only' }, checkAgain: jest.fn(), retry: jest.fn() };
+    const initialWatch = mockGeneratedDayWatch.getMockImplementation()!;
+    mockGeneratedDayWatch.mockReturnValue(blocked);
+    try {
+      await renderTodayAt(new Date(2026, 9, 3, 9, 0));
+      const card = mockDevotionalCardProps!.state as { recovery: { onOpenReadingOptions: () => void } };
+      const open = card.recovery.onOpenReadingOptions;
+      act(() => { open(); open(); });
+      expect(mockRouterPush).toHaveBeenCalledWith({
+        pathname: '/(tabs)/(today)/reading', params: { devotionalId: source.id, dayNumber: '3' },
+      });
+
+      mockTodayStoreState.currentDevotionalId = 'newer-series';
+      act(open);
+      mockTodayStoreState.currentDevotionalId = source.id;
+      mockTodayStoreState.devotionals = [onScheduleSeries];
+      act(open);
+      mockTodayStoreState.devotionals = [source];
+      const token = beginLocalResetSession();
+      endLocalResetSession(token);
+      act(open);
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+      expect(mockTodayStoreState.setCurrentDevotional).not.toHaveBeenCalled();
+      expect(blocked.checkAgain).not.toHaveBeenCalled();
+      expect(blocked.retry).not.toHaveBeenCalled();
+    } finally {
+      mockGeneratedDayWatch.mockImplementation(initialWatch);
+      resetSyncSessionFenceForTesting();
+    }
+  });
+
   it('asks for the new day when local midnight passes with Today open', async () => {
     await renderTodayAt(new Date(2026, 9, 3, 23, 59, 30));
     // Day 4 is tomorrow's reading until midnight, so nothing asks for it yet.
