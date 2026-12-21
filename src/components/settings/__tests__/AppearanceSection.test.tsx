@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { AppearanceSection } from '../AppearanceSection';
 import {
   SETTINGS_PAGE_HORIZONTAL_GUTTER,

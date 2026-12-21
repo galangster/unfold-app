@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   FlatList,
   ListRenderItemInfo,
@@ -12,6 +11,7 @@ import {
   NativeScrollEvent,
   Share,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';

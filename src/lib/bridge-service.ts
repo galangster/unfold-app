@@ -7,7 +7,7 @@
  * per devotional day.
  *
  * Calls the Railway backend through the standard AI gateway. The current
- * mobile request asks for Claude Haiku; keep Companion prose on the approved
+ * mobile request asks for Claude Sonnet 5.6; keep Companion prose on the approved
  * Claude-family path unless Nick explicitly approves a fallback.
  */
 
@@ -18,7 +18,7 @@ import { getBackendCandidates, getAuthHeaders, sanitizeForPrompt } from '@/lib/a
 import { authenticatedFetch } from './device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
 import { getSharedEncryptionKey } from '@/lib/mmkv-storage';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { SONNET_REQUEST_MODEL } from './ai-model';
 import { firstSentence, sanitizeBridgeText } from '@/lib/bridge-text';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { localDayKey } from '@/lib/home-devotional-state';
@@ -343,7 +343,7 @@ export async function generateBridge(
 
   try {
     const result = await postBridgeRequest({
-      model: HAIKU_REQUEST_MODEL,
+      model: SONNET_REQUEST_MODEL,
       max_tokens: 500,
       temperature: 0.7,
       system: systemPrompt,

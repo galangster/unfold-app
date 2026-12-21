@@ -47,7 +47,7 @@ describe('PDF word-study rendering', () => {
 
     expect(html).toContain('<h4>Word Study</h4>');
     expect(html).toContain(
-      'The &lt;Greek&gt; word &amp; &quot;burden&#39;s&quot; meaning.',
+      'The &lt;Greek&gt; word &amp; <span class="word-pair">&quot;burden&#39;s&quot; meaning.</span>',
     );
     expect(html).not.toContain('The <Greek> word');
   });
@@ -62,6 +62,6 @@ describe('PDF word-study rendering', () => {
     expect(html).toContain(
       '<strong>rest</strong> <em class="export-emphasis">(anapausis)</em>',
     );
-    expect(html).toContain('<p>Relief and restoration.</p>');
+    expect(html).toContain('<p>Relief <span class="word-pair">and restoration.</span></p>');
   });
 });

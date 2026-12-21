@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';

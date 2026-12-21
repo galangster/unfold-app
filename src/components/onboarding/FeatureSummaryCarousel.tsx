@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, memo } from 'react';
 import { useIsFocused } from 'expo-router';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { View, TextInput, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';

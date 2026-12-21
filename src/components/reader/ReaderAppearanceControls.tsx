@@ -1,4 +1,5 @@
-import { Text, TouchableOpacity, StyleSheet, View } from 'react-native';
+import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
 import {
   LockSimpleIcon,

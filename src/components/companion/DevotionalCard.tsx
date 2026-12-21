@@ -3,7 +3,8 @@
  * Shows day number, date, title, and scripture.
  * Tapping navigates to the referenced devotional day or journal.
  */
-import { Pressable, Text, View, StyleSheet } from "react-native";
+import { Pressable, View, StyleSheet } from "react-native";
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from "expo-router";
 import { useTheme } from "@/lib/theme";
 import { alpha } from "@/components/ui";

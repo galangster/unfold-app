@@ -8,7 +8,6 @@ import {
   FlatList,
   ListRenderItemInfo,
   View,
-  Text,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
@@ -16,6 +15,7 @@ import {
   useWindowDimensions,
   AccessibilityInfo,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';

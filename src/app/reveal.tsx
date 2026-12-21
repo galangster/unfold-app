@@ -1,6 +1,8 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions, TouchableOpacity, AccessibilityInfo } from 'react-native';
+import { View, StyleSheet, ScrollView, useWindowDimensions, TouchableOpacity, AccessibilityInfo } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -490,7 +492,7 @@ export default function RevealScreen() {
           onContentSizeChange={(_, height) => setContentHeight(height)}
         >
           {/* Series title eyebrow */}
-          <Animated.Text
+          <AnimatedText
             style={[
               styles.eyebrow,
               { color: colors.textMuted },
@@ -499,7 +501,7 @@ export default function RevealScreen() {
             accessibilityRole="text"
           >
             {seriesTitle ?? 'Your series'}
-          </Animated.Text>
+          </AnimatedText>
 
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
@@ -519,7 +521,7 @@ export default function RevealScreen() {
           </View>
 
           {/* Day counter */}
-          <Animated.Text
+          <AnimatedText
             style={[
               styles.dayCounter,
               { color: colors.textMuted },
@@ -528,7 +530,7 @@ export default function RevealScreen() {
             accessibilityRole="text"
           >
             {`Day ${dayNum} of ${total}`}
-          </Animated.Text>
+          </AnimatedText>
         </ScrollView>
 
         {/* Swipe-up prompt — bottom of screen. textMuted (not textSubtle):

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View, type AppStateStatus } from 'react-native';
+import { AppState, StyleSheet, View, type AppStateStatus } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';

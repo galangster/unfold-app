@@ -180,7 +180,11 @@ jest.mock('@/components/ProfileEntryButton', () => ({
   ProfileEntryButton: 'ProfileEntryButton',
 }));
 
+jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
+jest.mock('@/hooks/useCreationGate', () => ({ useCreationGate: () => ({ gate: jest.fn() }) }));
+jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => jest.fn() }));
 jest.mock('@/components/icons', () => ({
+  PlusIcon: () => null,
   CaretLeftIcon: 'CaretLeftIcon',
   CaretRightIcon: 'CaretRightIcon',
   CheckCircleIcon: 'CheckCircleIcon',
@@ -241,6 +245,7 @@ describe('Book of Seasons open-book spread', () => {
     mockPairedLayout = duoOpen;
     const root = renderTab().root as unknown as ReactTestRenderer['root'];
     const current = root.findByProps({ testID: 'book-current-page' });
+    expect(current.findByProps({ testID: 'book-start-new-series' }).props.accessibilityRole).toBe('button');
     const contents = root.findByProps({ testID: 'book-contents-page' });
 
     expect(current.findAllByProps({ testID: 'active-series-book' }).length).toBeGreaterThan(0);

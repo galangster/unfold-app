@@ -1,8 +1,8 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   AppState,
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
@@ -15,6 +15,7 @@ import {
   Dimensions,
   StyleSheet,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -209,9 +210,9 @@ function PulsingText({ text, style }: { text: string; style: any }) {
   }));
 
   return (
-    <Animated.Text style={[style, animStyle]}>
+    <AnimatedText style={[style, animStyle]}>
       {text}
-    </Animated.Text>
+    </AnimatedText>
   );
 }
 
@@ -2246,7 +2247,7 @@ export default function OnboardingScreen() {
             }}
           >
             {/* Personal pivot — first time the app uses their name */}
-            <Animated.Text
+            <AnimatedText
               entering={FadeIn.duration(800)}
               style={{
                 ...Typography.onboardingHeadline,
@@ -2255,9 +2256,9 @@ export default function OnboardingScreen() {
               }}
             >
               For you{userName ? `, ${userName}` : ''}, that changes today.
-            </Animated.Text>
+            </AnimatedText>
 
-            <Animated.Text
+            <AnimatedText
               entering={FadeIn.delay(600).duration(600)}
               style={{
                 fontFamily: FontFamily.body,
@@ -2268,7 +2269,7 @@ export default function OnboardingScreen() {
               }}
             >
               Unfold writes devotionals around your life — every day more personal than the last.
-            </Animated.Text>
+            </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
             <Animated.View entering={FadeIn.delay(1400).duration(400)}>
@@ -2282,7 +2283,7 @@ export default function OnboardingScreen() {
             </Animated.View>
 
             {/* Graph narration copy */}
-            <Animated.Text
+            <AnimatedText
               entering={FadeIn.delay(3200).duration(600)}
               style={{
                 fontFamily: FontFamily.bodyItalic,
@@ -2293,10 +2294,10 @@ export default function OnboardingScreen() {
               }}
             >
               Day 1, it's good. Day 7, it knows your story. Day 30, it feels like it was written by someone who's been walking beside you the whole time.
-            </Animated.Text>
+            </AnimatedText>
 
             {/* Closer */}
-            <Animated.Text
+            <AnimatedText
               entering={FadeIn.delay(3800).duration(600)}
               style={{
                 fontFamily: FontFamily.body,
@@ -2307,7 +2308,7 @@ export default function OnboardingScreen() {
               }}
             >
               This is the first adaptive Bible app in the world. Unfold is the only one that grows with you.
-            </Animated.Text>
+            </AnimatedText>
 
             {/* Tap anywhere */}
             <Animated.View entering={FadeIn.delay(4400).duration(400)} style={{ marginTop: Spacing['8'] }}>
@@ -3886,7 +3887,7 @@ export default function OnboardingScreen() {
 
             {/* The note */}
             <View style={{ gap: Spacing['4'] }}>
-              <Animated.Text
+              <AnimatedText
                 entering={FadeIn.delay(400).duration(700)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
@@ -3896,9 +3897,9 @@ export default function OnboardingScreen() {
                 }}
               >
                 I built Unfold because I needed it. I craved something deeper than a daily verse notification — something that actually knew where I was and met me there.
-              </Animated.Text>
+              </AnimatedText>
 
-              <Animated.Text
+              <AnimatedText
                 entering={FadeIn.delay(700).duration(700)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
@@ -3908,9 +3909,9 @@ export default function OnboardingScreen() {
                 }}
               >
                 So this app is for me just as much as it is for you. I believe people everywhere deserve a space that takes their spiritual life seriously — not as a product, but as something sacred.
-              </Animated.Text>
+              </AnimatedText>
 
-              <Animated.Text
+              <AnimatedText
                 entering={FadeIn.delay(1000).duration(700)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
@@ -3920,7 +3921,7 @@ export default function OnboardingScreen() {
                 }}
               >
                 I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
-              </Animated.Text>
+              </AnimatedText>
             </View>
 
             {/* Signature */}

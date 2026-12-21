@@ -3,7 +3,7 @@ import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
-import { preventOrphan, stripOuterQuotes } from '@/lib/cn';
+import { stripOuterQuotes } from '@/lib/cn';
 import { FONT_SIZE_VALUES, useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -43,7 +43,7 @@ export function DayPassage({ day }: DayPassageProps) {
       ) : null}
       {passage ? (
         <Text testID="day-passage-text" style={passageStyle}>
-          {`“${preventOrphan(stripOuterQuotes(passage))}”`}
+          {`“${stripOuterQuotes(passage)}”`}
         </Text>
       ) : day.scriptureReference ? (
         // The reader's note when neither the Bible nor the day has the words.

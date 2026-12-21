@@ -1,4 +1,6 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { AnimatedText } from '@/components/ui/AnimatedText';
+import { View, TouchableOpacity } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -56,7 +58,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       {/* Top spacer */}
       <View style={{ flex: 1 }} />
 
-      <Animated.Text
+      <AnimatedText
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(200).easing(Ease.out)}
         accessibilityRole="header"
         style={{
@@ -68,9 +70,9 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
         }}
       >
         {getGreeting(name)}
-      </Animated.Text>
+      </AnimatedText>
 
-      <Animated.Text
+      <AnimatedText
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(500).easing(Ease.out)}
         style={{
           fontFamily: FontFamily.body,
@@ -80,7 +82,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
         }}
       >
         {getReassurance(hasDevotional, resumesOnDecision)}
-      </Animated.Text>
+      </AnimatedText>
 
       {/* Bottom spacer */}
       <View style={{ flex: 1 }} />

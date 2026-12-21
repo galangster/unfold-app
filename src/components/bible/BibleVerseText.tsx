@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import React, { useState } from 'react';
-import { PixelRatio, Platform, Text, type LayoutChangeEvent, type TextProps } from 'react-native';
+import { PixelRatio, Platform, type LayoutChangeEvent, type TextProps } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 
 interface BibleVerseTextProps extends TextProps {
   layoutKey: string;

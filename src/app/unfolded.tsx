@@ -2,12 +2,12 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import {
   View,
   ScrollView,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Alert,
   useWindowDimensions,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';

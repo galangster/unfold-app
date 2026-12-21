@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 describe('generateSeriesArc', () => {
-  it('returns a full arc from a well-formed response and sends claude-opus-5', async () => {
+  it('returns a full arc from a well-formed response and sends claude-opus-5-6', async () => {
     mockBackendResponse({ content: [{ type: 'text', text: arcJson(3) }] });
 
     const arc = await generateSeriesArc(CONTEXT, PERSONA);
@@ -84,7 +84,7 @@ describe('generateSeriesArc', () => {
     const payload = JSON.parse(
       (global.fetch as jest.Mock).mock.calls[0][1].body as string
     );
-    expect(payload.model).toBe('claude-opus-5');
+    expect(payload.model).toBe('claude-opus-5-6');
     // Opus 5 thinks by default and max_tokens caps thinking + visible text
     // together — the budget must leave thinking headroom or the outline
     // truncates mid-JSON (stop_reason: max_tokens).

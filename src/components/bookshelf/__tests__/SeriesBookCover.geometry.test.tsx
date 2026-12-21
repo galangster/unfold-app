@@ -53,6 +53,7 @@ function renderedBorderPaths(variant: number) {
   });
 
   const paths = tree.root
+    .findByProps({ testID: "series-cover-foil" })
     .findAll((node) => typeof node.props.d === "string")
     .map((node) => node.props.d)
     .filter((path): path is string => typeof path === "string");

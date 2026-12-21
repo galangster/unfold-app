@@ -1,6 +1,8 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   type SharedValue,
@@ -339,7 +341,7 @@ function CyclingStatusLines({
   return (
     <View style={{ minHeight: 24, marginTop: Spacing['4'] }}>
       {visible && (
-        <Animated.Text
+        <AnimatedText
           key={`status-${currentIndex}`}
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
@@ -351,7 +353,7 @@ function CyclingStatusLines({
           }}
         >
           {STATUS_LINES[currentIndex]}
-        </Animated.Text>
+        </AnimatedText>
       )}
     </View>
   );

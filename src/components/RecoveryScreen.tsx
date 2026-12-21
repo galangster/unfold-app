@@ -17,7 +17,8 @@
  * title/message rhythm and button) so the two calm full-screen states read as
  * one family.
  */
-import { Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Pressable, StyleSheet, View, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';

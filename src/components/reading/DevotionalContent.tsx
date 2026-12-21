@@ -21,7 +21,7 @@ import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
-import { preventOrphan, stripOuterQuotes } from '@/lib/cn';
+import { stripOuterQuotes } from '@/lib/cn';
 import { actOutcomeNote, completionVariation } from '@/constants/daily-copy';
 import { actNoteOrdinal, copySeed } from '@/lib/copy-variation';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
@@ -487,7 +487,7 @@ export function DevotionalContent({
           <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />
         ) : (
           <Text style={[scriptureTextStyle, { textAlign: 'left', minHeight: displayScripture ? 'auto' : 60 }]}>
-            {displayScripture ? `\u201C${preventOrphan(stripOuterQuotes(displayScripture))}\u201D` : `Scripture text not available for ${day.scriptureReference || 'this passage'}.`}
+            {displayScripture ? `\u201C${stripOuterQuotes(displayScripture)}\u201D` : `Scripture text not available for ${day.scriptureReference || 'this passage'}.`}
           </Text>
         )}
       </View>
@@ -578,7 +578,7 @@ export function DevotionalContent({
                   lineHeight: Math.round(fontSizes.body * 1.15) * 1.7,
                 }}
               >
-                {`\u201C${preventOrphan(stripOuterQuotes(ref.text))}\u201D`}
+                {`\u201C${stripOuterQuotes(ref.text)}\u201D`}
               </Text>
             </View>
           ))}
@@ -636,7 +636,7 @@ export function DevotionalContent({
                         flex: 1,
                       }}
                     >
-                      {preventOrphan(question)}
+                      {question}
                     </Text>
                   </View>
                 </View>
@@ -660,7 +660,7 @@ export function DevotionalContent({
               textAlign: 'left',
             }}
           >
-            {preventOrphan(day.act)}
+            {day.act}
           </Text>
           {day.isRead && onActOutcome && (
             day.actOutcome ? (
@@ -719,7 +719,7 @@ export function DevotionalContent({
               textAlign: 'left',
             }}
           >
-            {preventOrphan(day.closingPrayer)}
+            {day.closingPrayer}
           </Text>
         </View>
       )}
@@ -748,7 +748,7 @@ export function DevotionalContent({
             marginTop: 40,
           }}
         >
-          {preventOrphan(day.carryLine)}
+          {day.carryLine}
         </Text>
       )}
     </View>

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { SunIcon } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';

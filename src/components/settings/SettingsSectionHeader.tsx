@@ -1,4 +1,5 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import type { ViewStyle } from 'react-native';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';

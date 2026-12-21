@@ -18,6 +18,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
     }
   >
     <Text
+      lineBreakStrategyIOS="push-out"
+      onLayout={[Function]}
+      onTextLayout={[Function]}
       style={
         [
           {
@@ -31,10 +34,12 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           },
         ]
       }
+      textBreakStrategy="highQuality"
     >
       In this season
     </Text>
     <Text
+      lineBreakStrategyIOS="push-out"
       style={
         [
           {
@@ -48,6 +53,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           },
         ]
       }
+      textBreakStrategy="highQuality"
     >
       2 parts
     </Text>
@@ -111,6 +117,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         }
       >
         <Text
+          lineBreakStrategyIOS="push-out"
           style={
             [
               {
@@ -125,6 +132,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           01
         </Text>
@@ -139,6 +147,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         }
       >
         <Text
+          lineBreakStrategyIOS="push-out"
+          onLayout={[Function]}
+          onTextLayout={[Function]}
           style={
             [
               {
@@ -151,10 +162,14 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           Synthetic Movement One
         </Text>
         <Text
+          lineBreakStrategyIOS="push-out"
+          onLayout={[Function]}
+          onTextLayout={[Function]}
           style={
             [
               {
@@ -168,6 +183,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           9 of 14 days complete
         </Text>
@@ -252,6 +268,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         }
       >
         <Text
+          lineBreakStrategyIOS="push-out"
           style={
             [
               {
@@ -266,6 +283,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           02
         </Text>
@@ -280,6 +298,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         }
       >
         <Text
+          lineBreakStrategyIOS="push-out"
+          onLayout={[Function]}
+          onTextLayout={[Function]}
           style={
             [
               {
@@ -292,10 +313,14 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           Synthetic Movement Two
         </Text>
         <Text
+          lineBreakStrategyIOS="push-out"
+          onLayout={[Function]}
+          onTextLayout={[Function]}
           style={
             [
               {
@@ -309,6 +334,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
               },
             ]
           }
+          textBreakStrategy="highQuality"
         >
           14 days · Still to come
         </Text>

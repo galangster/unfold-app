@@ -1,5 +1,6 @@
 import { memo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import {
   StarIcon,
   MicrophoneStageIcon,

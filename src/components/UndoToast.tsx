@@ -1,4 +1,5 @@
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useAutoHide } from '@/hooks/useAutoHide';
 import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';

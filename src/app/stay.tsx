@@ -19,7 +19,7 @@ import { dismissOr } from '@/lib/navigation';
 import { FONT_SIZE_VALUES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
-import { preventOrphan, stripOuterQuotes } from '@/lib/cn';
+import { stripOuterQuotes } from '@/lib/cn';
 import { parsePositiveInteger } from '@/lib/reveal-params';
 
 type StayFocus = 'prayer' | 'passage';
@@ -136,7 +136,7 @@ export default function StayScreen() {
             color: primary ? colors.text : colors.textMuted,
           }}
         >
-          {body ? preventOrphan(body) : MISSING_TEXT[kind]}
+          {body ? body : MISSING_TEXT[kind]}
         </Text>
         {kind === 'passage' && body && day?.scriptureReference ? (
           <Text style={[styles.reference, { color: colors.accent }]}>{day.scriptureReference}</Text>

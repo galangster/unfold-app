@@ -1,3 +1,4 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
  * DevotionalCard — 9-state hero card for the home screen.
@@ -9,7 +10,8 @@ import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { ActivityIndicator, View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, {
   FadeIn,
@@ -262,12 +264,12 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
           ))}
         </View>
 
-        <Animated.Text
+        <AnimatedText
           entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime).easing(Ease.out))}
           style={[styles.emptySubtitle, { color: alpha(colors.accent, 0.72) }, textCap]}
         >
           Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
-        </Animated.Text>
+        </AnimatedText>
       </HeroGround>
 
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
@@ -951,10 +953,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? (lockedCompletedDay?.dayNumber ?? Math.max(1, daysCompleted))
     : dayData.dayNumber;
   const onPress = 'onContinue' in state ? () => state.onContinue(continueDayNumber) : undefined;
-  // "Start a new series" only appears once today's reading is done (complete-today).
-  // Surfacing it on unread/tomorrow-locked competed with the single reading action
-  // this hero exists to drive; the You tab already offers new-series creation.
-  const onCreateNew = state.type === 'complete-today' ? state.onCreateNew : undefined;
+  const { onCreateNew } = state;
 
   // Post-read, reflection not yet complete: the inline composer IS the primary
   // action — writing beats re-reading (see Dino feedback 2026-08-02). "Read
@@ -1166,12 +1165,12 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 onPress={onCreateNew}
                 accessibilityRole="button"
                 accessibilityLabel="Start a new devotional series"
-                accessibilityHint="Opens the series creation flow"
+                accessibilityHint="Your current series stays available until the new one is ready"
                 style={styles.heroNewSeriesButton}
               >
                 <View style={styles.heroNewSeriesInner}>
-                  <PlusIcon size={14} color={colors.textMuted} weight="light" />
-                  <Text style={[styles.newSeriesText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>New Series</Text>
+                  <PlusIcon size={16} color={colors.accent} weight="regular" />
+                  <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
                 </View>
               </TouchableOpacity>
             )}

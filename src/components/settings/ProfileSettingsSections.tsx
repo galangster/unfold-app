@@ -1,6 +1,7 @@
 import { SoundEffectsSection } from './SoundEffectsSection';
 import { useCallback, useState } from 'react';
-import { View, Text, Alert, ActivityIndicator, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Alert, ActivityIndicator, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';

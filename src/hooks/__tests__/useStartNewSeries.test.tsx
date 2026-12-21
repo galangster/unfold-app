@@ -72,20 +72,28 @@ describe('useStartNewSeries', () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it('asks before ending the current series and archives it only on Continue', () => {
+  it('explains the pause and records the replacement only on confirmation', () => {
     mockState.devotionals = [{ id: 'series-1', days: [{}] }];
     mockState.currentDevotionalId = 'series-1';
     start();
     expect(Alert.alert).toHaveBeenCalledWith(
       'Start a new series?',
-      'Starting a new series will end your current one.',
+      'Your current series will pause when the new one is ready. You can resume it from Past series anytime.',
       expect.any(Array),
     );
     expect(lastAlertButton('Cancel').style).toBe('cancel');
     expect(calls).toEqual([]);
 
-    act(() => lastAlertButton('Continue').onPress?.());
+    act(() => lastAlertButton('Start new series').onPress?.());
     expect(calls).toEqual(['archive', 'abandon intent', `replace ${JSON.stringify(NEW_SERIES_INTAKE)}`]);
+  });
+
+  it('does not replace a different series selected during the confirmation', () => {
+    mockState.currentDevotionalId = 'series-1';
+    start();
+    mockState.currentDevotionalId = 'series-2';
+    act(() => lastAlertButton('Start new series').onPress?.());
+    expect(calls).toEqual([]);
   });
 
   it('resumes a first series that is still being prepared instead of starting another', () => {

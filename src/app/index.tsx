@@ -1,8 +1,9 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
-import Animated, {
+import {
   cancelAnimation,
   interpolateColor,
   useAnimatedStyle,
@@ -51,7 +52,7 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
 
   return (
     // Remeasure the native text on Dynamic Type changes without restarting the tint.
-    <Animated.Text
+    <AnimatedText
       key={fontScale}
       accessibilityRole="header"
       adjustsFontSizeToFit
@@ -59,7 +60,7 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
       style={[styles.wordmark, ink]}
     >
       Unfold
-    </Animated.Text>
+    </AnimatedText>
   );
 }
 

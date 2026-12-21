@@ -1,0 +1,66 @@
+import { type ComponentPropsWithRef, useRef, useState } from 'react';
+import { Text, type TextProps } from 'react-native';
+import { preventOrphan } from '@/lib/cn';
+
+type Props = ComponentPropsWithRef<typeof Text>;
+// Preserve the native instance type for focus and accessibility refs.
+export type AppText = Text;
+
+export const nativeBreaks = { lineBreakStrategyIOS: 'push-out', textBreakStrategy: 'highQuality' } as const;
+export type WrapProps = Pick<TextProps, 'children' | 'selectable' | 'numberOfLines' | 'onTextLayout' | 'onLayout'>;
+
+/** Let native layout choose first. Retry only the paragraphs with a lone last word. */
+export function useLineBreaks({ children, selectable, numberOfLines, onTextLayout, onLayout }: WrapProps): WrapProps {
+  const width = useRef<number | undefined>(undefined);
+  const [trial, setTrial] = useState<{ source: string; copy: string; height: number }>();
+  const plain = typeof children === 'string' ? children :
+    Array.isArray(children) && children.every(part => typeof part === 'string' || typeof part === 'number')
+      ? children.join('') : undefined;
+  if (!plain || selectable || numberOfLines || onTextLayout || !/\S+ +\S+ +\S+/.test(plain)) return {};
+
+  const current = trial?.source === plain ? trial : undefined;
+  return {
+    children: current?.copy ?? children,
+    onLayout(event) {
+      const next = event.nativeEvent.layout.width;
+      if (current && width.current !== undefined && next !== width.current) setTrial(undefined);
+      width.current = next;
+      onLayout?.(event);
+    },
+    onTextLayout({ nativeEvent: { lines } }) {
+      if (!lines.length) return;
+      const height = lines[0].height;
+      if (current) {
+        if (current.height !== height) {
+          setTrial(undefined);
+          return;
+        }
+        // Release only the pairs that split. Never retry a failed pair in this layout.
+        const original = plain.split('\n');
+        const copy = current.copy.split('\n').map((part, i) => {
+          if (part === original[i]) return part;
+          const pair = part.trimEnd().match(/\S+\u00a0\S+$/)?.[0];
+          return pair && lines.some(line => line.text.includes(pair)) ? part : original[i];
+        }).join('\n');
+        if (copy !== current.copy) setTrial({ ...current, copy });
+        return;
+      }
+      let paragraph = 0;
+      const parts = plain.split('\n');
+      lines.forEach(({ text }, i) => {
+        const end = text.endsWith('\n');
+        if ((end || i === lines.length - 1) && i && !lines[i - 1].text.endsWith('\n') &&
+          /^\s*\S+\s*$/.test(text) && parts[paragraph]) {
+          parts[paragraph] = preventOrphan(parts[paragraph]);
+        }
+        if (end) paragraph++;
+      });
+      const copy = parts.join('\n');
+      if (copy !== plain) setTrial({ source: plain, copy, height });
+    },
+  };
+}
+
+export function AppText(props: Props) {
+  return <Text {...nativeBreaks} {...props} {...useLineBreaks(props)} />;
+}

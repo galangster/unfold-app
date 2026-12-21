@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, TextInput, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Constants from 'expo-constants';
 import { Redirect, useRouter } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';

@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   Dimensions,
   FlatList,
@@ -10,6 +9,7 @@ import {
   StyleSheet,
   type ListRenderItem,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

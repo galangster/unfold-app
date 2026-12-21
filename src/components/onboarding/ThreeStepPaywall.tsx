@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   View,
-  Text,
   Image as RNImage,
   TouchableOpacity,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import type { LayoutChangeEvent } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';

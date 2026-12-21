@@ -1,10 +1,10 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { logger } from '@/lib/logger';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import {
   AppState,
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   Keyboard,
@@ -13,6 +13,7 @@ import {
   AccessibilityInfo,
   StyleSheet,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter, useLocalSearchParams, useNavigation, useSegments } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -84,7 +85,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
-import { HAIKU_REQUEST_MODEL } from '@/lib/ai-model';
+import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
   {
@@ -813,7 +814,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         method: 'POST',
         headers: await getAuthHeaders(),
         body: JSON.stringify({
-          model: HAIKU_REQUEST_MODEL,
+          model: SONNET_REQUEST_MODEL,
           max_tokens: 400,
           temperature: 0.8,
           system: systemPrompt,
@@ -1420,14 +1421,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(400).easing(Ease.out)}
             style={[jStyles.bottomHint, clusterFrameStyle]}
           >
-            <Animated.Text
+            <AnimatedText
               key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
               entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
               exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
               style={[jStyles.bottomHintText, { color: justSaved ? colors.accent : colors.textMuted }]}
             >
               {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Your response is saved automatically'}
-            </Animated.Text>
+            </AnimatedText>
           </Animated.View>
             </>
           }

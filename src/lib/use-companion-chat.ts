@@ -33,7 +33,7 @@ import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/co
 import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { SONNET_REQUEST_MODEL } from './ai-model';
 import { readSuggestionList, replySuggestions } from './companion-suggestions';
 
 /**
@@ -377,7 +377,7 @@ async function fallbackNonStreaming(
       method: 'POST',
       headers,
       body: JSON.stringify({
-        model: HAIKU_REQUEST_MODEL,
+        model: SONNET_REQUEST_MODEL,
         context: companionContext,
         messages: chatMessages,
         stream: false,
@@ -686,7 +686,7 @@ export function useCompanionChat() {
             headers,
             JSON.stringify({
               messages: chatMessages,
-              model: HAIKU_REQUEST_MODEL,
+              model: SONNET_REQUEST_MODEL,
               conversationId: streamConversationId,
               context: companionContext,
             }),

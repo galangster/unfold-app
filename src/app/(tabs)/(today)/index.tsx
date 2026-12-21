@@ -43,6 +43,7 @@ import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
 import { isDisplayableBridge } from '@/lib/bridge-text';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { useCreationGate } from '@/hooks/useCreationGate';
+import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { getPremiumNudgeCardTone } from '@/components/PremiumNudgeCard';
@@ -376,7 +377,6 @@ export default function HomeScreen() {
   const setHasSeenDay1Review = useUnfoldStore((s) => s.setHasSeenDay1Review);
   const hasSeenHomeTooltips = useUnfoldStore((s) => s.hasSeenHomeTooltips);
   const addGeneratedDay = useUnfoldStore((s) => s.addGeneratedDay);
-  const archiveCurrentDevotional = useUnfoldStore((s) => s.archiveCurrentDevotional);
   const markDayAsRevealed = useUnfoldStore((s) => s.markDayAsRevealed);
   const isReturningUser = useUnfoldStore((s) => s.isReturningUser());
   const dismissedMiddayCardDate = useUnfoldStore((s) => s.dismissedMiddayCardDate);
@@ -1195,20 +1195,7 @@ export default function HomeScreen() {
       return;
     }
     if (currentDevotionalId) {
-      Alert.alert(
-        'Start a new series?',
-        'Starting a new series will end your current one.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Continue',
-            onPress: () => {
-              archiveCurrentDevotional();
-              openNewSeriesDiscovery();
-            },
-          },
-        ],
-      );
+      confirmSeriesSwitch(currentDevotionalId, openNewSeriesDiscovery);
     } else {
       openNewSeriesDiscovery();
     }

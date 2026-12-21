@@ -1,5 +1,6 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import React, { useEffect, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   FadeIn,
   useSharedValue,
@@ -246,7 +247,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
               </View>
             </View>
             <AccentGlow color={colors.accent} intensity="strong" active={isMilestone}>
-              <Animated.Text
+              <AnimatedText
                 entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(200))}
                 style={{
                   fontFamily: FontFamily.display,
@@ -257,9 +258,9 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
                 }}
               >
                 {milestoneLabel}
-              </Animated.Text>
+              </AnimatedText>
             </AccentGlow>
-            <Animated.Text
+            <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(400))}
               style={{
                 fontFamily: FontFamily.uiMedium,
@@ -269,12 +270,12 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
               }}
             >
               {streak}-day streak
-            </Animated.Text>
+            </AnimatedText>
           </View>
         ) : (
           <View style={{ alignItems: 'center' }}>
             <SunIcon size={50} color={colors.accent} weight="fill" />
-            <Animated.Text
+            <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(200))}
               style={{
                 fontFamily: FontFamily.display,
@@ -285,7 +286,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
               }}
             >
               +1
-            </Animated.Text>
+            </AnimatedText>
           </View>
         )}
       </Animated.View>

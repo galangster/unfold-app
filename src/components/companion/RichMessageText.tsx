@@ -9,7 +9,8 @@
  * (TouchableOpacity can't be nested inside Text in RN).
  */
 import { memo, useMemo, useState, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';

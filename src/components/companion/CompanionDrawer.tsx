@@ -13,7 +13,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   FlatList,
@@ -23,6 +22,7 @@ import {
   LayoutAnimation,
   Keyboard,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
 import { Sheet } from '@/components/ui/Sheet';

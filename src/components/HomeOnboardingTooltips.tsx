@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
+import { Modal, View, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   FadeIn,

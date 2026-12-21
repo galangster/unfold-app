@@ -28,12 +28,12 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,

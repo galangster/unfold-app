@@ -1,6 +1,6 @@
 /**
  * Test script to verify backend is generating unique questions
- * Run this to test if the backend API is actually calling Haiku
+ * Run this to test if the backend API is actually calling Sonnet 5.6
  */
 
 const TEST_ANSWERS = [
@@ -52,14 +52,14 @@ Make them feel heard. Do NOT ask a question that steers them toward a predetermi
 
   try {
     console.log('Calling backend:', backendUrl + '/api/generate/adaptive-question');
-    console.log('Model: claude-haiku-4-5-20251001');
+    console.log('Model: claude-sonnet-5-6');
     console.log('');
 
     const response = await fetch(backendUrl + '/api/generate/adaptive-question', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: 'claude-sonnet-5-6',
         max_tokens: 400,
         temperature: 0.9,
         system: adaptiveSystemPrompt,
@@ -96,7 +96,7 @@ Make them feel heard. Do NOT ask a question that steers them toward a predetermi
     
     if (isGeneric) {
       console.log('\n❌ WARNING: Question appears to be generic/template!');
-      console.log('   The backend may not be calling Haiku correctly.');
+      console.log('   The backend may not be calling Sonnet 5.6 correctly.');
     } else {
       console.log('\n✅ SUCCESS: Question appears to be uniquely generated!');
     }

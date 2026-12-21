@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
+import { View, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { useGuardedBack } from '@/hooks/useGuardedBack';

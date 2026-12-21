@@ -13,10 +13,10 @@ import React, { useCallback } from 'react';
 import {
   TouchableOpacity,
   TouchableOpacityProps,
-  Text,
   View,
   StyleSheet,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { FontFamily } from '@/constants/fonts';
