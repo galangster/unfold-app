@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { firstReadingLabel } from '@/lib/bookshelf';
 import { Spacing } from '@/constants/spacing';
@@ -26,6 +27,7 @@ export function BookOfSeasonsView({
   isDark,
   onOpenDay,
   headerAccessory,
+  seriesAction,
   showAllReadings = false,
   spread = null,
 }: {
@@ -38,6 +40,7 @@ export function BookOfSeasonsView({
   isDark: boolean;
   onOpenDay: (dayNumber: number, openingId?: string) => void;
   headerAccessory?: ReactNode;
+  seriesAction?: ReactNode;
   showAllReadings?: boolean;
   /**
    * Row geometry from resolveAdaptivePanes. It opens the book: the current
@@ -98,6 +101,7 @@ export function BookOfSeasonsView({
           />
         )
       ) : null}
+      {seriesAction}
     </View>
   );
   const contents = chapters.length > 0 && !showAllReadings ? <ChapterJourney

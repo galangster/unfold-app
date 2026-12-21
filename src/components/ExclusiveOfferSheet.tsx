@@ -14,7 +14,8 @@
  */
 
 import { useRef, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Modal, Linking, ScrollView } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Modal, Linking, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';

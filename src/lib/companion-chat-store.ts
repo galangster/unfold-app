@@ -32,7 +32,7 @@ import {
   nearestPrecedingUserMessage,
   shouldEnqueueCompanionMessage,
 } from './companion-chat-request';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { SONNET_REQUEST_MODEL } from './ai-model';
 import { crisisFailure } from './crisis-words';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -418,7 +418,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
                   feedback,
                   messageContent: msg.content?.slice(0, 5000),
                   userMessage: prevMsg?.content?.slice(0, 5000),
-                  model: HAIKU_REQUEST_MODEL,
+                  model: SONNET_REQUEST_MODEL,
                   companionName: null,
                   contextSummary: activeConv?.topicTags?.join(', '),
                   reason: feedback === 'negative' ? reason ?? null : null,

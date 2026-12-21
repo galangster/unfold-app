@@ -4,7 +4,7 @@
  * Generates a personalized 5-movement Ignatian Examen prayer based on
  * the user's day, devotional theme, midday check-in data, and situation.
  *
- * Calls the Railway backend which uses Grok for
+ * Calls the Railway backend which uses Sonnet for
  * cost-effective generation (~$0.0007/prayer).
  *
  * The five movements:
@@ -22,7 +22,7 @@ import { getBackendCandidates, getAuthHeaders, sanitizeForPrompt } from '@/lib/a
 import { authenticatedFetch } from './device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
 import { getSharedEncryptionKey } from '@/lib/mmkv-storage';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { SONNET_REQUEST_MODEL } from './ai-model';
 import { countWords, endsSentence, trimTrailing } from '@/lib/bridge-text';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { localDayKey } from '@/lib/home-devotional-state';
@@ -246,7 +246,7 @@ async function postToBackend(
   let lastError: unknown = null;
 
   const payload = {
-    model: HAIKU_REQUEST_MODEL,
+    model: SONNET_REQUEST_MODEL,
     max_tokens: 2000,
     temperature: 0.7,
     system: EXAMEN_SYSTEM_PROMPT,
@@ -610,7 +610,7 @@ function parseExamenResponse(data: unknown): Omit<ExamenPrayer, 'closingLine'> {
  * of `now`). `now` also picks the night's close and closing line, so a caller
  * that holds one date for a screen gets one prayer for it.
  * Falls back to the backend with a 30-second timeout and URL fallback chain.
- * Backend uses Grok for cost-effective generation.
+ * Backend uses Sonnet for generation.
  *
  * @returns The examen prayer, or null if generation failed.
  */
@@ -640,7 +640,7 @@ export async function generateExamen(
     logger.warn('[Examen] Rate limit check failed, proceeding:', rateLimitError);
   }
 
-  // 3. Call backend with retry on parse failure (backend routes to Grok)
+  // 3. Call backend with retry on parse failure (backend routes to Sonnet)
   const shape = examenShapeFor(copyVariationFor(now));
   const userMessage = buildExamenUserMessage(input, shape, recentExamens.read());
   const MAX_ATTEMPTS = 2;

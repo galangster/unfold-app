@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import React, { useState, useCallback, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, TextInput, Platform, Keyboard, UIManager, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, TextInput, Platform, Keyboard, UIManager, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, chapterSwipeMetrics } from '@/lib/adaptive-layout';
 import { useRouter, useLocalSearchParams } from 'expo-router';

@@ -1,5 +1,6 @@
 import React, { useMemo, type ReactNode } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { FontFamily } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';

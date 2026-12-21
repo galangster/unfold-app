@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
-import { View, Text, useWindowDimensions, TextInput } from 'react-native';
+import { View, useWindowDimensions, TextInput } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { TouchableOpacity } from 'react-native-gesture-handler';

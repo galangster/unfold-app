@@ -29,6 +29,8 @@ export default function Root({ children }: { children: React.ReactNode }) {
 
 const responsiveBackground = `
 body {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
   background-color: #fff;
 }
 @media (prefers-color-scheme: dark) {

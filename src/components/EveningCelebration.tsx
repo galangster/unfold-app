@@ -22,12 +22,12 @@
 import { useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
   Modal,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   cancelAnimation,
   useSharedValue,

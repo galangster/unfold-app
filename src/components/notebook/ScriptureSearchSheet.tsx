@@ -18,7 +18,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   TextInput,
   Modal,
@@ -30,6 +29,7 @@ import {
   Keyboard,
   type LayoutChangeEvent,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   FadeIn,

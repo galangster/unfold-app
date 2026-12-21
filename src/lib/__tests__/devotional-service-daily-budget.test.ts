@@ -117,7 +117,7 @@ describe('the writing model', () => {
     const models = (fetchMock.mock.calls as unknown as Array<[string, { body: string }]>).map(
       ([, init]) => JSON.parse(init.body).model as string,
     );
-    expect(models).toContain('claude-sonnet-5-5');
+    expect(models).toContain('claude-opus-5-6');
     expect(models).not.toContain('claude-sonnet-5');
   });
 });

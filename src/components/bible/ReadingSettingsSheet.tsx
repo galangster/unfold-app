@@ -1,4 +1,5 @@
-import { Text, TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
 import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';

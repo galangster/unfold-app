@@ -1,9 +1,11 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { FontFamily } from "@/constants/fonts";
 import { getSeriesCover } from "@/lib/series-cover";
-import { SERIES_BOOK_PAPER_FRACTION } from "@/lib/series-book-geometry";
+import { BookBlock } from "./BookBlock";
+import { bookTitle, projectBook } from "@/lib/series-book-geometry";
 import type { Devotional } from "@/lib/store";
 
 export interface SeriesBookCoverProps {
@@ -393,6 +395,7 @@ function CoverFoil({ variant, gold }: { variant: number; gold: string }) {
   const repeatedBorder = REPEATED_BORDERS[variant];
   return (
     <Svg
+      testID="series-cover-foil"
       pointerEvents="none"
       width="100%"
       height="100%"
@@ -471,16 +474,11 @@ export function SeriesBookCover({
 }: SeriesBookCoverProps) {
   const cover = getSeriesCover(devotional.id);
   const spineWidth = width * 0.065;
-  const paperWidth = width * SERIES_BOOK_PAPER_FRACTION;
-  const faceWidth = width - spineWidth - paperWidth;
+  const { frontWidth, frontHeight, point } = projectBook(width, height);
+  const faceWidth = frontWidth - spineWidth;
   const titleWidth = faceWidth * (REPEATED_BORDERS[cover.variant] ? 0.7 : 0.75);
-  const titleHeight = height * (compact ? 0.5 : 0.43);
-  const fontSize = Math.min(
-    width * 0.14,
-    Math.sqrt(
-      (titleWidth * titleHeight) / Math.max(1, devotional.title.length) / 0.68,
-    ),
-  );
+  const titleHeight = frontHeight * (compact ? 0.5 : 0.43);
+  const { text: printedTitle, fontSize } = bookTitle(devotional.title, titleWidth, titleHeight);
   const date = getBegunDate(devotional, compact);
 
   return (
@@ -494,39 +492,19 @@ export function SeriesBookCover({
         {
           width,
           height,
-          shadowRadius: width * 0.055,
-          shadowOffset: { width: width * 0.025, height: height * 0.015 },
+          shadowRadius: width * 0.075,
+          shadowOffset: { width: width * 0.02, height: height * 0.026 },
         },
       ]}
     >
-      <View
-        style={[
-          styles.paper,
-          {
-            backgroundColor: cover.paper,
-            width: paperWidth + 2,
-            right: 0,
-            top: height * 0.015,
-            bottom: height * 0.008,
-          },
-        ]}
-      >
-        <LinearGradient
-          colors={["#72654D", cover.paper, "#A4977F", cover.paper, "#786F5D"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
-        {[0.25, 0.5, 0.75].map((x) => (
-          <View key={x} style={[styles.paperLine, { left: `${x * 100}%` }]} />
-        ))}
-      </View>
+      <BookBlock width={width} height={height} point={point} cover={cover} />
       <View
         style={[
           styles.binding,
           {
             backgroundColor: cover.cloth,
-            right: paperWidth,
+            width: frontWidth,
+            height: frontHeight,
             borderRadius: width * 0.014,
           },
         ]}
@@ -546,16 +524,26 @@ export function SeriesBookCover({
           <LinearGradient
             colors={[
               "#00000055",
-              "#FFFFFF20",
+              "#FFFFFF42",
               "#0000000A",
-              "#00000050",
+              "#00000080",
               "#FFFFFF0C",
             ]}
-            locations={[0, 0.35, 0.65, 0.88, 1]}
+            locations={[0, 0.27, 0.65, 0.88, 1]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={StyleSheet.absoluteFill}
           />
+          {[0.09, 0.13, 0.87, 0.91].map(y => (
+            <View key={y} style={{
+              position: "absolute",
+              top: frontHeight * y,
+              width: spineWidth * 0.76,
+              height: Math.max(0.5, width * 0.004),
+              backgroundColor: cover.gold,
+              opacity: 0.64,
+            }} />
+          ))}
         </View>
         <View style={[styles.face, { left: spineWidth }]}>
           <CoverFoil variant={cover.variant} gold={cover.gold} />
@@ -566,7 +554,7 @@ export function SeriesBookCover({
                 {
                   left: (faceWidth - titleWidth) / 2,
                   width: titleWidth,
-                  top: height * (compact ? 0.23 : 0.25),
+                  top: frontHeight * (compact ? 0.23 : 0.25),
                   height: titleHeight,
                 },
               ]}
@@ -586,7 +574,7 @@ export function SeriesBookCover({
                   },
                 ]}
               >
-                {devotional.title}
+                {printedTitle}
               </Text>
             </View>
           )}
@@ -595,8 +583,8 @@ export function SeriesBookCover({
               style={[
                 styles.dateArea,
                 {
-                  top: height * 0.72,
-                  height: height * 0.14,
+                  top: frontHeight * 0.72,
+                  height: frontHeight * 0.14,
                   left: faceWidth * 0.12,
                   right: faceWidth * 0.12,
                 },
@@ -607,7 +595,7 @@ export function SeriesBookCover({
                   width: faceWidth * 0.1,
                   height: 0.6,
                   backgroundColor: cover.gold,
-                  marginBottom: height * 0.018,
+                  marginBottom: frontHeight * 0.018,
                 }}
               />
               <Text
@@ -621,7 +609,7 @@ export function SeriesBookCover({
                   {
                     color: cover.gold,
                     fontSize: width * 0.035,
-                    maxHeight: height * 0.1,
+                    maxHeight: frontHeight * 0.1,
                   },
                 ]}
               >
@@ -640,8 +628,8 @@ export function SeriesBookCover({
               {
                 color: cover.gold,
                 fontSize: width * 0.037,
-                maxHeight: height * 0.055,
-                bottom: height * 0.075,
+                maxHeight: frontHeight * 0.055,
+                bottom: frontHeight * 0.075,
               },
             ]}
           >
@@ -654,28 +642,14 @@ export function SeriesBookCover({
 }
 
 const styles = StyleSheet.create({
-  root: { shadowColor: "#000000", shadowOpacity: 0.35 },
+  root: { shadowColor: "#000000", shadowOpacity: 0.21 },
   binding: {
     position: "absolute",
     left: 0,
     top: 0,
-    bottom: 0,
     overflow: "hidden",
     borderWidth: 0.5,
     borderColor: "#FFFFFF14",
-  },
-  paper: {
-    position: "absolute",
-    borderTopRightRadius: 1,
-    borderBottomRightRadius: 1,
-    overflow: "hidden",
-  },
-  paperLine: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    width: 0.5,
-    backgroundColor: "#544A352D",
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },
   face: { position: "absolute", right: 0, top: 0, bottom: 0 },

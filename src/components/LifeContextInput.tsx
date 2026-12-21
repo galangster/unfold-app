@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
-import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { VoiceAnswerButton } from '@/components/onboarding/VoiceAnswerButton';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily } from '@/constants/fonts';

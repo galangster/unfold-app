@@ -1,3 +1,4 @@
+import { readingWrapCSS, wrapEnding } from './good-rag';
 import * as Print from 'expo-print';
 import { isStructuredWordStudy, normalizeWordStudy } from './word-study';
 import * as Sharing from 'expo-sharing';
@@ -129,7 +130,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
               (ref) => `
             <div class="cross-ref">
               <span class="ref-label">${escapeHTML(ref.reference)}</span>
-              <p class="ref-text">${escapeHTML(ref.text)}</p>
+              <p class="ref-text">${wrapEnding(escapeHTML(ref.text))}</p>
             </div>
           `
             )
@@ -145,7 +146,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
             .map(
               (quote) => `
             <blockquote>
-              <p>&ldquo;${escapeHTML(quote.text)}&rdquo;</p>
+              <p>${wrapEnding('“' + escapeHTML(quote.text) + '”')}</p>
               <cite>&mdash; ${escapeHTML(quote.author)}</cite>
             </blockquote>
           `
@@ -159,7 +160,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
       ? `
         <div class="section context">
           <h4>Historical Context</h4>
-          <p>${escapeHTML(day.contextNote)}</p>
+          <p>${wrapEnding(escapeHTML(day.contextNote))}</p>
         </div>
       `
       : '';
@@ -169,7 +170,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
       ? `
         <div class="section word-study">
           <h4>Word Study</h4>
-          <p>${escapeHTML(wordStudy)}</p>
+          <p>${wrapEnding(escapeHTML(wordStudy))}</p>
         </div>
       `
       : isStructuredWordStudy(wordStudy)
@@ -177,7 +178,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         <div class="section word-study">
           <h4>Word Study</h4>
           <p class="word-study-term"><strong>${escapeHTML(wordStudy.term)}</strong> <em class="export-emphasis">(${escapeHTML(wordStudy.original)})</em></p>
-          <p>${escapeHTML(wordStudy.meaning)}</p>
+          <p>${wrapEnding(escapeHTML(wordStudy.meaning))}</p>
         </div>
       `
       : '';
@@ -201,7 +202,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
 
                 return `
                   <div class="question-block">
-                    <li>${escapeHTML(q)}</li>
+                    <li>${wrapEnding(escapeHTML(q))}</li>
                     ${responseHTML}
                     <div class="writing-space">
                       ${generateLinedSpace(6, accent)}
@@ -233,7 +234,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
       ? `
         <div class="section prayer">
           <h4>A Prayer</h4>
-          <p class="prayer-text">${escapeHTML(day.closingPrayer)}</p>
+          <p class="prayer-text">${wrapEnding(escapeHTML(day.closingPrayer))}</p>
         </div>
       `
       : '';
@@ -241,7 +242,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     const quotableHTML = day.quotableLine
       ? `
         <div class="quotable">
-          <p>&ldquo;${escapeHTML(day.quotableLine)}&rdquo;</p>
+          <p>${wrapEnding('“' + escapeHTML(day.quotableLine) + '”')}</p>
         </div>
       `
       : '';
@@ -278,14 +279,14 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
 
         <div class="scripture">
           <span class="scripture-ref">${escapeHTML(day.scriptureReference)}</span>
-          <p class="scripture-text">&ldquo;${escapeHTML(day.scriptureText)}&rdquo;</p>
+          <p class="scripture-text">${wrapEnding('“' + escapeHTML(day.scriptureText) + '”')}</p>
         </div>
 
         <div class="body-text">
           ${escapeHTML(day.bodyText || '')
             .split('\n\n')
             .filter((p) => p.trim())
-            .map((p) => `<p>${p}</p>`)
+            .map((p) => `<p>${wrapEnding(p)}</p>`)
             .join('')}
         </div>
 
@@ -383,6 +384,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${escapeHTML(devotional.title)} - Unfold</title>
       <style>
+        ${readingWrapCSS}
         @font-face {
           font-family: 'PP Editorial New';
           src: url(data:font/woff2;base64,${DISPLAY_SERIF_WOFF2_BASE64}) format('woff2');
@@ -599,7 +601,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           font-size: 11pt;
           line-height: 1.7;
           margin-bottom: 0.15in;
-          text-align: justify;
+          text-align: left;
           color: ${BODY_COLOR};
           orphans: 3;
           widows: 3;

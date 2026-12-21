@@ -1,5 +1,6 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
-import { Appearance, Pressable, ScrollView, StyleSheet, Text, View, type ColorSchemeName } from 'react-native';
+import { Appearance, Pressable, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { logBugError } from '@/lib/bug-logger';
 import {
   clearBootCrashCount,

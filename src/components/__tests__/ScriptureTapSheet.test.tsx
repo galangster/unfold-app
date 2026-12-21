@@ -204,7 +204,7 @@ describe('ScriptureTapSheet Explain CTA', () => {
         plainMeaning: 'God gives love generously.',
         personalConnection: 'You can receive this love today.',
       },
-      model: 'claude-haiku-4-5-20251001',
+      model: 'claude-sonnet-5-6',
     });
     mockStoreState.bookmarks.length = 0;
     mockStoreState.bibleReaderSettings.translation = 'KJV';

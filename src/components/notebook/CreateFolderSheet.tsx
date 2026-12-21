@@ -19,7 +19,6 @@
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   TextInput,
   Modal,
@@ -29,6 +28,7 @@ import {
   ScrollView,
   type LayoutChangeEvent,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,

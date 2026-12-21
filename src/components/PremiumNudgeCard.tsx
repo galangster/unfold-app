@@ -8,7 +8,8 @@
 
 import { useCallback, useState } from 'react';
 import type { ComponentType } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';

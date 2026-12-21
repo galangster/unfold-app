@@ -2,10 +2,10 @@
 import React, { forwardRef } from 'react';
 import {
   StyleSheet,
-  Text,
   useWindowDimensions,
   type TextProps,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 
 /** Scale glyphs and line boxes together in compact controls, up to 200%. */
 export const AmbientText = forwardRef<Text, TextProps>(function AmbientText(

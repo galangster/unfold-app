@@ -1,4 +1,5 @@
-import { Text, Alert } from 'react-native';
+import { Alert } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Switch, StyleSheet } from 'react-native';
+import { View, Switch, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
 import { FontFamily, FontSize } from '@/constants/fonts';

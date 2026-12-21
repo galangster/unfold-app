@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Linking, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';

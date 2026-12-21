@@ -1,6 +1,8 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { View, TouchableOpacity, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -1300,7 +1302,7 @@ export default function GeneratingScreen() {
               }}
             />
 
-            <Animated.Text
+            <AnimatedText
               entering={entering(FadeIn.duration(600).delay(1000))}
               style={{
                 fontFamily: FontFamily.bodyItalic,
@@ -1311,7 +1313,7 @@ export default function GeneratingScreen() {
               }}
             >
               {'Crafted with care,\nready when\u00A0you\u00A0are.'}
-            </Animated.Text>
+            </AnimatedText>
           </View>
 
           <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['4'] }}>
@@ -1371,7 +1373,7 @@ export default function GeneratingScreen() {
               outlives the long-running threshold (never an error). */}
           <View style={{ minHeight: 28, width: '100%', maxWidth: 420, justifyContent: 'center', marginBottom: Spacing['3'] }}>
             {isReconnecting ? (
-              <Animated.Text
+              <AnimatedText
                 key="reconnecting"
                 entering={entering(FadeIn.duration(600))}
                 style={{
@@ -1382,9 +1384,9 @@ export default function GeneratingScreen() {
                 }}
               >
                 {'Reconnecting\u2026'}
-              </Animated.Text>
+              </AnimatedText>
             ) : showLongRunning ? (
-              <Animated.Text
+              <AnimatedText
                 key="long-running"
                 entering={entering(FadeIn.duration(600))}
                 accessibilityLiveRegion="polite"
@@ -1396,9 +1398,9 @@ export default function GeneratingScreen() {
                 }}
               >
                 {LONG_RUNNING_MESSAGE}
-              </Animated.Text>
+              </AnimatedText>
             ) : (
-              <Animated.Text
+              <AnimatedText
                 key={messageIndex}
                 entering={entering(FadeIn.duration(600))}
                 exiting={exiting(FadeOut.duration(Duration.slow))}
@@ -1410,7 +1412,7 @@ export default function GeneratingScreen() {
                 }}
               >
                 {waitingMessages[messageIndex]}
-              </Animated.Text>
+              </AnimatedText>
             )}
           </View>
 
@@ -1708,7 +1710,7 @@ export default function GeneratingScreen() {
               </GlassSurface>
 
               {/* Reassurance note below card */}
-              <Animated.Text
+              <AnimatedText
                 entering={entering(FadeIn.duration(600).delay(400))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
@@ -1720,7 +1722,7 @@ export default function GeneratingScreen() {
                 }}
               >
                 {'Yours will be written just for\u00A0you.'}
-              </Animated.Text>
+              </AnimatedText>
             </Animated.View>
           )}
 

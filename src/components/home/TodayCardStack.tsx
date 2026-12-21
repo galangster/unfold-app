@@ -1,5 +1,6 @@
 import React from 'react';
-import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, Text, TextLayoutEventData, TouchableOpacity, View } from 'react-native';
+import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, TouchableOpacity, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';

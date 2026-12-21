@@ -12,7 +12,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
@@ -24,6 +23,7 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   FadeIn,
   FadeOut,

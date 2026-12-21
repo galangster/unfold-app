@@ -2,7 +2,7 @@
 /**
  * LIVE smoke for the Opus 5 arc pass — hits the PRODUCTION backend.
  *
- * Skipped unless ARC_LIVE_SMOKE=1. Costs one real claude-opus-5 call
+ * Skipped unless ARC_LIVE_SMOKE=1. Costs one real claude-opus-5-6 call
  * (~$0.03–0.06) and writes one ai_usage row under the QA device id.
  *
  *   ARC_LIVE_SMOKE=1 ARC_LIVE_SMOKE_DEVICE_ID=$(uuidgen | tr A-Z a-z) \
@@ -63,7 +63,7 @@ const CONTEXT: GenerationContext = {
 const PERSONA = { primary: 'gentle', secondary: 'narrative', templateSeed: 7 } as Parameters<typeof generateSeriesArc>[1];
 
 (LIVE ? describe : describe.skip)('generateSeriesArc — LIVE against production', () => {
-  it('plans a full arc via claude-opus-5 through the real proxy', async () => {
+  it('plans a full arc via claude-opus-5-6 through the real proxy', async () => {
     const started = Date.now();
     const arc = await generateSeriesArc(CONTEXT, PERSONA);
     const elapsed = ((Date.now() - started) / 1000).toFixed(1);

@@ -6,7 +6,8 @@
  * ANIMATION: Fade + slide up on entrance (200ms, ease-out).
  */
 import { useState } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';

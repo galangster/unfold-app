@@ -8,6 +8,7 @@ import { useReadingFont } from '@/lib/useReadingFont';
 import { FONT_SIZE_VALUES, FontSize, DevotionalDay, Highlight, HighlightColor, Bookmark, HIGHLIGHT_COLOR_LABELS, useUnfoldStore } from '@/lib/store';
 import type { LiveHighlight } from '@/lib/store';
 import { logger } from '@/lib/logger';
+import { readingWrapCSS, wrapEnding } from '@/lib/good-rag';
 import { stripOuterQuotes } from '@/lib/cn';
 import { isStructuredWordStudy, normalizeWordStudy } from '@/lib/word-study';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from '@/lib/display-font-base64';
@@ -1859,9 +1860,9 @@ export function DevotionalWebView({
       // Full-paragraph bold = study method section header (e.g. **LECTIO — Read**)
       const headerMatch = p.match(/^\*\*([^*]+)\*\*$/);
       if (headerMatch) {
-        return `<p class="section-header">${escapeHtml(headerMatch[1])}</p>`;
+        return `<p class="section-header">${wrapEnding(escapeHtml(headerMatch[1]))}</p>`;
       }
-      const inner = renderDevotionalInline(p, day);
+      const inner = wrapEnding(renderDevotionalInline(p, day));
       return isFirst ? `<p class="first-paragraph">${inner}</p>` : `<p>${inner}</p>`;
     };
 
@@ -1878,7 +1879,7 @@ export function DevotionalWebView({
       !/^-{3,}$/.test(paragraphs[1])
         ? 1
         : -1;
-    const pullQuoteHtml = `<aside class="pull-quote" aria-hidden="true">${escapeHtml(pullQuoteLine)}</aside>`;
+    const pullQuoteHtml = `<aside class="pull-quote" aria-hidden="true">${wrapEnding(escapeHtml(pullQuoteLine))}</aside>`;
 
     const bodyHtml = paragraphs
       .map((p, i) => renderParagraph(p, i === 0) + (i === pullQuoteIndex ? pullQuoteHtml : ''))
@@ -1903,7 +1904,7 @@ export function DevotionalWebView({
             </svg>
           </div>
           <span class="deco-quote">\u201C</span>
-          <p>${escapeHtml(stripOuterQuotes(q.text))}</p>
+          <p>${wrapEnding(escapeHtml(stripOuterQuotes(q.text)))}</p>
           <cite>\u2014\u2009${escapeHtml(q.author)}</cite>
         </blockquote>
       `;
@@ -1919,7 +1920,7 @@ export function DevotionalWebView({
             </svg>
           </div>
           <h3>Historical Context</h3>
-          <p>${escapeHtml(day.contextNote)}</p>
+          <p>${wrapEnding(escapeHtml(day.contextNote))}</p>
         </div>
       `
       : '';
@@ -1939,7 +1940,7 @@ export function DevotionalWebView({
             </svg>
           </div>
           <h3>Word Study</h3>
-          <p>${escapeHtml(wordStudy)}</p>
+          <p>${wrapEnding(escapeHtml(wordStudy))}</p>
         </div>
       `
       : isStructuredWordStudy(wordStudy)
@@ -1955,7 +1956,7 @@ export function DevotionalWebView({
             <span class="term">${escapeHtml(wordStudy.term)}</span>
             <span class="original">(${escapeHtml(wordStudy.original)})</span>
           </div>
-          <p>${escapeHtml(wordStudy.meaning)}</p>
+          <p>${wrapEnding(escapeHtml(wordStudy.meaning))}</p>
         </div>
       `
       : '';
@@ -1968,6 +1969,7 @@ export function DevotionalWebView({
   <script>${RANGY_BUNDLE}</script>
   
   <style>
+    ${readingWrapCSS}
     /* Aa font size + theme live in custom properties on the <html> element
        (baked into its style attribute, updated in place by pushThemeVars() —
        changing either never reloads the document). Every size or color below

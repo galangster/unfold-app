@@ -1,3 +1,4 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -127,7 +128,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             fontSize={72}
             colors={colors}
           />
-          <Animated.Text
+          <AnimatedText
             entering={reducedMotion ? undefined : FadeIn.delay(900).duration(Duration.slow).easing(Ease.out)}
             style={{
               fontFamily: FontFamily.body,
@@ -139,7 +140,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             }}
           >
             of Christians want a deeper{'\n'}relationship with God.
-          </Animated.Text>
+          </AnimatedText>
         </View>
 
         {/* 11% — bottom-right, reality (extra 1s pause after first stat) */}
@@ -150,7 +151,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             fontSize={72}
             colors={colors}
           />
-          <Animated.Text
+          <AnimatedText
             entering={reducedMotion ? undefined : FadeIn.delay(3600).duration(Duration.slow).easing(Ease.out)}
             style={{
               fontFamily: FontFamily.body,
@@ -163,7 +164,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             }}
           >
             read the Bible daily.
-          </Animated.Text>
+          </AnimatedText>
         </View>
       </View>
     </Animated.View>

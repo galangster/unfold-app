@@ -7,7 +7,8 @@
  * ANIMATION: Fade in on mount (200ms, ease-out).
  */
 import { useMemo, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import type { TextStyle, ViewStyle } from 'react-native';
 import Animated, { FadeIn, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';

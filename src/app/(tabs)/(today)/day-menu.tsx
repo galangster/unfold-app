@@ -1,6 +1,8 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -330,7 +332,7 @@ function DayRow({
             {dayTitle}
           </Text>
           {unlockCaption ? (
-            <Animated.Text
+            <AnimatedText
               style={[
                 {
                   fontFamily: FontFamily.body,
@@ -342,7 +344,7 @@ function DayRow({
               ]}
             >
               {unlockCaption}
-            </Animated.Text>
+            </AnimatedText>
           ) : null}
         </View>
 

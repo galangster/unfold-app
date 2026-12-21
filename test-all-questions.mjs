@@ -60,7 +60,7 @@ async function testQuestionType(stepPosition, previousAnswers) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: 'claude-sonnet-5-6',
         max_tokens: 400,
         temperature: 0.9,
         system: STEP_INSTRUCTIONS[stepPosition],

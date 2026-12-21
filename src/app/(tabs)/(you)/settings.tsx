@@ -1,4 +1,5 @@
-import { View, Text, ScrollView, useWindowDimensions, StyleSheet } from 'react-native';
+import { View, ScrollView, useWindowDimensions, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { TouchableOpacity } from 'react-native-gesture-handler';

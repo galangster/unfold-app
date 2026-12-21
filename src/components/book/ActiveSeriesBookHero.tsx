@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { TouchableOpacity, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { TouchableOpacity, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine, heroBookSize, type BookOpeningCover } from '@/lib/book-opening';
 import { useBookPageOpening } from './useBookPageOpening';

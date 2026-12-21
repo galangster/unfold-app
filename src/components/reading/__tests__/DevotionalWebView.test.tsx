@@ -1769,11 +1769,22 @@ function textNodeWith(page: ReaderPage, needle: string) {
 /** Selects the words the way a long press or a double tap would. */
 async function select(page: ReaderPage, needle: string, at: Box = page.geometry.selection) {
   page.geometry.selection = at;
-  const node = textNodeWith(page, needle);
-  const start = node.nodeValue.indexOf(needle);
+  // A selection can cross emphasis, links and the final word pair.
+  const walker = page.document.createTreeWalker(page.document.body, page.window.NodeFilter.SHOW_TEXT);
+  let text = '';
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    nodes.push({ node, offset: text.length });
+    text += node.nodeValue;
+    if (text.includes(needle)) break;
+  }
+  const start = text.indexOf(needle);
+  if (start === -1) throw new Error(`No passage contains "${needle}".`);
+  const first = nodes.reverse().find(entry => entry.offset <= start)!;
+  const last = nodes[0];
   const range = page.document.createRange();
-  range.setStart(node, start);
-  range.setEnd(node, start + needle.length);
+  range.setStart(first.node, start - first.offset);
+  range.setEnd(last.node, start + needle.length - last.offset);
   const selection = page.window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
@@ -2254,7 +2265,7 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     expect(aside.textContent).toBe('PULLQUOTE LINE');
 
     async function selectAcross() {
-      const from = textNodeWith(page, 'Stillness is trust.');
+      const from = textNodeWith(page, 'Stillness');
       const to = textNodeWith(page, 'Third paragraph');
       const range = page.document.createRange();
       range.setStart(from, from.nodeValue.indexOf('Stillness'));
@@ -2274,12 +2285,14 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     expect(lastMessage(page, 'SELECTION_ACTION')).toMatchObject({ action: 'copy', text: 'Stillness is trust.\n\nThird paragraph' });
     page.window.__unfoldSelectionConfirm(lastMessage(page, 'SELECTION_ACTION').requestId, '');
 
-    // Highlight: one mark on each side, none on the pull quote.
+    // Rangy paints each text node. One logical highlight per side can span inline runs.
     await selectAcross();
     tap(page, barButton(page, '[data-action="highlight"]'));
     tap(page, barButton(page, '.color-btn.yellow'));
     expect(aside.querySelector('mark')).toBeNull();
-    expect([...page.document.querySelectorAll('mark.highlight-yellow')].map((mark: any) => mark.textContent))
+    const highlighted = [...page.document.querySelectorAll('p')].map((p: any) =>
+      [...p.querySelectorAll('mark.highlight-yellow')].map(mark => mark.textContent).join(''));
+    expect(highlighted.filter(Boolean))
       .toEqual(['Stillness is trust.', 'Third paragraph']);
     const change = lastMessage(page, 'HIGHLIGHTS_CHANGED');
     expect(change.added.map((row: any) => row.text).sort()).toEqual(['Stillness is trust.', 'Third paragraph']);
@@ -2302,7 +2315,7 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
 
   it('stops a selection that runs on into the bar before the bar', async () => {
     const page = await openPage(renderPage());
-    const node = textNodeWith(page, 'Stillness is trust.');
+    const node = textNodeWith(page, 'Stillness');
     const range = page.document.createRange();
     range.setStart(node, node.nodeValue.indexOf('Stillness'));
     range.setEnd(page.toolbar.querySelector('.bar-actions .lbl').firstChild, 3);
@@ -2639,7 +2652,8 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     // Words across paragraphs: the menu reads a line break the page text
     // does not have, and the kept range still stands in.
     const crossing = page.document.createRange();
-    crossing.setStart(textNodeWith(page, 'act of trust.'), textNodeWith(page, 'act of trust.').nodeValue.indexOf('act of trust.'));
+    const start = textNodeWith(page, 'next act');
+    crossing.setStart(start, start.nodeValue.indexOf('act'));
     crossing.setEnd(textNodeWith(page, 'Jesus said'), 'Jesus said'.length);
     setSelection(crossing);
     page.document.dispatchEvent(new page.window.Event('selectionchange'));

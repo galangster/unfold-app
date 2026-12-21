@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useRouter } from 'expo-router';
 
 import { abandonPurchasedIntentBeforeNewSeries, readAutoTrialIntent } from '@/lib/auto-trial-intent';
@@ -63,15 +63,6 @@ export function useStartNewSeries(gate: () => boolean): () => void {
       openIntake();
       return;
     }
-    Alert.alert('Start a new series?', 'Starting a new series will end your current one.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Continue',
-        onPress: () => {
-          useUnfoldStore.getState().archiveCurrentDevotional();
-          openIntake();
-        },
-      },
-    ]);
+    confirmSeriesSwitch(state.currentDevotionalId, openIntake);
   }, [gate, router]);
 }

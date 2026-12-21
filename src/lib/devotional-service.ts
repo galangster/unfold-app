@@ -45,7 +45,7 @@ import { buildVoiceAdaptationDirective } from '../constants/voice-adaptation';
 import { fetchStoriesForGeneration, formatStoriesForPrompt } from './story-service';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { DYNAMIC_EXAMPLE_KEY } from '@/lib/generation-api';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { DEVOTIONAL_WRITER_MODEL, SONNET_REQUEST_MODEL } from './ai-model';
 import { legacyDevotionalDayShape } from '@/lib/prompt-variety';
 import { buildFallbackMirrorBack, type MirrorBackContent } from '@/lib/mirror-back-fallback';
 
@@ -1239,7 +1239,7 @@ The "days" array must contain exactly ${context.devotionalLength} entries, numbe
     const backendResult = await postJsonWithBackendFallback(
       '/api/generate/devotional',
       {
-        model: 'claude-opus-5',
+        model: DEVOTIONAL_WRITER_MODEL,
         // Opus 5 thinks by default and max_tokens caps thinking + visible text
         // together — 3000 risked truncating the outline mid-JSON on a long
         // think. Only tokens actually generated are billed.
@@ -1461,12 +1461,9 @@ Avoid the bad pattern. Follow the good pattern.`;
     + arcBlock
     + (storiesBlock ? `\n\n${storiesBlock}` : '');
 
-  // Sonnet 5.5 for core devotional generation — quality is the product.
-  // (The backend proxy omits temperature for the Sonnet 5 family and sends no
-  // thinking setting, so the model thinks at its default depth. Sonnet 5.5
-  // costs the same as Sonnet 5. The proxy has to list this model before a
-  // build that names it ships.)
-  const model = 'claude-sonnet-5-5';
+  // The proxy accepts this writer after the backend release. Older builds
+  // can keep their existing identifiers during the mobile rollout.
+  const model = DEVOTIONAL_WRITER_MODEL;
   const timeoutMs = 180000; // 3 min timeout for all days
 
   // Scale max_tokens based on batch size and reading duration to prevent truncation
@@ -2342,7 +2339,7 @@ Make them feel heard. Do NOT ask a question that steers them toward a predetermi
     const backendResult = await postJsonWithBackendFallback(
       '/api/generate/adaptive-question',
       {
-        model: HAIKU_REQUEST_MODEL,
+        model: SONNET_REQUEST_MODEL,
         max_tokens: 220,
         temperature: 0.7,
         system: adaptiveSystemPrompt,
@@ -2636,7 +2633,7 @@ RULES:
     const backendResult = await postJsonWithBackendFallback(
       '/api/generate/adaptive-question',
       {
-        model: HAIKU_REQUEST_MODEL,
+        model: SONNET_REQUEST_MODEL,
         max_tokens: 750,
         temperature: 0.8,
         system: systemPrompt,
@@ -2758,7 +2755,7 @@ Extract the top ${count} most shareable quotes from this devotional day. Return 
     const backendResult = await postJsonWithBackendFallback(
       '/api/generate/extract-quotes',
       {
-        model: HAIKU_REQUEST_MODEL,
+        model: SONNET_REQUEST_MODEL,
         max_tokens: 500,
         system: extractionSystemPrompt,
         messages: [

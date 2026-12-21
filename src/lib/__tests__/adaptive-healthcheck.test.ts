@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { HAIKU_REQUEST_MODEL } from '../ai-model';
+import { SONNET_REQUEST_MODEL } from '../ai-model';
 
 const scriptUrl = pathToFileURL(join(process.cwd(), 'scripts/adaptive-healthcheck.mjs')).href;
 
@@ -39,7 +39,7 @@ describe('adaptive healthcheck request contract', () => {
     expect(result.requests[0]).toMatchObject({
       url: 'https://healthcheck.invalid/api/generate/adaptive-question',
       method: 'POST',
-      body: { model: HAIKU_REQUEST_MODEL },
+      body: { model: SONNET_REQUEST_MODEL },
     });
     expect(result.stdout).toContain('[adaptive-health] PASS');
   });

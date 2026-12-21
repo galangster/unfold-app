@@ -1,4 +1,6 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { AnimatedText } from '@/components/ui/AnimatedText';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -113,7 +115,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
       <View style={{ flex: 1 }} />
 
       {/* Affirmation */}
-      <Animated.Text
+      <AnimatedText
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(200).easing(Ease.out)}
         style={{
           fontFamily: FontFamily.display,
@@ -124,7 +126,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
         }}
       >
         {getAffirmation(commitmentLevel)}
-      </Animated.Text>
+      </AnimatedText>
 
       {/* Bottom spacer */}
       <View style={{ flex: 1 }} />

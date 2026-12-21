@@ -130,7 +130,7 @@ const successResponse = {
     personalConnection: 'You can trust that your present confusion is not outside God’s care.',
     reflectionPrompt: 'Where do you need to trust God with what is unfinished?',
   },
-  model: 'claude-haiku-4-5-20251001',
+  model: 'claude-sonnet-5-6',
 };
 
 function textContent(tree: any): string {

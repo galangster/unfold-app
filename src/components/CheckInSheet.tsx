@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
   StyleSheet,
@@ -15,6 +14,7 @@ import {
   Keyboard,
   type LayoutChangeEvent,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, AppState, View, Text, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { AccessibilityInfo, AppState, View, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

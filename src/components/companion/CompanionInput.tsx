@@ -11,12 +11,12 @@
 import { memo, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
   Platform,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   useAnimatedStyle,

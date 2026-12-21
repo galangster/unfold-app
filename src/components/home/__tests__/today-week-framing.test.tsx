@@ -125,6 +125,12 @@ function allText(screen: RenderResult): string {
 }
 
 describe('Today meta line (rows 8-12)', () => {
+  it.each([unread(), tomorrowLocked(), completeToday()])('offers series switching on $type', state => {
+    const screen = render(<DevotionalCard state={state} />);
+    expect(screen.getByLabelText('Start a new devotional series')).toBeTruthy();
+    expect(screen.getByText('Start a new series')).toBeTruthy();
+  });
+
   it('frames an unread day by its week', () => {
     const screen = render(<DevotionalCard state={unread()} />);
     expect(screen.getByText('Today · Week 2 · Day 3 of 7')).toBeTruthy();

@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity, ActionSheetIOS, Alert } from 'react-native';
+import { View, TouchableOpacity, ActionSheetIOS, Alert } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';

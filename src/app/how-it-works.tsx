@@ -1,12 +1,13 @@
+import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -1009,7 +1010,7 @@ export function AnimatedBody({ text, color, pageKey, reducedMotion = false }: { 
   }));
 
   return (
-    <Animated.Text
+    <AnimatedText
       style={[
         {
           fontFamily: FontFamily.body,
@@ -1022,7 +1023,7 @@ export function AnimatedBody({ text, color, pageKey, reducedMotion = false }: { 
       ]}
     >
       {text}
-    </Animated.Text>
+    </AnimatedText>
   );
 }
 

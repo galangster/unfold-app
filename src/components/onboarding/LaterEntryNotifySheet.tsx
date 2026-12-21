@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { NotifyNote } from '@/components/generating/NotifyNote';
 import { NOTIFY_NOTE_COPY } from '@/lib/generating-notify-state';
 import {

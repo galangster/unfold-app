@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { BookBookmarkIcon, WifiHighIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';

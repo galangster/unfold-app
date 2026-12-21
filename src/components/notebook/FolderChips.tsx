@@ -7,7 +7,8 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';

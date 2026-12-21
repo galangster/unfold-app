@@ -169,7 +169,11 @@ jest.mock('@/components/ProfileEntryButton', () => ({
   ProfileEntryButton: 'ProfileEntryButton',
 }));
 
+jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
+jest.mock('@/hooks/useCreationGate', () => ({ useCreationGate: () => ({ gate: jest.fn() }) }));
+jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => jest.fn() }));
 jest.mock('@/components/icons', () => ({
+  PlusIcon: () => null,
   CaretLeftIcon: 'CaretLeftIcon',
   CaretRightIcon: 'CaretRightIcon',
   CheckCircleIcon: 'CheckCircleIcon',

@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { BellIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';

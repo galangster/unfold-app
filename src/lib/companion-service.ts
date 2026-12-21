@@ -3,7 +3,7 @@ import { PERSONA_BRIEF } from '../constants/persona';
 import { getBackendCandidates, getAuthHeaders, sanitizeForPrompt } from '@/lib/api-config';
 import { authenticatedFetch } from './device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
-import { HAIKU_REQUEST_MODEL } from './ai-model';
+import { SONNET_REQUEST_MODEL } from './ai-model';
 
 export type CompanionMood = 'Grateful' | 'Peaceful' | 'Hopeful' | 'Restless' | 'Heavy' | 'Confused';
 export type CompanionResponseContext =
@@ -29,7 +29,7 @@ export interface CompanionResponseResult {
 }
 
 /**
- * Generate an AI-powered companion response using Grok.
+ * Generate an AI-powered companion response using Sonnet.
  * Falls back to null on failure so callers can use hardcoded responses.
  */
 export async function generateCompanionResponse(
@@ -154,7 +154,7 @@ Generate a short, personal companion response and 2 suggestion pills.`;
           method: 'POST',
           headers: await getAuthHeaders(),
           body: JSON.stringify({
-            model: HAIKU_REQUEST_MODEL,
+            model: SONNET_REQUEST_MODEL,
             max_tokens: 150,
             temperature: 0.8,
             system: systemPrompt,

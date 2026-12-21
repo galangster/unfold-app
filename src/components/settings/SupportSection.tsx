@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import { View, Text, Alert, Linking, Platform, ActivityIndicator, Share } from 'react-native';
+import { View, Alert, Linking, Platform, ActivityIndicator, Share } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';

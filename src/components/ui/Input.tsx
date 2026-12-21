@@ -15,12 +15,12 @@
 import React, { useState, useRef, useCallback, useImperativeHandle, forwardRef } from 'react';
 import {
   View,
-  Text,
   TextInput,
   TextInputProps,
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { XCircleIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';

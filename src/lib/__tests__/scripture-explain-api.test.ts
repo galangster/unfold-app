@@ -54,7 +54,7 @@ const validResponse = {
     personalConnection: 'You can receive this as an invitation to trust God’s love today.',
     reflectionPrompt: 'Where do you need to remember God’s love?',
   },
-  model: 'claude-haiku-4-5-20251001',
+  model: 'claude-sonnet-5-6',
 };
 
 function jsonResponse(body: unknown, status = 200) {
