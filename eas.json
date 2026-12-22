@@ -69,6 +69,11 @@
     }
   },
   "submit": {
+    "app-store-319": {
+      "ios": {
+        "ascAppId": "6760814444"
+      }
+    },
     "production": {
       "ios": {
         "ascAppId": "6760814444",
