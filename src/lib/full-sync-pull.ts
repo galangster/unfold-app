@@ -827,10 +827,14 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
     });
     // Kept on the row too: a series that landed here first carries its first
     // day's noon instead, and a later pull without the row would rank by that.
-    const serverCreatedAt = new Map(pulledCreation.map((row) => [row.id, row.createdAt]));
+    // The mode too: a shell built from a pull of one series assumes progressive,
+    // and the server writes days only for a series that is.
+    const pulledById = new Map(pulledCreation.map((row) => [row.id, row]));
     devotionals = devotionals.map((item) => {
-      const createdAt = serverCreatedAt.get(item.id);
-      return createdAt && createdAt !== item.createdAt ? { ...item, createdAt } : item;
+      const row = pulledById.get(item.id);
+      const createdAt = row?.createdAt ?? item.createdAt;
+      const generationMode = (row?.generationMode ?? item.generationMode) as Devotional['generationMode'];
+      return createdAt === item.createdAt && generationMode === item.generationMode ? item : { ...item, createdAt, generationMode };
     });
 
     return {

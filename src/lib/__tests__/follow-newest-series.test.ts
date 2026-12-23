@@ -21,8 +21,10 @@ jest.mock('../mmkv-storage', () => {
   };
 });
 
+import { Alert } from 'react-native';
+import { confirmSeriesSwitch } from '../confirm-series-switch';
 import { forgetConfirmedResume, rememberConfirmedResume } from '../confirmed-series-resume';
-import { pullShowsNewerSeries } from '../follow-newest-series';
+import { holdToday, pullShowsNewerSeries } from '../follow-newest-series';
 import { applyServerConflictRecords, pullAllUserData } from '../full-sync-pull';
 import { mmkvStorage } from '../mmkv-storage';
 import { clearReplacedSeries, recordReplacedSeries } from '../series-replacement';
@@ -124,6 +126,38 @@ it('waits while a switch made here is still out, then follows', async () => {
   expect(pullShowsNewerSeries([])).toBe(true);
   await fullSync([]);
   expect(current()).toBe('elsewhere');
+});
+
+it('waits while the reader is asked about a switch, then follows', async () => {
+  const release = holdToday();
+  const other = holdToday();
+  await fullSync([PICKED_ELSEWHERE]);
+  release();
+  release();
+  await fullSync([]);
+  expect(current()).toBe('here');
+  other();
+  await fullSync([]);
+  expect(current()).toBe('elsewhere');
+});
+
+it('waits while "Start a new series?" is open, and follows after Cancel', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  confirmSeriesSwitch('here', jest.fn());
+  await fullSync([PICKED_ELSEWHERE]);
+  expect(current()).toBe('here');
+  alert.mock.calls[0][2]!.find((button) => button.text === 'Cancel')!.onPress!();
+  await fullSync([]);
+  expect(current()).toBe('elsewhere');
+  alert.mockRestore();
+});
+
+it('stays when a series held here as progressive turns out not to be one', async () => {
+  useUnfoldStore.setState({ devotionals: [held(HERE), held(PICKED_ELSEWHERE)] });
+  await fullSync([{ ...PICKED_ELSEWHERE, generationMode: 'batch' }]);
+  expect(current()).toBe('here');
+  await fullSync([]);
+  expect(current()).toBe('here');
 });
 
 it('keeps the date the server gives a series that landed here first', async () => {

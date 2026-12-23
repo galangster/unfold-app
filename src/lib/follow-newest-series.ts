@@ -16,6 +16,22 @@ import { isNewSeriesOnItsWay, isSeriesReplacementPending } from './series-replac
 import { useUnfoldStore, type Devotional } from './store';
 import { captureSyncSession } from './sync-session-fence';
 
+let holds = 0;
+
+/**
+ * Keeps Today where it is while the reader decides about a switch, from the
+ * question to the answer: moving Today then would cancel the newer choice.
+ * Returns the release.
+ */
+export function holdToday(): () => void {
+  holds += 1;
+  let held = true;
+  return () => {
+    if (held) holds -= 1;
+    held = false;
+  };
+}
+
 /**
  * The series Today should move to, or null to stay. A choice made on this
  * phone and not settled yet is the newer one, so Today waits for its outcome:
@@ -26,7 +42,7 @@ export function newestSeriesElsewhere(): Devotional | null {
   const current = devotionals.find((series) => series.id === currentDevotionalId);
   // An empty, paused or finished Today, and onboarding's first reading, have their own rules.
   if (!current || !isActiveSeriesCandidate(current) || isSeriesComplete(current)) return null;
-  if (isSeriesReplacementPending() || isNewSeriesOnItsWay() || isConfirmedResumeOut()) return null;
+  if (holds > 0 || isSeriesReplacementPending() || isNewSeriesOnItsWay() || isConfirmedResumeOut()) return null;
   const newest = devotionals.find((series) => isStrictActiveSeriesWinner(series.id, devotionals));
   return newest && newest.id !== current.id && !isSeriesComplete(newest) ? newest : null;
 }

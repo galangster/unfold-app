@@ -1179,6 +1179,7 @@ export default function HomeScreen() {
     router.push({
       pathname: '/(tabs)/(today)/reading',
       params: {
+        devotionalId: resumeContext.devotionalId,
         dayNumber: String(resumeContext.dayNumber),
       },
     });
