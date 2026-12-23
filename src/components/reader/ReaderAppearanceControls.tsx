@@ -123,7 +123,7 @@ export function ReaderAppearanceControls({
         ) : (
           <Text style={[styles.helperText, { color: colors.textMuted }]}>Brightness is not available on this device.</Text>
         )}
-        {onResetBrightness ? (
+        {brightnessAvailable && onResetBrightness ? (
           <TouchableOpacity
             style={styles.resetButton}
             onPress={onResetBrightness}

@@ -31,6 +31,8 @@ export interface ReaderBottomSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   maxHeightRatio?: number;
+  /** `false` leaves the page behind in its own colors, for a sheet that changes how the page looks. */
+  dimsPage?: boolean;
   bottomInset?: number;
   testID?: string;
   accessibilityLabel?: string;
@@ -43,6 +45,7 @@ export function ReaderBottomSheet({
   children,
   footer,
   maxHeightRatio = 0.62,
+  dimsPage = true,
   bottomInset = 0,
   testID,
   accessibilityLabel = 'Reader preferences',
@@ -95,7 +98,7 @@ export function ReaderBottomSheet({
             dismiss via onAccessibilityEscape (two-finger scrub). Flows should
             dismiss by swiping reader-bottom-sheet-grabber down — swiping the
             surface itself just scrolls the sheet's ScrollView. */}
-        <SheetScrim motion={motion} />
+        {dimsPage ? <SheetScrim motion={motion} /> : null}
         <TouchableOpacity
           testID="reader-bottom-sheet-backdrop"
           style={styles.backdrop}
@@ -120,6 +123,7 @@ export function ReaderBottomSheet({
               width: sheetPlacement.width,
               bottom: 0,
               backgroundColor: sheetBackground,
+              borderColor: colors.border,
               shadowColor: Fixed.black,
             },
           ]}
@@ -191,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     marginBottom: Spacing['2'],
   },
   title: { ...Typography.sheetTitle, flexShrink: 1 },

@@ -44,6 +44,7 @@ export function DevotionalReaderPreferencesSheet({
       onClose={onClose}
       bottomInset={bottomInset}
       maxHeightRatio={0.52}
+      dimsPage={false}
       testID="devotional-reader-preferences-sheet"
       accessibilityLabel="Devotional reader preferences"
     >
