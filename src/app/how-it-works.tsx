@@ -34,6 +34,7 @@ import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 import { useUnfoldStore, ACCENT_THEMES } from '@/lib/store';
 
 // ─── Page data ───────────────────────────────────────────────────
@@ -988,33 +989,13 @@ export default function HowItWorksScreen() {
           </View>
 
           {/* Continue button */}
-          <PressScale
-            activeOpacity={PressOpacity.default}
+          <Button
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={isLastPage ? 'Get started' : 'Continue'}
             onPress={handleContinue}
-            accessibilityRole="button"
-            accessibilityLabel={isLastPage ? 'Get started' : 'Continue'}
-          >
-            <View
-              style={{
-                paddingVertical: Spacing['4'],
-                borderRadius: Radius.md,
-                alignItems: 'center',
-                backgroundColor: colors.accent,
-              }}
-            >
-              <Text
-                key={`continue-font-${fontScale}`}
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.base,
-                  color: colors.background,
-                  letterSpacing: Tracking.wide,
-                }}
-              >
-                {isLastPage ? 'Get started' : 'Continue'}
-              </Text>
-            </View>
-          </PressScale>
+          />
         </View>
       </SafeAreaView>
     </View>

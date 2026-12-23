@@ -9,7 +9,7 @@ import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useA
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
-import { BookOpenIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon, XIcon } from '@/components/icons';
+import { BookOpenIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
@@ -27,6 +27,8 @@ import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
+import { Input } from '@/components/ui/Input';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
@@ -240,22 +242,37 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   return <View style={{ flex: 1, backgroundColor: background }}>
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 8) + (sideRail ? 0 : Spacing['14']) }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-        <View style={styles.header}>
-          <Pressable onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.icon}><CaretLeftIcon size={IconSize['2xl']} color={quietColor} /></Pressable>
-          <Text accessibilityRole="header" style={[styles.heading, { color: textColor }]}>Your library</Text>
-          <Pressable onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></Pressable>
-          <Pressable onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</Pressable>
-        </View>
+        <ScreenHeader
+          title="Your library"
+          onBack={handleBack}
+          color={textColor}
+          right={<>
+            <Pressable onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></Pressable>
+            <Pressable onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</Pressable>
+          </>}
+        />
         <View style={styles.filterRow}>
           <Pressable onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
             <Text style={[styles.meta, { color: quietColor }]}>{FILTER_LABELS[filter]}</Text><CaretDownIcon size={IconSize.sm} color={quietColor} />
           </Pressable>
           {selected && <Pressable onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></Pressable>}
         </View>
-        {searchVisible && <View style={[styles.search, { borderColor: colors.border }]}>
-          <TextInput autoFocus ref={searchInput} defaultValue={query} onChangeText={setQuery} placeholder="Title, reading, or scripture" placeholderTextColor={quietColor} style={[styles.input, { color: textColor }]} accessibilityLabel="Search series" autoCorrect={false} autoCapitalize="none" returnKeyType="search" onSubmitEditing={Keyboard.dismiss} />
-          {query ? <Pressable onPress={() => { searchInput.current?.clear(); setQuery(''); }} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.icon}><XIcon size={IconSize.xl} color={quietColor} /></Pressable> : null}
-        </View>}
+        {searchVisible && <Input
+          ref={searchInput}
+          autoFocus
+          value={query}
+          onChangeText={setQuery}
+          icon={<MagnifyingGlassIcon />}
+          clearable
+          clearLabel="Clear search"
+          placeholder="Title, reading, or scripture"
+          accessibilityLabel="Search series"
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          onSubmitEditing={Keyboard.dismiss}
+          wrapperStyle={styles.search}
+        />}
         {books.length === 0 ? <View style={styles.empty}>
           <BookOpenIcon size={IconSize['5xl']} color={quietColor} weight="light" /><Text style={[styles.emptyTitle, { color: textColor }]}>{empty}</Text>
           <Button size="lg" label={devotionals.length ? 'Show all series' : 'Go to Today'} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} />
@@ -312,14 +329,11 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
 }
 export default function PastDevotionalsScreen() { return <PastSeriesLibraryScreen />; }
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[1] },
   icon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  heading: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.headline, paddingLeft: Spacing[1] },
   filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[6], minHeight: 44 },
   filter: { flexDirection: 'row', gap: Spacing['2.5'], alignItems: 'center', minHeight: 44 },
   meta: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
-  search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2], flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minWidth: 0, fontFamily: FontFamily.ui, fontSize: FontSize.base, paddingVertical: Spacing[3] },
+  search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Spacing[6], flex: 1, paddingTop: Spacing[2] },
   status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[20] },
   action: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], paddingHorizontal: Spacing['3.5'] },

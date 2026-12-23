@@ -3074,29 +3074,15 @@ function OnboardingFlow() {
           />
           <CrisisHelp words={diagnosticDraft} />
 
-          <PressScale activeOpacity={PressOpacity.none}
-            onPress={submitDiagnosticAnswer}
+          <Button
+            size="lg"
+            fullWidth
+            haptic={false}
+            label="Continue"
             disabled={!diagnosticDraft.trim()}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !diagnosticDraft.trim() }}
+            onPress={submitDiagnosticAnswer}
             style={{ marginTop: Spacing['5'] }}
-          >
-            <View style={{
-              backgroundColor: diagnosticDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-              paddingVertical: Spacing[5],
-              paddingHorizontal: Spacing['6'],
-              borderRadius: Radius.lg,
-              alignItems: 'center',
-            }}>
-              <Text style={{
-                fontFamily: FontFamily.uiSemiBold,
-                fontSize: FontSize.base,
-                color: diagnosticDraft.trim() ? colors.background : alpha(colors.background, 0.8),
-              }}>
-                Continue
-              </Text>
-            </View>
-          </PressScale>
+          />
         </View>
       );
     }
@@ -3688,55 +3674,24 @@ function OnboardingFlow() {
                 </View>
                 <CrisisHelp words={mirrorCorrectionDraft} />
 
-                <PressScale activeOpacity={PressOpacity.none}
+                <Button
+                  size="lg"
+                  fullWidth
+                  haptic="medium"
+                  label="Continue"
                   disabled={!mirrorCorrectionDraft.trim()}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !mirrorCorrectionDraft.trim() }}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     setData((prev) => ({ ...prev, mirrorCorrection: mirrorCorrectionDraft.trim() }));
                     advanceToNextStep();
                   }}
-                >
-                  <View style={{
-                    backgroundColor: mirrorCorrectionDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-                    paddingVertical: Spacing[5],
-                    paddingHorizontal: Spacing['6'],
-                    borderRadius: Radius.lg,
-                    alignItems: 'center',
-                  }}>
-                    <Text style={{
-                      fontFamily: FontFamily.uiSemiBold,
-                      fontSize: FontSize.base,
-                      color: mirrorCorrectionDraft.trim() ? colors.background : alpha(colors.background, 0.8),
-                    }}>
-                      Continue
-                    </Text>
-                  </View>
-                </PressScale>
+                />
 
-                <PressScale activeOpacity={PressOpacity.none}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    handleBack();
-                  }}
-                >
-                  <View style={{
-                    paddingVertical: Spacing['3.5'],
-                    paddingHorizontal: Spacing['6'],
-                    borderRadius: Radius.lg,
-                    alignItems: 'center',
-                  }}>
-                    <Text style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.sm,
-                      color: colors.textMuted,
-                    }}>
-                      Take me back to my answers instead
-                    </Text>
-                  </View>
-                </PressScale>
+                <Button
+                  variant="ghost"
+                  fullWidth
+                  label="Take me back to my answers instead"
+                  onPress={handleBack}
+                />
               </Animated.View>
             )}
           </Animated.View>
@@ -4165,34 +4120,19 @@ function OnboardingFlow() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
+        <Button
+          size="lg"
+          fullWidth
+          haptic="medium"
+          label="Yes, this feels right"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setData((prev) => ({ ...prev, mirrorBackCommitted: true }));
-            // Advance immediately — the feature summary is a full-screen step
-            // that replaces the entire view, so no need for input fade-out
+            // Advance immediately: the feature summary is a full-screen step that
+            // replaces the entire view, so the inputs need no fade-out.
             advanceToNextStep();
           }}
-        >
-          <View style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing[5],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-            shadowColor: colors.accent,
-            ...Glow.strong,
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.base,
-              color: colors.background,
-            }}>
-              Yes, this feels right
-            </Text>
-          </View>
-        </PressScale>
+          style={{ shadowColor: colors.accent, ...Glow.strong }}
+        />
 
         <PressScale activeOpacity={PressOpacity.none}
           accessibilityRole="button"

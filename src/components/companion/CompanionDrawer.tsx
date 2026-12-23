@@ -13,7 +13,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  TextInput,
   TouchableOpacity,
   FlatList,
   useWindowDimensions,
@@ -41,7 +40,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { Gesture } from 'react-native-gesture-handler';
-import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle, XIcon } from '@/components/icons';
+import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
@@ -709,31 +708,18 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           </Text>
         </PressScale>
 
-        <View style={[styles.searchRow, { borderBottomColor: colors.border, backgroundColor: colors.inputBackground }]}>
-          <MagnifyingGlassIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search chats"
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[styles.searchInput, { color: colors.text }]}
-            accessibilityLabel="Search conversations"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {searchQuery.length > 0 && (
-            <PressScale
-              onPress={() => setSearchQuery('')}
-              style={styles.searchClear}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <XIcon size={IconSize.md} color={colors.textMuted} weight="bold" />
-            </PressScale>
-          )}
-        </View>
+        <Input
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          icon={<MagnifyingGlassIcon />}
+          clearable
+          clearLabel="Clear search"
+          placeholder="Search chats"
+          accessibilityLabel="Search conversations"
+          autoCorrect={false}
+          autoCapitalize="none"
+          wrapperStyle={styles.searchRow}
+        />
 
         {listItems.length === 0 ? (
           <View style={styles.emptyState}>
@@ -950,28 +936,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
     marginHorizontal: Spacing['3'],
     marginTop: Spacing['3'],
     marginBottom: Spacing['1'],
-    paddingHorizontal: Spacing['3'],
-    minHeight: 44,
-    borderRadius: Radius.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  searchInput: {
-    flex: 1,
-    minHeight: 44,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-  },
-  searchClear: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   convTitle: {
     fontFamily: FontFamily.body,

@@ -275,26 +275,14 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
       </HeroGround>
 
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + beat(2)).easing(Ease.out))}>
-        <PressScale
-          activeOpacity={PressOpacity.default}
-          onPress={onCreateNew}
-          accessibilityRole="button"
+        <Button
+          size="hero"
+          label="Start a new series"
           accessibilityLabel="Start a new devotional series"
-        >
-          <View
-            style={[
-              styles.emptyCta,
-              {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accent,
-              },
-            ]}
-          >
-            <Text style={[styles.emptyCtaText, { color: colors.background }]}>
-              Start a new series
-            </Text>
-          </View>
-        </PressScale>
+          haptic={false}
+          onPress={onCreateNew}
+          style={[styles.emptyCta, { shadowColor: colors.accent }]}
+        />
       </Animated.View>
     </View>
   );
@@ -1575,15 +1563,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[8],
   },
   emptyCta: {
-    paddingVertical: Spacing[5],
     paddingHorizontal: Spacing['12'],
-    borderRadius: Radius['2xl'],
     ...Glow.strong,
-  },
-  emptyCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.body,
-    letterSpacing: Tracking.wide,
   },
 
   // Returning user empty state

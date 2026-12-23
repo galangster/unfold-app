@@ -3693,8 +3693,8 @@ const styles = StyleSheet.create({
   },
   toastText: {
     color: Fixed.white,
+    fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.footnote,
-    fontWeight: '500',
     textAlign: 'center',
   },
   bookmarkToastContainer: {

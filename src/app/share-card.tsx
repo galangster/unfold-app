@@ -6,7 +6,6 @@ import {
   FlatList,
   Linking,
   Alert,
-  ActivityIndicator,
   StyleSheet,
   type ListRenderItem,
 } from 'react-native';
@@ -43,6 +42,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { VERSE_CARD } from '@/constants/palettes';
+import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -518,42 +518,29 @@ export default function ShareCardScreen() {
       >
         <View style={s.actionsRow}>
           {/* Save */}
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={handleSave}
+          <Button
+            variant="secondary"
+            size="lg"
+            shape="pill"
+            haptic={false}
+            icon={<DownloadSimpleIcon weight="light" />}
+            label={saved ? 'Saved' : 'Save image'}
+            loading={isSaving}
             disabled={isBusy}
-            accessibilityLabel={saved ? 'Saved' : 'Save image'}
-            accessibilityRole="button"
-            style={[s.actionButton, s.saveButton, { opacity: isBusy && !saved ? 0.6 : 1 }]}
-          >
-            {isSaving ? (
-              <ActivityIndicator size="small" color={Fixed.white} />
-            ) : (
-              <>
-                <DownloadSimpleIcon size={IconSize.lg} color={Fixed.white} weight="light" />
-                <Text style={s.actionText}>{saved ? 'Saved!' : 'Save'}</Text>
-              </>
-            )}
-          </PressScale>
+            onPress={handleSave}
+          />
 
           {/* Share */}
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={handleShare}
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            icon={<UploadSimpleIcon weight="light" />}
+            label="Share image"
+            loading={isSharing}
             disabled={isBusy}
-            accessibilityLabel="Share image"
-            accessibilityRole="button"
-            style={[s.actionButton, s.shareButton, { opacity: isBusy ? 0.6 : 1 }]}
-          >
-            {isSharing ? (
-              <ActivityIndicator size="small" color={Fixed.white} />
-            ) : (
-              <>
-                <UploadSimpleIcon size={IconSize.lg} color={Fixed.white} weight="light" />
-                <Text style={s.actionText}>Share</Text>
-              </>
-            )}
-          </PressScale>
+            onPress={handleShare}
+          />
         </View>
       </Animated.View>
     </View>
@@ -657,29 +644,5 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: Spacing['3'],
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['7'],
-    borderRadius: Radius.card,
-  },
-  saveButton: {
-    backgroundColor: alpha(Fixed.white, 0.12),
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.2),
-  },
-  shareButton: {
-    backgroundColor: alpha(Fixed.white, 0.15),
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.3),
-  },
-  actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
-    color: Fixed.white,
   },
 });

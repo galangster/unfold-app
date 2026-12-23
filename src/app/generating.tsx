@@ -192,7 +192,7 @@ export default function GeneratingScreen() {
     devotionalId?: string;
     autoTrialIntentId?: string;
   }>();
-  const { colors: themeColors, isDark } = useTheme();
+  const { colors: themeColors } = useTheme();
   const { entering, exiting } = useAccessibleAnimation();
 
   const colors = resolveGeneratingPalette(themeColors);
@@ -1213,47 +1213,34 @@ export default function GeneratingScreen() {
           </Text>
 
           {canRetry && (
-            <PressScale activeOpacity={PressOpacity.default}
-              onPress={handleRetry}
+            <Button
+              size="lg"
+              haptic={false}
+              label="Try again"
               disabled={isGenerating}
-              accessibilityState={{ disabled: isGenerating }}
-              accessibilityLabel="Try again"
-              accessibilityRole="button"
-              style={[genStyles.retryButton, { backgroundColor: colors.buttonBackground, opacity: isGenerating ? 0.6 : 1 }]}
-            >
-              <Text style={[genStyles.retryButtonText, { color: colors.contrastText }]}>
-                Try again
-              </Text>
-            </PressScale>
+              onPress={handleRetry}
+            />
           )}
 
           {!isConnectionError && (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={handleRetryFromOnboarding}
+            <Button
+              variant="ghost"
+              haptic={false}
+              label="Start over with new answers"
               disabled={isGenerating}
-              accessibilityState={{ disabled: isGenerating }}
-              accessibilityLabel="Start over with new answers"
-              accessibilityRole="button"
-              style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1 }]}
-            >
-              <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
-                Start over with new answers
-              </Text>
-            </TouchableOpacity>
+              onPress={handleRetryFromOnboarding}
+              style={{ marginTop: Spacing['2'] }}
+            />
           )}
 
-          <TouchableOpacity activeOpacity={PressOpacity.default}
-            onPress={handleGoHome}
+          <Button
+            variant="ghost"
+            haptic={false}
+            label="Go home"
             disabled={isGenerating}
-            accessibilityState={{ disabled: isGenerating }}
-            accessibilityLabel="Go home"
-            accessibilityRole="button"
-            style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
-          >
-            <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
-              Go home
-            </Text>
-          </TouchableOpacity>
+            onPress={handleGoHome}
+            style={{ marginTop: Spacing['2'] }}
+          />
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -1442,23 +1429,15 @@ export default function GeneratingScreen() {
               entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(6)))}
               style={genStyles.waitingActions}
             >
-              <PressScale
-                activeOpacity={PressOpacity.default}
-                onPress={handleLeaveForHome}
-                accessibilityRole="button"
-                accessibilityLabel={resolveGeneratingGoHomeLabel(pendingJobId != null)}
+              <Button
+                variant={pendingJobId ? 'primary' : 'ghost'}
+                size={pendingJobId ? 'lg' : 'md'}
+                fullWidth={!!pendingJobId}
+                haptic={false}
+                label={resolveGeneratingGoHomeLabel(pendingJobId != null)}
                 accessibilityHint={pendingJobId ? resolveAcceptedGenerationExitCopy(notifyPromise) : undefined}
-                style={pendingJobId
-                  ? [genStyles.continueButton, { backgroundColor: colors.buttonBackground }]
-                  : genStyles.secondaryAction}
-              >
-                <Text style={pendingJobId
-                  ? [genStyles.continueButtonText, { color: colors.contrastText }]
-                  : [genStyles.secondaryActionText, { color: colors.textMuted }]}
-                >
-                  {resolveGeneratingGoHomeLabel(pendingJobId != null)}
-                </Text>
-              </PressScale>
+                onPress={handleLeaveForHome}
+              />
               <Text style={[genStyles.exitNote, { color: colors.textMuted }]}>
                 {pendingJobId
                   ? resolveAcceptedGenerationExitCopy(notifyPromise)
@@ -1762,24 +1741,6 @@ const genStyles = StyleSheet.create({
     lineHeight: Leading[24],
     paddingHorizontal: Spacing['2'],
   },
-  retryButton: {
-    paddingVertical: Spacing[5],
-    paddingHorizontal: Spacing['12'],
-    borderRadius: Radius.full,
-  },
-  retryButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-  },
-  startOverButton: {
-    paddingVertical: Spacing['4'],
-    marginTop: Spacing['2'],
-  },
-  startOverText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    textAlign: 'center',
-  },
   waitingActions: {
     width: '100%',
     maxWidth: 420,
@@ -1846,20 +1807,6 @@ const genStyles = StyleSheet.create({
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
     lineHeight: Leading[20],
-    textAlign: 'center',
-  },
-  continueButton: {
-    width: '100%',
-    minHeight: 52,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['6'],
-    paddingVertical: Spacing['4'],
-  },
-  continueButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
     textAlign: 'center',
   },
   rippleContainer: {

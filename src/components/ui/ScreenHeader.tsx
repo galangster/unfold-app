@@ -13,13 +13,16 @@ type ScreenHeaderProps = {
   onBack: () => void;
   /** Controls on the right, such as search. */
   right?: React.ReactNode;
+  /** Ink for a page with its own ground, such as the library. */
+  color?: string;
   backLabel?: string;
   backTestID?: string;
 };
 
 /** The back button and title at the top of every screen that opens from another one. */
-export function ScreenHeader({ title, onBack, right, backLabel = 'Go back', backTestID }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID }: ScreenHeaderProps) {
   const { colors } = useTheme();
+  const ink = color ?? colors.text;
   return (
     <View style={[PAGE_FRAME, styles.row]}>
       <PressScale
@@ -30,9 +33,9 @@ export function ScreenHeader({ title, onBack, right, backLabel = 'Go back', back
         accessibilityRole="button"
         accessibilityLabel={backLabel}
       >
-        <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+        <CaretLeftIcon size={IconSize['2xl']} color={ink} weight="light" />
       </PressScale>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
         {title}
       </Text>
       {right}

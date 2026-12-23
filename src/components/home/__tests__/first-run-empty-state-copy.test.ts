@@ -36,6 +36,6 @@ describe('first-run Today empty state copy (#24)', () => {
     expect(block).toContain('Start a new series');
     expect(block).toContain('accessibilityLabel="Start a new devotional series"');
     // Exactly one primary CTA in the first-run state.
-    expect(block.match(/accessibilityRole="button"/g)).toHaveLength(1);
+    expect(block.match(/<Button\b|accessibilityRole="button"/g)).toHaveLength(1);
   });
 });

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease, beat } from '@/constants/animations';
@@ -29,6 +29,7 @@ import {
   COMPANION_NAME_MAX_LENGTH,
 } from '@/lib/support-clarity';
 import { COMPANION_PERSONALITIES, type CompanionPersonality } from '@/lib/companion-personality';
+import { Button } from '@/components/ui/Button';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 const SWIPE_VELOCITY = 500;
@@ -281,28 +282,13 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
         </View>
 
         {/* Continue button */}
-        <PressScale
-          activeOpacity={PressOpacity.default}
+        <Button
+          size="lg"
+          fullWidth
+          haptic={false}
+          label={isLastPage ? 'Continue' : 'Next'}
           onPress={handleContinue}
-          accessibilityRole="button"
-          accessibilityLabel={isLastPage ? 'Continue' : 'Next'}
-        >
-          <View style={{
-            paddingVertical: Spacing['4'],
-            borderRadius: Radius.md,
-            alignItems: 'center',
-            backgroundColor: colors.accent,
-          }}>
-            <Text key={`continue-font-${fontScale}`} style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.background,
-              letterSpacing: Tracking.wide,
-            }}>
-              {isLastPage ? 'Continue' : 'Next'}
-            </Text>
-          </View>
-        </PressScale>
+        />
       </View>
     </KeyboardAvoidingView>
   );

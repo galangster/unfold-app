@@ -33,6 +33,19 @@ jest.mock('@/components/ui/Sheet', () => ({
   Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode) }) =>
     visible ? (typeof children === 'function' ? children(onClose) : children) : null,
 }));
+jest.mock('@/components/ui/Input', () => {
+  const { TextInput, TouchableOpacity } = require('react-native');
+  return {
+    Input: ({ clearable, clearLabel, icon, wrapperStyle, ...field }: any) => (
+      <>
+        <TextInput {...field} />
+        {clearable && field.value ? (
+          <TouchableOpacity accessibilityLabel={clearLabel} onPress={() => field.onChangeText('')} />
+        ) : null}
+      </>
+    ),
+  };
+});
 jest.mock('@/components/ui/PressScale', () => ({ PressScale: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
