@@ -33,7 +33,6 @@ import {
   BookOpenIcon,
   MagnifyingGlassIcon,
   CheckIcon,
-  XIcon,
   PlusIcon,
   NotepadIcon,
   CaretRightIcon,
@@ -1592,7 +1591,7 @@ export default function JournalHubScreen() {
           }
           ListHeaderComponent={
             <View style={journalFrameStyle}>
-          {/* Header with search toggle */}
+          {/* Header. Search closes from beside its own field, not from up here. */}
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
             style={mainStyles.headerRow}
@@ -1606,31 +1605,20 @@ export default function JournalHubScreen() {
             </Text>
             <View style={mainStyles.headerActions}>
               {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
-              {hasContent && (
+              {hasContent && !showSearch && (
                 <PressScale
-                  onPress={() => {
-                    setShowSearch(!showSearch);
-                    if (showSearch) setSearchQuery('');
-                  }}
+                  onPress={() => setShowSearch(true)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   activeOpacity={PressOpacity.default}
                   style={mainStyles.headerAction}
                   accessibilityRole="button"
-                  accessibilityLabel={showSearch ? 'Close journal search' : 'Search journal'}
+                  accessibilityLabel="Search journal"
                 >
-                  {showSearch ? (
-                    <XIcon
-                      size={IconSize.xl}
-                      color={colors.textMuted}
-                      weight="light"
-                    />
-                  ) : (
-                    <MagnifyingGlassIcon
-                      size={IconSize.xl}
-                      color={colors.textMuted}
-                      weight="light"
-                    />
-                  )}
+                  <MagnifyingGlassIcon
+                    size={IconSize.xl}
+                    color={colors.textMuted}
+                    weight="light"
+                  />
                 </PressScale>
               )}
               <ProfileEntryButton testID="journal-profile-button" />
@@ -1652,6 +1640,17 @@ export default function JournalHubScreen() {
                 placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
                 autoFocus
                 icon={<MagnifyingGlassIcon />}
+                wrapperStyle={mainStyles.searchField}
+              />
+              <Button
+                variant="ghost"
+                quiet
+                label="Cancel"
+                accessibilityLabel="Close journal search"
+                onPress={() => {
+                  setShowSearch(false);
+                  setSearchQuery('');
+                }}
               />
             </Animated.View>
           )}
@@ -2119,8 +2118,13 @@ const mainStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  searchField: { flex: 1 },
   searchContainer: {
-    paddingHorizontal: Spacing['6'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: Spacing['6'],
+    // Cancel's own padding brings its word in line with the page.
+    paddingRight: Spacing['2'],
     marginTop: Spacing['1'],
   },
   segmentContainer: {
