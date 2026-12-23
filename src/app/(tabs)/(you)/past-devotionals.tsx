@@ -13,7 +13,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenIcon, BooksIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
-import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -116,7 +115,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const firstVisible = Math.max(0, windowCenter - 2);
   const lastVisible = Math.min(bookCount, windowCenter + 3);
   const width = Math.min(windowWidth - insets.left - insets.right, 600);
-  const coverMaxHeight = Math.max(240, areaHeight - 236 * Math.min(fontScale, 1.35));
+  const coverMaxHeight = Math.max(240, areaHeight - 200 * Math.min(fontScale, 1.35));
   // A short window narrows the cover with it, so a book never turns squat or landscape.
   const fullCoverWidth = Math.round(width * 0.81);
   const coverWidth = Math.min(fullCoverWidth, Math.round(coverMaxHeight / 1.25));
@@ -323,9 +322,8 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}
             <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
             <Button size="lg" fullWidth haptic={false} label="Open book" onPress={navigateSelected} testID="shelf-open-book" style={styles.open} />
-            <Button size="md" variant="ghost" quiet haptic={false} label="Share cover" icon={<ExportIcon size={IconSize.lg} color={quietColor} />} onPress={() => setSharingBook(selected)} accessibilityHint="Previews an image of this book" testID="shelf-share-cover" />
             {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
-            {hint && <Text style={[styles.hint, { color: quietColor }]}>{books.length > 1 ? 'Swipe to browse. Tap to open.' : 'Tap the cover to open your book.'}</Text>}
+            {hint && books.length === 1 && <Text style={[styles.hint, { color: quietColor }]}>Tap the cover to open your book.</Text>}
             {books.length > 1 && <View style={styles.pagination}>
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? DISABLED_OPACITY : 1 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
               <Text style={[styles.position, { color: quietColor }]} accessibilityLiveRegion="polite">{index + 1} of {books.length}</Text>
