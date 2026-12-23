@@ -66,6 +66,7 @@ import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
 import { CompanionInput } from '@/components/companion/CompanionInput';
 import { UserMessageBubble } from '@/components/companion/UserMessageBubble';
+import { useHoldPlace } from '@/components/companion/useHoldPlace';
 import { CompanionMessageContent } from '@/components/companion/CompanionMessageContent';
 import { CompanionActions } from '@/components/companion/CompanionActions';
 import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
@@ -445,17 +446,21 @@ export default function CompanionScreen() {
 
   // The list is inverted, so its offset is the distance from the newest turn.
   const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const { maintainVisibleContentPosition, onScrollBeginDrag, onOffset, follow } = useHoldPlace();
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setAwayFromLatest(event.nativeEvent.contentOffset.y > SCROLL_TO_LATEST_DISTANCE);
-  }, []);
+    onOffset(event.nativeEvent.contentOffset.y);
+  }, [onOffset]);
   const scrollToLatest = useCallback(() => {
+    follow();
     listRef.current?.scrollToOffset({ offset: 0, animated: !reducedMotion });
-  }, [reducedMotion]);
+  }, [follow, reducedMotion]);
   // Another conversation opens at its own newest turn.
   useEffect(() => {
     setAwayFromLatest(false);
     setActionsMessageId(null);
-  }, [activeConversationId]);
+    follow();
+  }, [activeConversationId, follow]);
 
   const handleSend = useCallback(
     (text: string) => {
@@ -758,6 +763,8 @@ export default function CompanionScreen() {
             windowSize={11}
             removeClippedSubviews
             onScroll={handleScroll}
+            onScrollBeginDrag={onScrollBeginDrag}
+            maintainVisibleContentPosition={maintainVisibleContentPosition}
             scrollEventThrottle={100}
             contentContainerStyle={{
               // Inverted: this is the top, where text fades under the header.
