@@ -34,14 +34,14 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon } from '@/components/icons';
+import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative } from '@/constants/animations';
@@ -190,11 +190,14 @@ const ONBOARDING_MIRROR_VERSE_EXCLUSION: ReadonlyArray<ExclusionZone> = [
   { x: 0, y: 0.3, width: 1, height: 0.4 },
 ];
 
-// Slow-pulsing text — opacity breathes in and out gently
-/** Lowest fade that keeps muted text above 4.5:1 on the dark page. */
+/** Lowest fade that keeps the text above 4.5:1 on the dark page. */
 const PULSE_TEXT_FLOOR = 0.8;
 
-function PulsingText({ text, style }: { text: string; style: any }) {
+/**
+ * The only way on from the pages without a button, so it reads as something to
+ * press: full text color and an arrow, breathing gently.
+ */
+function TapPrompt({ color }: { color: string }) {
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
 
@@ -218,9 +221,12 @@ function PulsingText({ text, style }: { text: string; style: any }) {
   }));
 
   return (
-    <AnimatedText style={[style, animStyle]}>
-      {text}
-    </AnimatedText>
+    <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1'] }, animStyle]}>
+      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color, flexShrink: 1 }}>
+        Tap anywhere to continue
+      </Text>
+      <CaretRightIcon size={IconSize.sm} color={color} weight="bold" />
+    </Animated.View>
   );
 }
 
@@ -344,10 +350,10 @@ const ALL_STEPS = [
   { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'The more you share, the more personal your devotionals become.', type: 'multiline' as const, placeholder: "I'm a dad, an entrepreneur, and lately I've been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
   // STYLE PREFERENCES: one question per page. Each starts on a sensible answer, so a
   // reader in a hurry can keep it with one tap.
-  { id: 'stylePreferences1', question: "Your faith right\u00A0now.", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'lifeStage', question: "Your season of\u00A0life.", subtext: 'Your readings are written with this in mind.', type: 'lifeStage' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'stylePreferences2', question: "The voice you'd\u00A0like.", subtext: 'You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'contentDepth', question: "How deep to\u00A0go.", subtext: 'You can always change this in settings.', type: 'contentDepth' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'stylePreferences1', question: "Where is your faith right\u00A0now?", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'lifeStage', question: "What season of life are you\u00A0in?", subtext: 'Your readings are written with this in mind.', type: 'lifeStage' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'stylePreferences2', question: "What voice would you\u00A0like?", subtext: 'You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'contentDepth', question: "How deep should each day\u00A0go?", subtext: 'You can always change this in settings.', type: 'contentDepth' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // CONFRONT: Relationship with God — problem reinforcement
   { id: 'relationshipWithGod', question: "How would you describe your relationship with God right\u00A0now?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'close', label: 'Close and consistent' },
@@ -394,7 +400,7 @@ const ALL_STEPS = [
     { value: 'motivation', label: 'Lack of motivation' },
   ] },
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
-  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Real names help your devotionals get concrete. Just for you \u2014 never shared.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "If something could shift, what would you hope it would\u00A0be?", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
@@ -878,6 +884,14 @@ function OnboardingFlow() {
     }
   }, [currentStepId]);
 
+  // The growth page can be left as soon as its words are up. The curve keeps
+  // drawing, but nobody has to wait for it, and reduced motion waits for nothing.
+  useEffect(() => {
+    if (currentStepId !== 'growthGraph') return;
+    const timer = setTimeout(() => setScreenReady(true), reducedMotion ? 0 : beat(22));
+    return () => clearTimeout(timer);
+  }, [currentStepId, reducedMotion]);
+
   // Track pending auth data to merge into completeOnboarding's setUser/updateUser call.
   const pendingAuthDataRef = useRef<Partial<UserProfile> | null>(null);
 
@@ -1246,6 +1260,8 @@ function OnboardingFlow() {
     return STEPS.findIndex((s) => s.id === currentStepId);
   }, [STEPS, currentStepId]);
   const isLastStep = currentStepIndex === STEPS.length - 1;
+  /** The first theme page's rows open the next page themselves, so a waiting Continue would never wake. */
+  const rowsMoveOn = baseStep?.type === 'themeType' && themeSelectionMode === 'none' && !data.selectedMainOption;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
     (step?.type === 'multiSelect' && (data[step.id as keyof OnboardingData] as string[] | undefined ?? []).length === 0) ||
@@ -1989,10 +2005,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2045,10 +2058,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2085,10 +2095,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2129,7 +2136,7 @@ function OnboardingFlow() {
               />
 
               <TypewriterText
-                text={confirmation.text}
+                text={confirmation.title}
                 style={{ fontSize: FontSize.headline, lineHeight: Leading[36], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
                 charDelay={34}
                 delay={beat(2)}
@@ -2138,11 +2145,14 @@ function OnboardingFlow() {
                 onComplete={() => setScreenReady(true)}
               />
 
-              <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+              {/* The next step, kept apart from the welcome so each can be read on its own. */}
+              <View style={{ marginTop: Spacing['3'], alignItems: 'center', opacity: screenReady ? 1 : 0 }}>
+                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.textMuted, textAlign: 'center' }}>
+                  {confirmation.detail}
+                </Text>
+                <View style={{ marginTop: Spacing['6'] }}>
+                  <TapPrompt color={colors.text} />
+                </View>
               </View>
             </View>
           </TouchableOpacity>
@@ -2171,10 +2181,7 @@ function OnboardingFlow() {
             />
 
             <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Spacing['6'], opacity: screenReady ? 1 : 0 }}>
-              <PulsingText
-                text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-              />
+              <TapPrompt color={colors.text} />
             </View>
           </TouchableOpacity>
         </ScrollView>
@@ -2228,7 +2235,7 @@ function OnboardingFlow() {
                 marginBottom: Spacing['8'],
               }}
             >
-              Unfold writes devotionals around your life — every day more personal than the last.
+              Unfold writes devotionals around your life, each more personal than the last.
             </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
@@ -2236,9 +2243,6 @@ function OnboardingFlow() {
               <GrowthGraph
                 colors={colors}
                 animationDelay={600}
-                onDrawComplete={() => {
-                  setTimeout(() => setScreenReady(true), 1800);
-                }}
               />
             </Animated.View>
 
@@ -2246,14 +2250,14 @@ function OnboardingFlow() {
             <AnimatedText
               entering={FadeIn.delay(beat(16)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: FontFamily.body,
                 fontSize: FontSize.body,
                 color: colors.text,
                 lineHeight: Leading[28],
                 marginTop: Spacing['6'],
               }}
             >
-              Day 1, it's good. Day 7, it knows your story. Day 30, it feels like it was written by someone who's been walking beside you the whole time.
+              Day 1, it’s good. Day 7, it knows your story. Day 30, it feels like it was written by someone who’s been walking beside you the whole time.
             </AnimatedText>
 
             {/* Closer */}
@@ -2270,12 +2274,9 @@ function OnboardingFlow() {
               The more you share and reflect, the more it grows with you.
             </AnimatedText>
 
-            {/* Tap anywhere */}
-            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['8'] }}>
-              <PulsingText
-                text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-              />
+            {/* Tap anywhere: shown at the moment it starts to work */}
+            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
+              <TapPrompt color={colors.text} />
             </Animated.View>
           </TouchableOpacity>
         </ScrollView>
@@ -2730,6 +2731,11 @@ function OnboardingFlow() {
       return (
         <View style={{ flex: 1 }}>
           {/* Discovery chips — quick-select contextual answers */}
+          {isDiscoveryStep && (
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.textMuted, marginBottom: Spacing['3'] }}>
+              Pick any that fit, or write your own.
+            </Text>
+          )}
           {isDiscoveryStep && (
             <View style={{
               flexDirection: 'row',
@@ -3343,6 +3349,22 @@ function OnboardingFlow() {
               </Text>
             </Animated.View>
 
+            {/* Working read — the plain-language read of what's underneath, shown
+                for ratification. Visually distinct from the reflection above it:
+                italic, quieter — not another poetic beat. */}
+            {displayContent.workingRead && (
+              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(3))}>
+                <Text style={{
+                  fontFamily: FontFamily.body,
+                  fontSize: FontSize.base,
+                  color: alpha(colors.text, 0.65),
+                  lineHeight: Leading[24],
+                }}>
+                  {displayContent.workingRead}
+                </Text>
+              </Animated.View>
+            )}
+
             {/* Scripture verse — framed by accent hairlines above/below with a
                 faint wash, matching the reader's blockquote (no left sliver) */}
             <Animated.View
@@ -3358,7 +3380,7 @@ function OnboardingFlow() {
               }}
             >
               <Text style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: SourceSerifFontFamily.regular,
                 fontSize: FontSize.lg,
                 color: alpha(colors.text, 0.85),
                 lineHeight: Leading[30],
@@ -3374,34 +3396,6 @@ function OnboardingFlow() {
                 — {displayContent.verseRef}
               </Text>
             </Animated.View>
-
-            {/* Anticipation */}
-            <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(6))}>
-              <Text style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
-                color: colors.textMuted,
-                lineHeight: Leading[24],
-              }}>
-                {displayContent.anticipation}
-              </Text>
-            </Animated.View>
-
-            {/* Working read — the plain-language read of what's underneath, shown
-                for ratification. Visually distinct from the reflection above it:
-                italic, quieter — not another poetic beat. */}
-            {displayContent.workingRead && (
-              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(7))}>
-                <Text style={{
-                  fontFamily: FontFamily.bodyItalic,
-                  fontSize: FontSize.base,
-                  color: alpha(colors.text, 0.65),
-                  lineHeight: Leading[24],
-                }}>
-                  {displayContent.workingRead}
-                </Text>
-              </Animated.View>
-            )}
           </View>
 
           {/* CTA buttons. The confirm pair is pinned below the scroll
@@ -3584,6 +3578,7 @@ function OnboardingFlow() {
       return (
         <CommitmentStep
           step="choose"
+          commitmentLevel={commitmentLevel}
           colors={colors}
           onSelect={(level) => {
             setCommitmentLevel(level);
@@ -3630,7 +3625,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(2)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.text,
                   lineHeight: Leading[28],
@@ -3642,7 +3637,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(4)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.text,
                   lineHeight: Leading[28],
@@ -3654,7 +3649,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(5)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.textMuted,
                   lineHeight: Leading[28],
@@ -3671,7 +3666,7 @@ function OnboardingFlow() {
             >
               <Text
                 style={{
-                  fontFamily: FontFamily.displayItalic,
+                  fontFamily: FontFamily.display,
                   fontSize: FontSize.headline,
                   letterSpacing: Tracking.snug,
                   color: colors.text,
@@ -3868,7 +3863,7 @@ function OnboardingFlow() {
         gap: Spacing['3'],
       }}>
         {/* The question sits with the two answers to it, not at the end of the text. */}
-        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
+        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
         </Text>
         <Button
@@ -3882,7 +3877,6 @@ function OnboardingFlow() {
             // replaces the entire view, so the inputs need no fade-out.
             advanceToNextStep();
           }}
-          style={{ shadowColor: colors.accent, ...Glow.strong }}
         />
         <Button variant="ghost" size="lg" label="Let me adjust something" onPress={() => setShowMirrorCorrection(true)} />
       </View>
@@ -4141,7 +4135,7 @@ function OnboardingFlow() {
               thumb, in the same place the full-screen steps keep theirs. It is gray until
               the step can proceed.
               Self-navigating and cinematic "tap anywhere" steps keep their own. */}
-          {canStepShowContinue(step.type, step.id) ? (
+          {canStepShowContinue(step.type, step.id) && !rowsMoveOn ? (
             <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
               <View
                 style={{
@@ -4208,7 +4202,7 @@ function OnboardingFlow() {
       {/* DEV: Floating step picker — jump to any onboarding screen */}
       {__DEV__ && (
         <>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
             onPress={() => setDevStepPickerVisible(!devStepPickerVisible)}
             style={{
               position: 'absolute',
@@ -4242,7 +4236,7 @@ function OnboardingFlow() {
                 overflow: 'hidden',
               }}
             >
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
                   paddingVertical: Spacing[2],
@@ -4265,7 +4259,7 @@ function OnboardingFlow() {
                 {ALL_STEPS.map((s) => {
                   const isFiltered = !STEPS.find((fs) => fs.id === s.id);
                   return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
                     key={s.id}
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);

@@ -9,13 +9,13 @@ import {
 } from '@/lib/store';
 import { SettingsChoiceRow } from './SettingsRow';
 
-const TONE_OPTIONS: { value: WritingTone; label: string; description: string }[] = [
+export const TONE_OPTIONS: { value: WritingTone; label: string; description: string }[] = [
   { value: 'warm', label: 'Like a friend', description: 'Gentle, encouraging, and personal' },
   { value: 'direct', label: 'Straight to the point', description: 'Clear, practical, and actionable' },
   { value: 'poetic', label: 'With beauty', description: 'Lyrical, contemplative, and evocative' },
 ];
 
-const DEPTH_OPTIONS: { value: ContentDepth; label: string; description: string }[] = [
+export const DEPTH_OPTIONS: { value: ContentDepth; label: string; description: string }[] = [
   { value: 'simple', label: 'Keep it simple', description: 'Clear truth without complexity' },
   { value: 'balanced', label: 'A good balance', description: 'Substance with accessibility' },
   { value: 'theological', label: 'Take me deeper', description: 'Rich study with historical context' },

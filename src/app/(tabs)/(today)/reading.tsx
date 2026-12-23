@@ -557,12 +557,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     };
   }, []);
 
-  // Button press micro-interaction — spring scale for Complete Day button
-  const completeButtonScale = useSharedValue(1);
-  const completeButtonAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: completeButtonScale.value }],
-  }));
-
   const fontSize = user?.fontSize ?? 'medium';
 
   const totalDays = currentDevotional ? getServerOwnedSeriesTotalDays(currentDevotional) || 1 : 1;
@@ -3105,48 +3099,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       </Text>
                     </View>
                   ) : (
-                    <Animated.View
-                      style={[{
-                        flex: 1,
-                        backgroundColor: colors.accent,
-                        borderRadius: Radius.md,
-                        overflow: 'hidden',
-                      }, completeButtonAnimStyle]}
-                    >
-                      <TouchableOpacity
-                        activeOpacity={PressOpacity.default}
-                        onPress={handleComplete}
-                        onPressIn={() => {
-                          completeButtonScale.value = reducedMotion ? 1 : withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
-                        }}
-                        onPressOut={() => {
-                          completeButtonScale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
-                        }}
-                        testID="reading-complete-day"
-                        accessibilityRole="button"
-                        accessibilityLabel={isLastDay ? 'Complete series' : 'Complete day'}
-                        style={{
-                          paddingVertical: Spacing[5],
-                          paddingHorizontal: Spacing['8'],
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexDirection: 'row',
-                          gap: Spacing['2'],
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.uiSemiBold,
-                            fontSize: FontSize.base,
-                            color: colors.background,
-                            textAlign: 'center',
-                            letterSpacing: Tracking.wider,
-                          }}
-                        >
-                          {isLastDay ? 'Complete series' : 'Complete day'}
-                        </Text>
-                      </TouchableOpacity>
-                    </Animated.View>
+                    <Button
+                      size="lg"
+                      haptic={false}
+                      label={isLastDay ? 'Complete series' : 'Complete day'}
+                      onPress={handleComplete}
+                      testID="reading-complete-day"
+                      style={{ flex: 1 }}
+                    />
                   )}
 
                   <PressScale

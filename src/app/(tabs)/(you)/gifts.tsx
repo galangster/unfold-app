@@ -307,26 +307,36 @@ export default function GiftsScreen() {
     </Text>
   );
 
+  // Before signing in a code can't be claimed, so the way in leads and this stays
+  // one line. A code already here, from a gift link or typed, is never hidden.
+  const showCode = signedIn || Boolean(linkCode) || code.length > 0;
+
   const claimSection = (
     <>
       <SettingsSectionHeader label="Claim a gift" />
       <View style={getSettingsCardStyle(colors)}>
         <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-          <Text style={[smallText, { color: colors.textMuted }]}>
-            Enter the code you received. If you have Premium access, claim it after that access ends.
-          </Text>
-          <Input
-            accessibilityLabel="Gift code"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            value={code}
-            onChangeText={setCode}
-            placeholder="UNFOLD-…"
-          />
-          {button('Claim gift', 'claim', claim, { disabled: !signedIn || !code.trim() })}
+          {showCode ? (
+            <>
+              <Text style={[smallText, { color: colors.textMuted }]}>
+                Enter the code you received. If you have Premium access, claim it after that access ends.
+              </Text>
+              <Input
+                accessibilityLabel="Gift code"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                value={code}
+                onChangeText={setCode}
+                placeholder="UNFOLD-…"
+              />
+              {button('Claim gift', 'claim', claim, { disabled: !signedIn || !code.trim() })}
+            </>
+          ) : null}
           {!signedIn && (
             <Text style={[smallText, { color: colors.textMuted }]}>
-              {Platform.OS === 'ios' ? 'Sign in with Apple above to claim.' : 'Gifts can be claimed on iPhone.'}
+              {Platform.OS !== 'ios'
+                ? 'Gifts can be claimed on iPhone.'
+                : showCode ? 'Sign in with Apple above to claim.' : 'Have a code? Sign in with Apple above, then enter it here.'}
             </Text>
           )}
           {feedback('claim')}

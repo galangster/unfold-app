@@ -210,7 +210,7 @@ function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: 
   return { title: 'Nothing saved yet.', body: 'Highlights, notes and bookmarks from your reading all land here.' };
 }
 
-/** What is saved, filtered: one source for Journal › Saved and My library. */
+/** What is saved, filtered: one source for Journal › Saved and the Saved page. */
 export function useSavedList(searchQuery: string, initial?: { source?: SavedSourceFilter; type?: SavedTypeFilter }) {
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);

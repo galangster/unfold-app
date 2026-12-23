@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useBookOpening } from '@/lib/book-opening';
@@ -16,6 +17,7 @@ jest.mock('react-native-reanimated', () => ({
   cancelAnimation: jest.fn(),
   Easing: { bezier: jest.fn() },
 }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }) }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('react-native-gesture-handler', () => {
   const gesture = new Proxy({}, { get: () => () => gesture });
@@ -88,7 +90,12 @@ it('offers a subtle first-use hint', async () => {
   const view = render(
     <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
   );
-  expect(await view.findByText('Swipe left to open')).toBeTruthy();
+  const hint = await view.findByText('Swipe left to open');
+  // It is about the book, so it comes straight after it and before the words and the button.
+  const order = JSON.stringify(view.toJSON());
+  expect(hint).toBeTruthy();
+  expect(order.indexOf('Swipe left to open')).toBeLessThan(order.indexOf('The Middle Hour', order.indexOf('series-book-cover')));
+  expect(order.indexOf('Swipe left to open')).toBeLessThan(order.indexOf('book-continue-reading'));
 });
 
 it('does not offer cover or continue while no day can open', async () => {
@@ -105,4 +112,17 @@ it('does not offer cover or continue while no day can open', async () => {
   expect(view.queryByTestId('book-continue-reading')).toBeNull();
   await act(async () => fireEvent.press(view.getByTestId('active-series-cover')));
   expect(open).not.toHaveBeenCalled();
+});
+
+it('keeps the paper page out of the open corners of the book', async () => {
+  const view = render(
+    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
+  );
+  const hidden = { includeHiddenElements: true };
+  const clip = StyleSheet.flatten(view.getByTestId('book-interior-clip', hidden).props.style);
+  const interior = StyleSheet.flatten(view.getByTestId('book-interior-capture', hidden).props.style);
+  expect(clip.overflow).toBe('hidden');
+  expect(clip.width).toBeLessThan(interior.width);
+  expect(clip.height).toBeLessThan(interior.height);
+  await act(async () => {});
 });

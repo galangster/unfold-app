@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dot: { width: 10, height: 10, borderRadius: Radius.full, marginTop: Spacing[2] },
-  highlightText: { flex: 1, fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, lineHeight: Leading[24] },
+  highlightText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24] },
   cta: { marginTop: Spacing[4] },
   empty: { paddingVertical: Spacing['8'] },
 });

@@ -151,10 +151,10 @@ const SELECTION_ACTIONS: { key: SelectionAction; label: string }[] = [
 ];
 
 /** The app's name for the place that lists bookmarks. */
-const BOOKMARK_SAVED_MESSAGE = 'Saved to My library';
+const BOOKMARK_SAVED_MESSAGE = 'Added to Saved';
 /** The store keeps one bookmark per identity: the same prose words, or any
  *  words from a Scripture passage that is already saved, add nothing. */
-const BOOKMARK_EXISTS_MESSAGE = 'Already in My library';
+const BOOKMARK_EXISTS_MESSAGE = 'Already in Saved';
 
 /** Phosphor (regular weight, 256 viewBox) paths for the selection bar, the
  *  same icon set phosphor-react-native draws elsewhere in the app. */

@@ -12,6 +12,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
+import { useReadingFont } from '@/lib/useReadingFont';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -70,6 +71,7 @@ export function ScriptureTapSheet({
   onAsk,
 }: ScriptureTapSheetProps) {
   const { colors, isDark } = useTheme();
+  const readingFont = useReadingFont();
   const reducedMotion = useReducedMotion();
   const placement = useSheetPlacement();
   const router = useRouter();
@@ -359,7 +361,7 @@ export function ScriptureTapSheet({
                     },
                   ]}
                 >
-                  <Text style={[s.verseText, { color: colors.text }]}>
+                  <Text style={[s.verseText, { fontFamily: readingFont.body, color: colors.text }]}>
                     {verse.text}
                   </Text>
                 </View>
@@ -533,7 +535,6 @@ const s = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   verseText: {
-    fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
     lineHeight: Leading[28],
   },

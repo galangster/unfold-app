@@ -280,6 +280,7 @@ Source: `src/components/ui`.
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. Full-width rows, tabs and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `OptionRow` | One choice in a list inside a card or sheet, such as a font, a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
@@ -291,7 +292,8 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
-- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`.
+- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
+- A `TouchableOpacity` always says its `activeOpacity`; `PressScale` already has the default. The library's own press fades to 0.2.
 
 ## Not defined
 

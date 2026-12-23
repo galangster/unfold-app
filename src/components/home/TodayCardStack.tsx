@@ -147,7 +147,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
   const quoteStrokeKey: BibleHighlightColor = quoteColor && quoteColor in HIGHLIGHT_INK ? quoteColor : 'yellow';
   const quoteStroke = highlighterStrokeGradientFor(quoteStrokeKey, isDark);
   const quoteFontSize = FontSize.base;
-  const quoteStrokeFit = strokeFitFor(FontFamily.bodyItalic);
+  const quoteStrokeFit = strokeFitFor(FontFamily.body);
 
   const body = (
     <View style={styles.content}>
@@ -208,7 +208,9 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       {card.actions?.length ? (
         <View style={styles.actionList}>
           {card.actions.map((action, index) => {
-            const isPrimary = (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
+            // Two choices sit side by side and equally quiet, so neither competes with the reading's own button.
+            const isPair = card.actions?.length === 2;
+            const isPrimary = !isPair && (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
             return (
               <Button
                 key={`${action.label}-${index}`}
@@ -221,7 +223,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
                 onPress={action.onPress}
                 accessibilityLabel={action.accessibilityLabel}
                 accessibilityHint={action.accessibilityHint}
-                style={isPrimary ? styles.actionPrimary : styles.actionSecondary}
+                style={isPair ? styles.actionPair : isPrimary ? styles.actionPrimary : styles.actionSecondary}
               />
             );
           })}
@@ -544,7 +546,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[20],
   },
   bodyQuote: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     lineHeight: Leading[24],
     marginBottom: Spacing['1'],
@@ -578,6 +580,11 @@ const styles = StyleSheet.create({
   },
   actionSecondary: {
     flexGrow: 1,
+  },
+  // Even halves that still wrap onto two rows when the text is large.
+  actionPair: {
+    flexGrow: 1,
+    minWidth: '45%',
   },
   dismissButton: {
     alignItems: 'center',

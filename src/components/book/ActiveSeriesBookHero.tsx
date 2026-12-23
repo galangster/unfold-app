@@ -1,11 +1,14 @@
 import { useRef } from 'react';
 import { TouchableOpacity, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { ArrowRightIcon } from '@/components/icons';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine, heroBookSize, type BookOpeningCover } from '@/lib/book-opening';
 import { useBookPageOpening } from './useBookPageOpening';
 import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
+import { projectBook } from '@/lib/series-book-geometry';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -33,6 +36,7 @@ export function ActiveSeriesBookHero({
   const opening = useBookPageOpening({ pageRef, coverRef, page, colors, isDark, onContinue, cover: book });
   const paper = bookPageColors(colors, isDark);
   const previewScale = size.width / 256;
+  const board = projectBook(size.width, size.height);
   const interiorCaptionStyle = [styles.interiorCaption, { color: paper.muted, fontSize: 12 * previewScale, lineHeight: 18 * previewScale }];
   const actionLabel = bookActionLabel(page.action);
   const statusLine = bookPlaceLine(page);
@@ -56,14 +60,17 @@ export function ActiveSeriesBookHero({
               onLayout={(event) => opening.onLayout(event.nativeEvent.layout.width, event.nativeEvent.layout.height)}
               style={{ width: size.width, height: size.height }}
             >
-              <View ref={pageRef} testID="book-interior-capture" cssInterop={false} collapsable={false}
-                accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-                style={[StyleSheet.absoluteFill, styles.interior, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
-                <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
-                <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
-                  style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
-                {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
-                {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
+              {/* The page stays full size for its capture, but only shows behind the front board, never through the book's open corners. */}
+              <View testID="book-interior-clip" pointerEvents="none" style={[styles.interiorClip, { width: board.frontWidth, height: board.frontHeight }]}>
+                <View ref={pageRef} testID="book-interior-capture" cssInterop={false} collapsable={false}
+                  accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                  style={[styles.interior, { width: size.width, height: size.height }, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
+                  <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
+                  <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
+                    style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
+                  {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
+                  {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
+                </View>
               </View>
               <View ref={coverRef} testID="book-cover-capture" cssInterop={false} collapsable={false}>
                 <SeriesBookCover devotional={book} width={size.width} height={size.height} />
@@ -71,38 +78,43 @@ export function ActiveSeriesBookHero({
             </View>
           </TouchableOpacity>
         </GestureDetector>
+        {/* The hint is about the book, so it sits under the book and not under the button. */}
+        {opening.showHint && actionLabel && page.canOpen ? (
+          <Text style={[styles.hint, { color: colors.textMuted }]} pointerEvents="none">
+            Swipe left to open
+          </Text>
+        ) : null}
       </View>
       <Text style={[styles.caption, { color: colors.textMuted }]}>{bookDayCaption(page)}</Text>
       {page.chapterName ? <Text style={[styles.chapter, { color: colors.textMuted }]}>{page.chapterName}</Text> : null}
       {page.title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{page.title}</Text> : null}
       {page.invitation ? <Text style={[styles.invitation, { color: colors.textMuted }]}>{page.invitation}</Text> : null}
       {actionLabel && page.canOpen ? (
-        <TouchableOpacity
-          testID="book-continue-reading"
-          accessibilityRole="button"
-          accessibilityLabel={actionLabel}
-          accessibilityHint={statusLine}
-          onPress={opening.open}
-          activeOpacity={PressOpacity.soft}
-          style={styles.continue}
-        >
-          <Text style={[styles.continueLabel, { color: colors.text, textDecorationColor: colors.accent }]}>{actionLabel}</Text>
+        <View style={styles.continue}>
+          <Button
+            testID="book-continue-reading"
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={actionLabel}
+            variant={page.action === 'read-again' ? 'secondary' : 'primary'}
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
+            accessibilityHint={statusLine}
+            onPress={opening.open}
+          />
           {statusLine ? <Text style={[styles.status, { color: colors.textMuted }]}>{statusLine}</Text> : null}
-        </TouchableOpacity>
+        </View>
       ) : null}
       {(!actionLabel || !page.canOpen) && statusLine ? (
         <Text style={[styles.status, { color: colors.textMuted }]}>{statusLine}</Text>
-      ) : null}
-      {opening.showHint && actionLabel && page.canOpen ? (
-        <Text style={[styles.hint, { color: colors.textMuted }]} pointerEvents="none">
-          Swipe left to open
-        </Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  interiorClip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   interior: { justifyContent: 'center', borderRadius: Radius.xs, overflow: 'hidden' },
   interiorCaption: { fontFamily: FontFamily.body },
   interiorTitle: { fontFamily: FontFamily.display, flexShrink: 1 },
@@ -137,16 +149,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   continue: {
-    minHeight: 44,
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['2'],
-  },
-  continueLabel: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
-    textDecorationLine: 'underline',
-    textDecorationStyle: 'solid',
+    marginTop: Spacing['4'],
   },
   status: {
     marginTop: Spacing['1.5'],
@@ -155,7 +158,8 @@ const styles = StyleSheet.create({
     lineHeight: Leading[18],
   },
   hint: {
-    marginTop: Spacing['2'],
+    marginTop: Spacing['4'],
+    textAlign: 'center',
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     lineHeight: Leading[18],

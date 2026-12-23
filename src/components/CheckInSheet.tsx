@@ -456,21 +456,15 @@ function NoteStep({
       <VoiceInputBar value={note} onChangeText={onNoteChange} />
 
       <View style={styles.noteActions}>
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={handleSkip}
-          style={styles.skipButton}
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Skip"
           accessibilityLabel="Skip this step"
-        >
-          <CheckInText
-            style={[
-              styles.skipText,
-              { color: colors.textMuted, fontFamily: FontFamily.uiMedium },
-            ]}
-          >
-            Skip
-          </CheckInText>
-        </TouchableOpacity>
+          onPress={handleSkip}
+          style={{ marginLeft: -Spacing['4'] }}
+        />
 
         <Button
           size="md"

@@ -781,7 +781,7 @@ export default function CompanionScreen() {
           >
             <NotePencil size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </PressScale>
-          <ProfileEntryButton testID="companion-profile-button" size={32} />
+          <ProfileEntryButton from="companion" testID="companion-profile-button" size={32} />
         </View>
       </View>
 

@@ -30,6 +30,8 @@ export const BOOK_CLOTH = [
 ] as const;
 /** Titles pressed into the cloth. The darker foil is for the three pale cloths. */
 export const BOOK_FOIL = { light: '#CCAE72', dark: '#705A32' } as const;
+/** Words on a cover, where the ornament's foil is too close to the cloth to read. */
+export const BOOK_INK = { pale: '#FFF6E2', dark: '#3F3018' } as const;
 export const BOOK_PAPER = '#D3C4A6';
 export const BOOK_SHADOW = { page: '#4A2F17', board: '#120D08' } as const;
 

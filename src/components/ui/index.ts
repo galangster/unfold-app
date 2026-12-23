@@ -5,6 +5,7 @@ export { EmptyState } from './EmptyState';
 export { Input } from './Input';
 export { Sheet } from './Sheet';
 export { OptionCard } from './OptionCard';
+export { OptionRow } from './OptionRow';
 export { SheetHandle, SHEET_HANDLE, sheetHandleIndicatorStyle } from './SheetHandle';
 export { alpha } from './utils/alpha';
 export { useSheetDrag, useSheetMotion } from './useSheetMotion';

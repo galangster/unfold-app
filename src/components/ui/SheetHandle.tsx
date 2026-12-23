@@ -1,13 +1,14 @@
 // Shared geometry for custom sheet handles and Gorhom indicators.
 import React, { forwardRef } from 'react';
 import { StyleSheet, View, type ViewProps } from 'react-native';
+import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export const SHEET_HANDLE = {
   width: 36,
   height: 4,
-  radius: 2,
+  radius: Radius.bar,
   paddingTop: Spacing['3'],
   paddingBottom: Spacing['2'],
 } as const;

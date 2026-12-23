@@ -19,6 +19,8 @@ export function BookBlock({ width, height, point: p, cover }: Props) {
   const block = (start: number, end: number, inset = 0) =>
     `${corner(start, inset)} L${p(0.025, 1 - inset, end)} L${p(1 - inset, 1 - inset, end)} L${p(1 - inset, inset, end)} Z`;
   const pages = block(0.1, 0.89, 0.009);
+  // The front board's rounded corners would otherwise show the page behind the book.
+  const frontEdge = `${block(0, 0.13)} M${p(0.97, 0, 0)} L${p(1, 0, 0)} L${p(1, 1, 0)} L${p(0.025, 1, 0)} L${p(0.025, 0.97, 0)} L${p(0.97, 0.97, 0)} Z`;
   const ribbon = (x: number, z: number) => p(0.73 + x, 0.99, z);
   return (
     <Svg width={width} height={height} pointerEvents="none">
@@ -57,8 +59,8 @@ export function BookBlock({ width, height, point: p, cover }: Props) {
         strokeWidth={width * 0.002}
       />
       <Path d={block(0.1, 0.34, 0.009)} fill={BOOK_SHADOW.page} opacity={0.25} />
-      <Path d={block(0, 0.13)} fill={cover.cloth} />
-      <Path d={block(0, 0.13)} fill={BOOK_SHADOW.board} opacity={0.36} />
+      <Path d={frontEdge} fillRule="nonzero" fill={cover.cloth} />
+      <Path d={frontEdge} fillRule="nonzero" fill={BOOK_SHADOW.board} opacity={0.36} />
     </Svg>
   );
 }

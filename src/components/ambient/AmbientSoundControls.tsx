@@ -33,7 +33,6 @@ import * as Haptics from 'expo-haptics';
 import {
   CaretLeftIcon,
   CaretRightIcon,
-  CheckIcon,
   ClockIcon,
   PauseIcon,
   PlayIcon,
@@ -78,6 +77,7 @@ import { Fixed } from '@/constants/colors';
 import { Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
 import { elevated } from '@/constants/shadows';
+import { OptionRow } from '@/components/ui/OptionRow';
 
 export { AmbientMusicEntry };
 
@@ -425,29 +425,18 @@ function SheetTimerPanel({
           </AmbientText>
         </View>
       ) : null}
-      {TIMER_CHOICES.map((minutes) => (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          key={minutes}
-          onPress={() => onSelectDuration(minutes)}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: selectedDuration === minutes }}
-          accessibilityLabel={`${minutes} minutes`}
-          style={[styles.timerOption, { borderColor: colors.border }]}
-        >
-          <AmbientText
-            style={[
-              styles.optionTitle,
-              { color: selectedDuration === minutes ? colors.accent : colors.text },
-            ]}
-          >
-            {minutes} minutes
-          </AmbientText>
-          {selectedDuration === minutes ? (
-            <CheckIcon size={IconSize.xl} color={colors.accent} />
-          ) : null}
-        </TouchableOpacity>
-      ))}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Timer length">
+        {TIMER_CHOICES.map((minutes, index) => (
+          <OptionRow
+            key={minutes}
+            inset={false}
+            label={`${minutes} minutes`}
+            selected={selectedDuration === minutes}
+            last={index === TIMER_CHOICES.length - 1}
+            onPress={() => onSelectDuration(minutes)}
+          />
+        ))}
+      </View>
       <Button
         size="lg"
         haptic={false}
@@ -456,19 +445,17 @@ function SheetTimerPanel({
         style={styles.primary}
       />
       {timerStatus === 'running' ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Cancel timer"
           onPress={() => {
             setAmbientTimer(0);
             close();
           }}
-          accessibilityRole="button"
           style={styles.silence}
-        >
-          <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
-            Cancel timer
-          </AmbientText>
-        </TouchableOpacity>
+        />
       ) : null}
     </>
   );
@@ -701,19 +688,17 @@ export function AmbientSoundSheet({
               <SheetSoundsList choose={choose} />
               <SheetShuffleRow />
               <AmbientVolumeControl />
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <Button
+                variant="ghost"
+                quiet
+                haptic={false}
+                label="Turn sound off"
                 onPress={() => {
                   stopAmbientSound();
                   close();
                 }}
-                accessibilityRole="button"
                 style={styles.silence}
-              >
-                <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
-                  Turn sound off
-                </AmbientText>
-              </TouchableOpacity>
+              />
             </>
           )}
         </ScrollView>
@@ -796,17 +781,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing[2],
   },
   silence: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: Spacing[2],
-  },
-  timerOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 55,
-    borderBottomWidth: 1,
   },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
   timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },

@@ -83,6 +83,7 @@ import {
 import { DarkColors } from '@/constants/colors';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { Glow } from '@/constants/shadows';
+import { Button } from '@/components/ui/Button';
 
 /** The halo behind the action breathes between this and full. */
 const HALO_REST = 0.55;
@@ -1695,18 +1696,13 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Loading plans…
             </Text>
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <Button
+              variant="ghost"
+              haptic={false}
+              label="Try again"
+              accessibilityLabel="Try loading the plans again"
               onPress={onRetryOfferings}
-              hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
-              accessibilityRole="button"
-              accessibilityLabel="Tap to retry loading plans"
-            >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>
-                Tap to retry
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
         ) : (
           <BottomCTA
@@ -1769,20 +1765,15 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             even see a price is the most trapped of all. Quiet text link only —
             no background, no border — so it never competes with the CTA. */}
         {currentPage === totalPages - 1 && (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="I'll decide later"
             onPress={handleDecideLater}
             disabled={entitlementPendingMessage !== null}
-            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
-            accessibilityRole="button"
-            accessibilityLabel="I'll decide later"
-            accessibilityState={{ disabled: entitlementPendingMessage !== null }}
             style={styles.decideLaterButton}
-          >
-            <Text style={[styles.decideLaterText, { color: colors.textMuted }]}>
-              I'll decide later
-            </Text>
-          </TouchableOpacity>
+          />
         )}
         <View
           style={{
@@ -1796,6 +1787,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           }}
         >
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={handleRestore}
             hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="button"
@@ -1815,6 +1807,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             ·
           </Text>
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
             hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="link"
@@ -1834,6 +1827,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             ·
           </Text>
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="link"
@@ -2094,9 +2088,7 @@ const styles = StyleSheet.create({
   ctaShadow: Glow.halo,
   qaSkipButton: {
     alignSelf: 'center',
-    marginTop: Spacing['2.5'],
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['1.5'],
+    marginTop: Spacing['1'],
   },
   qaSkipText: {
     fontFamily: FontFamily.uiMedium,
@@ -2110,10 +2102,5 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['1.5'],
-  },
-  decideLaterText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    letterSpacing: Tracking.wide,
   },
 });

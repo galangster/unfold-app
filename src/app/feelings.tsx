@@ -298,6 +298,7 @@ const styles = StyleSheet.create({
     ...Typography.cardMeta,
     fontFamily: FontFamily.uiMedium,
     letterSpacing: Tracking.label,
+    // Capitals on purpose: from the approved prototype.
     textTransform: 'uppercase',
   },
   prompt: {

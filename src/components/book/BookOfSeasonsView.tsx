@@ -118,7 +118,7 @@ export function BookOfSeasonsView({
       const dayNumber = resolveBookOpenDayNumber(devotional, chapter, now);
       if (dayNumber != null) onOpenDay(dayNumber);
     }}
-  /> : <BookDayList devotional={devotional} seriesPaused={seriesPaused} now={now} colors={colors} onOpenDay={onOpenDay} />;
+  /> : <BookDayList devotional={devotional} seriesPaused={seriesPaused} now={now} colors={colors} onOpenDay={onOpenDay} exceptDay={!showAllReadings && !openBook ? today?.dayNumber : undefined} />;
 
   return (
     <View testID="book-of-seasons">

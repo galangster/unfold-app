@@ -709,7 +709,6 @@ describe('D15 settleLandedAutoTrialSeries', () => {
       onOpenBible: () => {},
       onRenewPremium: () => {},
       onReveal: () => {},
-      ctaText: 'Begin',
     });
     expect(card.type).toBe('unread');
   });

@@ -33,7 +33,6 @@ import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
-import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GLASS, HERO_GROUND } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RecommendedSeriesCard } from './RecommendedSeriesCard';
@@ -337,7 +336,6 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
       <View style={styles.heroCtaStack}>
         <Button
           variant="primary"
-          shape="pill"
           size="lg"
           fullWidth
           haptic={false}
@@ -420,16 +418,14 @@ function FirstSeriesFailedState({
           accessibilityLabel="Try again"
         />
 
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Not now"
           onPress={state.onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Not now"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={styles.failedDismiss}
-        >
-          <Text style={[styles.failedDismissText, { color: colors.textMuted }]}>Not now</Text>
-        </TouchableOpacity>
+        />
       </View>
     </Animated.View>
   );
@@ -533,7 +529,7 @@ function RevealReadyState({
   return (
     <Animated.View entering={announceReady ? entering(FadeIn.duration(Duration.normal).easing(Ease.out)) : undefined}>
       <View style={[styles.revealOpenHero, isCompactHero && styles.revealOpenHeroCompact, isVeryCompactHero && styles.revealOpenHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-        <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact]}>
+        <View style={[styles.openHeroContent]}>
           <HeroGround active={ambienceVisible}>
             <Text
               accessibilityRole="header"
@@ -555,22 +551,17 @@ function RevealReadyState({
               {statusLabel} · {framing.label}
             </Text>
           </HeroGround>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            size="lg"
+            fullWidth
+            haptic={false}
+            label="Reveal your devotional"
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
             onPress={state.onReveal}
-            accessibilityRole="button"
             accessibilityLabel={`Reveal ${state.seriesTitle}, ${framing.inWeek ? framing.spoken : `day ${state.dayNumber}`}`}
             accessibilityHint="Opens the reveal screen for this devotional reading"
-          >
-            <GlassSurface radius={Radius.full} style={[styles.heroActions, { borderColor: alpha(colors.accent, 0.24) }]}>
-              <View style={styles.heroActionContent}>
-                <Text style={[styles.heroActionText, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  Reveal your devotional
-                </Text>
-                <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
-              </View>
-            </GlassSurface>
-          </TouchableOpacity>
+          />
         </View>
       </View>
     </Animated.View>
@@ -592,8 +583,6 @@ function PreparingState({
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const isCompactHero = width < 400 || fontScale >= 1.18;
-  const isVeryCompactHero = width < 370 || fontScale >= 1.32;
   const textCap = heroCopyCap(ambienceVisible);
   const isActivityActive = state.activity === 'active';
 
@@ -665,7 +654,7 @@ function PreparingState({
       style={[styles.preparingContainer, styles.heroStateBlock]}
     >
       <View style={styles.preparingContent}>
-        <HeroGround active={ambienceVisible} style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, styles.preparingHero]}>
+        <HeroGround active={ambienceVisible} style={[styles.openHeroContent, styles.preparingHero]}>
           <View style={styles.preparingPulse}>
             <GenerationPulse color={isActivityActive ? colors.accent : colors.textMuted} size={128} active={motionActive && isActivityActive} />
           </View>
@@ -924,15 +913,6 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? (quotable || 'Today’s reading is tucked into your rhythm.')
     : (quotable || (scripturePreview ? `${scripturePreview}…` : 'A personalized reading is ready for this part of your story.'));
 
-  const ctaText = hasCompletedToday
-    ? 'Read Again'
-    : isTomorrowLocked
-      ? 'Return to Today’s Reading'
-      : isEarlierReading
-        ? 'Continue Reading'
-        : state.type === 'unread'
-          ? state.ctaText
-          : 'Continue Reading';
   const lockedState = state.type === 'tomorrow-locked' ? state : null;
   const lockedCompletedDay = lockedState?.completedDayData ?? null;
   const continueDayNumber = isTomorrowLocked
@@ -982,13 +962,20 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
   const continueFraming = continueDayNumber === dayData.dayNumber
     ? framing
     : dayFraming(state.weeks, continueDayNumber, totalDays);
+  // The button names the day it opens, and says "again" once that day is read.
+  const ctaText = `Read ${continueFraming.short}${hasCompletedToday || isTomorrowLocked ? ' again' : ''}`;
   const accessibilityLabel = `${ctaText}. ${seriesTitle}, ${continueFraming.spoken}.${lockedNote}`;
+  // "Day 3 of 7" and "2 of 7 completed" say the same thing, so a reader who is
+  // in step gets one line, on the bar. A series with weeks, or a reader who
+  // skipped days, still needs both numbers.
+  const saysDayOnce = !usesEmberState && !framing.inWeek && daysCompleted === dayData.dayNumber - 1;
+  const dayLine = statusLabel === 'Today' ? framing.label : `${statusLabel} · ${framing.label}`;
 
   return (
     <Animated.View style={[scaleStyle, readyFadeStyle]}>
       <View style={styles.heroTouchable}>
         <View style={[styles.openHero, isCompactHero && styles.openHeroCompact, isVeryCompactHero && styles.openHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-          <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, { alignItems: 'flex-start' }]}>
+          <View style={[styles.openHeroContent, { alignItems: 'flex-start' }]}>
             <HeroGround active={ambienceVisible}>
             <Text
               accessibilityRole="header"
@@ -1039,13 +1026,13 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   {framing.label}
                 </Text>
               </View>
-            ) : (
+            ) : saysDayOnce ? null : (
               <Text style={[styles.heroDayMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                 {statusLabel} · {framing.label}
               </Text>
             )}
 
-            <View style={styles.heroQuoteBlock}>
+            <View style={[styles.heroQuoteBlock, saysDayOnce && styles.heroQuoteBlockApart]}>
               <Text style={[styles.heroQuoteMark, { color: colors.accent }]}>“</Text>
               <Text
                 style={[styles.heroQuoteText, isCompactHero && styles.heroQuoteTextCompact, isVeryCompactHero && styles.heroQuoteTextVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
@@ -1069,11 +1056,22 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               </View>
             ) : null}
 
-              <View style={[styles.heroProgressSection, !showProgress && styles.progressHidden]}>
+              <View style={[styles.heroProgressSection, !showProgress && !saysDayOnce && styles.progressHidden]}>
                 <Text style={[styles.heroProgressText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {daysCompleted} of {totalDays} completed
+                  {saysDayOnce ? dayLine : `${daysCompleted} of ${totalDays} completed`}
                 </Text>
-                <AnimatedProgressBar progress={progress} seriesKey={seriesKey} colors={colors} active={motionActive} historyRef={progressHistoryRef} accessibilityLabel={weekProgressLabel(state.weeks, daysCompleted, totalDays)} />
+                <View style={!showProgress && styles.progressHidden}>
+                  <AnimatedProgressBar
+                    progress={progress}
+                    seriesKey={seriesKey}
+                    colors={colors}
+                    active={motionActive}
+                    historyRef={progressHistoryRef}
+                    accessibilityLabel={saysDayOnce
+                      ? `${daysCompleted} of ${totalDays} days complete.`
+                      : weekProgressLabel(state.weeks, daysCompleted, totalDays)}
+                  />
+                </View>
               </View>
 
             {showInlineComposer && composer ? (
@@ -1092,6 +1090,19 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   screenFocused={screenFocused}
                 />
               </View>
+            ) : !hasCompletedToday && !isTomorrowLocked ? (
+              // The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet.
+              <Button
+                size="lg"
+                fullWidth
+                haptic={false}
+                label={ctaText}
+                icon={<ArrowRightIcon />}
+                iconPosition="right"
+                onPress={onPress}
+                testID="home-devotional-cta"
+                accessibilityLabel={accessibilityLabel}
+              />
             ) : (
             <PressScale
               activeOpacity={PressOpacity.default}
@@ -1368,17 +1379,10 @@ const styles = StyleSheet.create({
   },
   openHeroContent: {
     width: '100%',
-    maxWidth: 356,
+    // Wide enough that the main button ends where the card below it does on any phone.
+    maxWidth: 480,
     zIndex: 2,
     position: 'relative',
-  },
-  openHeroContentCompact: {
-    width: '100%',
-    maxWidth: 340,
-  },
-  openHeroContentVeryCompact: {
-    width: '100%',
-    maxWidth: 320,
   },
   heroSeriesMeta: {
     ...Typography.cardMeta,
@@ -1446,7 +1450,7 @@ const styles = StyleSheet.create({
     letterSpacing: Tracking.snug,
   },
   heroQuoteText: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
     lineHeight: Leading[28],
   },
@@ -1470,6 +1474,10 @@ const styles = StyleSheet.create({
   },
   heroMethodText: {
     ...Typography.cardMeta,
+  },
+  // The day line above the quote carried this space; without it the quote sat on the series name.
+  heroQuoteBlockApart: {
+    marginTop: Spacing['4'],
   },
   heroProgressSection: {
     marginBottom: Spacing['6'],
@@ -1569,7 +1577,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   emptySubtitle: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.lg,
     textAlign: 'center',
     lineHeight: Leading[30],
@@ -1611,13 +1619,9 @@ const styles = StyleSheet.create({
   },
   failedDismiss: {
     alignSelf: 'flex-start',
-    marginTop: Spacing['4'],
-    paddingVertical: Spacing['1'],
-  },
-  failedDismissText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    marginTop: Spacing['2'],
+    // The words line up with the text above, not the button's edge.
+    marginLeft: -Spacing['4'],
   },
   premiumPausedProgress: {
     ...Typography.cardMeta,

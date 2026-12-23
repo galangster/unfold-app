@@ -2,12 +2,13 @@
  * ExclusiveOfferSheet -- One-time retention paywall for churned or onboarding-cancel users.
  *
  * Two contexts:
- * - 'onboarding': 50% OFF badge, purchases $rc_annual from default offering ($59.99/yr).
+ * - 'onboarding': purchases $rc_annual from the default offering at its standard price. It is not
+ *   a discount, so the sheet only states what a year saves against twelve months.
  * - 'churned': 25% OFF badge, fetches 'winback' offering and purchases its first package ($44.99/yr).
  *   This churned path is disabled by default for v1 via EXPO_PUBLIC_ENABLE_CHURNED_WINBACK_OFFER.
  *   When the winback SKU is off sale RevenueCat still returns the offering with an
  *   empty availablePackages, so the churned path falls back to $rc_annual and shows
- *   that package's badge instead of the winback 25%.
+ *   that package's own terms instead of the winback 25%.
  *
  * Shown once per trigger, and only burned once a real offer reaches the screen:
  * a sheet that could not load a package leaves the one-time chance intact.
@@ -126,9 +127,13 @@ export function ExclusiveOfferSheet({
     ? winbackPackage
     : standardAnnualPackage;
 
-  // The badge follows the package that is actually for sale. Advertising the
-  // winback 25% over a $rc_annual fallback would be a false discount claim.
-  const discountLabel = usingWinback ? '25% OFF' : '50% OFF';
+  // Only the winback package costs less than the plans page asks. $rc_annual is
+  // the standard yearly plan at its standard price, so for that one the sheet
+  // says what the plan saves against paying monthly, and nothing more.
+  const monthlyPrice = offerings?.current?.availablePackages.find((pkg) => pkg.identifier === '$rc_monthly')?.product.price ?? 0;
+  const yearlyPrice = standardAnnualPackage?.product.price ?? 0;
+  const yearlySaving = monthlyPrice > 0 && yearlyPrice > 0 ? Math.round((1 - yearlyPrice / 12 / monthlyPrice) * 100) : 0;
+  const discountLabel = usingWinback ? '25% OFF' : yearlySaving > 0 ? `Save ${yearlySaving}%` : null;
 
   // Build price string
   const priceString = targetPackage
@@ -248,9 +253,13 @@ export function ExclusiveOfferSheet({
     restoreMutation.mutate();
   };
 
-  const bodyText = isOnboarding
-    ? "Don\u2019t miss out on personalized devotionals and AI-powered spiritual growth."
-    : 'Your devotionals and journal are still here. Pick up where you left off.';
+  const bodyText = !isOnboarding
+    ? 'Your devotionals and journal are still here. Pick up where you left off.'
+    : yearlySaving > 0
+      ? `Paying once a year costs ${yearlySaving}% less than paying monthly.`
+      : 'Everything in Premium, paid once a year.';
+  const headline = offeringFailed ? 'Unfold Premium' : usingWinback ? 'Exclusive offer' : isLoadingOfferings ? 'Unfold Premium' : 'The yearly plan';
+  const acceptLabel = usingWinback ? 'Accept offer' : 'Choose yearly';
 
   return (
     <Modal
@@ -282,7 +291,7 @@ export function ExclusiveOfferSheet({
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}
           <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
-            {offeringFailed ? 'Unfold Premium' : 'Exclusive offer'}
+            {headline}
           </Text>
 
           {/* Body text */}
@@ -290,9 +299,8 @@ export function ExclusiveOfferSheet({
             {bodyText}
           </Text>
 
-          {/* Urgency line — the host leaves the one-time flag unburned when the
-              offer failed, so this promise would not hold */}
-          {!offeringFailed && (
+          {/* Only the winback price goes away. The yearly plan stays on the plans page. */}
+          {usingWinback && (
             <Text style={[styles.urgencyText, { color: colors.textMuted }]}>
               You will not see this offer again.
             </Text>
@@ -310,8 +318,8 @@ export function ExclusiveOfferSheet({
               ]}
             >
               {/* Discount badge — held back until a package resolves, so a churned
-                  sheet cannot flash the fallback 50% before the winback 25% lands */}
-              {targetPackage && (
+                  sheet cannot flash the yearly saving before the winback 25% lands */}
+              {targetPackage && discountLabel && (
                 <View style={[styles.discountBadge, { backgroundColor: colors.accent }]}>
                   <Text style={[styles.discountBadgeText, { color: (colors.contrastText ?? colors.background) }]}>
                     {discountLabel}
@@ -362,40 +370,33 @@ export function ExclusiveOfferSheet({
           <Button
             size="lg"
             haptic={false}
-            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Getting the price' : 'Accept offer'}
-            accessibilityLabel={offeringFailed ? 'View plans' : 'Accept offer'}
+            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Getting the price' : acceptLabel}
+            accessibilityLabel={offeringFailed ? 'View plans' : acceptLabel}
             loading={isPurchasing}
             disabled={!offeringFailed && !targetPackage}
             onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}
           />
 
           {/* No thanks dismiss */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="No thanks"
             onPress={handleDismiss}
             disabled={isPurchasing}
-            accessibilityRole="button"
-            accessibilityLabel="No thanks"
             style={styles.dismissButton}
-          >
-            <Text style={[styles.dismissText, { color: colors.textMuted }]}>
-              No thanks
-            </Text>
-          </TouchableOpacity>
+          />
 
           {/* Restore purchases */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="Restore purchases"
             onPress={handleRestore}
             disabled={isPurchasing}
-            accessibilityRole="button"
-            accessibilityLabel="Restore purchases"
-            style={styles.restoreButton}
-          >
-            <Text style={[styles.restoreText, { color: colors.textMuted }]}>
-              Restore purchases
-            </Text>
-          </TouchableOpacity>
+          />
 
           {/* Legal links */}
           <View style={styles.legalRow}>
@@ -464,12 +465,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: Leading[24],
     paddingHorizontal: Spacing['4'],
-    marginBottom: Spacing['3'],
+    marginBottom: Spacing['6'],
   },
   urgencyText: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     textAlign: 'center',
+    marginTop: -Spacing['3'],
     marginBottom: Spacing['6'],
   },
   planPill: {
@@ -535,23 +537,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['4'],
   },
   dismissButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: Spacing['2'],
-  },
-  dismissText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-  },
-  restoreButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  restoreText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
   },
   legalRow: {
     flexDirection: 'row',

@@ -41,7 +41,7 @@ function filterFromLink(params: { tab?: string; source?: string; type?: string }
   return { source, type: SAVED_TYPE_FILTERS.find((id) => id === params.type) ?? 'all' };
 }
 
-/** My library: the same list as Journal › Saved, opened from You, a reader or a link. */
+/** Saved, as its own page: the same list as Journal › Saved, opened from You, a reader or a link. */
 export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -74,9 +74,10 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[clusterFrameStyle, styles.screen]}>
         <ScreenHeader
-          title="My library"
+          title="Saved"
           onBack={handleBack}
-          right={
+          // Nothing to search until something is saved.
+          right={list.entries.length === 0 ? undefined : (
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
@@ -85,7 +86,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                 if (showSearch) setSearchQuery('');
               }}
               style={styles.searchButton}
-              accessibilityLabel={showSearch ? 'Close search' : 'Search library'}
+              accessibilityLabel={showSearch ? 'Close search' : 'Search saved'}
               accessibilityRole="button"
             >
               {showSearch ? (
@@ -94,7 +95,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                 <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
               )}
             </PressScale>
-          }
+          )}
         />
 
         {showSearch && (
@@ -105,10 +106,10 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <Input
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search your library..."
+              placeholder="Search saved..."
               autoFocus
               icon={<MagnifyingGlassIcon />}
-              accessibilityLabel="Search your library"
+              accessibilityLabel="Search saved"
             />
           </Animated.View>
         )}

@@ -291,6 +291,7 @@ describe('mirror-back actions', () => {
         verse: 'Be still, and know that I am God.',
         verseRef: 'Psalm 46:10',
         anticipation: 'Something is being written for you right now.',
+        workingRead: 'You want rest more than answers.',
       },
     });
     const screen = await openAt('mirrorBack');
@@ -313,6 +314,15 @@ describe('mirror-back actions', () => {
     expect(textNodes(screen, 'Yes, this feels right').length).toBeGreaterThan(0);
     expect(insideScroll(screen, 'Yes, this feels right')).toBe(false);
     expect(insideScroll(screen, 'Let me adjust something')).toBe(false);
+  });
+
+  it('gives its read before the verse, and does not say writing has begun before it asks', async () => {
+    const screen = await openMirrorBack();
+    const drawn = JSON.stringify((screen as unknown as { toJSON: () => unknown }).toJSON());
+
+    expect(drawn).not.toContain('being written');
+    expect(drawn.indexOf('You want rest more than answers.')).toBeGreaterThan(-1);
+    expect(drawn.indexOf('You want rest more than answers.')).toBeLessThan(drawn.indexOf('Psalm 46:10'));
   });
 
   it('pins the actions to the bottom and pads the scroll by their measured height', async () => {

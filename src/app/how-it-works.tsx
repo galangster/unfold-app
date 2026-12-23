@@ -34,6 +34,7 @@ import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
+import { AlwaysDarkTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { useUnfoldStore, ACCENT_THEMES } from '@/lib/store';
 
@@ -829,7 +830,16 @@ export function CardAnimation({ type, accent, reducedMotion = false }: { type: F
 
 // ─── Main screen ─────────────────────────────────────────────────
 
+/** Dark in every theme, so the shared button on it takes the dark theme's gold too. */
 export default function HowItWorksScreen() {
+  return (
+    <AlwaysDarkTheme>
+      <HowItWorksPages />
+    </AlwaysDarkTheme>
+  );
+}
+
+function HowItWorksPages() {
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const { reducedMotion } = useAccessibleAnimation();
@@ -982,7 +992,7 @@ export default function HowItWorksScreen() {
                   width: index === currentPage ? 20 : 6,
                   height: 6,
                   borderRadius: Radius.full,
-                  backgroundColor: index <= currentPage ? colors.accent : colors.border,
+                  backgroundColor: index <= currentPage ? colors.accent : colors.borderStrong,
                 }}
               />
             ))}

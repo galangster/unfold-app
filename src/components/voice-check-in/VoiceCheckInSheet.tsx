@@ -719,6 +719,7 @@ export function VoiceCheckInSheet({
           ))}
           {savedCheckIns.length > 3 ? (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={historyExpanded ? 'Show fewer saved check-ins' : 'Show all saved check-ins'}
               onPress={() => setHistoryExpanded((value) => !value)}

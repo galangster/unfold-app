@@ -77,14 +77,12 @@ const StreakWidget = (
         bg: '#FAF7F2',
         text: '#1C1710',
         textMuted: 'rgba(28,23,16,0.68)',
-        caption: 'rgba(28,23,16,0.62)',
         accent: '#78602B',
       }
     : {
         bg: '#0A0A0A',
         text: '#F5F0EB',
         textMuted: 'rgba(245,240,235,0.6)',
-        caption: 'rgba(245,240,235,0.5)',
         accent: '#C8A55C',
       };
 
@@ -189,7 +187,7 @@ const StreakWidget = (
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle(c.caption),
+            foregroundStyle(c.textMuted),
             lineLimit(1),
             truncationMode('tail'),
           ]}

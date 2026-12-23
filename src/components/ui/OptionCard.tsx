@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   detail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16] },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
   description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
-  example: { fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
+  example: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
   mark: {
     width: MARK_SIZE,
     height: MARK_SIZE,

@@ -7,7 +7,7 @@ import { FontFamily, FontSize } from '@/constants/fonts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 
 interface StartSeriesActionProps {
   /** `button` leads an empty page. `link` sits quietly under a series in progress. */
@@ -30,6 +30,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
         />
       ) : (
         <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Start a new devotional series"
           accessibilityHint="Your current series stays available until the new one is ready"

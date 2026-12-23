@@ -1,17 +1,14 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { PressScale } from '@/components/ui/PressScale';
 import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { OptionCard } from '@/components/ui/OptionCard';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -70,37 +67,14 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
         </Text>
 
         {/* Choice rows */}
-        <View style={{ gap: Spacing['3'] }}>
+        <View accessibilityRole="radiogroup" style={{ gap: Spacing['3'] }}>
           {COMMITMENT_OPTIONS.map((option) => (
-            <PressScale
+            <OptionCard
               key={option.value}
-              activeOpacity={PressOpacity.none}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onSelect(option.value);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={option.label}
-              style={{
-                backgroundColor: colors.inputBackground,
-                paddingHorizontal: Spacing['5'],
-                paddingVertical: Spacing[5],
-                borderRadius: Radius.lg,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
-                  color: colors.text,
-                  lineHeight: Leading[22],
-                }}
-              >
-                {option.label}
-              </Text>
-            </PressScale>
+              label={option.label}
+              selected={commitmentLevel === option.value}
+              onPress={() => onSelect(option.value)}
+            />
           ))}
         </View>
 

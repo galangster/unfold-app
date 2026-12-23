@@ -13,9 +13,8 @@ import {
 } from '@/components/settings/ProfileSettingsSections';
 
 /**
- * Compatibility path for old settings links and section parameters.
- * Profile now shows the same sections; this screen keeps a back caret for
- * deep links and cross-tab pushes.
+ * Every setting. The rows on You open it at their own group, with `section`;
+ * the reader and the Bible open it from their reading settings.
  */
 export default function SettingsScreen() {
   const { fontScale } = useWindowDimensions();

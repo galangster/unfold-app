@@ -10,7 +10,7 @@
 
 const SPACE = /^(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/;
 const RADIUS = /^border([A-Z][a-z]+)*Radius$/;
-const COLOR = /(^|[a-z])color$/i;
+const COLOR = /(^|[a-z])color$|^background$/i;
 const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTextColor|selectionColor|cursorColor)$/;
 /** `size` is a type of scale step only on an icon or a spinner. */
 const ICON = /icon$|^(IconComponent|ActivityIndicator)$/i;
@@ -30,6 +30,9 @@ const CSS_VALUES = [
 const CSS_TYPE = /\bfont-size:\s*[\d.]+px/i;
 /** withDelay(200, ...) and entering.delay(200). Zero and one frame are fine. */
 const FRAME_MS = 16;
+/** `Spacing['2'] * 1.3` is a step the scale doesn't have. */
+const SCALE = /^(Spacing|FontSize|Radius|IconSize|Leading)$/;
+const onScale = (node) => node.type === "MemberExpression" && SCALE.test(node.object.name);
 
 const TOKENS = {
   color: "useTheme().colors, or Fixed in constants/colors",
@@ -51,6 +54,7 @@ const TOKENS = {
   disabled: "DISABLED_OPACITY in components/ui/utils",
   tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
   press: "PressOpacity in constants/spacing",
+  unpressed: "activeOpacity={PressOpacity.default}: the library's own press fades to 0.2",
   icon: "IconSize in constants/spacing",
   css: "the theme, WebFontStack and FontSize, through ${}",
 };
@@ -92,7 +96,10 @@ function literals(node) {
       return literals(node.expression);
     case "BinaryExpression":
       // Spacing.md + 2 is a new step, typed in by hand. Ratios (size * 0.5) are not.
-      return node.operator === "+" || node.operator === "-" ? [...literals(node.left), ...literals(node.right)] : [];
+      if (node.operator === "+" || node.operator === "-") return [...literals(node.left), ...literals(node.right)];
+      if (node.operator !== "*" && node.operator !== "/") return [];
+      if (node.left.type === "Literal" && node.right.type === "Literal") return [node.left];
+      return onScale(node.left) || onScale(node.right) ? [...literals(node.left), ...literals(node.right)] : [];
     case "JSXExpressionContainer":
       return literals(node.expression);
     case "CallExpression":
@@ -106,12 +113,13 @@ function literals(node) {
 
 function isHandTyped(kind, node) {
   if (node.type === "TemplateLiteral") {
-    return kind === "color" && /^(#|rgba?\(\s*\d)/i.test(node.quasis[0].value.raw);
+    return kind === "color" && (/^(#|(rgb|hsl)a?\(\s*\d)/i.test(node.quasis[0].value.raw) || (node.expressions.length === 0 && COLOR_VALUE.test(node.quasis[0].value.raw) && !NO_COLOR.test(node.quasis[0].value.raw)));
   }
   if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value) && !NO_COLOR.test(node.value);
   if (kind === "fontFamily") return typeof node.value === "string";
   if (kind === "weight") return true;
   if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
+  if (typeof node.value === "string") return /^-?[\d.]*[1-9][\d.]*px$/.test(node.value);
   return typeof node.value === "number" && node.value !== 0;
 }
 
@@ -135,14 +143,25 @@ module.exports = {
     };
     /** `const PAD = 13` is the same number with a name on it. */
     const named = (node) => {
-      if (node?.type !== "Identifier") return [];
+      // `SIZES.pad`, from `const SIZES = { pad: 13 }` in the same file.
+      if (node?.type === "MemberExpression" && node.object.type === "Identifier") {
+        const table = initOf(node.object);
+        const key = node.computed ? node.property.value : node.property.name;
+        if (table?.type !== "ObjectExpression" || key === undefined) return [];
+        return table.properties.filter((p) => p.type === "Property" && String(p.key.name ?? p.key.value) === String(key)).flatMap((p) => literals(p.value));
+      }
+      return node?.type === "Identifier" ? literals(initOf(node)) : [];
+    };
+    /** What a name was given when it was declared. */
+    const initOf = (node) => {
       for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
         const found = scope.set.get(node.name);
         if (!found) continue;
         const definition = found.defs[0];
-        return definition?.type === "Variable" && definition.parent.kind === "const" && definition.node.init?.type !== "BinaryExpression" ? literals(definition.node.init) : [];
+        const init = definition?.type === "Variable" && definition.node.id.type === "Identifier" ? definition.node.init : null;
+        return init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression" ? init.expression : init;
       }
-      return [];
+      return null;
     };
     const checkKind = (kind, name, value) => {
       for (const node of [...literals(value), ...named(value)]) {
@@ -188,11 +207,17 @@ module.exports = {
         if (node.computed || node.parent.type !== "ObjectExpression") return;
         check(node.key.type === "Identifier" ? node.key.name : String(node.key.value), node.value);
       },
+      // A press with no activeOpacity fades to 0.2.
+      "JSXOpeningElement[name.name='TouchableOpacity']"(node) {
+        if (!node.attributes.some((a) => a.type === "JSXSpreadAttribute" || a.name.name === "activeOpacity")) report("unpressed", "TouchableOpacity's own press", node);
+      },
       JSXAttribute(node) {
         const name = node.name.type === "JSXIdentifier" ? node.name.name : "";
         if (name === "className") context.report({ node, messageId: "className" });
         else if (name === "activeOpacity") checkKind("press", name, node.value);
-        else if (COLOR_ATTRIBUTES.test(name)) checkKind("color", name, node.value);
+        else if (name === "colors" && node.value?.expression?.type === "ArrayExpression") {
+          for (const stop of node.value.expression.elements) checkKind("color", name, stop);
+        } else if (COLOR_ATTRIBUTES.test(name)) checkKind("color", name, node.value);
         else if (name === "size") {
           const element = context.sourceCode.getText(node.parent.name);
           if (icons.has(element) || ICON.test(element)) checkKind("icon", name, node.value);
