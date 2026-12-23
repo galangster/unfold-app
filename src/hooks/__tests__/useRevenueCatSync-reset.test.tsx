@@ -235,6 +235,10 @@ async function setupMountedHook() {
   jest.doMock('@/lib/onboarding-telemetry', () => ({ ABANDONED_MARKER_KEY: 'onboarding-abandon' }));
   jest.doMock('@/lib/generation-api', () => ({ DYNAMIC_EXAMPLE_KEY: 'active-dynamic-example' }));
   jest.doMock('@/lib/rate-limit', () => ({ RATE_LIMIT_STORAGE_KEY: '@unfold_rate_limits' }));
+  jest.doMock('@react-native-community/netinfo', () => ({
+    __esModule: true,
+    default: { addEventListener: () => () => undefined },
+  }));
   jest.doMock('@tanstack/react-query', () => ({
     useQueryClient: () => ({
       prefetchQuery: jest.fn(async () => undefined),

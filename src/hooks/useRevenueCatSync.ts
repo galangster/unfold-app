@@ -10,6 +10,7 @@
 
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import type { CustomerInfo } from 'react-native-purchases';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -68,6 +69,12 @@ function waitForCurrentIdentityDelivery(isCancelled: () => boolean): {
   check();
   return { promise, abort: finish };
 }
+
+/**
+ * Waits between retries of a launch check that failed while the app stays
+ * open. Bounded: a return to the app or to the network starts them again.
+ */
+export const REVENUECAT_RECOVERY_DELAYS_MS = [15_000, 60_000, 300_000] as const;
 
 export function useRevenueCatSync() {
   const updateUser = useUnfoldStore((s) => s.updateUser);
@@ -151,8 +158,10 @@ export function useRevenueCatSync() {
           return;
         }
         logger.log('[RevenueCat] Initial customer info sync returned non-ok result:', result.reason);
+        scheduleRecovery();
       })
       .catch(() => {
+        scheduleRecovery();
         // Silently fail — stale store value is acceptable as a fallback.
         // IMPORTANT: do NOT setRevenueCatResolved() here. A failure means
         // the source has not told us anything this session; downstream gates
@@ -190,19 +199,62 @@ export function useRevenueCatSync() {
     });
     void listenerGuard.ensure();
 
-    // Foreground recovery: if RevenueCat identity sync failed at session start
-    // and the user backgrounds+foregrounds the app (network may have returned),
-    // retry once. Naturally rate-limited to foreground transitions.
-    const appStateSub = AppState.addEventListener('change', (next) => {
-      if (next !== 'active') return;
-      if (isLocalResetInProgress()) return;
-      if (useUIState.getState().revenueCatResolved) return; // recovered already
-      void (async () => {
+    // Recovery: while RevenueCat has not answered this session the premium
+    // policy stays `unknown`, and Today cannot ask for a missing day. The check
+    // runs again when the app returns to the foreground, when the network comes
+    // back, and a few times while the app simply stays open.
+    let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+    let recoveryAttempt = 0;
+    let recovering = false;
+
+    const needsRecovery = () => !didCancel && !useUIState.getState().revenueCatResolved;
+
+    const recover = async (): Promise<void> => {
+      if (recovering || !needsRecovery() || isLocalResetInProgress()) return;
+      recovering = true;
+      try {
         await retryRevenueCatIdentitySync();
         const result = await getCustomerInfo();
         if (result.ok) void applyCustomerInfo(result.data);
         void listenerGuard.ensure();
-      })();
+      } catch (error) {
+        logger.log('[RevenueCat] Recovery check failed:', error);
+      } finally {
+        recovering = false;
+      }
+      scheduleRecovery();
+    };
+
+    function scheduleRecovery(): void {
+      if (recoveryTimer || !needsRecovery()) return;
+      const delay = REVENUECAT_RECOVERY_DELAYS_MS[recoveryAttempt];
+      if (delay === undefined) return;
+      recoveryAttempt += 1;
+      recoveryTimer = setTimeout(() => {
+        recoveryTimer = null;
+        void recover();
+      }, delay);
+    }
+
+    const recoverNow = (): void => {
+      if (!needsRecovery()) return;
+      if (recoveryTimer) clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+      recoveryAttempt = 0;
+      void recover();
+    };
+
+    const appStateSub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') recoverNow();
+    });
+
+    // NetInfo reports the current state on subscribe. Only a real return from
+    // offline counts, so an online launch does not check twice.
+    let wasOffline = false;
+    const unsubscribeNetwork = NetInfo.addEventListener((network) => {
+      const online = Boolean(network.isConnected && network.isInternetReachable !== false);
+      if (online && wasOffline) recoverNow();
+      wasOffline = !online;
     });
 
     let refreshGeneration = 0;
@@ -235,6 +287,8 @@ export function useRevenueCatSync() {
       unsubscribeIdentityEpoch();
       listenerGuard.dispose();
       appStateSub.remove();
+      unsubscribeNetwork();
+      if (recoveryTimer) clearTimeout(recoveryTimer);
     };
   }, [updateUser, queryClient]);
 }
