@@ -26,6 +26,7 @@ Stage: 5  Next: build with the Xcode 27.1 RC image, then run the Stage 5 checks 
 - Hinge: no hinge action completes a day or finishes a prayer; a wind-down dimmer stays an opt-in idea for a native hinge bridge (Nick, 2026-09-30)
 - Front-screen rail: tabs with names in the side strip, folding into one Menu button while reading, with the reading tools above it (coordinator, 2026-12-23, under Nick's overnight go-ahead)
 - The rail is Unfold's own view, not Apple's native bar: native tabs would change the tab bar on every device and drop the companion's name, the first-run tour and the hidden You tab. Reopen with Expo SDK 58
+- The rail folds by route (`foldsSideRail`): reading, Bible chapter, journal, note and wind-down. Pages without their own layout cap at `PAGE_FRAME` on the open display (2026-12-23)
 - Rail geometry (`src/lib/side-rail.ts`) comes from captures of a real Duo: 466 x 678pt, right inset 84, status content down to about y=157
 - Outer landscape and tent stance: not now (agent, 2026-09-30) — needs landscape on every iPhone
 

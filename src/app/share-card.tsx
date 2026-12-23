@@ -610,6 +610,9 @@ const s = StyleSheet.create({
     paddingBottom: Spacing['4'],
   },
   carouselContent: {
+    // Centers the row where every theme fits, and still scrolls where it does not.
+    flexGrow: 1,
+    justifyContent: 'center',
     paddingHorizontal: Spacing['6'],
     gap: Spacing['4'],
   },

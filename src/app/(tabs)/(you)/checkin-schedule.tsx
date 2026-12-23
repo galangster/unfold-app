@@ -3,6 +3,7 @@ import { View, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
@@ -188,7 +189,7 @@ export default function CheckInScheduleScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
       <View
-        style={{
+        style={[PAGE_FRAME, {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -196,7 +197,7 @@ export default function CheckInScheduleScreen() {
           paddingVertical: Spacing['3'],
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
-        }}
+        }]}
       >
         <TouchableOpacity
           activeOpacity={PressOpacity.default}
@@ -237,7 +238,7 @@ export default function CheckInScheduleScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: Spacing['5'] }}
+        contentContainerStyle={[PAGE_FRAME, { padding: Spacing['5'] }]}
       >
         {/* Default time */}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>

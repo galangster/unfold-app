@@ -110,10 +110,16 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const windowCenter = Math.min(viewportIndex, Math.max(0, bookCount - 1));
   const firstVisible = Math.max(0, windowCenter - 2);
   const lastVisible = Math.min(bookCount, windowCenter + 3);
-  const width = Math.min(windowWidth, 600);
-  const coverWidth = Math.round(width * 0.81);
+  const width = Math.min(windowWidth - insets.left - insets.right, 600);
+  const coverMaxHeight = Math.max(240, areaHeight - 200 * Math.min(fontScale, 1.35));
+  // A short window narrows the cover with it, so a book never turns squat or landscape.
+  const fullCoverWidth = Math.round(width * 0.81);
+  const coverWidth = Math.min(fullCoverWidth, Math.round(coverMaxHeight / 1.25));
+  // The shelf runs to the window's edges behind a centered page.
+  const shelfBleed = -(windowWidth - width + Math.abs(insets.right - insets.left)) / 2;
+  const shelfStart = coverWidth < fullCoverWidth ? Math.round((width - coverWidth) / 2) : Spacing[6];
   const stride = coverWidth + 22;
-  const coverHeight = Math.round(Math.min(coverWidth * 1.4, Math.max(240, areaHeight - 200 * Math.min(fontScale, 1.35))));
+  const coverHeight = Math.round(Math.min(coverWidth * 1.4, coverMaxHeight));
   useAnimatedReaction(
     () => Math.max(0, Math.min(bookCount - 1, Math.round(scroll.value / stride))),
     (next, previous) => {
@@ -227,7 +233,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const navigateSelected = () => {
     if (!selected) return;
     if (!selectedCover.current) { openBook(selected); return; }
-    selectedCover.current.measureInWindow((x, y) => openBook(selected, { x: x + 24, y: y + 14, width: coverWidth, height: coverHeight }));
+    selectedCover.current.measureInWindow((x, y) => openBook(selected, { x: x + shelfStart, y: y + 14, width: coverWidth, height: coverHeight }));
   };
   const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series in progress.';
   return <View style={{ flex: 1, backgroundColor: background }}>
@@ -261,7 +267,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2] }}>
             <AnimatedShelfScrollView ref={list} horizontal
               showsHorizontalScrollIndicator={false} snapToInterval={stride} decelerationRate="fast" disableIntervalMomentum
-              contentContainerStyle={{ paddingLeft: Spacing[6], paddingRight: Math.max(0, width - stride - 24) }}
+              contentContainerStyle={{ paddingLeft: shelfStart, paddingRight: Math.max(0, width - stride - shelfStart) }}
               onScroll={onScroll} scrollEventThrottle={16} onScrollBeginDrag={dismissHint}
               onMomentumScrollEnd={event => {
                 if (opening.current) return;
@@ -276,7 +282,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
               <View style={{ width: (books.length - lastVisible) * stride }} />
             </AnimatedShelfScrollView>
           </View>
-          <View pointerEvents="none" style={{ height: 24, marginTop: -Spacing['3.5'] }}>
+          <View pointerEvents="none" style={{ height: 24, marginTop: -Spacing['3.5'], marginHorizontal: shelfBleed }}>
             <LinearGradient colors={room.shelfGlow} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
             <View style={{ height: 1, backgroundColor: room.shelfEdge }} />
           </View>

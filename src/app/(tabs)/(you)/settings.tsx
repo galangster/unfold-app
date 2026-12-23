@@ -32,7 +32,7 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="settings-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
+        <View style={[settingsFrameStyle, styles.header]}>
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={handleBack}

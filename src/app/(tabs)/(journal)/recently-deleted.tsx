@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, ArrowCounterClockwiseIcon } from '@/components/icons';
@@ -52,8 +53,8 @@ export default function RecentlyDeletedScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <View style={styles.header}>
+      <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+        <View style={[PAGE_FRAME, styles.header]}>
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => {
@@ -71,7 +72,7 @@ export default function RecentlyDeletedScreen() {
 
         <ScrollView
           style={styles.screen}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[PAGE_FRAME, styles.content]}
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.retention, { color: colors.textMuted }]}>

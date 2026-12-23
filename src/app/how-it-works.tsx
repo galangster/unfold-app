@@ -10,6 +10,7 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -1117,7 +1118,7 @@ export default function HowItWorksScreen() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
         {/* Header */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }}>
+        <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }]}>
           {currentPage > 0 ? (
             <TouchableOpacity
               activeOpacity={PressOpacity.default}
@@ -1154,7 +1155,7 @@ export default function HowItWorksScreen() {
               exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}
               style={StyleSheet.absoluteFill}
             >
-              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }}>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }]}>
                 <View style={{ alignItems: 'center', gap: Spacing[9], alignSelf: 'stretch' }}>
                   <View>
                     <CardAnimation type={page.animation} accent={colors.accent} reducedMotion={reducedMotion} />
@@ -1184,7 +1185,7 @@ export default function HowItWorksScreen() {
         </GestureDetector>
 
         {/* Bottom: page dots + continue button */}
-        <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] }}>
+        <View style={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] }]}>
           {/* Page dots */}
           <View
             accessible
