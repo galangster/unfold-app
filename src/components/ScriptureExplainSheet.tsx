@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
@@ -16,8 +17,11 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
+import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { useTheme } from '@/lib/theme';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
 import {
@@ -37,6 +41,8 @@ interface ScriptureExplainSheetProps {
   translation: string;
   source: ScriptureExplainSource;
   devotionalContext?: ScriptureExplainDevotionalContext;
+  /** Takes the passage to the companion. Left out where the reader is already in the chat. */
+  onAsk?: (reference: string) => void;
 }
 
 type ExplainStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -99,8 +105,11 @@ export function ScriptureExplainSheet({
   translation,
   source,
   devotionalContext,
+  onAsk,
 }: ScriptureExplainSheetProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const companionName = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName));
   const reducedMotion = useReducedMotion();
   const [status, setStatus] = useState<ExplainStatus>('idle');
   const [response, setResponse] = useState<ScriptureExplanationResponse | null>(null);
@@ -320,6 +329,21 @@ export function ScriptureExplainSheet({
               </View>
             )}
           </ScrollView>
+
+          {/* Always in reach: a reader with a question need not wait for the
+              explanation, and has somewhere to go when it does not load. */}
+          {onAsk && reference.trim() ? (
+            <View style={[styles.ask, { borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, Spacing['4']) }]}>
+              <Button
+                variant="secondary"
+                fullWidth
+                label={`Ask ${companionName ?? 'your companion'} about this`}
+                accessibilityHint="Starts a new chat with this passage"
+                testID="scripture-explain-ask"
+                onPress={() => onAsk(reference.trim())}
+              />
+            </View>
+          ) : null}
         </Animated.View>
       </View>
     </Modal>
@@ -384,6 +408,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing['3'],
   },
   scroll: {
+    flexShrink: 1,
     paddingHorizontal: Spacing['5'],
   },
   scrollContent: {
@@ -400,6 +425,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
     lineHeight: Leading[30],
+  },
+  ask: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing['5'],
+    paddingTop: Spacing['4'],
   },
   loadingWrap: {
     alignItems: 'center',

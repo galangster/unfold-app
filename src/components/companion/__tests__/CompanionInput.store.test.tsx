@@ -47,6 +47,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { CompanionInput } from '../CompanionInput';
+import { beginQuestionAbout } from '@/lib/ask-companion';
 import { clearCompanionDrafts, markCompanionDraftEmptied } from '@/lib/companion-drafts';
 import { useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 
@@ -242,5 +243,30 @@ describe('CompanionInput with the chat store', () => {
     expect(shownText()).toBe('Words for the second conversation');
     run(() => store().setActiveConversation(first));
     expect(shownText()).toBe('');
+  });
+
+  it('opens a question begun from a passage in a new chat, once, and keeps unsent words', () => {
+    jest.useFakeTimers();
+    const field = () => tree.root.findByType(TextInput);
+    const focus = jest.spyOn(field().instance, 'focus').mockImplementation(() => undefined);
+    const conversations = () => useCompanionChatStore.getState().conversations;
+    act(() => send('Good morning'));
+    const before = useCompanionChatStore.getState().activeConversationId;
+
+    act(() => beginQuestionAbout('Psalm 13:1-2'));
+    expect(useCompanionChatStore.getState().activeConversationId).not.toBe(before);
+    expect(conversations()).toHaveLength(2);
+    expect(field().props.value).toBe('About Psalm 13:1-2: ');
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(focus).toHaveBeenCalledTimes(1);
+
+    // Nothing added: the next passage takes its place.
+    act(() => beginQuestionAbout('John 3:16'));
+    expect(field().props.value).toBe('About John 3:16: ');
+    act(() => field().props.onChangeText('About John 3:16: who is he talking to?'));
+    act(() => beginQuestionAbout('John 3:17'));
+    expect(field().props.value).toBe('About John 3:17: who is he talking to?');
+    expect(conversations()).toHaveLength(2);
+    jest.useRealTimers();
   });
 });

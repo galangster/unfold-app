@@ -65,6 +65,14 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => true,
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+}));
+jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
+jest.mock('@/lib/store', () => ({
+  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { companionName: 'Theo' }, companionName: null }),
+}));
+
 jest.mock('phosphor-react-native', () => ({
   XIcon: () => null,
   BookOpenIcon: () => null,
@@ -104,6 +112,31 @@ function textContent(tree: any): string {
 describe('ScriptureExplainSheet', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('offers the companion while the explanation loads, and when it fails', async () => {
+    const onAsk = jest.fn();
+    const ask = (tree: any) => tree.root.findAll((node: any) => node.props.testID === 'scripture-explain-ask' && node.props.onPress)[0];
+    let fail: (error: Error) => void = () => undefined;
+    mockFetchScriptureExplanation.mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureExplainSheet {...baseProps} onAsk={onAsk} />);
+    });
+    expect(ask(tree).props.label).toBe('Ask Theo about this');
+    await act(async () => { fail(new Error('offline')); });
+    expect(textContent(tree)).toContain("This didn't load.");
+    act(() => ask(tree).props.onPress());
+    expect(onAsk).toHaveBeenCalledWith('Romans 8:28-30');
+  });
+
+  it('leaves the companion out where the reader is already talking to it', async () => {
+    mockFetchScriptureExplanation.mockResolvedValue(successResponse);
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureExplainSheet {...baseProps} />);
+    });
+    expect(tree.root.findAll((node: any) => node.props.testID === 'scripture-explain-ask')).toHaveLength(0);
   });
 
   it('renders nothing and does not fetch while hidden', async () => {

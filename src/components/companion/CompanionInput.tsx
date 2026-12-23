@@ -30,6 +30,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
+import { takeComposerFocusRequest } from '@/lib/ask-companion';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
 import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
@@ -112,6 +113,19 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     activeKeyRef.current = draftKey;
   }, [draftKey]);
   const inputRef = useRef<TextInput>(null);
+
+  // A question begun from a passage opens ready to type, once the sheet it
+  // came from has closed and this tab is in front.
+  useEffect(() => {
+    if (!takeComposerFocusRequest()) return;
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+      // After the words already there, not in front of them.
+      const end = readCompanionDraft(draftKey).length;
+      inputRef.current?.setSelection?.(end, end);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draftKey]);
 
   // One placeholder per local day from the bag. The day moves at midnight
   // and on resume, so a tab left mounted overnight shows the next day's.

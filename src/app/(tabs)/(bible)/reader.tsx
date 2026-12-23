@@ -51,6 +51,7 @@ import {
 } from '@/lib/bible-reader-visuals';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
+import { beginQuestionAbout } from '@/lib/ask-companion';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
@@ -1752,6 +1753,11 @@ export default function BibleReaderScreen() {
           passageText={selectedExplanationInput.passageText}
           translation={selectedExplanationInput.translation}
           source={selectedExplanationInput.source}
+          onAsk={(reference) => {
+            setShowExplainSheet(false);
+            beginQuestionAbout(reference);
+            router.navigate('/(tabs)/(ask)');
+          }}
         />
       )}
 
