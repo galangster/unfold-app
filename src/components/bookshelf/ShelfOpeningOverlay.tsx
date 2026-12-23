@@ -4,7 +4,6 @@ import {
   Platform,
   StyleSheet,
   useWindowDimensions,
-  View,
 } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, {
@@ -115,6 +114,10 @@ function Opening({ session }: { session: ShelfOpening }) {
       ],
     };
   });
+  // The closed book has two open corners, so its paper arrives as the board lifts.
+  const paper = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.15], [0, 1], "clamp"),
+  }));
   const cover = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0.6, 0.85, 1], [1, 0.8, 0], "clamp"),
     transform: [
@@ -150,10 +153,11 @@ function Opening({ session }: { session: ShelfOpening }) {
           frame,
         ]}
       >
-        <View
+        <Animated.View
           style={[
             StyleSheet.absoluteFill,
             { backgroundColor: session.paperColor, overflow: "hidden" },
+            paper,
           ]}
         />
         <Animated.View

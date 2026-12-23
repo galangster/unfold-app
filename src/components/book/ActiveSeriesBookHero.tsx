@@ -6,6 +6,7 @@ import { bookActionLabel, bookDayCaption, bookPlaceLine, heroBookSize, type Book
 import { useBookPageOpening } from './useBookPageOpening';
 import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
+import { projectBook } from '@/lib/series-book-geometry';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -33,6 +34,7 @@ export function ActiveSeriesBookHero({
   const opening = useBookPageOpening({ pageRef, coverRef, page, colors, isDark, onContinue, cover: book });
   const paper = bookPageColors(colors, isDark);
   const previewScale = size.width / 256;
+  const board = projectBook(size.width, size.height);
   const interiorCaptionStyle = [styles.interiorCaption, { color: paper.muted, fontSize: 12 * previewScale, lineHeight: 18 * previewScale }];
   const actionLabel = bookActionLabel(page.action);
   const statusLine = bookPlaceLine(page);
@@ -56,14 +58,17 @@ export function ActiveSeriesBookHero({
               onLayout={(event) => opening.onLayout(event.nativeEvent.layout.width, event.nativeEvent.layout.height)}
               style={{ width: size.width, height: size.height }}
             >
-              <View ref={pageRef} testID="book-interior-capture" cssInterop={false} collapsable={false}
-                accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-                style={[StyleSheet.absoluteFill, styles.interior, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
-                <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
-                <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
-                  style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
-                {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
-                {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
+              {/* The page stays full size for its capture, but only shows behind the front board, never through the book's open corners. */}
+              <View testID="book-interior-clip" pointerEvents="none" style={[styles.interiorClip, { width: board.frontWidth, height: board.frontHeight }]}>
+                <View ref={pageRef} testID="book-interior-capture" cssInterop={false} collapsable={false}
+                  accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                  style={[styles.interior, { width: size.width, height: size.height }, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
+                  <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
+                  <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
+                    style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
+                  {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
+                  {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
+                </View>
               </View>
               <View ref={coverRef} testID="book-cover-capture" cssInterop={false} collapsable={false}>
                 <SeriesBookCover devotional={book} width={size.width} height={size.height} />
@@ -103,6 +108,7 @@ export function ActiveSeriesBookHero({
 }
 
 const styles = StyleSheet.create({
+  interiorClip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   interior: { justifyContent: 'center', borderRadius: Radius.xs, overflow: 'hidden' },
   interiorCaption: { fontFamily: FontFamily.body },
   interiorTitle: { fontFamily: FontFamily.display, flexShrink: 1 },
