@@ -28,6 +28,8 @@ import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { useSavedHighlights } from '@/hooks/useSavedHighlights';
+import { libraryCountLabel } from '@/lib/saved-items';
 import {
   ProfileSettingsSections,
   useSettingsSectionScroll,
@@ -87,8 +89,7 @@ export default function YouScreen() {
   }, [nameDraft, user?.name, updateUser]);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
-  const highlights = useUnfoldStore((s) => s.highlights);
-  const journalEntries = useUnfoldStore((s) => s.journalEntries);
+  const saved = useSavedHighlights();
   const isPremium = usePremiumAccessPolicy() === 'granted';
 
   const menuItems: MenuItem[] = [
@@ -101,7 +102,7 @@ export default function YouScreen() {
     {
       icon: PencilLineIcon,
       label: 'My library',
-      subtitle: `${journalEntries.length + bookmarks.length + highlights.length} saved items`,
+      subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
     },
   ];

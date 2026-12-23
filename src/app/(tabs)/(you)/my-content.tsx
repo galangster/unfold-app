@@ -282,7 +282,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
 
   // Filter chips ride above the rows as the list header so they scroll with the
   // Saved tab exactly like they did inside the old ScrollView.
-  const listHeader = activeTab === 'highlights' ? (
+  // With nothing saved there is nothing to filter, so the chips wait.
+  const listHeader = activeTab === 'highlights' && saved.count.all > 0 ? (
     <View
       style={{
         flexDirection: 'row',
@@ -308,11 +309,24 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
     </View>
   ) : null;
 
+  const isSearching = searchQuery.trim().length > 0;
   const listEmpty =
-    activeTab === 'highlights' ? (
+    isSearching ? (
+      <EmptyState
+        icon={MagnifyingGlassIcon}
+        title="No matches."
+        subtitle="Try a different word or clear the search."
+      />
+    ) : activeTab === 'highlights' ? (
       <EmptyState
         icon={HighlighterIcon}
-        title="No highlights yet."
+        title={
+          activeHighlightChip === 'notes'
+            ? 'No notes yet.'
+            : activeHighlightChip === 'highlights'
+              ? 'No highlights yet.'
+              : 'Nothing saved yet.'
+        }
         subtitle={
           activeHighlightChip === 'bible'
             ? 'Tap a verse in the Bible reader to save it here.'
@@ -329,7 +343,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
       <EmptyState
         icon={BookmarkSimpleIcon}
         title="No bookmarks yet."
-        subtitle="Tap the bookmark icon while reading to save scriptures."
+        subtitle="Tap the bookmark icon while reading to keep a page here."
       />
     );
 
@@ -454,7 +468,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                 >
                   {tab.label}
                 </Text>
-                <View
+                {tab.count > 0 && <View
                   style={{
                     minWidth: 18,
                     minHeight: 18,
@@ -474,7 +488,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                   >
                     {tab.count}
                   </Text>
-                </View>
+                </View>}
               </View>
             </TouchableOpacity>
           );
