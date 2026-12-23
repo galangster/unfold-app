@@ -53,8 +53,8 @@ import {
   type Conversation,
 } from '@/lib/companion-chat-store';
 import {
-  buildListItems,
-  conversationMatchesTitleQuery,
+  searchHistory,
+  type SearchExcerpt,
   drawerOpensOnRelease,
   formatRelativeDate,
   getFullConversationTitle,
@@ -148,12 +148,14 @@ export function useDrawerGesture(
 
 interface ConversationRowProps {
   conversation: Conversation;
+  /** Where a search found its words, when the title does not show them. */
+  excerpt?: SearchExcerpt;
   isCurrent: boolean;
   onSelect: (conv: Conversation) => void;
   onOpenActions: (conv: Conversation) => void;
 }
 
-function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: ConversationRowProps) {
+function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenActions }: ConversationRowProps) {
   const { colors } = useTheme();
   const title = getFullConversationTitle(conversation);
   const dateLabel = formatRelativeDate(conversation.lastMessageAt);
@@ -180,7 +182,7 @@ function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: C
         delayLongPress={400}
         style={styles.conversationMain}
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current conversation' : ''}`}
+        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current conversation' : ''}${excerpt ? `, ${excerpt.before}${excerpt.match}${excerpt.after}` : ''}`}
         accessibilityHint="Opens this conversation. Long press is optional; use the options button to star, rename, or delete."
       >
         <Text
@@ -189,6 +191,17 @@ function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: C
         >
           {title}
         </Text>
+        {excerpt && (
+          <Text
+            testID="companion-search-excerpt"
+            style={[styles.convExcerpt, { color: colors.textMuted }]}
+            numberOfLines={2}
+          >
+            {excerpt.before}
+            <Text style={[styles.convExcerptMatch, { color: colors.text }]}>{excerpt.match}</Text>
+            {excerpt.after}
+          </Text>
+        )}
         <Text style={[styles.convDate, { color: colors.textMuted }]}>{dateLabel}</Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -458,13 +471,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (docked) setGroupingNow(Date.now());
   }, [docked, conversationsFingerprint]);
 
-  const visibleConversations = useMemo(
-    () => allWithMessages.filter((conversation) => conversationMatchesTitleQuery(conversation, searchQuery)),
-    [allWithMessages, searchQuery],
-  );
   const listItems = useMemo(
-    () => buildListItems(visibleConversations, groupingNow),
-    [visibleConversations, groupingNow],
+    () => searchHistory(allWithMessages, searchQuery, groupingNow),
+    [allWithMessages, searchQuery, groupingNow],
   );
 
   const activeActionConversation = useMemo(() => {
@@ -598,6 +607,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       return (
         <ConversationRow
           conversation={item.conversation}
+          excerpt={item.excerpt}
           isCurrent={item.conversation.id === activeId}
           onSelect={handleSelectConversation}
           onOpenActions={openActionPanel}
@@ -660,12 +670,12 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search titles"
+            placeholder="Search chats"
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
             cursorColor={colors.accent}
             style={[styles.searchInput, { color: colors.text }]}
-            accessibilityLabel="Search conversation titles"
+            accessibilityLabel="Search conversations"
             autoCorrect={false}
             autoCapitalize="none"
           />
@@ -685,7 +695,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           <View style={styles.emptyState}>
             <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               {searchQuery.trim()
-                ? 'No conversations match that title'
+                ? 'No conversations match your search'
                 : 'Your conversations will appear here'}
             </Text>
           </View>
@@ -909,6 +919,15 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     marginBottom: Spacing['0.5'],
+  },
+  convExcerpt: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.xs,
+    marginBottom: Spacing['0.5'],
+  },
+  convExcerptMatch: {
+    fontFamily: FontFamily.uiSemiBold,
+    fontSize: FontSize.xs,
   },
   convDate: {
     fontFamily: FontFamily.body,

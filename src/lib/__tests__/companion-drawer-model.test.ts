@@ -3,8 +3,10 @@ import {
   buildListItems,
   conversationMatchesTitleQuery,
   drawerOpensOnRelease,
+  findMessageExcerpt,
   formatRelativeDate,
   getConversationTitle,
+  searchHistory,
   startOfLocalDay,
   startOfLocalDayOffset,
 } from '../companion-drawer-model';
@@ -125,5 +127,56 @@ describe('drawerOpensOnRelease', () => {
     ['a moderate speed carries it over the line', -160, 400, true],
   ])('%s', (_name, translateX, velocityX, opens) => {
     expect(drawerOpensOnRelease(translateX, velocityX, width)).toBe(opens);
+  });
+});
+
+describe('searching inside messages', () => {
+  const said = (role: 'user' | 'companion', content: string, extra: object = {}) =>
+    ({ id: content.slice(0, 8), role, content, timestamp: 1, status: role === 'user' ? 'sent' : 'complete', ...extra }) as Conversation['messages'][number];
+  const work = conversation({
+    id: 'work',
+    title: 'Feeling unseen',
+    lastMessageAt: 2,
+    messages: [
+      said('user', 'I got passed over at work again and I don’t know what to tell my sister Dana.'),
+      said('companion', 'Hagar names God **the One who sees me** in [Genesis 16:13].'),
+    ],
+  });
+  const sleep = conversation({ id: 'sleep', title: 'Trouble at work', lastMessageAt: 1 });
+  const rows = (query: string) => searchHistory([work, sleep], query, 10).flatMap((item) =>
+    item.type === 'conversation' ? [[item.conversation.id, item.excerpt?.match]] : []);
+
+  it('finds the reader’s own words and the companion’s', () => {
+    expect(rows('dana')).toEqual([['work', 'Dana']]);
+    expect(rows('genesis 16')).toEqual([['work', 'Genesis 16']]);
+    expect(rows('nothing like this')).toEqual([]);
+  });
+
+  it('shows an excerpt only when the title does not hold the words', () => {
+    expect(rows('work')).toEqual([['work', 'work'], ['sleep', undefined]]);
+  });
+
+  it('lists everything, without excerpts, for an empty search', () => {
+    expect(rows('  ')).toEqual([['work', undefined], ['sleep', undefined]]);
+  });
+
+  it('reads through formatting and either kind of apostrophe', () => {
+    expect(findMessageExcerpt(work, 'the one who sees me in')?.match).toBe('the One who sees me in');
+    expect(findMessageExcerpt(work, "don't know")?.match).toBe('don’t know');
+  });
+
+  it('starts near the match on a whole word', () => {
+    expect(findMessageExcerpt(work, 'sister')).toEqual({ before: '…know what to tell my ', match: 'sister', after: ' Dana.' });
+  });
+
+  it('prefers the newest message', () => {
+    const twice = conversation({ id: 'twice', lastMessageAt: 1, messages: [said('user', 'Peace first'), said('companion', 'Peace later')] });
+    expect(findMessageExcerpt(twice, 'peace')?.after).toBe(' later');
+  });
+
+  it('does not search message text for one letter, or the app’s own error line', () => {
+    const failed = conversation({ id: 'failed', lastMessageAt: 1, messages: [said('companion', 'Unable to reply.', { status: 'error' })] });
+    expect(findMessageExcerpt(work, 'g')).toBeUndefined();
+    expect(findMessageExcerpt(failed, 'unable')).toBeUndefined();
   });
 });
