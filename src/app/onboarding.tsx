@@ -400,7 +400,7 @@ const ALL_STEPS = [
     { value: 'motivation', label: 'Lack of motivation' },
   ] },
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
-  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Real names help your devotionals get concrete. Just for you \u2014 never shared.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Real names help your devotionals get concrete. First names are enough.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "If something could shift, what would you hope it would\u00A0be?", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
@@ -1252,6 +1252,8 @@ function OnboardingFlow() {
     return STEPS.findIndex((s) => s.id === currentStepId);
   }, [STEPS, currentStepId]);
   const isLastStep = currentStepIndex === STEPS.length - 1;
+  /** The first theme page's rows open the next page themselves, so a waiting Continue would never wake. */
+  const rowsMoveOn = baseStep?.type === 'themeType' && themeSelectionMode === 'none' && !data.selectedMainOption;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
     (step?.type === 'multiSelect' && (data[step.id as keyof OnboardingData] as string[] | undefined ?? []).length === 0) ||
@@ -4129,7 +4131,7 @@ function OnboardingFlow() {
               thumb, in the same place the full-screen steps keep theirs. It is gray until
               the step can proceed.
               Self-navigating and cinematic "tap anywhere" steps keep their own. */}
-          {canStepShowContinue(step.type, step.id) ? (
+          {canStepShowContinue(step.type, step.id) && !rowsMoveOn ? (
             <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
               <View
                 style={{

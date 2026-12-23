@@ -23,7 +23,7 @@ describe('PR4 onboarding de-slop', () => {
     const source = readSource('src/app/onboarding.tsx');
 
     it('renders one accent-filled Continue under the step, within reach of the thumb', () => {
-      const bar = source.slice(source.indexOf('{canStepShowContinue(step.type, step.id) ? ('));
+      const bar = source.slice(source.indexOf('{canStepShowContinue(step.type, step.id) && !rowsMoveOn ? ('));
       const advanceControl = bar.slice(0, bar.indexOf('</KeyboardStickyView>'));
 
       // The shared Button's primary variant owns the fill, ink and role.
@@ -35,7 +35,7 @@ describe('PR4 onboarding de-slop', () => {
       // It must still be one control that says Continue / Create.
       expect(advanceControl).toContain("isLastStep ? 'Create my series' : 'Continue'}");
       // It follows the step content, so it is read and reached after the question.
-      expect(source.indexOf('{canStepShowContinue(step.type, step.id) ? (')).toBeGreaterThan(
+      expect(source.indexOf('{canStepShowContinue(step.type, step.id) && !rowsMoveOn ? (')).toBeGreaterThan(
         source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),
       );
     });
