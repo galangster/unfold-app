@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
+import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
 import {
@@ -907,14 +908,14 @@ function ReflectionQuestionCard({
           accessibilityElementsHidden={!isExpanded}
         >
           <View
-            testID={`reflection-ruled-input-${index}`}
+            testID={`reflection-input-${index}`}
             style={{
-              borderBottomWidth: StyleSheet.hairlineWidth,
-              borderBottomColor: isFocused
-                ? (colors.borderFocused ?? colors.accent)
-                : colors.border,
-              paddingTop: Spacing[2],
-              paddingBottom: Spacing['2.5'],
+              backgroundColor: isFocused ? colors.inputBackgroundFocused : colors.inputBackground,
+              borderRadius: Radius.md,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: isFocused ? (colors.borderFocused ?? colors.accent) : colors.border,
+              paddingVertical: Spacing['3'],
+              paddingHorizontal: Spacing['4'],
             }}
           >
             <TextInput

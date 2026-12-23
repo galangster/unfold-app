@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -159,7 +160,7 @@ describe('native sound controls', () => {
   it('offers music from the top entry without starting playback', () => {
     render(<AmbientMusicEntry />);
     expect(playAmbientSound).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByLabelText('Open music'));
+    fireEvent.press(screen.getByLabelText('Open music and timer'));
     expect(playAmbientSound).not.toHaveBeenCalled();
   });
 
@@ -218,10 +219,18 @@ describe('native sound controls', () => {
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
   });
 
-  it('reserves the header timer slot before a countdown starts', () => {
-    render(<AmbientMusicEntry />);
+  it('reserves the floating timer slot before a countdown starts', () => {
+    render(<AmbientMusicEntry placement="floating" />);
     expect(screen.getByTestId('ambient-timer-countdown-slot')).toHaveTextContent('30:00');
     expect(screen.getByLabelText('Set a timer')).toBeTruthy();
+  });
+
+  it('keeps a header to one control until a timer runs', () => {
+    render(<AmbientMusicEntry />);
+    expect(screen.queryByTestId('ambient-timer-open')).toBeNull();
+    expect(screen.getByLabelText('Open music and timer')).toBeTruthy();
+    act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
+    expect(screen.getByLabelText('10:00 remaining. Change timer')).toBeTruthy();
   });
 
   it('keeps a local volume draft until the slider settles', () => {

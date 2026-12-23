@@ -12,11 +12,13 @@ import { AmbientText } from './AmbientText';
 import { PressScale } from '@/components/ui/PressScale';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 
-export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header' }: {
-  /** `header` steps aside where the side rail holds the entry. `floating` never does. */
+export function AmbientMusicEntry({ placement = 'header' }: {
+  /**
+   * `header` steps aside where the side rail holds the entry, and shows the clock
+   * only while a timer runs: the music sheet has the Timer row for starting one.
+   * `rail` and `floating` always show both.
+   */
   placement?: 'header' | 'rail' | 'floating';
-  /** Hold the countdown's width before a timer runs. A narrow header needs that width for its title. */
-  reserveCountdown?: boolean;
 }) {
   const { colors } = useTheme();
   const sideRail = useSideRail();
@@ -34,6 +36,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
   const timerRef = useRef<View>(null);
   const playing = status === 'playing';
   const timerRunning = timerStatus === 'running';
+  const showTimer = timerRunning || placement !== 'header';
 
   useEffect(() => {
     if (!focused || elsewhere) return;
@@ -53,7 +56,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
         testID="ambient-sound-open"
         onPress={() => openSheet('sounds', musicRef)}
         accessibilityRole="button"
-        accessibilityLabel={playing ? 'Music playing. Change music' : 'Open music'}
+        accessibilityLabel={playing ? 'Music playing. Change music' : showTimer ? 'Open music' : 'Open music and timer'}
         style={styles.iconButton}
       >
         <MusicNotesIcon
@@ -62,7 +65,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
           weight={playing ? 'fill' : 'light'}
         />
       </PressScale>
-      <PressScale
+      {showTimer ? <PressScale
         activeOpacity={PressOpacity.default}
         ref={timerRef}
         testID="ambient-timer-open"
@@ -80,7 +83,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
           color={timerRunning ? colors.accent : colors.text}
           weight="light"
         />
-        {(reserveCountdown && !inRail) || timerRunning ? (
+        {!inRail || timerRunning ? (
           <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
             <AmbientText
               style={[styles.timerLabel, styles.countdownReserve]}
@@ -96,7 +99,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
             ) : null}
           </View>
         ) : null}
-      </PressScale>
+      </PressScale> : null}
     </View>
   );
 }
