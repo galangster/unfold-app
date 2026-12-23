@@ -539,7 +539,8 @@ export interface OnboardingData {
 // Step types where the progress bar stays hidden: the paywall and the
 // celebration payoff aren't "steps toward a finish line" and showing
 // percent-complete there would read as a countdown to a sales pitch.
-const PROGRESS_HIDDEN_STEP_TYPES = new Set(['threeStepPaywall', 'purchaseConfirmation', 'celebration']);
+// While the first reading is written, a half-full bar reads as how much of it is done.
+const PROGRESS_HIDDEN_STEP_TYPES = new Set(['devotionalSegue', 'threeStepPaywall', 'purchaseConfirmation', 'celebration']);
 
 // Progress indicator component — a thin, quiet bar so onboarding never feels
 // like a form. Hidden on the paywall and celebration steps (see
@@ -3945,7 +3946,7 @@ function OnboardingFlow() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
 
       {/* Currents — one continuous particle layer across intro screens */}
-      {(currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation' || currentStepId === 'shockStat' || currentStepId === 'growthGraph') && (
+      {(currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph') && (
         <Current type="chaos" color={colors.accent} speed={chaosSpeed} drift={chaosDrift} />
       )}
 
