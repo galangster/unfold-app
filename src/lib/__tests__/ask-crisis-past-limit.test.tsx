@@ -234,4 +234,12 @@ describe('Ask crisis conversation past the daily limit', () => {
     expect(await send(PLAIN_TEXT)).toBe(true);
     expect(mockIncrement).toHaveBeenCalledTimes(1);
   });
+
+  it('uses no free message for a reply that broke off part way', async () => {
+    mockQuota.remaining = 3;
+    mockSend.mockResolvedValue('cut');
+    render();
+    expect(await send(PLAIN_TEXT)).toBe(true);
+    expect(mockIncrement).not.toHaveBeenCalled();
+  });
 });

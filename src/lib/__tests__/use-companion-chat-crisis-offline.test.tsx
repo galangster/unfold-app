@@ -220,7 +220,7 @@ describe('crisis lines when a Companion reply fails on the device', () => {
     const outcome = await send(hook, 'I keep thinking about killing myself');
 
     const reply = lastReply();
-    expect(outcome).toBe('sent');
+    expect(outcome).toBe('cut');
     expect(reply?.status).toBe('error');
     expect(reply?.interrupted).toBe(true);
     expect(reply?.content?.startsWith('I hear you.')).toBe(true);

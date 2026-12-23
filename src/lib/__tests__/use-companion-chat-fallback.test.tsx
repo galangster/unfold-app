@@ -1356,7 +1356,7 @@ describe('server error events never trigger the non-streaming fallback (P0-3)', 
       await wait(100);
     });
 
-    expect(outcome).toBe('sent');
+    expect(outcome).toBe('cut');
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const reply = useCompanionChatStore.getState().conversations[0]
       ?.messages.find((m) => m.role === 'companion');
@@ -1387,7 +1387,7 @@ describe('server error events never trigger the non-streaming fallback (P0-3)', 
       await wait(100);
     });
 
-    expect(outcome).toBe('sent');
+    expect(outcome).toBe('cut');
     expect(mockFetch).toHaveBeenCalledTimes(1); // no fallback re-request
     const reply = useCompanionChatStore.getState().conversations[0]
       ?.messages.find((m) => m.role === 'companion');
@@ -1506,7 +1506,7 @@ describe('network-drop resilience (WR-11)', () => {
     expect(reply?.interrupted).toBe(true);
     expect(reply?.content).toBe('Partial answer');
     expect(reply?.errorCopy).toBe(COMPANION_ERROR_CONNECTION);
-    expect(outcome).toBe('sent');
+    expect(outcome).toBe('cut');
     expect(hook!.error).toMatch(/incomplete/i);
     expect(hook!.error).not.toMatch(/Something went wrong/);
   });
@@ -1770,7 +1770,7 @@ describe('a reply cut off because the reader left the app', () => {
     await chat.drop();
     mockFetch.mockRejectedValueOnce(new Error('Network request failed'));
     await chat.comeBack();
-    expect(await chat.outcome()).toBe('sent');
+    expect(await chat.outcome()).toBe('cut');
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(replies()[0]).toMatchObject({ content: 'Half an ans', status: 'error', interrupted: true });
   });
