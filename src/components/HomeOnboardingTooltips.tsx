@@ -177,6 +177,8 @@ function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
 
 /** A reveal that never lands must not leave the reader on a dim screen. */
 const REVEAL_TIMEOUT_MS = 1500;
+/** The tip's width on the largest iPhone. */
+const TOOLTIP_MAX_WIDTH = 392;
 // Room left between a revealed target and the edge of the visible area.
 const REVEAL_MARGIN = 24;
 
@@ -345,8 +347,17 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const maxTooltipTop = Math.max(minTooltipTop, bottomGuard - activeHeight);
   tooltipTop = Math.max(minTooltipTop, Math.min(tooltipTop, maxTooltipTop));
 
-  const tooltipLeft = TOOLTIP_MARGIN_H + insets.left;
-  const tooltipWidth = screenW - tooltipLeft - insets.right - TOOLTIP_MARGIN_H;
+  // On a wide display the tip stays phone-sized and sits by what it describes.
+  const minTooltipLeft = TOOLTIP_MARGIN_H + insets.left;
+  const availableTooltipWidth = screenW - minTooltipLeft - insets.right - TOOLTIP_MARGIN_H;
+  const tooltipWidth = Math.min(availableTooltipWidth, TOOLTIP_MAX_WIDTH);
+  const tooltipLeft = Math.max(
+    minTooltipLeft,
+    Math.min(
+      targetRect.x + targetRect.width / 2 - tooltipWidth / 2,
+      minTooltipLeft + availableTooltipWidth - tooltipWidth,
+    ),
+  );
   const arrowCenterX = Math.max(
     Radius.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
     Math.min(
@@ -460,6 +471,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
       {/* Tooltip card */}
       <Animated.View
+        testID="home-tooltip-card"
         key={`tooltip-${currentStep}`}
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
@@ -472,7 +484,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           {
             top: tooltipTop,
             left: tooltipLeft,
-            right: TOOLTIP_MARGIN_H + insets.right,
+            width: tooltipWidth,
           },
         ]}
         pointerEvents="box-none"
