@@ -861,6 +861,7 @@ export default function PaywallScreen() {
           {/* Hero — title + subtitle */}
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
             <Text
+              maxFontSizeMultiplier={1.3}
               style={{
                 fontFamily: FontFamily.display,
                 fontSize: FontSize['3xl'],
@@ -872,6 +873,7 @@ export default function PaywallScreen() {
               {heroTitle}
             </Text>
             <Text
+              maxFontSizeMultiplier={1.4}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.subhead,
@@ -1075,6 +1077,9 @@ export default function PaywallScreen() {
             accessibilityState={{ selected: selectedPlan === 'yearly', checked: selectedPlan === 'yearly' }}
             style={{
               flexDirection: 'row',
+              // At large text the price takes its own line instead of leaving the card.
+              flexWrap: 'wrap',
+              columnGap: Spacing[2],
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingVertical: Spacing['3.5'],
@@ -1119,7 +1124,7 @@ export default function PaywallScreen() {
             </View>
             {/* Billed amount is the primary price (3.1.2c); the per-month
                 equivalent sits subordinate — smaller and muted — beneath it. */}
-            <View style={{ alignItems: 'flex-end' }}>
+            <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}>
               {/* No price fragments before offerings resolve: a bare "/yr" or a
                   derived "$0.00/mo" must never appear on a payment screen. */}
               {yearlyPrice ? (
@@ -1159,6 +1164,9 @@ export default function PaywallScreen() {
             accessibilityState={{ selected: selectedPlan === 'monthly', checked: selectedPlan === 'monthly' }}
             style={{
               flexDirection: 'row',
+              // At large text the price takes its own line instead of leaving the card.
+              flexWrap: 'wrap',
+              columnGap: Spacing[2],
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingVertical: Spacing['3.5'],
