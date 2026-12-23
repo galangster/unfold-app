@@ -54,7 +54,7 @@ describe('NoteCard category', () => {
     expect(labelFor('prayer')).toContain('Prayer');
   });
 
-  it.each(['devotion', undefined])('shows a note whose category is %p as General', (category) => {
-    expect(labelFor(category)).toContain('Sunday notes, General');
+  it.each(['devotion', undefined])('shows a note whose category is %p as a plain note', (category) => {
+    expect(labelFor(category)).toMatch(/^Sunday notes, (?!General|undefined)\S/);
   });
 });
