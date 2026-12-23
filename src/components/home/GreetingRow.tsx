@@ -30,9 +30,11 @@ interface Props {
   /** Test selector forwarded to the avatar button for e2e flows */
   avatarTestID?: string;
   headerActions?: ReactNode;
+  /** With no series, the invitation below leads, so the name is small and the streak chip steps aside. */
+  quiet?: boolean;
 }
 
-export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, headerActions }: Props) {
+export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, headerActions, quiet = false }: Props) {
   const { colors } = useTheme();
   const { entering } = useAccessibleAnimation();
   // Drawn once per hour and local day of the clock Today passes in, not on
@@ -68,7 +70,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: FontSize['3xl'],
+              fontSize: quiet ? FontSize.xl : FontSize['3xl'],
               color: colors.text,
               letterSpacing: Tracking.snug,
               maxWidth: '100%',
@@ -77,7 +79,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
           >
             {userName}
           </Text>
-          <StreakDisplay compact />
+          {quiet ? null : <StreakDisplay compact />}
         </View>
       </Animated.View>
 

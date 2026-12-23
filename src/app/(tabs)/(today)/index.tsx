@@ -2051,6 +2051,7 @@ export default function HomeScreen() {
           <HeroGround active={ambienceVisible} bleedLeft={0}>
             <GreetingRow
               userName={user?.name}
+              quiet={devotionalState.type === 'empty'}
               now={clockNow}
               avatarTestID="home-avatar-button"
               onAvatarPress={() => router.push('/(tabs)/(you)')}
