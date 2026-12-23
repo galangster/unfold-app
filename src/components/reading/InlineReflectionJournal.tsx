@@ -56,7 +56,15 @@ interface InlineReflectionJournalProps {
    * so the journal moves without replaying it. Read once, on mount.
    */
   animateEntrance?: boolean;
+  /**
+   * The one question at the end of a reading: large, always open, without the
+   * heading, the numbering or the link to the Journal. Pass one question.
+   */
+  single?: boolean;
 }
+
+/** The one question is set larger than a section heading. */
+const SINGLE_QUESTION_RATIO = 1.25;
 
 type ReflectionSaveState = 'saving' | 'saved' | 'error';
 
@@ -104,6 +112,7 @@ export function InlineReflectionJournal({
   initialExpandedIndex,
   onExpandedIndexChange,
   animateEntrance = true,
+  single = false,
 }: InlineReflectionJournalProps) {
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -663,7 +672,7 @@ export function InlineReflectionJournal({
 
   const journal = (
     <View>
-      <View
+      {single ? null : <View
         style={{
           alignItems: 'flex-start',
           marginBottom: Spacing['7'],
@@ -703,11 +712,11 @@ export function InlineReflectionJournal({
             Optional
           </Text>
         </View>
-      </View>
+      </View>}
 
       {/* Questions */}
       {questions.map((question, index) => {
-        const isExpanded = expandedIndex === index;
+        const isExpanded = single || expandedIndex === index;
         const response = getResponse(index, question);
         const isAnswered = response.trim().length > 0;
         const signal = checkSignals.get(index);
@@ -743,11 +752,12 @@ export function InlineReflectionJournal({
             typography={typography}
             editable={editable}
             reducedMotion={reducedMotion ?? false}
+            single={single}
           />
         );
       })}
 
-      <Animated.View
+      {single ? null : <Animated.View
         entering={reducedMotion ? undefined : Arrive.soft(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
@@ -781,7 +791,7 @@ export function InlineReflectionJournal({
             </Text>
           </View>
         </TouchableOpacity>
-      </Animated.View>
+      </Animated.View>}
     </View>
   );
 
@@ -816,6 +826,7 @@ function ReflectionQuestionCard({
   typography,
   editable = true,
   reducedMotion = false,
+  single = false,
 }: {
   index: number;
   question: string;
@@ -839,6 +850,7 @@ function ReflectionQuestionCard({
   typography: ReflectionTypography;
   editable?: boolean;
   reducedMotion?: boolean;
+  single?: boolean;
 }) {
   const inputRef = useCallback((input: TextInput | null) => onInputRef(index, input), [index, onInputRef]);
   const playedCheckRef = useRef(0);
@@ -848,8 +860,22 @@ function ReflectionQuestionCard({
       entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.md))}
       style={{ marginBottom: isExpanded ? Spacing['6'] : Spacing['4'] }}
     >
-      {/* Question — tappable */}
-      <TouchableOpacity
+      {/* Question — tappable, unless it is the only one and always open */}
+      {single ? (
+        <Text
+          testID={`reflection-question-text-${index}`}
+          accessibilityRole="header"
+          style={{
+            fontFamily: FontFamily.display,
+            fontSize: typography.headingFontSize * SINGLE_QUESTION_RATIO,
+            lineHeight: Math.round(typography.headingFontSize * SINGLE_QUESTION_RATIO * 1.15),
+            color: colors.text,
+            marginBottom: Spacing['3'],
+          }}
+        >
+          {question}
+        </Text>
+      ) : <TouchableOpacity
         activeOpacity={PressOpacity.default}
         onPress={() => onTap(index)}
         accessibilityRole="button"
@@ -884,7 +910,7 @@ function ReflectionQuestionCard({
             )}
           </View>
         </View>
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       {/* Expanded: TextInput area. A held prior field stays mounted until Next is ready. */}
       {(isExpanded || isHeld) && (
@@ -928,7 +954,7 @@ function ReflectionQuestionCard({
                 onInputBlur(index);
               }}
               onChangeText={(text) => onResponseChange(index, question, text)}
-              placeholder={editable ? 'Write your thoughts...' : 'Unlock Premium to journal your reflections'}
+              placeholder={editable ? (single ? 'Think about it, or write a line' : 'Write your thoughts...') : 'Unlock Premium to journal your reflections'}
               placeholderTextColor={colors.textMuted}
               selectionColor={colors.accent}
               cursorColor={colors.accent}
@@ -1021,7 +1047,7 @@ function ReflectionQuestionCard({
                   ) : null}
                 </View>
               )}
-              <TouchableOpacity
+              {single ? null : <TouchableOpacity
                 testID={isLastQuestion ? `reflection-done-question-${index}` : `reflection-next-question-${index}`}
                 accessibilityRole="button"
                 accessibilityLabel={isLastQuestion ? 'Done' : 'Next question'}
@@ -1048,7 +1074,7 @@ function ReflectionQuestionCard({
                 {isLastQuestion ? null : (
                   <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
                 )}
-              </TouchableOpacity>
+              </TouchableOpacity>}
             </View>
           ) : null}
         </Animated.View>

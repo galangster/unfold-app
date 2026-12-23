@@ -15,7 +15,7 @@ import {
   DAY_COMPLETE_TITLES,
   GENERATING_FINAL_LINE,
   GENERATING_STATUS_LINES,
-  NEXT_STEP_DETAILS,
+  SERIES_NEXT_STEPS,
   QUIET_ENDING_COPY,
   REFLECTION_COMPOSER_PLACEHOLDERS,
   RHYTHM_LINES,
@@ -67,8 +67,8 @@ import {
   type CopyVariation,
   type DayContext,
 } from '../check-in-messages';
-import { getCompletionNextStep } from '@/lib/completion-next-step';
 import { getDailyReminderContent, MAX_NOTIFICATION_BODY } from '@/lib/daily-reminder-content';
+import { seriesNextStep } from '@/lib/completion-next-step';
 import { countReadsBefore } from '@/lib/devotional-day-access';
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { dayIndexFor, minimumGapFor } from '@/lib/variation-bag';
@@ -117,7 +117,7 @@ const NEW_LINES: Record<string, readonly string[]> = {
   dayCompleteMessages: DAY_COMPLETE_MESSAGES,
   seriesCompleteTitles: SERIES_COMPLETE_TITLES,
   seriesCompleteMessages: SERIES_COMPLETE_MESSAGES,
-  ...prefixed('nextStep', NEXT_STEP_DETAILS),
+  seriesNextSteps: SERIES_NEXT_STEPS,
   ...prefixed('card', TODAY_CARD_COPY),
   ...prefixed('rhythm', RHYTHM_LINES),
   ...prefixed('greeting', TODAY_GREETINGS),
@@ -165,7 +165,7 @@ describe('rotating copy — house style', () => {
       ...NEW_LINES.reminderFirstDayTitles, ...NEW_LINES.reminderFirstDayBodies,
       ...NEW_LINES.reminderPastEndBodies,
       ...DAY_COMPLETE_TITLES, ...SERIES_COMPLETE_TITLES,
-      ...Object.values(NEXT_STEP_DETAILS).flat(),
+      ...SERIES_NEXT_STEPS,
       ...Object.values(TODAY_CARD_COPY).flat(),
       ...Object.values(ACT_OUTCOME_NOTES).flat(),
       ...REFLECTION_COMPOSER_PLACEHOLDERS, ...COMPANION_INPUT_PLACEHOLDERS,
@@ -177,10 +177,7 @@ describe('rotating copy — house style', () => {
   });
 
   it('keeps the facts each next-step paragraph varies', () => {
-    for (const line of NEXT_STEP_DETAILS.opensTomorrow) expect(line).toContain('tomorrow');
-    for (const line of NEXT_STEP_DETAILS.preparing) expect(line).toContain('being prepared');
-    for (const line of NEXT_STEP_DETAILS.ahead) expect(line).not.toMatch(/tomorrow/i);
-    for (const line of NEXT_STEP_DETAILS.series) {
+    for (const line of SERIES_NEXT_STEPS) {
       expect(line).toContain('recommended study');
       expect(line).toContain('library');
     }
@@ -518,8 +515,6 @@ describe('generating screen lines', () => {
   });
 });
 
-/** Noon on the first test day, for a step whose next day is not on the device. */
-const NOON = new Date(2026, 0, 1, 12);
 
 /**
  * When a synthetic reader finished each reading: on day i, `perDay[i]`
@@ -540,8 +535,7 @@ const COMPLETION_FIELDS: Record<string, (variation: CopyVariation) => string> = 
   dayLine: (v) => completionCopy('day', v).message,
   seriesTitle: (v) => completionCopy('series', v).title,
   seriesLine: (v) => completionCopy('series', v).message,
-  nextStepAhead: (v) => getCompletionNextStep(null, 2, 'day', NOON, v.seed, v.dayIndex).detail,
-  nextStepSeries: (v) => getCompletionNextStep(null, 2, 'series', NOON, v.seed, v.dayIndex).detail,
+  nextStepSeries: (v) => seriesNextStep(v.seed, v.dayIndex).detail,
   actDone: (v) => actOutcomeNote('done', v),
   actSkipped: (v) => actOutcomeNote('skipped', v),
 };
@@ -572,17 +566,6 @@ describe('completion copy by completion order', () => {
       }
     },
   );
-});
-
-describe('completion next step', () => {
-  it('varies the paragraph by completion and keeps the day-not-on-device facts', () => {
-    const details = Array.from({ length: LONG_RANGE }, (_, ordinal) => getCompletionNextStep(null, 2, 'day', NOON, 'install-a', ordinal).detail);
-    expectNoRepeatWithin(details, 2);
-    for (const detail of details) {
-      expect(NEXT_STEP_DETAILS.ahead).toContain(detail);
-      expect(detail).not.toContain('tomorrow');
-    }
-  });
 });
 
 describe('reading reminder', () => {

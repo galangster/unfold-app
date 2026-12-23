@@ -16,7 +16,7 @@ const SECOND_QUESTION = 'What would you set down tomorrow?';
 const DRAFT = 'In the walk home, before the phone came out.';
 
 // The day the reader opens. A test can open another day of the series.
-const mockReaderParams = { devotionalId: 'devo-facing-page', dayNumber: '1' };
+const mockReaderParams: { devotionalId: string; dayNumber: string; focus?: string } = { devotionalId: 'devo-facing-page', dayNumber: '1' };
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockReducedMotion = true;
@@ -178,6 +178,10 @@ jest.mock('@/components/CompletionCelebration', () => ({
   },
 }));
 jest.mock('@/components/reading/StudyMethodSheet', () => ({ StudyMethodSheet: () => null }));
+let mockMoreProps: { visible: boolean; onPrayer: () => void } | null = null;
+jest.mock('@/components/reading/MoreFromThisDaySheet', () => ({
+  MoreFromThisDaySheet: (props: typeof mockMoreProps) => { mockMoreProps = props; return null; },
+}));
 jest.mock('@/components/reading/ReaderOutlineSheet', () => ({ ReaderOutlineSheet: () => null }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
@@ -186,7 +190,6 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/PremiumNudgeCard', () => ({ PremiumNudgeCard: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
-jest.mock('@/components/reading/TomorrowPreview', () => ({ TomorrowPreview: () => null }));
 jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
   ScripturePracticeSheet: () => null,
   buildPracticeBibleHref: () => '',
@@ -266,7 +269,7 @@ jest.mock('react-native-purchases', () => ({
   },
 }));
 
-import type { Devotional, UserProfile } from '@/lib/store';
+import type { CheckIn, Devotional, UserProfile } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
 import { ACT_OUTCOME_NOTES, actOutcomeNote, completionCopy, completionVariation } from '@/constants/daily-copy';
 import { OnboardingCelebration } from '@/components/onboarding/OnboardingCelebration';
@@ -318,6 +321,7 @@ function seedReader(dayOverrides: Record<string, unknown> = {}) {
     } as unknown as Devotional],
     currentDevotionalId: DEVOTIONAL_ID,
     journalEntries: [],
+    checkIns: [],
     bookmarks: [],
     highlights: [],
   });
@@ -471,18 +475,10 @@ describe('reader facing page', () => {
     act(() => tree.unmount());
   });
 
-  it('offers the prayer session on a phone', async () => {
-    const tree = await renderAt(PHONE);
-    expect(stayButtons(tree.root).length).toBeGreaterThan(0);
-    act(() => tree.unmount());
-  });
-
-  it('opens the prayer session for the day being read', async () => {
+  it('opens the prayer session for the day being read, from More from this day', async () => {
     const tree = await renderAt(DUO_OPEN);
-    const [stay] = stayButtons(tree.root);
-    act(() => {
-      (stay.props.onPress as () => void)();
-    });
+    expect(stayButtons(tree.root)).toHaveLength(0);
+    act(() => mockMoreProps?.onPrayer());
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/stay',
       params: { devotionalId: DEVOTIONAL_ID, dayNumber: '1', focus: 'prayer' },
@@ -554,21 +550,20 @@ describe('reader continuity across a pane change', () => {
     act(() => tree.unmount());
   });
 
-  it('reopens the question the person had open', async () => {
-    const tree = await renderAt(PHONE);
+  it('reopens the question the person had open, after a stop on the page that shows only the first', async () => {
+    const tree = await renderAt(DUO_OPEN);
     tapQuestion(tree.root, 2, SECOND_QUESTION);
     expect(responseInputs(tree.root, SECOND_QUESTION)).toHaveLength(1);
+
+    await resizeTo(tree, PHONE);
+    expect(responseInputs(tree.root)).toHaveLength(1);
+    expect(responseInputs(tree.root, SECOND_QUESTION)).toHaveLength(0);
 
     await resizeTo(tree, DUO_OPEN);
     const facing = responseInputs(tree.root, SECOND_QUESTION);
     expect(facing).toHaveLength(1);
     expect(isInsideFacingPage(tree.root, facing[0])).toBe(true);
     expect(responseInputs(tree.root)).toHaveLength(0);
-
-    tapQuestion(tree.root, 2, SECOND_QUESTION);
-    await resizeTo(tree, PHONE);
-    expect(responseInputs(tree.root)).toHaveLength(0);
-    expect(responseInputs(tree.root, SECOND_QUESTION)).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -650,6 +645,7 @@ describe('reader next step after a finished day', () => {
   afterEach(() => {
     useUnfoldStore.getState().reset();
     mockReaderParams.dayNumber = '1';
+    delete mockReaderParams.focus;
   });
 
   /** Opens a day of the series, finishes it, and returns what the overlay was given. */
@@ -673,12 +669,76 @@ describe('reader next step after a finished day', () => {
     return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
   }
 
-  it('offers one quiet return to Today under Day completed', async () => {
+  it('ends in the prayer: Amen finishes the day, and More holds the rest', async () => {
+    seedReader({ act: 'Send one honest line to a friend.', carryLine: 'Take heart.', crossReferences: [{ reference: 'Isaiah 40:31', text: 'Hope' }] });
+    const { tree, shown } = await finishDay(1);
+    expect(shown).toMatchObject({ visible: true, title: 'Day 1 is finished.', message: 'Take heart.' });
+    expect(useUnfoldStore.getState().devotionals[0].days[0].isRead).toBe(true);
+    // A finished day asks for nothing: no field, no act, and no related passages.
+    expect(responseInputs(tree.root)).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'reading-act-section' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Open Isaiah 40:31 in scripture view' })).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the reader’s words above the prayer', async () => {
+    seedReader();
+    const tree = await renderAt(PHONE);
+    act(() => {
+      const store = useUnfoldStore.getState();
+      const id = store.addJournalEntry({ devotionalId: DEVOTIONAL_ID, dayNumber: 1, content: '' });
+      store.updateQuestionResponse(id!, QUESTION, 'I am tired of waiting.');
+    });
+    expect(textOf(tree.root.findAllByProps({ testID: 'reading-own-words' })[0])).toContain('“I am tired of waiting.”');
+    const [complete] = tree.root.findAllByProps({ testID: 'reading-complete-day' })
+      .filter((node) => typeof node.props.onPress === 'function');
+    await act(async () => { (complete.props.onPress as () => void)(); });
+    expect(responseInputs(tree.root)).toHaveLength(1);
+    // Clearing the answer on the finished day leaves the field in place.
+    act(() => {
+      const store = useUnfoldStore.getState();
+      store.updateQuestionResponse(store.getJournalEntry(DEVOTIONAL_ID, 1)!.id, QUESTION, '');
+    });
+    expect(responseInputs(tree.root)).toHaveLength(1);
+    act(() => tree.unmount());
+  });
+
+  it('keeps crisis help on a hard day, before and after Amen, beside an answer too', async () => {
+    seedReader();
+    act(() => useUnfoldStore.setState({ checkIns: [{ id: 'c', moodLabel: 'Struggling', mood: 1, createdAt: new Date().toISOString() }] as unknown as CheckIn[] }));
+    const help = (tree: ReaderTree) => tree.root.findAllByProps({ testID: 'reading-help-now' }).length > 0;
+    const tree = await renderAt(PHONE);
+    expect(help(tree)).toBe(true);
+    act(() => {
+      const store = useUnfoldStore.getState();
+      store.updateQuestionResponse(store.addJournalEntry({ devotionalId: DEVOTIONAL_ID, dayNumber: 1, content: '' })!, QUESTION, 'Tired.');
+    });
+    const [complete] = tree.root.findAllByProps({ testID: 'reading-complete-day' })
+      .filter((node) => typeof node.props.onPress === 'function');
+    await act(async () => { (complete.props.onPress as () => void)(); });
+    expect(responseInputs(tree.root)).toHaveLength(1);
+    expect(help(tree)).toBe(true);
+    act(() => tree.unmount());
+  });
+
+  it('keeps words typed a moment before Amen', async () => {
+    seedReader();
+    const tree = await renderAt(PHONE);
+    act(() => { (responseInputs(tree.root)[0].props.onChangeText as (text: string) => void)('Still waiting.'); });
+    const [complete] = tree.root.findAllByProps({ testID: 'reading-complete-day' })
+      .filter((node) => typeof node.props.onPress === 'function');
+    await act(async () => { (complete.props.onPress as () => void)(); });
+    const saved = useUnfoldStore.getState().getJournalEntry(DEVOTIONAL_ID, 1)?.questionResponses;
+    expect(saved).toEqual([expect.objectContaining({ question: QUESTION, response: 'Still waiting.' })]);
+    expect(responseInputs(tree.root)[0].props.value).toBe('Still waiting.');
+    act(() => tree.unmount());
+  });
+
+  it('offers a return to Today on a finished day', async () => {
     seedReader({ isRead: true });
     const tree = await renderAt(PHONE);
 
     const [link] = returnLinks(tree.root);
-    expect(link.props.accessibilityRole).toBe('button');
     expect(textOf(link)).toBe('Return to Today');
     act(() => {
       (link.props.onPress as () => void)();
@@ -805,7 +865,6 @@ describe('reader next step after a finished day', () => {
     const copyFor = (ordinal = 0) => completionCopy('day', completionVariation(copySeed(), ordinal));
     expect(copyFor(second.shown.ordinal).title).not.toBe(copyFor(first.shown.ordinal).title);
     expect(copyFor(second.shown.ordinal).message).not.toBe(copyFor(first.shown.ordinal).message);
-    expect(second.shown.nextStep?.detail).not.toBe(first.shown.nextStep?.detail);
     // A later render of the second overlay keeps its place.
     await resizeTo(second.tree, PHONE);
     expect(mockCelebrationProps?.ordinal).toBe(2);
@@ -813,6 +872,8 @@ describe('reader next step after a finished day', () => {
   });
 
   it('keeps two act notes apart when a one-reading series is deleted between them', async () => {
+    // The act's reminder opens the day at its act.
+    mockReaderParams.focus = 'act';
     seedWithFirstReading({ act: 'Send one honest line to a friend.' });
     const noteAt = (ordinal = 0) => actOutcomeNote('done', completionVariation(copySeed(), ordinal));
     const first = await finishDay(1);
@@ -838,6 +899,8 @@ describe('reader next step after a finished day', () => {
   });
 
   it('keeps two act notes apart when the next day is finished on another device after a delete', async () => {
+    // The act's reminder opens the day at its act.
+    mockReaderParams.focus = 'act';
     seedWithFirstReading({ act: 'Send one honest line to a friend.' });
     const noteAt = (ordinal = 0) => actOutcomeNote('done', completionVariation(copySeed(), ordinal));
     // 1. Day 1 is finished here, and its act marked.

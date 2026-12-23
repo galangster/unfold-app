@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, Page } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, Page, Stroke } from '@/constants/spacing';
 import { Ease, Narrative, Spring, beat, Move } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -26,6 +27,8 @@ interface CompletionCelebrationProps {
   visible: boolean;
   onDismiss: () => void;
   type: 'day' | 'series';
+  /** Says plainly what was finished. The week moment still comes first. */
+  title?: string;
   message?: string;
   detail?: string;
   /**
@@ -44,9 +47,11 @@ interface CompletionCelebrationProps {
    * other part of Day Complete, its motion and its Reduce Motion path.
    */
   week?: { title: string; line: string; spokenLine: string } | null;
+  /** One sun for each of the seven days around this one. */
+  progress?: { first: number; done: boolean[] };
   nextStep?: {
-    title: string;
-    detail: string;
+    title?: string;
+    detail?: string;
     primaryLabel: string;
     onPrimary: () => void;
     secondaryLabel: string;
@@ -58,11 +63,13 @@ export function CompletionCelebration({
   visible,
   onDismiss,
   type,
+  title: plainTitle,
   message,
   detail,
   ordinal = 0,
   seriesReflectionSummary,
   week,
+  progress,
   nextStep,
 }: CompletionCelebrationProps) {
   const { colors } = useTheme();
@@ -171,7 +178,7 @@ export function CompletionCelebration({
 
   if (!visible) return null;
 
-  const title = week?.title ?? copy.title;
+  const title = week?.title ?? plainTitle ?? copy.title;
   const subtitle = week?.line ?? (message || copy.message);
   const spokenSubtitle = week?.spokenLine ?? subtitle;
   const seriesSummaryExcerpt = formatSeriesCompletionSummary(seriesReflectionSummary);
@@ -257,6 +264,30 @@ export function CompletionCelebration({
               </Animated.View>
             ) : null}
 
+            {progress ? (
+              <Animated.View
+                testID="completion-progress"
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={`Days ${progress.first} to ${progress.first + progress.done.length - 1}: ${progress.done.filter(Boolean).length} of ${progress.done.length} finished`}
+                style={[{ marginTop: Spacing['8'], flexDirection: 'row', gap: Spacing['3'] }, subtitleStyle]}
+              >
+                {progress.done.map((done, index) => (
+                  <View
+                    key={index}
+                    style={{
+                      width: Spacing['4'],
+                      height: Spacing['4'],
+                      borderRadius: Radius.full,
+                      borderWidth: Stroke.strong,
+                      borderColor: colors.accent,
+                      backgroundColor: done ? colors.accent : undefined,
+                    }}
+                  />
+                ))}
+              </Animated.View>
+            ) : null}
+
             {/* Series reflection summary */}
             {type === 'series' && seriesSummaryExcerpt && (
               <Animated.View style={[{ marginTop: Spacing['4'], alignSelf: 'stretch' }, subtitleStyle]}>
@@ -306,12 +337,12 @@ export function CompletionCelebration({
       </TouchableOpacity>
           {nextStep && (
             <Animated.View style={[{ padding: Spacing['8'], gap: Spacing['4'] }, hintStyle]}>
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], color: colors.text }}>
+              {nextStep.title ? <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], color: colors.text }}>
                 {nextStep.title}
-              </Text>
-              <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[26], color: colors.textMuted }}>
+              </Text> : null}
+              {nextStep.detail ? <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[26], color: colors.textMuted }}>
                 {nextStep.detail}
-              </Text>
+              </Text> : null}
               <Button fullWidth size="lg" label={nextStep.primaryLabel} onPress={() => runAction(nextStep.onPrimary)} />
               <Button fullWidth variant="ghost" quiet label={nextStep.secondaryLabel} onPress={() => runAction(nextStep.onSecondary)} />
             </Animated.View>

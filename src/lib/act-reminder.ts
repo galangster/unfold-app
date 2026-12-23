@@ -8,6 +8,7 @@
  * not, and it never repeats — one act, one nudge, then silence.
  */
 import type { Devotional, DevotionalDay, UserProfile } from './store';
+import { formatReminderTime } from './format-reminder-time';
 import { truncateNotificationBody } from './daily-reminder-content';
 import { getCurrentDevotional, getDaysReadToday, localDayKey, localDayKeyFromIso } from './home-devotional-state';
 import { parseReminderClock } from './push-notification-helpers';
@@ -182,6 +183,37 @@ function actClocks(middayTime?: string | null, eveningTime?: string | null, morn
     evening: parseReminderClock(eveningTime, DEFAULT_EVENING),
     morning: parseReminderClock(morningTime, DEFAULT_MORNING),
   };
+}
+
+/**
+ * When this day's act would come back if the reader finished now, or null when
+ * it would not: reminders off, another series is the current one, or no time
+ * left today. The caller checks that notifications are allowed.
+ */
+export function previewActReminder(
+  state: ActReminderStoreSlice,
+  devotionalId: string,
+  day: Pick<DevotionalDay, 'dayNumber' | 'act' | 'actSlot'>,
+  now = new Date(),
+): Date | null {
+  const act = day.act?.trim();
+  if (!act || !actRemindersEnabled(state.user)) return null;
+  const current = getCurrentDevotional(state.devotionals, state.currentDevotionalId);
+  if (current?.id !== devotionalId) return null;
+  // The planner reminds about the furthest day read today, and that one is ahead of this.
+  if (getDaysReadToday(current, now).some((read) => read.dayNumber > day.dayNumber)) return null;
+  return getActReminderFireAt(
+    inferActSlot(act, day.actSlot),
+    now,
+    actClocks(state.middayCheckInTime, state.eveningWindDownTime, state.user?.reminderTime),
+  );
+}
+
+/** "It comes back at 12:30 PM, so you don’t have to remember." */
+export function actReminderLine(at: Date, now = new Date()): string {
+  const clock = formatReminderTime(`${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`);
+  const when = localDayKey(at) === localDayKey(now) ? `at ${clock}` : `tomorrow at ${clock}`;
+  return `It comes back ${when}, so you don’t have to remember.`;
 }
 
 /** Whether the act reminder for this day already fired. One nudge, then silence. */
