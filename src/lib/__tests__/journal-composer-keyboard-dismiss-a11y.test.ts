@@ -20,7 +20,7 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
   it('leaves Close, Save, input, mode, voice, and prayer controls independently labeled', () => {
     const composer = src.slice(dismissStart, dismissEnd);
     expect(composer).toContain('accessibilityLabel="Close journal"');
-    expect(composer).toContain('accessibilityLabel="Save journal entry"');
+    expect(composer).toContain('accessibilityLabel="Done"');
     expect(composer).toContain('accessibilityLabel="Journal entry"');
     expect(composer).toContain("label: 'Free write'");
     expect(composer).toContain("label: 'SOAP'");

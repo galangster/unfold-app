@@ -941,16 +941,22 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </PressScale>
 
-            <PressScale
-              onPress={handleDone}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
-              accessibilityLabel="Save journal entry"
-              style={jStyles.headerButton}
-            >
-              <CheckIcon size={IconSize['2xl']} color={content.trim() || soapCompletedCount > 0 ? colors.text : colors.textHint} weight="bold" />
-            </PressScale>
+            {/* Words save as they are typed, so this only says "I'm finished". With
+                nothing written there is nothing to finish, and Close is enough. */}
+            {content.trim() || soapCompletedCount > 0 ? (
+              <PressScale
+                onPress={handleDone}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                activeOpacity={PressOpacity.default}
+                accessibilityRole="button"
+                accessibilityLabel="Done"
+                accessibilityHint="Saves and closes"
+                testID="journal-done"
+                style={jStyles.doneButton}
+              >
+                <Text style={[jStyles.doneText, { color: colors.accent }]}>Done</Text>
+              </PressScale>
+            ) : null}
           </View>
 
           {/* Mode Selector */}
@@ -1460,6 +1466,7 @@ const jStyles = StyleSheet.create({
     flex: 1,
   },
   headerRow: {
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1469,6 +1476,8 @@ const jStyles = StyleSheet.create({
   headerButton: {
     padding: Spacing['2'],
   },
+  doneButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
+  doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
   modeSelector: {
     flexDirection: 'row',
     paddingHorizontal: Spacing['6'],

@@ -319,6 +319,17 @@ describe('journal writing desk', () => {
     expect(before).toHaveLength(withEntry ? 1 : 0);
   });
 
+  it('offers Done once something is written', () => {
+    const tree = render(PHONE);
+    const done = () => tree.root.findAll((node: { props: { testID?: string } }) => node.props.testID === 'journal-done');
+    expect(done()).toHaveLength(0);
+
+    act(() => {
+      editor(tree).props.onChangeText('Half a thought');
+    });
+    expect(done().length).toBeGreaterThan(0);
+  });
+
   it('keeps the words being written across opening, turning, and closing', () => {
     const tree = render(PHONE);
     act(() => {
