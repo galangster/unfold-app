@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
+  Linking,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -83,7 +84,7 @@ import {
 import { PressScale } from '@/components/ui/PressScale';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
-type VoiceCheckInErrorKind = 'microphone' | 'recording' | 'send';
+type VoiceCheckInErrorKind = 'permission' | 'microphone' | 'recording' | 'send';
 
 interface VoiceCheckInSheetProps {
   visible: boolean;
@@ -356,8 +357,8 @@ export function VoiceCheckInSheet({
       const permission = await requestRecordingPermissionsAsync();
       if (!mountedRef.current || !visibleRef.current || generation !== startGenerationRef.current) return;
       if (!permission.granted) {
-        setErrorKind('microphone');
-        setErrorMessage('Microphone access is off. Enable it in Settings, then try again.');
+        setErrorKind('permission');
+        setErrorMessage('Turn on the microphone for Unfold in Settings, then come back and try again.');
         setPhase('error');
         return;
       }
@@ -880,7 +881,9 @@ export function VoiceCheckInSheet({
   const renderError = () => (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
       <VoiceErrorPanel
-        title={errorKind === 'microphone'
+        title={errorKind === 'permission'
+          ? 'Microphone access is off'
+          : errorKind === 'microphone'
           ? 'Microphone unavailable'
           : errorKind === 'recording'
             ? 'Recording interrupted'
@@ -889,6 +892,7 @@ export function VoiceCheckInSheet({
         canReview={recordedDurationMs > 0}
         retryAccessibilityLabel={errorKind === 'send' ? 'Try sending again' : 'Return to voice check-in'}
         onRetry={retryAfterError}
+        onOpenSettings={errorKind === 'permission' ? () => void Linking.openSettings() : undefined}
         onDiscard={() => void discard()}
         colors={colors}
       />

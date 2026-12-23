@@ -488,8 +488,11 @@ describe('OnboardingVoiceAnswerSheet', () => {
       await Promise.resolve();
     });
 
-    expect(flattenText(tree.root)).toContain('Microphone unavailable');
-    expect(flattenText(tree.root)).toContain('You can still type your answer.');
+    expect(flattenText(tree.root)).toContain('Microphone access is off');
+    expect(flattenText(tree.root)).toContain('or close this and type your answer.');
+    // Only Settings can turn it back on, and nothing was recorded.
+    expect(flattenText(tree.root)).toContain('Open Settings');
+    expect(flattenText(tree.root)).not.toContain('Discard recording');
     expect(onAccept).not.toHaveBeenCalled();
     expect(mockTranscribe).not.toHaveBeenCalled();
   });

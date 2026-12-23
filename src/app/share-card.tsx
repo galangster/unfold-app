@@ -4,6 +4,7 @@ import {
   TouchableOpacity,
   Dimensions,
   FlatList,
+  Linking,
   Alert,
   ActivityIndicator,
   StyleSheet,
@@ -339,7 +340,10 @@ export default function ShareCardScreen() {
     try {
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Needed', 'Permission needed to save to your photo library');
+        Alert.alert('Photos access is off', 'Turn on Photos for Unfold in Settings to save this card.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+        ]);
         setIsSaving(false);
         return;
       }

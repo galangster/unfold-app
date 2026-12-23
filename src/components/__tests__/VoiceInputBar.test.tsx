@@ -180,6 +180,29 @@ describe('VoiceInputBar', () => {
     await act(async () => tree.unmount());
   });
 
+  it('says why nothing happens when the microphone is off, and offers Settings', async () => {
+    const { Alert, Linking } = jest.requireActual<typeof import('react-native')>('react-native');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    mockRequestPermissionsAsync.mockResolvedValueOnce({ granted: false });
+
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} />);
+    });
+    await act(async () => {
+      await findPressablesByLabel(tree.root, 'Tap to speak')[0].props.onPress();
+    });
+
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledTimes(1);
+    alert.mock.calls[0][2]?.find((button) => button.text === 'Open Settings')?.onPress?.();
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    await act(async () => tree.unmount());
+    alert.mockRestore();
+    openSettings.mockRestore();
+  });
+
   it('keeps listening through a live motion preference change', async () => {
     mockReducedMotion = false;
     const onChangeText = jest.fn();

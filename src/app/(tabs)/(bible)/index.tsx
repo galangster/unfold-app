@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -129,7 +130,7 @@ export default function BibleHomeScreen() {
   const { isReady, isDownloading, progress, download, error } = useBibleDb();
   const lastPosition = useUnfoldStore((s) => s.bibleReadingHistory[0] ?? null);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
-  const { query, setQuery, results, isSearching, error: searchError } = useBibleSearch({
+  const { query, setQuery, results, isSearching, error: searchError, retry: retrySearch } = useBibleSearch({
     databaseReady: isReady,
     translation: bibleReaderSettings.translation as BibleTranslation,
   });
@@ -388,7 +389,10 @@ export default function BibleHomeScreen() {
             {isSearching ? (
               <ActivityIndicator color={colors.accent} style={styles.searchStatus} />
             ) : searchError ? (
-              <Text style={[styles.searchMessage, { color: colors.textMuted }]}>Search is unavailable. Try again.</Text>
+              <View style={styles.searchFailed}>
+                <Text accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work just now.</Text>
+                <Button variant="soft" label="Try again" onPress={retrySearch} />
+              </View>
             ) : results.length === 0 ? (
               <Text style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found. Check the reference, or try a word or phrase.</Text>
             ) : results.map((result) => (
@@ -552,6 +556,7 @@ const styles = StyleSheet.create({
   searchStatus: {
     marginTop: Spacing['8'],
   },
+  searchFailed: { alignItems: 'center' },
   searchMessage: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,

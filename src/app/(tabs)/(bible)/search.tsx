@@ -1,6 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { View, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
@@ -22,6 +23,19 @@ import { PressScale } from '@/components/ui/PressScale';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
+
+/** A search that failed is not a search that found nothing. */
+function SearchFailedState({ onRetry }: { onRetry: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.emptyContainer}>
+      <Text accessibilityRole="alert" style={[styles.emptyHeadline, { color: colors.text }]}>
+        Search didn’t work just now.
+      </Text>
+      <Button variant="soft" label="Try again" onPress={onRetry} />
+    </View>
+  );
+}
 
 interface SearchEmptyStateProps {
   mode: 'prompt' | 'noResults';
@@ -89,7 +103,7 @@ export default function BibleSearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
 
-  const { query, setQuery, results, isSearching } = useBibleSearch({
+  const { query, setQuery, results, isSearching, error, retry } = useBibleSearch({
     translation: bibleReaderSettings.translation as BibleTranslation,
   });
 
@@ -157,6 +171,8 @@ export default function BibleSearchScreen() {
         </View>
       ) : query.length === 0 ? (
         <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />
+      ) : error ? (
+        <SearchFailedState onRetry={retry} />
       ) : results.length === 0 ? (
         <SearchEmptyState mode="noResults" query={query} onSuggest={handleSuggest} />
       ) : (

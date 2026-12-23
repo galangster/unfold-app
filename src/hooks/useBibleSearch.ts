@@ -91,7 +91,7 @@ function useBibleSearchCore(
   // Minimum query length for search (avoid overly broad queries)
   const isQueryValid = debouncedQuery.length >= 2;
 
-  const { data, isLoading, isError, error } = useQuery<BibleSearchResultRaw[]>({
+  const { data, isLoading, isError, error, refetch } = useQuery<BibleSearchResultRaw[]>({
     queryKey: bibleSearchKeys.search(debouncedQuery, translation, limit),
     queryFn: async () => {
       logger.log('[useBibleSearch] Searching:', debouncedQuery);
@@ -126,6 +126,8 @@ function useBibleSearchCore(
     isSearching: (isLoading && isQueryValid) || rawQuery.trim() !== debouncedQuery,
     isPending: rawQuery.trim() !== debouncedQuery,
     error: isError && error instanceof Error ? error.message : null,
+    /** Runs the same search again after it failed. */
+    retry: () => void refetch(),
     debouncedQuery,
   };
 }
@@ -183,6 +185,7 @@ export function useBibleSearch(
     isSearching: core.isSearching,
     isPending: core.isPending,
     error: core.error,
+    retry: core.retry,
     debouncedQuery: core.debouncedQuery,
     data: core.results,
 
