@@ -473,6 +473,11 @@ export default function EveningWindDownScreen() {
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
+                {readiness === 'unread' ? (
+                  <Text style={{ ...Typography.displayMd, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+                    {currentDay?.title || 'Day ' + eveningDayNumber}
+                  </Text>
+                ) : null}
                 <Text
                   style={{
                     fontFamily: FontFamily.body,

@@ -109,7 +109,7 @@ export default function YouScreen() {
       icon: BookOpenIcon,
       label: 'Your devotionals',
       subtitle: devotionals.length === 0
-        ? 'None yet'
+        ? 'Every series you start stays here'
         : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
       route: '/(tabs)/(you)/past-devotionals',
     },
@@ -151,7 +151,7 @@ export default function YouScreen() {
             style={{
               paddingHorizontal: Page.gutter,
               paddingTop: Spacing['4'],
-              paddingBottom: Spacing['5'],
+              paddingBottom: Spacing['8'],
               alignItems: 'center',
             }}
           >
@@ -230,7 +230,8 @@ export default function YouScreen() {
                 </Text>
               </TouchableOpacity>
             )}
-            <View style={{ marginTop: Spacing['2'] }}>
+            {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
+            <View>
               <StreakDisplay compact />
             </View>
           </Animated.View>

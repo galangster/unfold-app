@@ -81,6 +81,23 @@ export function findScriptureQuotes(
   return quotes;
 }
 
+/**
+ * A paragraph that is only a quoted passage and its reference:
+ * “The Lord is near to the brokenhearted.” (Psalm 34:18). The reader sets it
+ * apart from the prose around it.
+ */
+export function isScripturePassage(paragraph: string, day: DayScripture): boolean {
+  const refs = parseScriptureReferences(paragraph);
+  const quotes = findScriptureQuotes(paragraph, refs, day);
+  if (refs.length !== 1 || quotes.length !== 1) return false;
+  const [ref] = refs;
+  const [{ start, end }] = quotes;
+  return ref.startIndex >= end
+    && /^[\s*]*$/.test(paragraph.slice(0, start))
+    && /^[\s*(\u2014\u2013-]*$/.test(paragraph.slice(end, ref.startIndex))
+    && /^[\s*).]*$/.test(paragraph.slice(ref.endIndex));
+}
+
 // Private-use marks for a quotation's edges while inline markdown runs.
 const QUOTE_OPEN = '\uE000';
 const QUOTE_CLOSE = '\uE001';

@@ -1,4 +1,4 @@
-import { NEXT_STEP_DETAILS, completionVariation } from '@/constants/daily-copy';
+import { SERIES_NEXT_STEPS, completionVariation } from '@/constants/daily-copy';
 import { getDayMenuPresentation, getSelectableDayLimit } from './devotional-day-access';
 import {
   weekCompleteAnnouncement,
@@ -7,56 +7,18 @@ import {
   type SeriesWeeks,
   type WeekCompleteMoment,
 } from './series-weeks';
-import type { CompletionType } from './completion-dismiss-route';
 import type { Devotional } from './store';
 import { drawCopy } from './variation-bag';
 
 /**
- * The "Up next" step of the completion overlay. `now` decides the next day's
- * state. The paragraph steps once per completion through the bag: `seed` is
- * the install's copy seed (copySeed()), and `ordinal` is this completion's
- * place: the readings finished before it (countReadsBefore), never below one
- * past the last overlay this device opened (takeCompletionOrdinal). So two
- * completions in a row never get the same paragraph.
+ * What the finish screen offers after a whole series. `seed` is the install's
+ * copy seed (copySeed()) and `ordinal` this completion's place
+ * (takeCompletionOrdinal), so two in a row never get the same paragraph.
  */
-export function getCompletionNextStep(
-  devotional: Devotional | null | undefined,
-  completedDay: number,
-  type: CompletionType,
-  now: Date,
-  seed: string,
-  ordinal: number,
-): { title: string; detail: string; nextDay?: number } {
-  const variation = completionVariation(seed, ordinal);
-  if (type === 'series') {
-    return {
-      title: 'Where would you like to go next?',
-      detail: drawCopy(NEXT_STEP_DETAILS.series, variation, 'next-step-series'),
-    };
-  }
-
-  const nextDay = completedDay + 1;
-  const next = getDayMenuPresentation(devotional, nextDay, now);
-  const title = next.kind === 'ready' || next.kind === 'locked-titled'
-    ? `Up next · ${next.title}`
-    : `Up next · Day ${nextDay}`;
-
-  if (next.kind === 'ready') {
-    return { title, detail: drawCopy(NEXT_STEP_DETAILS.ready, variation, 'next-step-ready'), nextDay };
-  }
-  if (next.kind === 'locked-titled') {
-    return {
-      title,
-      detail: next.unlockLabel === 'Tomorrow'
-        ? drawCopy(NEXT_STEP_DETAILS.opensTomorrow, variation, 'next-step-tomorrow')
-        : next.unlockLabel ?? 'Your next reading will open on a future day.',
-    };
-  }
+export function seriesNextStep(seed: string, ordinal: number): { title: string; detail: string } {
   return {
-    title,
-    detail: next.kind === 'preparing'
-      ? drawCopy(NEXT_STEP_DETAILS.preparing, variation, 'next-step-preparing')
-      : drawCopy(NEXT_STEP_DETAILS.ahead, variation, 'next-step-ahead'),
+    title: 'Where would you like to go next?',
+    detail: drawCopy(SERIES_NEXT_STEPS, completionVariation(seed, ordinal), 'next-step-series'),
   };
 }
 

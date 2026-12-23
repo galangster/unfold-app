@@ -230,6 +230,7 @@ jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
 jest.mock('@/components/CompletionCelebration', () => ({ CompletionCelebration: () => null }));
 jest.mock('@/components/reading/StudyMethodSheet', () => ({ StudyMethodSheet: () => null }));
+jest.mock('@/components/reading/MoreFromThisDaySheet', () => ({ MoreFromThisDaySheet: () => null }));
 jest.mock('@/components/reading/ReaderOutlineSheet', () => ({ ReaderOutlineSheet: () => null }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
@@ -238,7 +239,6 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/PremiumNudgeCard', () => ({ PremiumNudgeCard: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
-jest.mock('@/components/reading/TomorrowPreview', () => ({ TomorrowPreview: () => null }));
 jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
   ScripturePracticeSheet: () => null,
   buildPracticeBibleHref: () => '',
@@ -427,7 +427,12 @@ function seedReader(): { nextDay: DevotionalDay; seriesStartDate: string } {
     } as unknown as UserProfile,
     devotionals: [series],
     currentDevotionalId: DEVOTIONAL_ID,
-    journalEntries: [],
+    // Day 3 is finished and answered, so its page keeps the answer open.
+    journalEntries: [{
+      id: 'day-3-entry', devotionalId: DEVOTIONAL_ID, dayNumber: 3, content: '', createdAt: TYPING_AT, updatedAt: TYPING_AT,
+      questionResponses: [{ question: DAY_3_QUESTION, response: 'An earlier answer.' }],
+    }],
+    checkIns: [],
     bookmarks: [],
     highlights: [],
   });
@@ -441,19 +446,12 @@ function seedReader(): { nextDay: DevotionalDay; seriesStartDate: string } {
 function readerSnapshot(tree: ReaderTree) {
   const dayChrome = tree.root.findAllByProps({ accessibilityLabel: 'Day 3 of 7' });
   const nextDayChrome = tree.root.findAllByProps({ accessibilityLabel: 'Day 4 of 7' });
-  const day3Question = tree.root.findAllByProps({
-    accessibilityLabel: `Reflection question 1: ${DAY_3_QUESTION}`,
-  });
-  const day4Question = tree.root.findAllByProps({
-    accessibilityLabel: `Reflection question 1: ${DAY_4_QUESTION}`,
-  });
+  const [questionNode] = tree.root.findAllByProps({ testID: 'reflection-question-text-0' });
   const draftInput = tree.root.findAllByProps({ accessibilityLabel: `Your response to: ${DAY_3_QUESTION}` });
   const toolbar = tree.root.findAllByProps({ testID: 'reflection-keyboard-toolbar' });
-  const questionNode = day3Question[0] ?? day4Question[0];
   return {
     dayLabel: dayChrome[0]?.props.accessibilityLabel ?? nextDayChrome[0]?.props.accessibilityLabel ?? null,
-    question: questionNode?.props.accessibilityLabel ?? null,
-    questionExpanded: (questionNode?.props.accessibilityState as { expanded?: boolean } | undefined)?.expanded ?? null,
+    question: questionNode?.props.children ?? null,
     toolbarFocused: toolbar.length > 0,
     draft: draftInput[0]?.props.value ?? null,
   };
@@ -462,22 +460,13 @@ function readerSnapshot(tree: ReaderTree) {
 function expectedDay3Draft() {
   return {
     dayLabel: 'Day 3 of 7',
-    question: `Reflection question 1: ${DAY_3_QUESTION}`,
-    questionExpanded: true,
+    question: DAY_3_QUESTION,
     toolbarFocused: true,
     draft: DRAFT,
   };
 }
 
 function expandAndFocusReflection(tree: ReaderTree) {
-  const question = tree.root.findByProps({
-    accessibilityLabel: `Reflection question 1: ${DAY_3_QUESTION}`,
-  }) as { props: { onPress: () => void; accessibilityState?: { expanded?: boolean } } };
-  if (question.props.accessibilityState?.expanded !== true) {
-    act(() => {
-      question.props.onPress();
-    });
-  }
   const draftInput = tree.root.findByProps({
     accessibilityLabel: `Your response to: ${DAY_3_QUESTION}`,
   }) as { props: { onFocus?: () => void; onChangeText: (text: string) => void } };
@@ -693,8 +682,7 @@ describe('reading untapped next-day banner', () => {
     expect(day3JournalDraft()).toEqual({ dayNumber: 3, response: DRAFT });
     expect(readerSnapshot(remounted!)).toEqual({
       dayLabel: 'Day 3 of 7',
-      question: `Reflection question 1: ${DAY_3_QUESTION}`,
-      questionExpanded: true,
+      question: DAY_3_QUESTION,
       toolbarFocused: false,
       draft: DRAFT,
     });

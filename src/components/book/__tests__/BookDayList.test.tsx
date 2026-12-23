@@ -82,3 +82,9 @@ it('leaves out the day the page already leads with, and says the rest are other 
   expect(view.getByText('Other days')).toBeTruthy();
   expect(view.getByRole('button', { name: /^Day 1,/ })).toBeTruthy();
 });
+
+it('marks only the day the reader is on', () => {
+  const view = renderList(false, jest.fn());
+  const selected = view.getAllByRole('button').filter((row) => row.props.accessibilityState?.selected);
+  expect(selected.map((row) => row.props.testID)).toEqual(['book-day-2']);
+});

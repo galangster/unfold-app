@@ -13,6 +13,7 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
+import type { OneThing } from '@/lib/reading-ending';
 import { Button } from '@/components/ui/Button';
 import { Typography } from '@/constants/typography';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -30,6 +31,10 @@ interface ReaderOutlineSheetProps {
   visible: boolean;
   onClose: () => void;
   day: DevotionalDay | undefined;
+  /** What the reading ends with (lib/reading-ending). */
+  oneThing?: OneThing;
+  /** The questions sit on the facing page. */
+  reflectionFacing?: boolean;
   /** Sections that have laid out and can be jumped to. */
   availableSections: ReadonlySet<ReaderSection>;
   /** The section on the page when the sheet opened. */
@@ -60,6 +65,8 @@ export function ReaderOutlineSheet({
   visible,
   onClose,
   day,
+  oneThing,
+  reflectionFacing,
   availableSections,
   currentSection,
   highlights,
@@ -81,7 +88,7 @@ export function ReaderOutlineSheet({
     if (visible) setTab(highlightCountRef.current > 0 ? 'highlights' : 'contents');
   }, [visible]);
 
-  const contents = useMemo(() => (day ? buildReaderContents(day) : []), [day]);
+  const contents = useMemo(() => (day ? buildReaderContents(day, oneThing, reflectionFacing) : []), [day, oneThing, reflectionFacing]);
   const sortedHighlights = useMemo(
     () => [...highlights].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
     [highlights],

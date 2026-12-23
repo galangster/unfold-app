@@ -324,16 +324,16 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <View style={{ height: 1, backgroundColor: room.shelfEdge }} />
           </View>
           <View style={styles.caption}>
-            {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}
-            <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
-            <Button size="lg" fullWidth haptic={false} label="Open book" onPress={navigateSelected} testID="shelf-open-book" style={styles.open} />
-            {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
-            {hint && books.length === 1 && <Text style={[styles.hint, { color: quietColor }]}>Tap the cover to open your book.</Text>}
             {books.length > 1 && <View style={styles.pagination}>
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? DISABLED_OPACITY : 1 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
               <Text style={[styles.position, { color: quietColor }]} accessibilityLiveRegion="polite">{index + 1} of {books.length}</Text>
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index + 1)} disabled={index === books.length - 1} accessibilityRole="button" accessibilityLabel="Next book" style={[styles.icon, { opacity: index === books.length - 1 ? DISABLED_OPACITY : 1 }]}><CaretRightIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
             </View>}
+            {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}
+            <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
+            <Button size="lg" fullWidth haptic={false} label="Open book" onPress={navigateSelected} testID="shelf-open-book" style={styles.open} />
+            {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
+            {hint && books.length === 1 && <Text style={[styles.hint, { color: quietColor }]}>Tap the cover to open your book.</Text>}
           </View>
         </View>}
       </View>
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[18] },
   open: { marginTop: Spacing[3] },
   hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], textAlign: 'center', marginTop: Spacing['0.5'] },
-  pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5], marginTop: 'auto' },
+  pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5] },
   position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   empty: { flex: 1, justifyContent: 'center' },
 });

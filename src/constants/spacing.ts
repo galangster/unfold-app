@@ -111,3 +111,14 @@ export const PressOpacity = {
   /** Buttons, rows, icons and links. */
   default: 0.7,
 } as const;
+
+/**
+ * Proximity: things that belong together sit closer than things that don't.
+ * The gap between groups is always at least twice the gap inside one.
+ */
+export const Gap = {
+  /** Between a title and its line, a label and its control, a picture and its caption. */
+  inside: Spacing['3'],
+  /** Between one group and the next. */
+  between: Spacing['8'],
+} as const;

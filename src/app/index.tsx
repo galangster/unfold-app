@@ -18,6 +18,7 @@ import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
 import { Move } from '@/constants/animations';
 import { Spacing, Size, Page } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReturningReader } from '@/hooks/useReturningReader';
@@ -238,6 +239,9 @@ export default function WelcomeScreen() {
                 onContinue={continueSeries}
                 onFresh={startFresh}
               />
+              <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
+                You keep this series either way.
+              </ReaderText>
             </>
           ) : (
             <Button size="hero" fullWidth label="Begin" onPress={() => router.replace('/onboarding')} />
@@ -269,6 +273,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[5],
   },
   welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
+  freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginTop: Spacing[1] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
   footer: { paddingHorizontal: Page.gutter, paddingBottom: Spacing[4] },
 });

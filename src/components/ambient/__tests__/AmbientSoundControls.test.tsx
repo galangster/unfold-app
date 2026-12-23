@@ -209,10 +209,10 @@ describe('native sound controls', () => {
 
   it('says whether a timer runs, and offers one way to finish', () => {
     render(<AmbientSoundSheet visible initialPanel="timer" onClose={jest.fn()} />);
-    expect(screen.getByText('No timer is running.')).toBeTruthy();
+    expect(screen.getByText('Music stops when the timer ends.')).toBeTruthy();
     expect(screen.queryByText('Done')).toBeNull();
     act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
-    expect(screen.queryByText('No timer is running.')).toBeNull();
+    expect(screen.queryByText('Music stops when the timer ends.')).toBeNull();
     expect(screen.getByText('Restart for 15 minutes')).toBeTruthy();
     expect(screen.getByText('Stop')).toBeTruthy();
   });

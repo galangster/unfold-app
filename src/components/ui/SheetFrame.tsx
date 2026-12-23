@@ -40,6 +40,8 @@ interface SheetFrameProps {
   onBackdropPress?: (() => void) | null;
   /** The tallest the surface may be: points, or a share of the space the sheet has. */
   maxHeight?: DimensionValue;
+  /** `false` leaves the page behind in its own colors, for a sheet that changes how the page looks. */
+  dimsPage?: boolean;
   /** Lifts the sheet above the keyboard. */
   avoidKeyboard?: boolean;
   /** Space kept clear above the sheet, such as the status bar. */
@@ -60,6 +62,7 @@ export function SheetFrame({
   onDismiss,
   onBackdropPress = onDismiss,
   maxHeight = '90%',
+  dimsPage = true,
   avoidKeyboard = false,
   topInset = 0,
   onSpaceLayout,
@@ -75,7 +78,7 @@ export function SheetFrame({
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onDismiss}>
       <GestureHandlerRootView style={styles.fill}>
-        <SheetScrim motion={motion} />
+        {dimsPage ? <SheetScrim motion={motion} /> : null}
         <KeyboardAvoidingView
           enabled={avoidKeyboard}
           style={styles.fill}
@@ -105,6 +108,8 @@ export function SheetFrame({
                   maxHeight,
                   backgroundColor: colors.backgroundElevated,
                 },
+                // Without the dark layer, a line marks where the sheet begins.
+                !dimsPage && { borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, borderColor: colors.border },
                 style,
                 motion.sheetMotionStyle,
               ]}

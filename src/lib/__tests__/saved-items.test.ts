@@ -201,7 +201,7 @@ describe('saved-items', () => {
 
 describe('libraryCountLabel', () => {
   it('says nothing is saved, one item, and many', () => {
-    expect(libraryCountLabel(0)).toBe('Nothing saved yet');
+    expect(libraryCountLabel(0)).toBe('Highlights, notes and bookmarks');
     expect(libraryCountLabel(1)).toBe('1 saved item');
     expect(libraryCountLabel(12)).toBe('12 saved items');
   });

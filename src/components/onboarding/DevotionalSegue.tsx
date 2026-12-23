@@ -64,6 +64,8 @@ interface Props {
   onContinueWithout: () => void;
 }
 
+const ANSWERS_ARE_SAFE_LINE = 'Your answers are saved, and you can finish setting up without this reading.';
+
 type GenerationIssueKind = 'submit' | 'poll' | 'failed' | 'timeout' | 'invalid';
 
 type GenerationIssue = {
@@ -228,8 +230,7 @@ function OrbitalLoader({
           height: ORBIT_RADIUS * 2 + DOT_SIZE,
           alignItems: 'center',
           justifyContent: 'center',
-          alignSelf: 'center',
-          marginBottom: Spacing['8'],
+          alignSelf: 'flex-start',
         },
         containerStyle,
       ]}
@@ -505,7 +506,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again, or go on without it for now.',
+        message: 'We can’t write it right now.',
         actionLabel: 'Try again',
         canRetry: false,
       });
@@ -573,7 +574,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again, or go on without it for now.',
+        message: 'Check your connection and try again.',
         actionLabel: 'Try again',
         canRetry: true,
       });
@@ -587,7 +588,7 @@ export function DevotionalSegue({
         setGenerationIssue({
           kind: 'submit',
           title: 'We couldn’t start your devotional yet.',
-          message: 'Check your connection and try again, or go on without it for now.',
+          message: 'We can’t write it right now.',
           actionLabel: 'Try again',
           canRetry: false,
         });
@@ -663,7 +664,9 @@ export function DevotionalSegue({
             stopWithIssue({
               kind: 'failed',
               title: 'We couldn’t finish that reading.',
-              message: 'Something interrupted generation. Try again and we’ll restart it safely.',
+              message: decision.canRetry
+                ? 'Something interrupted it. Try again and we’ll start it over.'
+                : 'Something interrupted it, and trying again won’t help.',
               actionLabel: 'Try again',
               canRetry: decision.canRetry,
             });
@@ -834,6 +837,20 @@ export function DevotionalSegue({
           >
             {generationIssue.message}
           </Text>
+
+          {/* True for every kind of failure: the draft keeps the answers, and
+              setup can finish without this reading. */}
+          <Text
+            style={{
+              fontFamily: FontFamily.body,
+              fontSize: FontSize.base,
+              color: colors.textMuted,
+              lineHeight: Leading[24],
+              marginTop: Spacing['3'],
+            }}
+          >
+            {ANSWERS_ARE_SAFE_LINE}
+          </Text>
         </Animated.View>
       )}
 
@@ -841,7 +858,7 @@ export function DevotionalSegue({
         <Animated.View style={phase1Style}>
           <TypewriterText text={OPENING_LINE} colors={colors} />
 
-          <View style={{ marginTop: Spacing['6'] }}>
+          <View style={{ marginTop: Spacing['8'] }}>
             <OrbitalLoader accent={colors.accent} isSettled={false} />
           </View>
 
