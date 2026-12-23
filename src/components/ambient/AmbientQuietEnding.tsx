@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -29,7 +29,7 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 
@@ -120,7 +120,8 @@ export function AmbientQuietEnding({
               <AmbientText style={[styles.body, { color: colors.textMuted }]}>
                 {copy.quietBody}
               </AmbientText>
-              <Pressable
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 onPress={() => toggle()}
                 disabled={status === 'loading'}
                 accessibilityRole="button"
@@ -132,8 +133,9 @@ export function AmbientQuietEnding({
                 ) : (
                   <PlayIcon size={IconSize['3xl']} color={colors.accent} />
                 )}
-              </Pressable>
-              <Pressable
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 ref={settingsTrigger}
                 onPress={() => setSettings(true)}
                 accessibilityRole="button"
@@ -144,7 +146,7 @@ export function AmbientQuietEnding({
                   {track.title}
                 </AmbientText>
                 <CaretDownIcon size={IconSize.md} color={colors.textMuted} />
-              </Pressable>
+              </TouchableOpacity>
               <AmbientText
                 accessibilityLiveRegion="polite"
                 style={[styles.label, { color: colors.textMuted }]}
@@ -153,11 +155,11 @@ export function AmbientQuietEnding({
                   ? 'Play only if you would like'
                   : ambientStatusText(playback)}
               </AmbientText>
-              <Pressable onPress={finish} accessibilityRole="button" style={styles.finish}>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
                   Finish for tonight
                 </AmbientText>
-              </Pressable>
+              </TouchableOpacity>
             </>
           ) : (
             <>
@@ -171,11 +173,11 @@ export function AmbientQuietEnding({
                 onPress={() => setQuiet(true)}
                 style={styles.primary}
               />
-              <Pressable onPress={finish} accessibilityRole="button" style={styles.finish}>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
                   Return to Today
                 </AmbientText>
-              </Pressable>
+              </TouchableOpacity>
             </>
           )}
         </ScrollView>

@@ -27,7 +27,6 @@ import {
   type ScriptureExplainSource,
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
-import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 
 interface ScriptureExplainSheetProps {

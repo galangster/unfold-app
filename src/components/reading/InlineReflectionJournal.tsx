@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { AppState, View, TextInput, Keyboard, Pressable, StyleSheet, TouchableOpacity } from 'react-native';
+import { AppState, View, TextInput, Keyboard, StyleSheet, TouchableOpacity } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, {
@@ -754,7 +754,8 @@ export function InlineReflectionJournal({
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(questions.length * 100 + 200)}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           testID="reflection-journal-link"
           accessibilityRole="button"
           accessibilityLabel="Continue in Journal"
@@ -782,7 +783,7 @@ export function InlineReflectionJournal({
               Continue in Journal →
             </Text>
           </View>
-        </Pressable>
+        </TouchableOpacity>
       </Animated.View>
     </View>
   );

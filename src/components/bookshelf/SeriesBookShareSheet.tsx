@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,7 +12,7 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 
@@ -115,7 +115,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
   return <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <Pressable onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></Pressable>
+        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>

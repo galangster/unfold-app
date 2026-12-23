@@ -12,6 +12,7 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
+  TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
@@ -71,7 +72,7 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
@@ -335,7 +336,8 @@ function SheetShuffleRow() {
       <AmbientText style={[styles.note, { color: colors.textMuted }]}>
         {shuffle ? 'The next piece is mixed in.' : 'The next piece follows softly.'}
       </AmbientText>
-      <Pressable
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
         onPress={() => {
           setAmbientShuffle(!shuffle);
           void Haptics.selectionAsync();
@@ -352,7 +354,7 @@ function SheetShuffleRow() {
         <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
           {shuffle ? 'On' : 'Off'}
         </AmbientText>
-      </Pressable>
+      </TouchableOpacity>
     </>
   );
 }
@@ -371,7 +373,8 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         : 'Off';
 
   return (
-    <Pressable
+    <TouchableOpacity
+      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Timer. ${detail}`}
@@ -385,7 +388,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         {detail}
       </AmbientText>
       <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 
@@ -421,7 +424,8 @@ function SheetTimerPanel({
         </View>
       ) : null}
       {TIMER_CHOICES.map((minutes) => (
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           key={minutes}
           onPress={() => onSelectDuration(minutes)}
           accessibilityRole="radio"
@@ -440,7 +444,7 @@ function SheetTimerPanel({
           {selectedDuration === minutes ? (
             <CheckIcon size={IconSize.xl} color={colors.accent} />
           ) : null}
-        </Pressable>
+        </TouchableOpacity>
       ))}
       <Button
         size="lg"
@@ -450,7 +454,8 @@ function SheetTimerPanel({
         style={styles.primary}
       />
       {timerStatus === 'running' ? (
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           onPress={() => {
             setAmbientTimer(0);
             close();
@@ -461,7 +466,7 @@ function SheetTimerPanel({
           <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
             Cancel timer
           </AmbientText>
-        </Pressable>
+        </TouchableOpacity>
       ) : null}
     </>
   );
@@ -644,21 +649,23 @@ export function AmbientSoundSheet({
           />
           <View pointerEvents="box-none" style={styles.sheetHeader}>
             {timerPanel ? (
-              <Pressable
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 onPress={() => setTimerPanel(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Back to sounds"
                 style={styles.iconButton}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
-              </Pressable>
+              </TouchableOpacity>
             ) : null}
             <View pointerEvents="none" style={styles.flex}>
               <AmbientText accessibilityRole="header" style={[styles.sheetTitle, { color: colors.text }]}>
                 {timerPanel ? 'Timer' : 'Music'}
               </AmbientText>
             </View>
-            <Pressable
+            <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               onPress={close}
               accessibilityRole="button"
               style={styles.iconButton}
@@ -666,7 +673,7 @@ export function AmbientSoundSheet({
               <AmbientText style={[styles.actionText, { color: colors.accent }]}>
                 Done
               </AmbientText>
-            </Pressable>
+            </TouchableOpacity>
           </View>
         </View>
         <ScrollView
@@ -689,7 +696,8 @@ export function AmbientSoundSheet({
               <SheetShuffleRow />
               <AmbientVolumeControl />
               <SheetTimerStatusRow onPress={() => setTimerPanel(true)} />
-              <Pressable
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   stopAmbientSound();
                   close();
@@ -700,7 +708,7 @@ export function AmbientSoundSheet({
                 <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
                   Turn sound off
                 </AmbientText>
-              </Pressable>
+              </TouchableOpacity>
             </>
           )}
         </ScrollView>

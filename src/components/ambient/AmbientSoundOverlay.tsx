@@ -4,6 +4,7 @@ import {
   findNodeHandle,
   Platform,
   Pressable,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
@@ -43,7 +44,7 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
@@ -73,14 +74,15 @@ function EndedTimerNotice({
       <AmbientText style={{ fontFamily: FontFamily.body, color: colors.text, flex: 1 }}>
         Your time is up. Stay as long as you like.
       </AmbientText>
-      <Pressable
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Dismiss timer notice"
         onPress={onDismiss}
         style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
       >
         <XIcon size={IconSize.lg} color={colors.textMuted} />
-      </Pressable>
+      </TouchableOpacity>
     </View>
   );
 }

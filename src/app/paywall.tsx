@@ -799,13 +799,14 @@ export default function PaywallScreen() {
           status-bar inset. Previously it lived inside the scroll header padded
           by insets.top, which floated it ~80pt below the sheet's top edge. */}
       <Pressable
+        cssInterop={false}
         onPress={handleClose}
         disabled={exitDisabled}
         accessibilityLabel="Close"
         accessibilityRole="button"
         accessibilityState={{ disabled: exitDisabled }}
         hitSlop={8}
-        style={{
+        style={({ pressed }) => ({
           position: 'absolute',
           top: 12,
           right: Spacing['5'] + insets.right,
@@ -814,8 +815,8 @@ export default function PaywallScreen() {
           height: 44,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: isPurchasing ? 0.5 : 1,
-        }}
+          opacity: isPurchasing ? 0.5 : pressed ? PressOpacity.default : 1,
+        })}
       >
         <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
       </Pressable>

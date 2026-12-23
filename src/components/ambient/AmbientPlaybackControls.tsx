@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { SkipBackIcon, SkipForwardIcon, PauseIcon, PlayIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
@@ -8,7 +8,7 @@ import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AMBIENT_TRACKS, formatTrackDuration } from '@/lib/ambient-audio-catalog';
 import { seekAmbientSound, skipAmbientSound } from '@/lib/ambient-audio';
 import { AmbientText } from './AmbientText';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { FontSize } from '@/constants/fonts';
 
 export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) {
@@ -53,15 +53,15 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
         <AmbientText style={[styles.time, { color: colors.textMuted }]}>{formatTrackDuration(duration)}</AmbientText>
       </View>
       <View style={styles.buttons}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous song" onPress={() => skipAmbientSound('previous')} style={styles.button}>
+        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel="Previous song" onPress={() => skipAmbientSound('previous')} style={styles.button}>
           <SkipBackIcon size={IconSize['2xl']} color={colors.accent} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={status === 'playing' ? 'Pause music' : 'Resume music'} onPress={onToggle} style={styles.button}>
+        </TouchableOpacity>
+        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel={status === 'playing' ? 'Pause music' : 'Resume music'} onPress={onToggle} style={styles.button}>
           {status === 'playing' ? <PauseIcon size={IconSize['3xl']} color={colors.accent} /> : <PlayIcon size={IconSize['3xl']} color={colors.accent} />}
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next song" onPress={() => skipAmbientSound('next')} style={styles.button}>
+        </TouchableOpacity>
+        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel="Next song" onPress={() => skipAmbientSound('next')} style={styles.button}>
           <SkipForwardIcon size={IconSize['2xl']} color={colors.accent} />
-        </Pressable>
+        </TouchableOpacity>
       </View>
     </View>
   );
