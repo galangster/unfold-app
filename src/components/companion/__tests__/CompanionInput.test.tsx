@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, Linking, Text, TextInput } from 'react-native';
 import {
   COMPANION_GREETINGS,
   COMPANION_GREETINGS_WITH_NAME,
@@ -172,10 +172,20 @@ describe('CompanionInput send clearing', () => {
         .some((node: any) => node.props.children === '4,001 / 4,000')
     ).toBe(true);
 
+    const line = 'Too long to send. Shorten it by 1 character.';
+    const lines = () => tree.root.findAllByType(Text).filter((node: any) => node.props.children === line);
+    expect(lines().length).toBeGreaterThan(0);
+
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     pressSend(tree);
+    expect(announce).toHaveBeenCalledWith(line);
+    announce.mockRestore();
 
     expect(onSend).toHaveBeenCalledWith(message);
     expect(tree.root.findByType(TextInput).props.value).toBe(message);
+
+    enterText(tree, message.slice(1));
+    expect(lines()).toHaveLength(0);
   });
 
   it('updates the native font-scale prop without remounting or clearing the draft', () => {
