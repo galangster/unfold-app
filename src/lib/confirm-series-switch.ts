@@ -5,7 +5,7 @@ import { useUnfoldStore } from '@/lib/store';
 export function confirmSeriesSwitch(currentId: string, beginSetup: () => void) {
   Alert.alert(
     'Start a new series?',
-    'Your current series will pause when the new one is ready. You can resume it from Past series anytime.',
+    'Your current series will pause when the new one is ready. You can return to it from Past series when its next reading opens.',
     [
       { text: 'Cancel', style: 'cancel' },
       {
