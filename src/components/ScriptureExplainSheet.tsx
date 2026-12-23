@@ -211,7 +211,7 @@ export function ScriptureExplainSheet({
           label={`Ask ${companionName ?? 'your companion'} about this`}
           accessibilityHint="Starts a new chat with this passage"
           testID="scripture-explain-ask"
-          onPress={() => onAsk(reference.trim())}
+          onPress={() => onAsk({ reference: reference.trim(), text: passageText, translation: displayTranslation })}
         />
       ) : null}
     >
