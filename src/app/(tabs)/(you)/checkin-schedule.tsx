@@ -221,7 +221,7 @@ export default function CheckInScheduleScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[PAGE_FRAME, { padding: Spacing['5'] }]}
+        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingVertical: Spacing['5'] }]}
       >
         {/* Default time */}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>

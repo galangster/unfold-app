@@ -76,7 +76,7 @@ export default function RecentlyDeletedScreen() {
           {orderedDeletedNotes.length === 0 ? (
             <View style={styles.empty}>
               <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
-              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Deleted notes will appear here until their retention period ends.</Text>
+              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>If you delete a note, you can bring it back from here.</Text>
             </View>
           ) : (
             orderedDeletedNotes.map(({ note, deletedAt }, index) => {
