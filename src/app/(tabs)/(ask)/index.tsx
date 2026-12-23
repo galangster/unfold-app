@@ -84,6 +84,8 @@ import {
   getCompanionDailyUsage,
   FREE_COMPANION_DAILY_LIMIT,
 } from '@/lib/premium-gating';
+import { useCompanionChatStore } from '@/lib/companion-chat-store';
+import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
@@ -104,6 +106,7 @@ const MessageItem = React.memo(function MessageItem({
   reducedMotion,
   onVersePress,
   onRetry,
+  onOpenEarlierChat,
   retryDisabled,
 }: {
   item: CompanionMessage;
@@ -120,6 +123,7 @@ const MessageItem = React.memo(function MessageItem({
   reducedMotion: boolean;
   onVersePress: (reference: string) => void;
   onRetry?: () => void;
+  onOpenEarlierChat: (chat: EarlierChat) => void;
   retryDisabled: boolean;
 }) {
   const { colors } = useTheme();
@@ -189,6 +193,7 @@ const MessageItem = React.memo(function MessageItem({
           reduceMotion={reducedMotion}
           onVersePress={onVersePress}
           onRetry={onRetry}
+          onOpenEarlierChat={onOpenEarlierChat}
           retryDisabled={retryDisabled}
         />
       </Pressable>
@@ -207,6 +212,7 @@ const MessageItem = React.memo(function MessageItem({
   prev.item.status === next.item.status &&
   prev.item.interrupted === next.item.interrupted &&
   prev.item.errorCopy === next.item.errorCopy &&
+  prev.item.earlierChats === next.item.earlierChats &&
   prev.isStreaming === next.isStreaming &&
   prev.isLookingUp === next.isLookingUp &&
   prev.dayLabel === next.dayLabel &&
@@ -218,6 +224,7 @@ const MessageItem = React.memo(function MessageItem({
   prev.isFirstInGroup === next.isFirstInGroup &&
   prev.isLastMessage === next.isLastMessage &&
   prev.onRetry === next.onRetry &&
+  prev.onOpenEarlierChat === next.onOpenEarlierChat &&
   prev.retryDisabled === next.retryDisabled
 );
 
@@ -569,6 +576,18 @@ export default function CompanionScreen() {
   // Show suggestion chips only when not streaming and there are suggestions
   const showSuggestions = !isStreaming && suggestions.length > 0 && messages.length > 0;
 
+  const handleOpenEarlierChat = useCallback((chat: EarlierChat) => {
+    const store = useCompanionChatStore.getState();
+    const target = store.conversations.find((conversation) => conversation.id === chat.conversationId);
+    if (!target) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    stopGeneration();
+    store.setActiveConversation(target.id);
+    // The message it saw, so the reader lands on the words themselves.
+    const seen = target.messages.find((message) => message.timestamp === chat.at);
+    if (seen) setSoughtMessageId(seen.id);
+  }, [stopGeneration]);
+
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<CompanionMessage>) => {
       const msgs = invertedMessagesRef.current;
@@ -612,11 +631,12 @@ export default function CompanionScreen() {
           reducedMotion={reducedMotion}
           onVersePress={handleVersePress}
           onRetry={onRetry}
+          onOpenEarlierChat={handleOpenEarlierChat}
           retryDisabled={onRetry !== undefined && isStreaming}
         />
       );
     },
-    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain]
+    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain, handleOpenEarlierChat]
   );
 
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);

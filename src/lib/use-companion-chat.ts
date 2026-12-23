@@ -34,6 +34,7 @@ import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
 import { SONNET_REQUEST_MODEL } from './ai-model';
+import { readEarlierChats, type EarlierChat } from './companion-earlier-chats';
 import { readSuggestionList, replySuggestions, suggestionsForConversation } from './companion-suggestions';
 
 /**
@@ -158,7 +159,7 @@ interface SSECallbacks {
   onToken: (text: string) => void;
   onThinking: () => void;
   /** `suggestions` is undefined when the done frame carried no list. */
-  onDone: (suggestions: string[] | undefined, cleanText?: string) => void;
+  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[]) => void;
   onError: (message: string) => void;
   onActivity: () => void;
 }
@@ -278,7 +279,7 @@ async function consumeSSE(
     }
     if (typeof event.t === 'string' && event.t) onToken(event.t);
     if (event.d) {
-      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined);
+      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb));
       return 'done';
     }
     if (event.error) {
@@ -659,12 +660,13 @@ export function useCompanionChat() {
         };
         // The finish both reply paths share: the deep links out of the text,
         // the chips, the stored reply and the announcement.
-        const completeReply = (rawText: string, sent: string[] | undefined) => {
+        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[]) => {
           const { cleanContent, deepLinks } = parseDeepLinks(rawText);
           const suggestions = replySuggestions(sent, cleanContent, chipDraw);
           updateMessage(companionId, {
             content: cleanContent,
             deepLinks,
+            earlierChats,
             status: 'complete',
             suggestions,
           }, streamConversationId);
@@ -705,6 +707,9 @@ export function useCompanionChat() {
               model: SONNET_REQUEST_MODEL,
               conversationId: streamConversationId,
               context: companionContext,
+              // This app names the earlier chats a reply looked at, so the
+              // server may look. It must not for an app that cannot say so.
+              showsEarlierChats: true,
             }),
             abortController.signal,
             {
@@ -729,10 +734,10 @@ export function useCompanionChat() {
                 searchingIndicatorOn = true;
                 if (isStreamConversationVisible()) setIsSearching(true);
               },
-              onDone: (sug, cleanText) => {
+              onDone: (sug, cleanText, earlierChats) => {
                 cancelThrottle();
                 if (isStreamConversationVisible()) setIsSearching(false);
-                completeReply(cleanText || accumulatedText, sug);
+                completeReply(cleanText || accumulatedText, sug, earlierChats);
               },
               onError: (msg) => {
                 serverErrorMessage = companionFacingError(msg);

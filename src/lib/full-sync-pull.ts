@@ -670,6 +670,7 @@ function mapMessage(
     feedback: (asString(row.feedback) as CompanionMessage['feedback']) ?? null,
     feedbackReason: asString(row.feedbackReason) ?? null,
     deepLinks: asArray(row.deepLinks) as CompanionMessage['deepLinks'],
+    earlierChats: current?.earlierChats,
     interrupted: remoteInterrupted === undefined ? current?.interrupted : remoteInterrupted,
     errorCopy: pulledCompanionErrorCopy(row, status, current?.errorCopy),
     updatedAt: recordUpdatedAt(record),
