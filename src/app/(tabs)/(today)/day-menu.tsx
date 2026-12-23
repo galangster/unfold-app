@@ -147,6 +147,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           {devotional.title}
         </Text>
         <Text
+          accessibilityRole="header"
           style={{
             fontFamily: FontFamily.display,
             fontSize: FontSize.title,

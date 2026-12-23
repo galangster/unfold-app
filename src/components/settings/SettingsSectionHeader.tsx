@@ -12,6 +12,7 @@ export function SettingsSectionHeader({ label }: { label: string }) {
   return (
     <View>
       <Text
+        accessibilityRole="header"
         style={{
           ...Typography.sectionHeader,
           color: colors.text,

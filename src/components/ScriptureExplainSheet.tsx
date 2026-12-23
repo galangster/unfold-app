@@ -193,7 +193,7 @@ export function ScriptureExplainSheet({
       <View style={styles.header}>
         <View style={styles.headerTextGroup}>
           <View style={styles.referenceRow}>
-            <Text style={[styles.reference, { color: colors.text }]} numberOfLines={1}>
+            <Text accessibilityRole="header" style={[styles.reference, { color: colors.text }]} numberOfLines={1}>
               {response?.reference ?? reference}
             </Text>
             <View style={[styles.translationPill, { backgroundColor: alpha(colors.accent, 0.10) }]}>

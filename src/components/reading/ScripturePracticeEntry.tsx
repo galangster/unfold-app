@@ -22,7 +22,7 @@ export function ScripturePracticeEntry({ reference, onBegin }: ScripturePractice
       testID="scripture-practice-entry"
       accessibilityRole="summary"
     >
-      <Text style={[styles.kicker, { color: colors.accent }]}>
+      <Text accessibilityRole="header" style={[styles.kicker, { color: colors.accent }]}>
         Begin with Scripture
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>

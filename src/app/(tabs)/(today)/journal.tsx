@@ -1022,7 +1022,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             {activeMode === 'freewrite' && (
               <>
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                  <Text style={[jStyles.freewriteTitle, { color: colors.text }]}>
+                  <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text }]}>
                     What's stirring?
                   </Text>
                 </Animated.View>

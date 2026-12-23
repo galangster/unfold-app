@@ -284,7 +284,7 @@ export function ExclusiveOfferSheet({
           </View>
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}
-          <Text style={[styles.headline, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
             {offeringFailed ? 'Unfold Premium' : 'Exclusive Offer'}
           </Text>
 

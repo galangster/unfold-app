@@ -149,10 +149,13 @@ export function ScatterTitle({
     return result;
   }, [text]);
 
+  // Each letter is its own element, so without one label VoiceOver spells the title out.
+  const titleA11y = { accessible: true, accessibilityLabel: text, accessibilityRole: 'header' } as const;
+
   // Reduced motion: show immediately in accent color
   if (reducedMotion) {
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      <View {...titleA11y} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {words.map((w, wi) => (
           <View key={`w-${wi}`} style={{ flexDirection: 'row' }}>
             {w.word.split('').map((char, ci) => (
@@ -188,7 +191,7 @@ export function ScatterTitle({
   }
 
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+    <View {...titleA11y} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
       {words.map((w, wi) => (
         <View key={`w-${wi}`} style={{ flexDirection: 'row' }}>
           {w.word.split('').map((char, ci) => {

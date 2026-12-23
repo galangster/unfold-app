@@ -75,7 +75,7 @@ export default function RecentlyDeletedScreen() {
 
           {orderedDeletedNotes.length === 0 ? (
             <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
+              <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
               <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Deleted notes will appear here until their retention period ends.</Text>
             </View>
           ) : (
@@ -90,7 +90,7 @@ export default function RecentlyDeletedScreen() {
                 >
                   {marker ? (
                     <View style={styles.monthHeader} accessibilityRole="header">
-                      <Text style={[styles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
+                      <Text accessibilityRole="header" style={[styles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
                       <Text style={[styles.monthCount, { color: colors.textMuted }]}>{marker.countLabel}</Text>
                     </View>
                   ) : null}

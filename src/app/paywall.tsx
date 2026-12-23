@@ -864,6 +864,7 @@ export default function PaywallScreen() {
           {/* Hero — title + subtitle */}
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
             <Text
+              accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
                 fontSize: FontSize['3xl'],

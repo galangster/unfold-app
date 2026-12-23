@@ -52,7 +52,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
         <BookOpenTextIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
       </View>
 
-      <Text style={[styles.emptyHeadline, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.emptyHeadline, { color: colors.text }]}>
         {headline}
       </Text>
 

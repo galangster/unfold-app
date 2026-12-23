@@ -276,7 +276,7 @@ function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
   const { colors } = useTheme();
   return (
     <View style={archiveStyles.monthHeader} accessibilityRole="header">
-      <Text style={[archiveStyles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
+      <Text accessibilityRole="header" style={[archiveStyles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
       <Text style={[archiveStyles.monthCount, { color: colors.textMuted }]}>
         {marker.countLabel}
       </Text>
@@ -289,7 +289,7 @@ function JournalNoResults({ message, onClear }: { message: string; onClear: () =
   return (
     <View style={mainStyles.noResultsContainer}>
       <MagnifyingGlassIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
-      <Text style={[archiveStyles.emptyTitle, { color: colors.text }]}>No matches</Text>
+      <Text accessibilityRole="header" style={[archiveStyles.emptyTitle, { color: colors.text }]}>No matches</Text>
       <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>{message}</Text>
       <TouchableOpacity
         accessibilityRole="button"
@@ -328,7 +328,7 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
         style={{ opacity: 0.5 }}
       />
 
-      <Text style={[emptyStyles.headline, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[emptyStyles.headline, { color: colors.text }]}>
         Your notebook awaits.
       </Text>
 
@@ -1605,6 +1605,7 @@ export default function JournalHubScreen() {
             style={mainStyles.headerRow}
           >
             <Text
+              accessibilityRole="header"
               key={adaptiveLayout.fontScale}
               style={[mainStyles.headerTitle, { color: colors.text }]}
             >
@@ -1947,7 +1948,7 @@ export default function JournalHubScreen() {
               )}
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
                 <View style={mainStyles.noResultsContainer}>
-                  <Text style={[archiveStyles.emptyTitle, { color: colors.text }]}>No written reflections yet</Text>
+                  <Text accessibilityRole="header" style={[archiveStyles.emptyTitle, { color: colors.text }]}>No written reflections yet</Text>
                   <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>Write one after a reading and it gathers here by month.</Text>
                   <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={mainStyles.emptyAction} />
                 </View>

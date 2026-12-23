@@ -60,7 +60,7 @@ export function ActiveSeriesBookHero({
                 accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
                 style={[StyleSheet.absoluteFill, styles.interior, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
                 <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
-                <Text allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
+                <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
                   style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
                 {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
                 {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}

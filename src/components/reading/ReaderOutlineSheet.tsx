@@ -97,7 +97,7 @@ export function ReaderOutlineSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} contentPadding={Spacing['5']} bottomPadding={Spacing['6']}>
-      <Text style={[styles.title, { color: colors.text }]}>{day?.title ?? 'This reading'}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{day?.title ?? 'This reading'}</Text>
       {day?.scriptureReference ? (
         <Text style={[styles.subtitle, { color: colors.textMuted }]}>{day.scriptureReference}</Text>
       ) : null}
@@ -244,7 +244,7 @@ function EmptyRow({
   return (
     <View style={styles.empty}>
       <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>{icon}</View>
-      <Text style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
       <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{body}</Text>
     </View>
   );

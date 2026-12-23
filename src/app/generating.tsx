@@ -1204,7 +1204,7 @@ export default function GeneratingScreen() {
             <WarningCircleIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
           </View>
 
-          <Text style={[genStyles.errorTitle, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[genStyles.errorTitle, { color: colors.text }]}>
             {isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
           </Text>
           <Text style={[genStyles.errorMessage, { color: colors.textMuted }]}>
@@ -1281,6 +1281,7 @@ export default function GeneratingScreen() {
 
             <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).delay(beat(2)))}>
               <Text
+                accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: FontSize['4xl'],
@@ -1419,6 +1420,7 @@ export default function GeneratingScreen() {
               style={{ width: '100%', maxWidth: 420, alignItems: 'center', marginBottom: Spacing['3'] }}
             >
               <Text
+                accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: FontSize.headline,

@@ -507,7 +507,7 @@ export default function RevealScreen() {
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
             {reducedMotion ? (
-              <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], textAlign: 'center', color: colors.text }}>
+              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], textAlign: 'center', color: colors.text }}>
                 {dayTitle ?? "Today's Reading"}
               </Text>
             ) : <ScatterTitle

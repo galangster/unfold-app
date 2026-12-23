@@ -309,7 +309,7 @@ export function ScripturePracticeSheet({
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
           </Text>
           <TouchableOpacity
@@ -608,7 +608,7 @@ function StepBody({
       <Text style={[styles.stepCount, { color: colors.textMuted }]}>
         {`${stepIndex + 1} of ${stepCount}`}
       </Text>
-      <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
+      <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
       <Text style={[styles.prompt, { color: colors.textMuted }]}>{step.prompt}</Text>
 
       {manuscript ? (

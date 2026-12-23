@@ -468,6 +468,7 @@ export default function EveningWindDownScreen() {
             </View>
 
             <Text
+              accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
                 fontSize: FontSize.headline,

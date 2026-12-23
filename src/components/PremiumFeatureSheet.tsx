@@ -267,7 +267,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
                   <IconComponent size={28} color={colors.accent} weight="light" />
                 </View>
 
-                <Text style={[pfStyles.headline, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
                   {config.headline}
                 </Text>
 

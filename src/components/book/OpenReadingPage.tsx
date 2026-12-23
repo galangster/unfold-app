@@ -97,7 +97,7 @@ export function OpenReadingPage({
         </Text>
         {page.chapterName ? <Text style={[styles.chapter, { color: paper.muted }]}>{page.chapterName}</Text> : null}
         {page.title ? (
-          <Text style={[styles.title, { color: paper.ink }]}>{page.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: paper.ink }]}>{page.title}</Text>
         ) : null}
         {page.invitation ? (
           <Text style={[styles.invitation, { color: paper.muted }]}>

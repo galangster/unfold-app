@@ -44,6 +44,7 @@ export function TomorrowPreview({ title, teaser, colors }: TomorrowPreviewProps)
         </Text>
       </View>
       <Text
+        accessibilityRole="header"
         textBreakStrategy="highQuality"
         lineBreakStrategyIOS="standard"
         testID="tomorrow-title"
