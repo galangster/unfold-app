@@ -150,7 +150,9 @@ const mockStoreState: MockStoreState = {
     mockStoreState.journalEntries.find((entry) => entry.devotionalId === devotionalId && entry.dayNumber === dayNumber),
 };
 
+const mockFlushStore = jest.fn();
 jest.mock('@/lib/store', () => ({
+  flushUnfoldStorePersist: () => mockFlushStore(),
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
@@ -460,6 +462,43 @@ describe('DevotionalCard composer integration', () => {
     });
     expect(onContinue).toHaveBeenCalledWith(1);
 
+    jest.useRealTimers();
+  });
+
+  it('says when the words are saved, and saves them when the app leaves the screen', () => {
+    jest.useFakeTimers();
+    const { AppState } = require('react-native');
+    const listeners: ((state: string) => void)[] = [];
+    const originalListen = AppState.addEventListener;
+    AppState.addEventListener = (_: string, fn: (state: string) => void) => {
+      listeners.push(fn);
+      return { remove: () => {} };
+    };
+    const onSaveFreeWrite = jest.fn();
+    const tree = renderInAct(
+      <DevotionalCard state={makeCompleteTodayState({ reflectionStatus: 'empty', freeWriteDraft: '', onSaveFreeWrite })} />,
+    );
+    const field = () => tree.root.findByProps({ testID: 'home-reflect-composer' });
+    const line = () => textContent(tree.root.findAllByProps({ testID: 'home-reflect-save-line' })[0]);
+
+    expect(tree.root.findAllByProps({ testID: 'home-reflect-save-line' })).toHaveLength(0);
+    act(() => field().props.onFocus());
+    expect(line()).toBe('Saves to your Journal as you write');
+
+    act(() => field().props.onChangeText('Be still.'));
+    expect(line()).toBe('Saves to your Journal as you write');
+    act(() => { jest.advanceTimersByTime(900); });
+    expect(line()).toBe('Saved to Journal');
+
+    act(() => field().props.onChangeText('Be still. I needed'));
+    mockFlushStore.mockClear();
+    act(() => listeners.forEach((fn) => fn('background')));
+    expect(onSaveFreeWrite).toHaveBeenLastCalledWith(expect.anything(), 'Be still. I needed');
+    expect(mockFlushStore).toHaveBeenCalledTimes(1);
+    expect(line()).toBe('Saved to Journal');
+
+    act(() => tree.unmount());
+    AppState.addEventListener = originalListen;
     jest.useRealTimers();
   });
 
