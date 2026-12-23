@@ -51,6 +51,9 @@ describe('todayTheme wired into the companion empty state', () => {
   });
 
   it('passes todayTheme through to CompanionEmptyState', () => {
+    // The day the reader can open today, not the next one that finishing
+    // today's reading already moves the series to.
+    expect(source).toContain('const todayTheme = readingDay?.title;');
     expect(source).toMatch(/<CompanionEmptyState onSelectStarter=\{handleSend\} todayTheme=\{todayTheme\} \/>/);
   });
 });

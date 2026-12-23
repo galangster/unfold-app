@@ -5,12 +5,13 @@
  * ANIMATION STORYBOARD — Chip Interactions
  *
  *   0ms   staggered entrance: fade + slide up (250ms, 60ms stagger)
- *   tap   pressed chip: scale 0.95 (spring, critically-damped)
+ *   tap   pressed chip: scale 0.97 (spring, critically-damped)
  *   release: scale 1.0 (spring)
  *   unmount: all chips fade out (150ms)
  */
 import { useEffect } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   FadeOut,
   useSharedValue,
@@ -33,10 +34,12 @@ import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { Fixed } from '@/constants/colors';
 
+const CHIP_HIT_SLOP = { top: Spacing['1'], bottom: Spacing['1'] };
+
 const EASE_OUT = Ease.out;
 
 // Edge-fade bands as a fraction of the row width. Leading kept tight so the
-// 56pt companion-text alignment stays crisp; trailing carries the bezel softening.
+// companion-text alignment stays crisp; trailing carries the bezel softening.
 const CHIP_LEADING_FADE = 0.02;
 const CHIP_TRAILING_FADE = 0.09;
 
@@ -83,6 +86,12 @@ function AnimatedChip({
     <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}>
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
+        accessibilityRole="button"
+        accessibilityLabel={smartQuotes(text)}
+        accessibilityHint="Sends this to your companion"
+        // The chip stays its own height so the reserved row does not move, but
+        // the tap area reaches the 44-point minimum.
+        hitSlop={CHIP_HIT_SLOP}
         onPressIn={() => {
           scale.value = reducedMotion ? 1 : withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
         }}
@@ -130,7 +139,7 @@ export function SuggestionChips({ suggestions, onSelect, visible }: Props) {
       {/* Horizontal edge fade — chips soften at the screen bezel instead of
           hard-clipping mid-pill. The mask only touches alpha, so it reads
           identically on dark and light. The leading band is kept narrow so the
-          56pt companion-text alignment is preserved; the trailing band carries
+          companion-text alignment is preserved; the trailing band carries
           the bezel fade. */}
       <MaskedView
         style={{ flexGrow: 0 }}
