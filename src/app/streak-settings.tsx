@@ -9,7 +9,9 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
+import { format } from 'date-fns';
 import {
+  CheckIcon,
   SunDimIcon,
   SunIcon,
   SparkleIcon,
@@ -20,13 +22,14 @@ import { Radius } from '@/constants/radius';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
+import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
+import { getReadingWeek, hasReadDevotionalToday, hasReadTodayGlobal, type ReadingWeekDay } from '@/lib/home-devotional-state';
 import { STREAK_STARTS_TOMORROW_COPY } from '@/lib/streak-helpers';
 import { Fixed } from '@/constants/colors';
 
@@ -150,6 +153,41 @@ function FactRow({ label, detail, value, divided }: { label: string; detail?: st
   );
 }
 
+/** Seven labels share one row, so they stop growing before they touch. */
+const WEEK_LABEL_MAX_SCALE = 1.8;
+
+/** The last seven days, today last and ringed. A gold dot is a day with a finished reading. */
+function WeekRow({ week }: { week: ReadingWeekDay[] }) {
+  const { colors } = useTheme();
+  const readDays = week.filter((day) => day.read).map((day) => (day.isToday ? 'today' : format(day.date, 'EEEE')));
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Read in the last seven days: ${readDays.join(', ')}`}
+      style={ssStyles.weekRow}
+    >
+      {week.map((day) => (
+        <View key={day.key} style={ssStyles.weekDay}>
+          <View
+            style={[
+              ssStyles.weekDot,
+              { backgroundColor: day.read ? colors.accent : 'transparent', borderColor: day.read || day.isToday ? colors.accent : colors.border },
+            ]}
+          >
+            {day.read ? <CheckIcon size={IconSize.xs} color={accentFillInk(colors.accent, colors.background)} weight="bold" /> : null}
+          </View>
+          <Text
+            maxFontSizeMultiplier={WEEK_LABEL_MAX_SCALE}
+            style={[ssStyles.weekLabel, { color: day.isToday ? colors.text : colors.textMuted }]}
+          >
+            {format(day.date, 'EEEEE')}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export default function StreakSettingsScreen() {
   const guardedBack = useGuardedBack();
   const { colors, isDark } = useTheme();
@@ -172,6 +210,7 @@ export default function StreakSettingsScreen() {
     () => hasReadDevotionalToday({ devotionals, currentDevotionalId, now: calendarNow }),
     [devotionals, currentDevotionalId, calendarNow],
   );
+  const week = useMemo(() => getReadingWeek(devotionals, calendarNow), [devotionals, calendarNow]);
   const toggleWeekendAmnesty = useUnfoldStore((s) => s.toggleWeekendAmnesty);
 
   const handleBack = () => {
@@ -253,6 +292,9 @@ export default function StreakSettingsScreen() {
                 </View>
               </View>
 
+              {/* After a reinstall the streak can come before the readings; show no empty week then. */}
+              {week.some((day) => day.read) ? <WeekRow week={week} /> : null}
+
               {/* Progress bar to next tier */}
               {nextTier ? (
                 <View style={ssStyles.progressSection}>
@@ -265,11 +307,9 @@ export default function StreakSettingsScreen() {
                     <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                       {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
                     </Text>
-                    {lastReadDate ? (
-                      <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                        {`Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`}
-                      </Text>
-                    ) : null}
+                    <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
+                      {hasReadToday || week[6].read || hasReadTodayGlobal({ streakLastReadDate: lastReadDate, now: calendarNow }) ? 'Read today' : 'Not read yet today'}
+                    </Text>
                   </View>
                 </View>
               ) : (
@@ -423,6 +463,17 @@ const ssStyles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   streakLevel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing['5'] },
+  weekDay: { alignItems: 'center', gap: Spacing['1'] },
+  weekDot: {
+    width: 26,
+    height: 26,
+    borderRadius: Radius.full,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   progressSection: {
     marginTop: Spacing['5'],
   },
