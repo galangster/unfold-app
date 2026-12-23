@@ -23,6 +23,7 @@ import { Shadow, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
+import { SettingsDoors } from '@/components/settings/SettingsDoors';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
@@ -342,7 +343,7 @@ export default function YouScreen() {
               setSettingsWrapperY((prev) => (prev === nextY ? prev : nextY));
             }}
           >
-          <ProfileSettingsSections onSectionLayout={handleSectionLayout} />
+          {youPanes ? <ProfileSettingsSections onSectionLayout={handleSectionLayout} /> : <SettingsDoors />}
           </View>
           </View>
         </Animated.ScrollView>
