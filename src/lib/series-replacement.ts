@@ -136,7 +136,24 @@ export function clearReplacedSeries(): void {
  * continue. Either can land later and must still end the series it replaces.
  */
 export function forgetReplacedSeriesUnlessPending(): void {
+  if (!isNewSeriesOnItsWay()) clearReplacedSeries();
+}
+
+function isNewSeriesOnItsWay(): boolean {
   const inflight = readInflightGenerationJob();
-  if ((inflight && !inflight.superseded) || readInitialGenerationRequestId()) return;
-  clearReplacedSeries();
+  return Boolean((inflight && !inflight.superseded) || readInitialGenerationRequestId());
+}
+
+/** Longer than the new-series questions take. */
+const REPLACEMENT_QUESTIONS_MS = 60 * 60_000;
+
+/**
+ * The reader may still get the new series they chose: it is on its way, or
+ * they may be answering its questions. An app closed there leaves the record
+ * with nothing asked for, so the choice alone counts for an hour only.
+ */
+export function isSeriesReplacementPending(): boolean {
+  if (!readReplacedSeries()) return false;
+  const chosenAgo = Date.now() - Date.parse(readReplacedSeriesChosenAt() ?? '');
+  return isNewSeriesOnItsWay() || (chosenAgo >= 0 && chosenAgo < REPLACEMENT_QUESTIONS_MS);
 }

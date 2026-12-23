@@ -11,6 +11,7 @@ import {
 } from './devotional-lifecycle';
 import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
 import { isSeriesComplete } from './book-of-seasons';
+import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
@@ -1051,6 +1052,8 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     // the pull writes. Their writes wait up to a few seconds, and a kill in
     // that window with the cursor already saved would skip those rows on
     // every later pull.
+    // A replacement the pull brought is part of what must be on disk.
+    landReplacementFoundByPull();
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, payload.timestamp);
