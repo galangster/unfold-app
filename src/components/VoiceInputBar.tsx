@@ -501,7 +501,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
       exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-      style={[styles.recordingBar, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
+      style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
     >
       {/* What was heard, first and large enough to read while speaking. Past a
           few lines it scrolls, and the latest words stay in view. */}
@@ -595,6 +595,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fullRow: { width: '100%' },
   recordingBar: {
     marginTop: Spacing['2.5'],
     borderRadius: Radius.lg,

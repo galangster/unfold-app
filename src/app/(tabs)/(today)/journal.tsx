@@ -58,6 +58,7 @@ import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
+import { Button } from '@/components/ui/Button';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { buildFreeWritePlaceholder } from '@/lib/journal-freewrite-placeholder';
@@ -1045,22 +1046,25 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     accessibilityLabel="Journal entry"
                     style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
-                  <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                  {/* What can be done with the writing, in one row. A recording takes the whole row. */}
+                  <View style={jStyles.writingActions}>
+                    <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                    {showDeeperButton && (
+                      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
+                        <Button
+                          variant="soft"
+                          label="Go deeper"
+                          loading={loadingDeeper}
+                          loadingLabel="Reflecting…"
+                          icon={isPremium ? <SparkleIcon /> : <LockIcon />}
+                          onPress={handleGoDeeper}
+                          haptic={false}
+                          accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
+                        />
+                      </Animated.View>
+                    )}
+                  </View>
                 </Animated.View>
-
-                {/* Go Deeper button */}
-                {showDeeperButton && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.deeperButtonWrapper}>
-                    <Button
-                      variant="secondary"
-                      label="Go deeper"
-                      loading={loadingDeeper}
-                      onPress={handleGoDeeper}
-                      accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
-                      icon={isPremium ? <SparkleIcon weight="light" /> : <LockIcon weight="light" />}
-                    />
-                  </Animated.View>
-                )}
 
                 {/* Error state */}
                 {deeperError && (
@@ -1452,9 +1456,11 @@ const jStyles = StyleSheet.create({
     lineHeight: Leading[26],
     paddingTop: 0,
   },
-  deeperButtonWrapper: {
+  writingActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    marginTop: Spacing['6'],
+    gap: Spacing['2'],
   },
   errorWrapper: {
     marginTop: Spacing['6'],
