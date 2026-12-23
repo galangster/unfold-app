@@ -57,7 +57,7 @@ import { isVoiceCheckInsEnabled } from '@/lib/voice-feature';
 import { useUnfoldStore, flushUnfoldStorePersistAsync, UserProfile, BibleTranslation, ThemeCategory, DevotionalType, WritingTone, ContentDepth, FaithBackground, LifeStage, RelationshipWithGod, BibleFrequency } from '@/lib/store';
 import { generateAdaptiveQuestion, generateDiagnosticQuestions, generateMirrorBackText, type MirrorBackContent } from '@/lib/devotional-service';
 import { onboardingMirrorBackReflection } from '@/lib/mirror-back-fallback';
-import { THEME_CATEGORIES, DEVOTIONAL_TYPES, BIBLICAL_CHARACTERS, BIBLE_BOOKS_FOR_STUDY } from '@/constants/devotional-types';
+import { THEME_CATEGORIES, DEVOTIONAL_TYPES, BIBLICAL_CHARACTERS } from '@/constants/devotional-types';
 import { pickRandomFromArray } from '@/constants/onboarding-questions';
 import {
   getOfferings,
@@ -128,6 +128,7 @@ import {
 } from '@/lib/onboarding-step-helpers';
 import { ShockStat } from '@/components/onboarding/ShockStat';
 import { GrowthGraph } from '@/components/onboarding/GrowthGraph';
+import { StudyBookList } from '@/components/onboarding/StudyBookList';
 import { MultiSelectPills } from '@/components/onboarding/MultiSelectPills';
 import { VulnerabilityValidation } from '@/components/onboarding/VulnerabilityValidation';
 import { FeatureSummaryCarousel } from '@/components/onboarding/FeatureSummaryCarousel';
@@ -2728,10 +2729,10 @@ function OnboardingFlow() {
           <View style={{ flex: 1 }}>
             <ScrollView showsVerticalScrollIndicator={false} onScroll={handleListScroll} scrollEventThrottle={16}>
               <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
-                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginBottom: Spacing['0.5'] }}>Old Testament</Text>
+                <Text accessibilityRole="header" style={{ ...Typography.sectionHeader, color: colors.text, marginBottom: Spacing['0.5'] }}>Old Testament</Text>
                 {renderCharacterGrid(otCharacters)}
 
-                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginTop: Spacing['2.5'], marginBottom: Spacing['0.5'] }}>New Testament</Text>
+                <Text accessibilityRole="header" style={{ ...Typography.sectionHeader, color: colors.text, marginTop: Spacing['2.5'], marginBottom: Spacing['0.5'] }}>New Testament</Text>
                 {renderCharacterGrid(ntCharacters)}
               </View>
             </ScrollView>
@@ -2739,47 +2740,14 @@ function OnboardingFlow() {
         );
       }
 
-      // Book study — keep original single-column layout
-      const subjects = BIBLE_BOOKS_FOR_STUDY.map(book => ({
-        id: book.name,
-        name: book.name,
-        description: book.description,
-      }));
-
       return (
         <View style={{ flex: 1 }}>
           <ScrollView showsVerticalScrollIndicator={false} onScroll={handleListScroll} scrollEventThrottle={16}>
-            <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
-              {subjects.map((subject) => {
-                const isSelected = data.selectedStudySubject === subject.id;
-                return (
-                  <PressScale activeOpacity={PressOpacity.none}
-                    key={subject.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setData((prev) => ({
-                        ...prev,
-                        selectedStudySubject: isSelected ? undefined : subject.id,
-                      }));
-                    }}
-                  >
-                        <View style={{
-                          backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                          paddingHorizontal: Spacing[5],
-                          paddingVertical: Spacing['3.5'],
-                          borderRadius: Radius.md,
-                          borderWidth: 1,
-                          borderColor: isSelected ? colors.accent : colors.border,
-                        }}>
-                          <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{subject.name}</Text>
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[18] }}>{subject.description}</Text>
-                        </View>
-                  </PressScale>
-                );
-              })}
-            </View>
+            <StudyBookList
+              selected={data.selectedStudySubject}
+              colors={colors}
+              onSelect={(selectedStudySubject) => setData((prev) => ({ ...prev, selectedStudySubject }))}
+            />
           </ScrollView>
         </View>
       );
