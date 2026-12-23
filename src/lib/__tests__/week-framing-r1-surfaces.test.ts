@@ -41,8 +41,6 @@ const R1_COMPONENT_SURFACES: [row: string, file: string][] = [
   ['28 day picker', 'components/book/BookDayList.tsx'],
   ['29 day menu', 'app/(tabs)/(today)/day-menu.tsx'],
   ['30 library paused label', 'app/(tabs)/(you)/past-devotionals.tsx'],
-  ['31 carousel', 'components/home/SeriesCarousel.tsx'],
-  ['31 your series', 'components/home/YourSeriesSection.tsx'],
   ['32 journal header', 'app/(tabs)/(journal)/index.tsx'],
   ['33 dashboard widget', 'widgets/ios/UnfoldDashboard.tsx'],
   ['33 streak widget', 'widgets/ios/UnfoldStreak.tsx'],

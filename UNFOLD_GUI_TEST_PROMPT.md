@@ -147,7 +147,7 @@ The app has 4 visible tabs + 1 hidden: **Today**, **Bible**, **Companion**, **Jo
 - [ ] Tap profile avatar — verify navigation to (you) tab/index
 
 ### Streak Display
-- [ ] Verify streak counter shows (CompactStreakRow or StreakDisplay)
+- [ ] Verify streak counter shows (StreakDisplay)
 - [ ] Verify streak fire/flame animation
 - [ ] Verify streak box styling and count
 
@@ -159,7 +159,7 @@ The app has 4 visible tabs + 1 hidden: **Today**, **Bible**, **Companion**, **Jo
 - [ ] Verify the card has proper styling (gradients, shadows, accent glow)
 
 ### Series Carousel
-- [ ] Verify the series carousel renders (SeriesCarousel / YourSeriesSection)
+- [ ] Verify the series carousel renders 
 - [ ] Scroll the carousel horizontally
 - [ ] Tap a series — verify navigation to series detail
 - [ ] Verify series cards have images, titles, and progress indicators
@@ -388,8 +388,8 @@ The app has 4 visible tabs + 1 hidden: **Today**, **Bible**, **Companion**, **Jo
 - [ ] Type a message — verify text appears in input
 - [ ] Tap send — verify message sends
 - [ ] Verify UserMessageBubble renders your message
-- [ ] Verify TypingIndicator appears while AI responds
-- [ ] Verify StreamingCursor shows during streaming
+- [ ] Verify the pending dots appear while AI responds
+- [ ] Verify text appears as it streams
 - [ ] Verify CompanionMessageContent renders the AI response
 - [ ] Verify RichMessageText formats scripture references, bold, italic
 
