@@ -84,30 +84,19 @@ import {
   type RitualSessions,
 } from './ritual-session';
 import { getDeviceTimezone } from './device-timezone';
+import {
+  ACCENT_THEMES as ACCENT_PALETTE,
+  type AccentTheme,
+  type AccentThemeId,
+} from '@/constants/colors';
 
 // Types
 export type FontSize = 'small' | 'medium' | 'large';
 export type ThemeMode = 'dark' | 'light' | 'system';
 
-// Accent color themes (premium feature)
-export type AccentThemeId = 'gold' | 'ocean' | 'rose' | 'forest' | 'lavender' | 'ember' | 'slate';
-
-export interface AccentTheme {
-  id: AccentThemeId;
-  name: string;
-  dark: string;
-  light: string;
-}
-
-export const ACCENT_THEMES: AccentTheme[] = [
-  { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' },
-  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#396C9C' },
-  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#9C5363' },
-  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3F744C' },
-  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#6A5C9E' },
-  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#945C38' },
-  { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
-];
+// Accent color themes (premium feature) live with the other colors.
+export type { AccentTheme, AccentThemeId } from '@/constants/colors';
+export const ACCENT_THEMES: AccentTheme[] = ACCENT_PALETTE;
 
 // Reading font options (premium feature)
 export type ReadingFontId = 'source-serif' | 'garamond' | 'lora' | 'crimson' | 'merriweather' | 'inter';

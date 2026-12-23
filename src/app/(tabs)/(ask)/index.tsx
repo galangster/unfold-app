@@ -534,7 +534,7 @@ export default function CompanionScreen() {
             {docked ? (
               <SidebarSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={dockedHistoryHidden ? 'light' : 'fill'} />
             ) : (
-              <List size={22} color={colors.textMuted} weight="light" />
+              <List size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             )}
           </TouchableOpacity>
         </View>

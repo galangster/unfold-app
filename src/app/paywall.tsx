@@ -56,7 +56,7 @@ import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
 import { getTrialPaywallTimeline, trialLabelToDays } from '@/lib/trial-reminder-copy';
 import { MIDDAY_FALLBACK } from '@/lib/notifications';
 import { usePendingPaywallGrantOnUnmount } from '@/hooks/usePendingPaywallGrantOnUnmount';
-import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases';
+import type { PurchasesPackage } from 'react-native-purchases';
 import Purchases from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -74,6 +74,7 @@ import { mmkvStorage } from '@/lib/mmkv-storage';
 import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -1208,10 +1209,17 @@ export default function PaywallScreen() {
             `opacity` in its style never tracks `isSubscribeDisabled`. Same
             0.5 as this screen's other disabled affordances (Close, Restore). */}
         <View style={{ opacity: isSubscribeDisabled ? 0.5 : 1 }}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.soft}
-            onPress={handleSubscribe}
-            disabled={isSubscribeDisabled}
+          <Button
+            size="hero"
+            haptic={false}
+            /* The label carries the billed amount, never the calculated per-month equivalent (3.1.2c). */
+            label={!offeringsReady
+                  ? 'Unlock Premium'
+                  : isTrialEligible
+                    ? `Start My Free Trial`
+                    : selectedPlan === 'yearly'
+                      ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
+                      : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
             accessibilityLabel={
               isLoadingOfferings || !offeringsReady
                 ? 'Loading subscription plans'
@@ -1219,66 +1227,12 @@ export default function PaywallScreen() {
                   ? `Start your ${selectedTrialDuration} free trial`
                   : 'Unlock Unfold Premium'
             }
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isSubscribeDisabled }}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: Spacing[4],
-              paddingHorizontal: Spacing['8'],
-              borderRadius: Radius['2xl'],
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: Spacing[1],
-            }}
-          >
-            {(isPurchasing || isLoadingOfferings || isWaitingForEntitlement) ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
-                <ActivityIndicator color={colors.background} size="small" />
-                {isWaitingForEntitlement && !isPurchasing && (
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.subhead,
-                      color: colors.background,
-                    }}
-                  >
-                    {PAYWALL_ENTITLEMENT_PENDING_CUE}
-                  </Text>
-                )}
-                {isLoadingOfferings && !isPurchasing && !isWaitingForEntitlement && (
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.subhead,
-                      color: colors.background,
-                    }}
-                  >
-                    Loading plans...
-                  </Text>
-                )}
-              </View>
-            ) : (
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: FontSize.body,
-                  color: colors.background,
-                  textAlign: 'center',
-                  letterSpacing: Tracking.wide,
-                }}
-              >
-                {/* CTA carries the billed amount, never the calculated per-month
-                    equivalent (3.1.2c). */}
-                {!offeringsReady
-                  ? 'Unlock Premium'
-                  : isTrialEligible
-                    ? `Start My Free Trial`
-                    : selectedPlan === 'yearly'
-                      ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
-                      : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
-              </Text>
-            )}
-          </TouchableOpacity>
+            loading={isPurchasing || isLoadingOfferings || isWaitingForEntitlement}
+            loadingLabel={isPurchasing ? undefined : isWaitingForEntitlement ? PAYWALL_ENTITLEMENT_PENDING_CUE : 'Loading plans...'}
+            disabled={isSubscribeDisabled}
+            onPress={handleSubscribe}
+            style={{ marginBottom: Spacing[1] }}
+          />
         </View>
 
         {/* Offerings failed to load \u2014 disabled CTA above, explicit retry here.

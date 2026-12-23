@@ -8,7 +8,6 @@ import React, { useCallback } from 'react';
 import {
   TouchableOpacity,
   TouchableOpacityProps,
-  Text,
   View,
   ActivityIndicator,
   StyleSheet,
@@ -18,7 +17,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { logger } from '@/lib/logger';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
 import { renderIcon, DISABLED_OPACITY } from './utils';
@@ -38,7 +37,12 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   iconPosition?: 'left' | 'right';
   loading?: boolean;
   fullWidth?: boolean;
-  haptic?: boolean;
+  /** Press feedback. `true` is light; pass `false` when `onPress` plays its own. */
+  haptic?: boolean | 'light' | 'medium';
+  /** `pill` for bars and voice controls; `rounded` follows the size. */
+  shape?: 'rounded' | 'pill';
+  /** Text shown beside the spinner while `loading`. */
+  loadingLabel?: string;
   destructiveStyle?: 'filled' | 'ghost';
 }
 
@@ -59,7 +63,7 @@ const SIZE_CONFIG = {
     height: 52,
     paddingHorizontal: Spacing[6], // 24
     paddingVertical: Spacing[3], // 12
-    iconSize: 20,
+    iconSize: IconSize.xl,
     radius: Radius.lg, // 16
     typography: Typography.uiLg,
   },
@@ -67,7 +71,7 @@ const SIZE_CONFIG = {
     height: 44,
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing[2], // 8
-    iconSize: 18,
+    iconSize: IconSize.lg,
     radius: Radius.md, // 12
     typography: Typography.uiMd,
   },
@@ -75,7 +79,7 @@ const SIZE_CONFIG = {
     height: 32,
     paddingHorizontal: Spacing[3], // 12
     paddingVertical: Spacing[1], // 4
-    iconSize: 14,
+    iconSize: IconSize.sm,
     radius: Radius.sm, // 8
     typography: Typography.uiSm,
   },
@@ -94,6 +98,8 @@ export function Button({
   loading = false,
   fullWidth = false,
   haptic = true,
+  shape = 'rounded',
+  loadingLabel,
   destructiveStyle = 'filled',
   disabled = false,
   onPress,
@@ -163,20 +169,18 @@ export function Button({
   const getTextColor = () => {
     switch (variant) {
       case 'primary':
-        return size === 'hero'
-          ? accentFillInk(colors.accent, colors.contrastText ?? colors.background)
-          : colors.contrastText ?? '#FFFFFF';
+        return accentFillInk(colors.accent, colors.contrastText ?? colors.background);
       case 'secondary':
         return colors.text;
       case 'ghost':
         return colors.accent;
       case 'destructive':
         if (destructiveStyle === 'ghost') return colors.error;
-        return colors.contrastText ?? '#FFFFFF';
+        return colors.contrastText ?? colors.background;
       case 'icon':
         return colors.text;
       default:
-        return colors.contrastText ?? '#FFFFFF';
+        return colors.contrastText ?? colors.background;
     }
   };
 
@@ -188,7 +192,11 @@ export function Button({
   const handlePress = useCallback(
     (e: any) => {
       if (haptic) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.impactAsync(
+          haptic === 'medium'
+            ? Haptics.ImpactFeedbackStyle.Medium
+            : Haptics.ImpactFeedbackStyle.Light,
+        );
       }
       onPress?.(e);
     },
@@ -202,8 +210,7 @@ export function Button({
   // --- Render ------------------------------------------------------------
 
   const isIconOnly = variant === 'icon';
-  // On live Dynamic Type changes only the text should remeasure, not the focused control.
-  const LabelText = size === 'hero' ? ReaderText : Text;
+  const visibleLabel = loading ? loadingLabel : label;
 
   return (
     <TouchableOpacity
@@ -218,21 +225,21 @@ export function Button({
         {
           height: isIconOnly ? sizeConfig.height : undefined,
           minHeight: isIconOnly ? undefined : sizeConfig.height,
-          borderRadius: isIconOnly ? sizeConfig.height / 2 : sizeConfig.radius,
+          borderRadius: isIconOnly ? Radius.full : shape === 'pill' ? Radius.full : sizeConfig.radius,
           paddingHorizontal: isIconOnly ? 0 : sizeConfig.paddingHorizontal,
           paddingVertical: isIconOnly ? 0 : sizeConfig.paddingVertical,
           width: isIconOnly ? sizeConfig.height : undefined,
           ...variantStyles,
         },
         fullWidth && styles.fullWidth,
-        disabled && styles.disabled,
+        disabled && !loading && styles.disabled,
         style,
       ]}
       {...rest}
     >
       <View style={styles.content}>
         {/* Left icon */}
-        {iconElement && iconPosition === 'left' && !isIconOnly && (
+        {iconElement && iconPosition === 'left' && !isIconOnly && !loading && (
           <View style={styles.iconLeft}>{iconElement}</View>
         )}
 
@@ -244,24 +251,27 @@ export function Button({
           <ActivityIndicator
             size="small"
             color={textColor}
+            style={visibleLabel ? styles.iconLeft : undefined}
           />
         )}
 
         {/* Label */}
-        {label && !loading && !isIconOnly && (
-          <LabelText
+        {visibleLabel && !isIconOnly && (
+          // ReaderText remeasures on live Dynamic Type changes, so the label
+          // grows without remounting the focused control.
+          <ReaderText
             style={[
               sizeConfig.typography,
               styles.label,
               { color: textColor },
             ]}
           >
-            {label}
-          </LabelText>
+            {visibleLabel}
+          </ReaderText>
         )}
 
         {/* Right icon */}
-        {iconElement && iconPosition === 'right' && !isIconOnly && (
+        {iconElement && iconPosition === 'right' && !isIconOnly && !loading && (
           <View style={styles.iconRight}>{iconElement}</View>
         )}
       </View>

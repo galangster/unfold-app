@@ -1,14 +1,14 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { BookBookmarkIcon, WifiHighIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { Button } from '@/components/ui/Button';
 
 const GENERIC_DOWNLOAD_ERROR = "Something went wrong. Please try again.";
 
@@ -71,7 +71,6 @@ export function DownloadBibleSheet({
   onDownload,
 }: DownloadBibleSheetProps) {
   const reducedMotion = useReducedMotion();
-  const accentInk = accentFillInk(colors.accent, colors.contrastText ?? colors.background);
 
   if (!visible) return null;
 
@@ -131,17 +130,14 @@ export function DownloadBibleSheet({
             </Text>
           </View>
         ) : (
-          <TouchableOpacity
-            onPress={onDownload}
-            style={[styles.downloadButton, { backgroundColor: colors.accent }]}
-            activeOpacity={PressOpacity.default}
+          <Button
+            size="lg"
+            haptic={false}
+            label={error ? 'Try again' : 'Download'}
             accessibilityLabel={error ? 'Try again' : 'Download Bible'}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.downloadButtonText, { fontFamily: FontFamily.uiMedium, color: accentInk }]}>
-              {error ? 'Try again' : 'Download'}
-            </Text>
-          </TouchableOpacity>
+            onPress={onDownload}
+            style={styles.downloadButton}
+          />
         )}
       </Animated.View>
     </ScrollView>
@@ -214,13 +210,5 @@ const styles = StyleSheet.create({
     fontSize: FontSize.footnote,
     fontVariant: ['tabular-nums'],
   },
-  downloadButton: {
-    paddingHorizontal: Spacing['8'],
-    paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.card,
-    marginTop: Spacing['4'],
-  },
-  downloadButtonText: {
-    fontSize: FontSize.base,
-  },
+  downloadButton: { marginTop: Spacing[4] },
 });

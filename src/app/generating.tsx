@@ -102,6 +102,7 @@ import { generatingStatusLines } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1319,30 +1320,13 @@ export default function GeneratingScreen() {
           </View>
 
           <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['4'] }}>
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <Button
+              size="hero"
+              haptic={false}
+              label="Begin Day 1"
               onPress={handleBeginReading}
               disabled={isNavigating}
-              accessibilityState={{ disabled: isNavigating }}
-              accessibilityLabel="Begin Day 1"
-              accessibilityRole="button"
-              style={{
-                backgroundColor: colors.accent,
-                paddingVertical: Spacing[5],
-                borderRadius: Radius['2xl'],
-                opacity: isNavigating ? 0.6 : 1,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.body,
-                  color: colors.background,
-                  textAlign: 'center',
-                }}
-              >
-                Begin Day 1
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
         </SafeAreaView>
       </View>

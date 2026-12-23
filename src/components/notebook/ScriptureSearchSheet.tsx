@@ -15,7 +15,7 @@
  * Existing scripture refs show as quick-tap pills for fast re-insertion.
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -30,25 +30,11 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  runOnJS,
-  Easing,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Typography } from '@/constants/typography';
 
 // Animation config
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = Duration.fast;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
@@ -80,6 +66,8 @@ import { referenceToRoute } from '@/lib/bible-constants';
 import type { ScriptureRef } from '@/lib/store';
 import { logger } from '@/lib/logger';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
+import { Button } from '@/components/ui/Button';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -115,7 +103,8 @@ export function ScriptureSearchSheet({
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const inputRef = useRef<TextInput>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const translateY = useSharedValue(OFFSCREEN);
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const dismissing = useRef(false);
 
   const [query, setQuery] = useState('');
@@ -160,15 +149,13 @@ export function ScriptureSearchSheet({
       setSearchState('idle');
       setVerseResult(null);
       setParsedRef(null);
-      translateY.value = OFFSCREEN;
-      translateY.value = withTiming(0, SLIDE_IN);
       // A dismiss inside the first 350 ms must not raise the keyboard again.
       const focusTimer = setTimeout(() => {
         if (!dismissing.current) inputRef.current?.focus();
       }, 350);
       return () => clearTimeout(focusTimer);
     }
-  }, [searchRequest, visible, translateY]);
+  }, [searchRequest, visible]);
 
   // Cleanup debounce timer on unmount
   useEffect(() => {
@@ -182,32 +169,10 @@ export function ScriptureSearchSheet({
     dismissing.current = true;
     Keyboard.dismiss();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY]);
+    slideOut(onClose);
+  }, [onClose, slideOut]);
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-            runOnJS(dismissSheet)();
-          } else {
-            translateY.value = withTiming(0, SLIDE_IN);
-          }
-        }),
-    [dismissSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   /**
    * Fetch a verse by reference string.
@@ -306,9 +271,8 @@ export function ScriptureSearchSheet({
     setSearchState('idle');
     setVerseResult(null);
     setParsedRef(null);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [verseResult, parsedRef, onInsert, onClose, translateY]);
+    slideOut(onClose);
+  }, [verseResult, parsedRef, onInsert, onClose, slideOut]);
 
   return (
     <Modal
@@ -342,7 +306,7 @@ export function ScriptureSearchSheet({
             <Animated.View
               style={[
                 sheetStyles.sheet,
-                sheetAnimatedStyle,
+                sheetMotionStyle,
                 sheetFrameStyle,
                 {
                   backgroundColor: colors.backgroundElevated,
@@ -502,18 +466,15 @@ export function ScriptureSearchSheet({
                 {/* Insert button */}
                 {searchState === 'found' && verseResult && parsedRef && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(100).easing(Ease.out)}>
-                    <TouchableOpacity
-                      onPress={handleInsert}
-                      activeOpacity={PressOpacity.default}
-                      style={[sheetStyles.insertButton, { backgroundColor: colors.accent }]}
-                      accessibilityRole="button"
+                    <Button
+                      size="lg"
+                      haptic={false}
+                      label="Insert"
                       accessibilityLabel={`Insert ${verseResult.reference} into note`}
-                    >
-                      <Text style={[sheetStyles.insertButtonText, { color: colors.background }]}>
-                        Insert
-                      </Text>
-                      <ArrowRightIcon size={IconSize.md} color={colors.background} weight="bold" style={sheetStyles.insertIcon} />
-                    </TouchableOpacity>
+                      icon={<ArrowRightIcon weight="bold" />}
+                      iconPosition="right"
+                      onPress={handleInsert}
+                    />
                   </Animated.View>
                 )}
               </ScrollView>
@@ -643,21 +604,5 @@ const sheetStyles = StyleSheet.create({
     fontSize: FontSize.footnote,
     marginTop: Spacing['2.5'],
     letterSpacing: Tracking.wide,
-  },
-  insertButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.md,
-  },
-  insertButtonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    letterSpacing: Tracking.wide,
-  },
-  insertIcon: {
-    marginLeft: Spacing['1.5'],
   },
 });

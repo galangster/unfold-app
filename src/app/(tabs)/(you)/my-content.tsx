@@ -30,7 +30,8 @@ import { useUnfoldStore, BibleHighlight, Devotional, Highlight } from '@/lib/sto
 import { BookmarkRow, SavedRow } from '@/components/saved/SavedRows';
 import { toBookmarkSavedItem, type SavedBookmarkItem } from '@/lib/saved-items';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
-import { Glow } from '@/constants/shadows';
+import { Chip } from '@/components/ui/Chip';
+import { Button } from '@/components/ui/Button';
 
 
 type Tab = 'highlights' | 'bookmarks';
@@ -293,44 +294,15 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
       {highlightFilters.map((f) => {
         const isActive = activeHighlightChip === f.id;
         return (
-          <TouchableOpacity
+          <Chip
             key={f.id}
-            activeOpacity={PressOpacity.default}
+            haptic={false}
+            label={f.label}
+            count={f.count}
+            selected={isActive}
             onPress={() => handleFilterPress(f.id)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: Spacing['1.5'],
-              paddingHorizontal: Spacing['3'],
-              paddingVertical: Spacing['2'],
-              borderRadius: Radius.xl,
-              borderWidth: 1,
-              borderColor: isActive ? colors.accent : colors.border,
-              backgroundColor: isActive ? colors.accent : 'transparent',
-            }}
-            accessibilityRole="button"
             accessibilityLabel={`Filter highlights: ${f.label}`}
-            accessibilityState={{ selected: isActive }}
-          >
-            <Text
-              style={{
-                fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                fontSize: FontSize.xs,
-                color: isActive ? colors.background : colors.textMuted,
-              }}
-            >
-              {f.label}
-            </Text>
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.micro,
-                color: isActive ? colors.background : colors.textMuted,
-              }}
-            >
-              {f.count}
-            </Text>
-          </TouchableOpacity>
+          />
         );
       })}
     </View>
@@ -641,30 +613,13 @@ function EmptyState({
         {subtitle}
       </Text>
       {cta && (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <Button
+          size="lg"
+          haptic={false}
+          label={cta.label}
           onPress={cta.onPress}
-          accessibilityRole="button"
           accessibilityLabel={cta.accessibilityLabel ?? cta.label}
-          style={{
-            backgroundColor: colors.accent,
-            borderRadius: Radius.md,
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing[6],
-            shadowColor: colors.accent,
-            ...Glow.action,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.subhead,
-              color: colors.background,
-            }}
-          >
-            {cta.label}
-          </Text>
-        </TouchableOpacity>
+        />
       )}
     </Animated.View>
   );

@@ -40,7 +40,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   runOnJS,
-  Easing,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -66,16 +65,13 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { NoteFolder } from '@/lib/store';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 // ---------------------------------------------------------------------------
 // Animation config
 // ---------------------------------------------------------------------------
 
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = Duration.fast;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
 const ROW_HEIGHT = 46;
 
 // ---------------------------------------------------------------------------
@@ -124,7 +120,9 @@ export function MoveFolderSheet({
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const sheetMaxHeight = adaptiveViewportMaxHeight(adaptiveLayout.height, 0.7);
-  const translateY = useSharedValue(OFFSCREEN);
+  const { reducedMotion } = useAccessibleAnimation();
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const dismissing = useRef(false);
 
   // Local ordered copy of folders for drag-to-reorder
@@ -177,10 +175,8 @@ export function MoveFolderSheet({
   useEffect(() => {
     if (visible) {
       dismissing.current = false;
-      translateY.value = OFFSCREEN;
-      translateY.value = withTiming(0, SLIDE_IN);
     }
-  }, [visible, translateY]);
+  }, [visible]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
@@ -190,9 +186,10 @@ export function MoveFolderSheet({
     if (onReorder && orderedFolders.length > 0) {
       onReorder(orderedFolders.map((f) => f.id));
     }
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY, onReorder, orderedFolders]);
+    slideOut(onClose);
+  }, [onClose, onReorder, orderedFolders, slideOut]);
+
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const handleSelect = useCallback(
     (folderId: string | null) => {
@@ -204,10 +201,9 @@ export function MoveFolderSheet({
       if (onReorder && orderedFolders.length > 0) {
         onReorder(orderedFolders.map((f) => f.id));
       }
-      translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-      setTimeout(onClose, DISMISS_DURATION);
+      slideOut(onClose);
     },
-    [onSelect, onClose, translateY, onReorder, orderedFolders],
+    [onSelect, onClose, onReorder, orderedFolders, slideOut],
   );
 
   const handleSwapFolders = useCallback(
@@ -225,29 +221,6 @@ export function MoveFolderSheet({
     },
     [],
   );
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-            runOnJS(dismissSheet)();
-          } else {
-            translateY.value = withTiming(0, SLIDE_IN);
-          }
-        }),
-    [dismissSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
 
   const displayFolders = onReorder ? orderedFolders : levelFolders;
 
@@ -276,7 +249,7 @@ export function MoveFolderSheet({
           <Animated.View
             style={[
               styles.sheet,
-              sheetAnimatedStyle,
+              sheetMotionStyle,
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,

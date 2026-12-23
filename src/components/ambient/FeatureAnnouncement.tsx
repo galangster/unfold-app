@@ -32,6 +32,7 @@ import { AmbientText } from './AmbientText';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -410,31 +411,21 @@ export function FeatureAnnouncement({
                 <ReflectionExample text={colors.text} muted={colors.textMuted} border={colors.border} />
               ) : null}
               {onMusicPage ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    stopPreview();
-                    if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried');
-                  }}
-                  style={[styles.primary, { backgroundColor: colors.accent }]}
-                >
-                  <AmbientText style={[styles.action, { color: colors.background }]}>
-                    {actionLabel}
-                  </AmbientText>
-                </Pressable>
+                <Button
+                  size="lg"
+                  haptic={false}
+                  label={actionLabel}
+                  onPress={() => { stopPreview(); if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried'); }}
+                />
               ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={last ? 'Done' : 'Next'}
+              <Button
+                size="lg"
+                variant={onMusicPage ? 'ghost' : 'primary'}
+                haptic={false}
+                label={last ? 'Done' : 'Next'}
                 onPress={goNext}
-                style={onMusicPage ? styles.later : [styles.primary, styles.next, { backgroundColor: colors.accent }]}
-              >
-                <AmbientText
-                  style={[styles.action, { color: onMusicPage ? colors.text : colors.background }]}
-                >
-                  {last ? 'Done' : 'Next'}
-                </AmbientText>
-              </Pressable>
+                style={onMusicPage ? undefined : styles.next}
+              />
             </>
           ) : null}
           </ScrollView>
@@ -505,15 +496,5 @@ const styles = StyleSheet.create({
   elapsedSlot: { alignItems: 'flex-end', justifyContent: 'center' },
   elapsedReserve: { fontVariant: ['tabular-nums'], color: 'transparent' },
   elapsedValue: { fontVariant: ['tabular-nums'], position: 'absolute', right: 0 },
-  primary: {
-    minHeight: 50,
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing[5],
-    borderRadius: Radius.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   next: { marginTop: Spacing[7] },
-  later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  action: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center' },
 });

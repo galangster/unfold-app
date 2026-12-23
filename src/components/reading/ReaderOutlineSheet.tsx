@@ -14,6 +14,7 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
+import { Button } from '@/components/ui/Button';
 
 type OutlineTab = 'contents' | 'highlights' | 'notes';
 
@@ -214,17 +215,15 @@ export function ReaderOutlineSheet({
               );
             })
           )}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={onWriteReflection}
-            style={[styles.cta, { backgroundColor: colors.accent }]}
-            accessibilityRole="button"
-            accessibilityLabel="Write a reflection"
+          <Button
+            size="lg"
+            haptic={false}
+            icon={<BookOpenIcon weight="regular" />}
+            label="Write a reflection"
             accessibilityHint="Opens the journal for this reading"
-          >
-            <BookOpenIcon size={IconSize.md} color={colors.background} weight="regular" />
-            <Text style={[styles.ctaLabel, { color: colors.background }]}>Write a reflection</Text>
-          </TouchableOpacity>
+            onPress={onWriteReflection}
+            style={styles.cta}
+          />
         </>
       )}
     </Sheet>
@@ -278,16 +277,7 @@ const styles = StyleSheet.create({
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dot: { width: 10, height: 10, borderRadius: Radius.full, marginTop: Spacing[2] },
   highlightText: { flex: 1, fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, lineHeight: Leading[24] },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['4'],
-    paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.md,
-  },
-  ctaLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead },
+  cta: { marginTop: Spacing[4] },
   empty: { alignItems: 'center', paddingVertical: Spacing['8'], paddingHorizontal: Spacing['4'] },
   emptyIcon: { width: 52, height: 52, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['3'] },
   emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing['1'] },

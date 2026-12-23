@@ -77,7 +77,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/lib/store', () => ({
-  ACCENT_THEMES: [{ id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#9A7B3C' }],
+  ACCENT_THEMES: [{ id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' }],
   READING_FONTS: [
     { id: 'source-serif', name: 'Source Serif', preview: 'Classic & warm', regular: 'SourceSerifPro_400Regular' },
     { id: 'garamond', name: 'Garamond', preview: 'Elegant & timeless', regular: 'EBGaramond_400Regular' },

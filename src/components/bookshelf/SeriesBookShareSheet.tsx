@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,6 +14,7 @@ import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Button } from '@/components/ui/Button';
 
 type Book = SeriesBookCoverProps['devotional'];
 const BACKGROUND_GAP = 22;
@@ -140,10 +141,18 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable cssInterop={false} onPress={() => { void share(); }} disabled={!ready || sharing} accessibilityRole="button" accessibilityLabel={!ready || sharing ? 'Preparing cover' : 'Share image'} accessibilityState={{ disabled: !ready || sharing, busy: sharing }} testID="share-book-image" style={({ pressed }) => [styles.share, { backgroundColor: colors.accent, opacity: !ready || sharing ? 0.55 : pressed ? 0.8 : 1 }]}>
-          {sharing || !ready ? <ActivityIndicator size="small" color="#17150F" /> : <ExportIcon size={IconSize.xl} color="#17150F" />}
-          <Text style={styles.shareText}>{sharing || !ready ? 'Preparing cover…' : 'Share image'}</Text>
-        </Pressable>
+        <Button
+          size="hero"
+          haptic={false}
+          icon={<ExportIcon />}
+          label="Share image"
+          accessibilityLabel={!ready || sharing ? 'Preparing cover' : 'Share image'}
+          loading={!ready || sharing}
+          loadingLabel="Preparing cover…"
+          onPress={() => { void share(); }}
+          testID="share-book-image"
+          style={styles.share}
+        />
       </View>
     </SafeAreaView>;
 }
@@ -164,6 +173,5 @@ const styles = StyleSheet.create({
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: 1.5 },
   swatch: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden' },
   footer: { flexShrink: 0, paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
-  share: { width: '100%', maxWidth: 400, minHeight: 56, borderRadius: Radius.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], padding: Spacing['3.5'] },
-  shareText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: '#17150F' },
+  share: { width: '100%', maxWidth: 400 },
 });

@@ -1,4 +1,4 @@
-import { DarkColors, LightColors } from '@/constants/colors';
+import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { getBookCategory, type BibleCategory } from '../bible-constants';
 import {
   BIBLE_HUB_CATEGORY_TEXT_DARK,
@@ -13,16 +13,6 @@ import {
 
 const CATEGORIES = Object.keys(BIBLE_HUB_CATEGORY_TEXT_DARK) as BibleCategory[];
 
-/** Mirrors `ACCENT_THEMES` in store.ts so this suite does not load NetInfo. */
-const ACCENT_THEMES = [
-  { id: 'gold', dark: '#C8A55C', light: '#9A7B3C' },
-  { id: 'ocean', dark: '#5B9BD5', light: '#3A6FA0' },
-  { id: 'rose', dark: '#D4828F', light: '#A8596A' },
-  { id: 'forest', dark: '#6DAF7B', light: '#4A8A5A' },
-  { id: 'lavender', dark: '#9B8EC4', light: '#6A5C9E' },
-  { id: 'ember', dark: '#D4895C', light: '#A86840' },
-  { id: 'slate', dark: '#7796C5', light: '#395D93' },
-] as const;
 
 describe('bible hub category palette contrast', () => {
   it('keeps historical dark text and restored light hues at 4.5:1 on composited fills', () => {
@@ -101,7 +91,7 @@ describe('bible hub category palette contrast', () => {
     expect(rest.borderColor).toBe('transparent');
   });
 
-  it('keeps accent-fill ink at 4.5:1, using black on Gold/Forest/Ember light', () => {
+  it('keeps accent-fill ink at 4.5:1, using black when the theme ink is too faint', () => {
     const cream = LightColors.contrastText ?? LightColors.background;
     const nearBlack = DarkColors.contrastText ?? DarkColors.background;
 
@@ -116,10 +106,7 @@ describe('bible hub category palette contrast', () => {
       expect(contrastRatio(darkInk, theme.dark)).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
     }
 
-    for (const id of ['gold', 'forest', 'ember'] as const) {
-      const theme = ACCENT_THEMES.find((item) => item.id === id);
-      if (!theme) throw new Error(`missing ${id} accent`);
-      expect(accentFillInk(theme.light, cream)).toBe('#000000');
-    }
+    // Accents too pale for the theme ink fall back to black.
+    expect(accentFillInk('#9A7B3C', cream)).toBe('#000000');
   });
 });

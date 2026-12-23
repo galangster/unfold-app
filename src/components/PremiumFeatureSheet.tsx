@@ -20,17 +20,12 @@ import Animated, {
   SlideInDown,
   SlideOutDown,
   FadeOut,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  runOnJS,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
-  SpeakerHighIcon,
   PaletteIcon,
   BookOpenTextIcon,
   CrownIcon,
@@ -43,14 +38,16 @@ import {
   CalendarIcon,
   HourglassIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, Spring } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -163,9 +160,7 @@ interface PremiumFeatureSheetProps {
 }
 
 // Dismiss threshold — drag down this many points to close
-const DISMISS_THRESHOLD = 100;
 // Rubber-band factor for drag up (0–1, lower = more resistance)
-const RUBBER_BAND_FACTOR = 0.3;
 
 /** The length row reads the chapters switch, so only this sheet asks for it (rows 3, 4). */
 function SeriesLengthDescription({ style }: { style: StyleProp<TextStyle> }) {
@@ -186,14 +181,11 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
   const paywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Shared value for vertical drag translation
-  const translateY = useSharedValue(0);
+  // The surface plays its own entrance; this adds drag-to-dismiss.
+  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion), enterFrom: 0 });
+  const { sheetMotionStyle } = sheetMotion;
 
   useEffect(() => {
-    // Reset translate when sheet becomes visible
-    if (visible) {
-      translateY.value = 0;
-    }
     return () => {
       if (paywallTimerRef.current) clearTimeout(paywallTimerRef.current);
     };
@@ -218,32 +210,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
     onClose();
   }, [onClose]);
 
-  // Pan gesture — drag down to dismiss, rubber-band on drag up
-  const panGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      'worklet';
-      if (event.translationY < 0) {
-        // Dragging up — rubber-band resistance
-        translateY.value = event.translationY * RUBBER_BAND_FACTOR;
-      } else {
-        // Dragging down — 1:1 tracking
-        translateY.value = event.translationY;
-      }
-    })
-    .onEnd((event) => {
-      'worklet';
-      if (event.translationY > DISMISS_THRESHOLD) {
-        // Past threshold — dismiss
-        runOnJS(dismissSheet)();
-      } else {
-        // Spring back to rest — critically damped (no bounce)
-        translateY.value = withSpring(0, Spring.release);
-      }
-    });
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   if (!visible) return null;
 
@@ -284,7 +251,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
                 maxHeight: sheetMaxHeight,
                 paddingBottom: Math.max(adaptiveLayout.insetBottom, 34),
               },
-              sheetAnimatedStyle,
+              sheetMotionStyle,
             ]}
             accessibilityViewIsModal
             onAccessibilityEscape={dismissSheet}
@@ -314,16 +281,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               </View>
 
               {/* CTA button */}
-              <TouchableOpacity activeOpacity={PressOpacity.default}
-                onPress={handleStartTrial}
-                accessibilityRole="button"
-                accessibilityLabel={config.cta}
-                style={[pfStyles.ctaButton, { backgroundColor: colors.accent }]}
-              >
-                <Text style={[pfStyles.ctaText, { color: colors.background }]}>
-                  {config.cta}
-                </Text>
-              </TouchableOpacity>
+              <Button size="lg" haptic={false} label={config.cta} onPress={handleStartTrial} />
 
               {/* Trial reassurance */}
               <View style={pfStyles.reassuranceRow}>
@@ -399,16 +357,6 @@ const pfStyles = StyleSheet.create({
     lineHeight: Leading[22],
     marginBottom: Spacing['6'],
     paddingHorizontal: Spacing['2'],
-  },
-  ctaButton: {
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius.card,
-    alignItems: 'center',
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    letterSpacing: Tracking.wide,
   },
   reassuranceRow: {
     flexDirection: 'row',

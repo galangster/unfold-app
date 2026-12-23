@@ -1,10 +1,3 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-
 /** Keep the final pair together per paragraph. Preserve offsets and authored breaks. */
 export function preventOrphan(text: string): string {
   if (!text || typeof text !== 'string') return text;

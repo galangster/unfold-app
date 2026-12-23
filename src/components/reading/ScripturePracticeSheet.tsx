@@ -39,6 +39,7 @@ import {
 } from '@/lib/scripture-practice';
 import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
@@ -395,17 +396,15 @@ export function ScripturePracticeSheet({
             <View style={styles.pickerBlock}>
               {showSampleReadings ? (
                 <View style={styles.block}>
-                  <TouchableOpacity
-                    onPress={onOpenSamples}
-                    accessibilityRole="button"
+                  <Button
+                    size="lg"
+                    shape="pill"
+                    haptic={false}
+                    label="Explore sample readings"
                     accessibilityLabel="Explore sample readings. Does not change this day."
+                    onPress={onOpenSamples}
                     testID="scripture-practice-qa-method-readings"
-                    style={[styles.primaryAction, { backgroundColor: colors.accent }]}
-                  >
-                    <Text style={[styles.primaryActionLabel, { color: colors.background }]}>
-                      Explore sample readings
-                    </Text>
-                  </TouchableOpacity>
+                  />
                   <Text style={[styles.pickerHint, { color: colors.textMuted }]}>
                     Does not change this day.
                   </Text>
@@ -473,17 +472,16 @@ export function ScripturePracticeSheet({
               Skip
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onIntro && session.readingMode == null ? () => chooseReading('physical') : goNext}
-            accessibilityRole="button"
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            label={!onIntro && stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
             accessibilityLabel={onIntro ? 'Continue to the practice' : stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
+            onPress={onIntro && session.readingMode == null ? () => chooseReading('physical') : goNext}
             testID="scripture-practice-continue"
-            style={[styles.footerPrimary, { backgroundColor: colors.accent }]}
-          >
-            <Text style={[styles.footerPrimaryLabel, { color: colors.background }]}>
-              {onIntro ? 'Continue' : stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
-            </Text>
-          </TouchableOpacity>
+            style={styles.footerPrimary}
+          />
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -525,18 +523,16 @@ function IntroBody({
         hidden={false}
         testID="scripture-practice-passage"
       />
-      <TouchableOpacity
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        icon={<BookOpenIcon weight="light" />}
+        label="Read in Bible"
         onPress={onReadInBible ?? undefined}
         disabled={!onReadInBible}
-        accessibilityState={{ disabled: !onReadInBible }}
-        accessibilityRole="button"
-        accessibilityLabel="Read in Bible"
         testID="scripture-practice-read-in-bible"
-        style={[styles.primaryAction, { backgroundColor: colors.accent, opacity: onReadInBible ? 1 : 0.5 }]}
-      >
-        <BookOpenIcon size={IconSize.lg} color={colors.background} weight="light" />
-        <Text style={[styles.primaryActionLabel, { color: colors.background }]}>Read in Bible</Text>
-      </TouchableOpacity>
+      />
       <TouchableOpacity
         onPress={onPhysicalBible}
         accessibilityRole="button"
@@ -939,19 +935,6 @@ const styles = StyleSheet.create({
   deviceNote: {
     ...Typography.caption,
   },
-  primaryAction: {
-    minHeight: 44,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  primaryActionLabel: {
-    ...Typography.uiLg,
-  },
   secondaryAction: {
     minHeight: 44,
     borderRadius: Radius.full,
@@ -1057,16 +1040,5 @@ const styles = StyleSheet.create({
   footerGhostLabel: {
     ...Typography.uiLg,
   },
-  footerPrimary: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['4'],
-  },
-  footerPrimaryLabel: {
-    ...Typography.uiLg,
-    textAlign: 'center',
-  },
+  footerPrimary: { flex: 1 },
 });

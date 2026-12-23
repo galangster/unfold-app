@@ -31,6 +31,7 @@ import { confirmGiftPremiumAccess, getOfferings, purchaseGiftPackage } from '@/l
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { Radius } from '@/constants/radius';
+import { Button } from '@/components/ui/Button';
 
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 
@@ -229,16 +230,7 @@ export default function GiftsScreen() {
   };
 
   const button = (label: string, onPress: () => void, disabled = false) => (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || Boolean(busy) }}
-      disabled={disabled || Boolean(busy)}
-      onPress={onPress}
-      style={{ backgroundColor: colors.accent, borderRadius: Radius.md, minHeight: 48,
-        alignItems: 'center', justifyContent: 'center', opacity: disabled || busy ? 0.5 : 1 }}
-    >
-      <Text style={{ color: colors.background, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base }}>{label}</Text>
-    </TouchableOpacity>
+    <Button size="lg" haptic={false} label={label} onPress={onPress} disabled={disabled || Boolean(busy)} />
   );
 
   return (

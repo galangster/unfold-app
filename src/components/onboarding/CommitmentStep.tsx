@@ -4,12 +4,13 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -136,30 +137,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onContinue();
-          }}
-          style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing['4'],
-            borderRadius: Radius.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.background,
-              letterSpacing: Tracking.wide,
-            }}
-          >
-            Continue
-          </Text>
-        </TouchableOpacity>
+        <Button size="lg" label="Continue" onPress={onContinue} />
       </Animated.View>
     </ScrollView>
   );

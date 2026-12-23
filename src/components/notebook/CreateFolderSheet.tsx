@@ -16,7 +16,7 @@
  *  180ms   onClose() fires, Modal unmounts
  */
 
-import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -29,14 +29,8 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  runOnJS,
-  Easing,
-} from 'react-native-reanimated';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
@@ -51,7 +45,6 @@ import { FolderSimplePlusIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { Radius } from '@/constants/radius';
@@ -59,16 +52,13 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Button, alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 // ---------------------------------------------------------------------------
 // Animation config
 // ---------------------------------------------------------------------------
 
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = Duration.fast;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
 
 // ---------------------------------------------------------------------------
 // Preset color options
@@ -107,7 +97,9 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const inputRef = useRef<TextInput>(null);
-  const translateY = useSharedValue(OFFSCREEN);
+  const { reducedMotion } = useAccessibleAnimation();
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const dismissing = useRef(false);
 
   const [folderName, setFolderName] = useState('');
@@ -144,60 +136,35 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
       dismissing.current = false;
       setFolderName('');
       setSelectedColor(undefined);
-      translateY.value = OFFSCREEN;
-      translateY.value = withTiming(0, SLIDE_IN);
       // A dismiss inside the first 350 ms must not raise the keyboard again.
       const focusTimer = setTimeout(() => {
         if (!dismissing.current) inputRef.current?.focus();
       }, 350);
       return () => clearTimeout(focusTimer);
     }
-  }, [visible, translateY]);
+  }, [visible]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY]);
+    slideOut(onClose);
+  }, [onClose, slideOut]);
+
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const handleCreate = useCallback(() => {
     if (!isCreateEnabled || dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onSubmit(folderName.trim(), selectedColor, parentFolderId);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [folderName, selectedColor, parentFolderId, isCreateEnabled, onSubmit, onClose, translateY]);
+    slideOut(onClose);
+  }, [folderName, selectedColor, parentFolderId, isCreateEnabled, onSubmit, onClose, slideOut]);
 
   const handleColorSelect = useCallback((color: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedColor((prev) => (prev === color ? undefined : color));
   }, []);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-            runOnJS(dismissSheet)();
-          } else {
-            translateY.value = withTiming(0, SLIDE_IN);
-          }
-        }),
-    [dismissSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
 
   return (
     <Modal
@@ -231,7 +198,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           <Animated.View
             style={[
               styles.sheet,
-              sheetAnimatedStyle,
+              sheetMotionStyle,
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,

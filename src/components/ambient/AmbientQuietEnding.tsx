@@ -31,6 +31,7 @@ import {
 } from './AmbientSoundControls';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Button } from '@/components/ui/Button';
 
 export function AmbientQuietEnding({
   visible,
@@ -163,15 +164,13 @@ export function AmbientQuietEnding({
               <AmbientText style={[styles.body, { color: colors.textMuted }]}>
                 {copy.body}
               </AmbientText>
-              <Pressable
+              <Button
+                size="lg"
+                haptic={false}
+                label="Stay a little longer"
                 onPress={() => setQuiet(true)}
-                accessibilityRole="button"
-                style={[styles.primary, { backgroundColor: colors.accent }]}
-              >
-                <AmbientText style={[styles.label, { color: colors.background }]}>
-                  Stay a little longer
-                </AmbientText>
-              </Pressable>
+                style={styles.primary}
+              />
               <Pressable onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
                   Return to Today
@@ -243,12 +242,5 @@ const styles = StyleSheet.create({
   },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, textAlign: 'center' },
   finish: { minHeight: 48, justifyContent: 'center', marginTop: Spacing[5] },
-  primary: {
-    width: '100%',
-    maxWidth: 360,
-    borderRadius: Radius.card,
-    minHeight: 50,
-    justifyContent: 'center',
-    padding: Spacing['3.5'],
-  },
+  primary: { width: '100%', maxWidth: 360 },
 });

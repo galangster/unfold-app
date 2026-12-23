@@ -1,15 +1,13 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { View, TouchableOpacity } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { getGreeting, getReassurance } from '@/lib/onboarding-welcome-back-copy';
+import { Button } from '@/components/ui/Button';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -91,32 +89,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onContinue();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Pick up where I left off"
-          style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing['4'],
-            borderRadius: Radius.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.background,
-              letterSpacing: Tracking.wide,
-            }}
-          >
-            Pick up where I left off
-          </Text>
-        </TouchableOpacity>
+        <Button size="lg" label="Pick up where I left off" onPress={onContinue} />
       </Animated.View>
     </View>
   );

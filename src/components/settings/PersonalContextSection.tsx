@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
@@ -21,6 +21,7 @@ import {
   type PersonalContextDraft,
 } from '@/lib/support-clarity';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Button } from '@/components/ui/Button';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -291,30 +292,16 @@ export function PersonalContextSection() {
                   Cancel
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <Button
+                size="md"
+                haptic={false}
+                label="Save"
+                loading={isSaving}
+                loadingLabel="Saving…"
+                disabled={!dirty}
                 onPress={() => handleSave()}
-                disabled={isSaving || !dirty}
-                accessibilityRole="button"
-                accessibilityLabel="Save"
-                accessibilityState={{ disabled: isSaving || !dirty }}
                 testID="personal-context-save"
-                style={{
-                  paddingVertical: Spacing['3'],
-                  paddingHorizontal: Spacing['4'],
-                  borderRadius: Radius.md,
-                  backgroundColor: colors.accent,
-                  opacity: isSaving || !dirty ? 0.6 : 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: Spacing['2'],
-                }}
-              >
-                {isSaving ? <ActivityIndicator size="small" color={colors.background} /> : null}
-                <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.background }}>
-                  {isSaving ? 'Saving…' : 'Save'}
-                </Text>
-              </TouchableOpacity>
+              />
             </View>
           </View>
         ) : null}

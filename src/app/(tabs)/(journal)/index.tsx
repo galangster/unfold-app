@@ -19,12 +19,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   FadeIn,
-  FadeOut,
   runOnJS,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withSpring,
   Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
@@ -54,7 +52,6 @@ import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { useUIState } from '@/lib/ui-state';
-import { NoteCard } from '@/components/notebook/NoteCard';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
 // FolderChips — horizontal scrollable folder filter pills
@@ -81,6 +78,7 @@ import {
   type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -368,24 +366,13 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
         />
       </View>
 
-      <TouchableOpacity
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          onCreateNote();
-        }}
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
-        accessibilityLabel="Write your first note"
-        style={[
-          emptyStyles.ctaButton,
-          {
-            backgroundColor: colors.accent,
-            shadowColor: colors.accent,
-          },
-        ]}
-      >
-        <Text style={[emptyStyles.ctaText, { color: colors.background }]}>Write your first note</Text>
-      </TouchableOpacity>
+      <Button
+        size="lg"
+        haptic="medium"
+        label="Write your first note"
+        onPress={onCreateNote}
+        style={emptyStyles.ctaButton}
+      />
     </Animated.View>
   );
 }
@@ -423,19 +410,7 @@ const emptyStyles = StyleSheet.create({
     borderRadius: Radius.full,
     marginBottom: Spacing['2.5'],
   },
-  ctaButton: {
-    borderRadius: Radius.md,
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['6'],
-    alignSelf: 'center',
-    marginTop: Spacing['6'],
-    // Tier's offsets/opacity; shadowColor: colors.accent overrides inline at the usage site.
-    ...Shadow.lg,
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
-  },
+  ctaButton: { alignSelf: 'center', marginTop: Spacing[6] },
 });
 
 // ============================================================================

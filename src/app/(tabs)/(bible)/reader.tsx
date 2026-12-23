@@ -30,7 +30,6 @@ import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, findVisibleVerseAnchor, isCurrentBibleLayoutReport, resolveActiveVerseScrollTarget, resolveBibleReaderLocation, resolveBibleResizeVerseAnchor, resolveInitialVerseAnchor, resolveRecordedVerseAnchor, resolveTargetVerse, resolveTranslationRefreshVerse, resolveVerseScrollTarget, shouldFlashVerseForScroll } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
 import { BIBLE_BOOKS, getNextChapter, getPreviousChapter, formatScriptureReference } from '@/lib/bible-constants';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
 import { ReadingSettingsSheet } from '@/components/bible/ReadingSettingsSheet';
@@ -56,6 +55,7 @@ import { isHighlightColorFree } from '@/lib/premium-gating';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
 import { Fixed, DarkColors, LightColors } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 // VerseShareModal removed — now uses share-card route
 
 const HEADER_HEIGHT = 52;
@@ -449,7 +449,6 @@ const VerseItem = React.memo(function VerseItem({
 
 export default function BibleReaderScreen() {
   const { colors, isDark } = useTheme();
-  const accentInk = accentFillInk(colors.accent, colors.contrastText ?? colors.background);
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
   const swipeMetrics = useMemo(
@@ -1716,16 +1715,15 @@ export default function BibleReaderScreen() {
                 >
                   <Text style={[styles.noteButtonText, { color: colors.textMuted }]}>Cancel</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <Button
+                  size="sm"
+                  label="Save"
+                  haptic={false}
                   onPress={handleSaveNote}
-                  style={[styles.noteSaveButton, { backgroundColor: colors.accent }]}
-                  activeOpacity={PressOpacity.default}
                   testID="bible-verse-note-save"
-                  accessibilityRole="button"
                   accessibilityLabel="Save note"
-                >
-                  <Text style={[styles.noteButtonText, { color: accentInk }]}>Save</Text>
-                </TouchableOpacity>
+                  hitSlop={8}
+                />
               </View>
             </View>
           ) : (
@@ -2031,11 +2029,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['2'],
   },
-  noteSaveButton: {
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.sm,
-  },
   noteButtonText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
@@ -2069,14 +2062,6 @@ const styles = StyleSheet.create({
   },
   edgeArrowLeft: { left: Spacing['3'] },
   edgeArrowRight: { right: Spacing['3'] },
-  edgeArrowPill: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
 
   // Toast
   toast: {

@@ -24,7 +24,6 @@ import {
   foregroundStyle,
   frame,
   padding,
-  background,
   containerBackground,
   lineLimit,
   truncationMode,
@@ -70,8 +69,8 @@ const StreakWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // System-appearance palette. Dark = original shipped values; light mirrors
-  // src/constants/colors.ts LightColors (keep in sync by hand — module-scope
-  // imports are unavailable inside 'widget' functions). Unknown scheme → dark.
+  // src/constants/colors.ts LightColors (module-scope imports are unavailable
+  // inside 'widget' functions; design-token-mirrors.test.ts pins the values). Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
@@ -79,7 +78,7 @@ const StreakWidget = (
         text: '#1C1710',
         textMuted: 'rgba(28,23,16,0.68)',
         textSubtle: 'rgba(28,23,16,0.55)',
-        accent: '#866B2F',
+        accent: '#7F662D',
       }
     : {
         bg: '#0A0A0A',

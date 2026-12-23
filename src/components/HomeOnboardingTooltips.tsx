@@ -32,6 +32,7 @@ import {
   VISIBLE_TAB_GROUPS,
 } from '@/lib/visible-tabs';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -546,23 +547,13 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 </Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <Button
+              size="sm"
+              haptic={false}
+              label={isLastStep ? 'Got it' : 'Next'}
               onPress={handleNext}
-              accessibilityRole="button"
-              accessibilityLabel={isLastStep ? 'Got it' : 'Next'}
-              style={[styles.nextButton, { backgroundColor: colors.accent }]}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: FontSize.footnote,
-                  color: colors.background,
-                }}
-              >
-                {isLastStep ? 'Got it' : 'Next'}
-              </Text>
-            </TouchableOpacity>
+              hitSlop={8}
+            />
           </View>
         </View>
       </Animated.View>
@@ -624,10 +615,5 @@ const styles = StyleSheet.create({
   skipButton: {
     paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['2'],
-  },
-  nextButton: {
-    paddingHorizontal: Spacing[5],
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.sm,
   },
 });

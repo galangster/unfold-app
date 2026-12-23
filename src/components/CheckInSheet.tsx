@@ -24,7 +24,6 @@ import Animated, {
   SlideInDown,
   SlideOutDown,
   Easing,
-  interpolate,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
@@ -61,6 +60,8 @@ import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -298,40 +299,14 @@ function QuestionStep({
         {chips.map((chip) => {
           const isSelected = selectedChip === chip;
           return (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <Chip
               key={chip}
+              size="lg"
+              haptic={false}
+              label={chip}
+              selected={isSelected}
               onPress={() => handleChipPress(chip)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: isSelected
-                    ? colors.accent
-                    : alpha(colors.text, isDark ? 0.06 : 0.04),
-                  borderColor: isSelected
-                    ? colors.accent
-                    : colors.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={chip}
-              accessibilityState={{ selected: isSelected }}
-            >
-              <CheckInText
-                style={[
-                  styles.chipText,
-                  {
-                    color: isSelected
-                      ? colors.background
-                      : colors.text,
-                    fontFamily: isSelected
-                      ? FontFamily.uiMedium
-                      : FontFamily.ui,
-                  },
-                ]}
-              >
-                {chip}
-              </CheckInText>
-            </TouchableOpacity>
+            />
           );
         })}
       </View>
@@ -361,38 +336,16 @@ function QuestionStep({
             autoCorrect
             keyboardAppearance={isDark ? 'dark' : 'light'}
           />
-          <TouchableOpacity activeOpacity={PressOpacity.default}
-            onPress={handleSubmitTyped}
-            disabled={typedAnswer.trim().length === 0}
-            style={[
-              styles.submitTypedButton,
-              {
-                backgroundColor:
-                  typedAnswer.trim().length > 0
-                    ? colors.accent
-                    : colors.buttonBackground,
-                opacity: typedAnswer.trim().length > 0 ? 1 : 0.5,
-              },
-            ]}
-            accessibilityRole="button"
+          <Button
+            size="md"
+            shape="pill"
+            haptic={false}
+            label="Done"
             accessibilityLabel="Submit answer"
-            accessibilityState={{ disabled: typedAnswer.trim().length === 0 }}
-          >
-            <CheckInText
-              style={[
-                styles.submitTypedText,
-                {
-                  color:
-                    typedAnswer.trim().length > 0
-                      ? colors.background
-                      : colors.textMuted,
-                  fontFamily: FontFamily.uiMedium,
-                },
-              ]}
-            >
-              Done
-            </CheckInText>
-          </TouchableOpacity>
+            disabled={typedAnswer.trim().length === 0}
+            onPress={handleSubmitTyped}
+            style={styles.submitTypedButton}
+          />
         </Animated.View>
       ) : (
         <TouchableOpacity activeOpacity={PressOpacity.default}
@@ -508,38 +461,15 @@ function NoteStep({
           </CheckInText>
         </TouchableOpacity>
 
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={handleSubmit}
-          disabled={noteText.trim().length === 0}
-          style={[
-            styles.doneButton,
-            {
-              backgroundColor:
-                noteText.trim().length > 0
-                  ? colors.accent
-                  : colors.buttonBackground,
-              opacity: noteText.trim().length > 0 ? 1 : 0.5,
-            },
-          ]}
-          accessibilityRole="button"
+        <Button
+          size="md"
+          shape="pill"
+          haptic={false}
+          label="Done"
           accessibilityLabel="Submit note"
-          accessibilityState={{ disabled: noteText.trim().length === 0 }}
-        >
-          <CheckInText
-            style={[
-              styles.doneButtonText,
-              {
-                color:
-                  noteText.trim().length > 0
-                    ? colors.background
-                    : colors.textMuted,
-                fontFamily: FontFamily.uiSemiBold,
-              },
-            ]}
-          >
-            Done
-          </CheckInText>
-        </TouchableOpacity>
+          disabled={noteText.trim().length === 0}
+          onPress={handleSubmit}
+        />
       </View>
     </Animated.View>
   );
@@ -1191,15 +1121,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
     marginBottom: Spacing['5'],
   },
-  chip: {
-    paddingHorizontal: Spacing[5],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  chipText: {
-    fontSize: FontSize.sm,
-  },
 
   /* Type own answer */
   typeOwnButton: {
@@ -1222,15 +1143,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3.5'],
     fontSize: FontSize.sm,
   },
-  submitTypedButton: {
-    alignSelf: 'flex-end',
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.xl,
-  },
-  submitTypedText: {
-    fontSize: FontSize.sm,
-  },
+  submitTypedButton: { alignSelf: 'flex-end' },
 
   /* Note step */
   noteInput: {

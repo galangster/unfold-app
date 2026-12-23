@@ -78,6 +78,7 @@ import {
 } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'microphone' | 'recording' | 'send';
@@ -686,18 +687,19 @@ export function VoiceCheckInSheet({
       </View>
       <Text style={[styles.title, { color: colors.text }]}>How’s your day going?</Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        disabled={isBusy}
-        onPress={() => void startRecording()}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<MicrophoneIcon weight="fill" />}
+        label="Start recording"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start voice check-in recording'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
-        style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
-      >
-        <MicrophoneIcon size={IconSize.lg} color={colors.background} weight="fill" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>Start recording</Text>
-      </TouchableOpacity>
+        disabled={isBusy}
+        onPress={() => void startRecording()}
+        style={styles.primaryButton}
+      />
       {!demoMode && savedCheckIns.length > 0 ? (
         <View style={styles.historyBlock}>
           <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>RECENT CHECK-INS</Text>
@@ -943,15 +945,16 @@ export function VoiceCheckInSheet({
           <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
         </View>
       ) : null}
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        label="Done"
         accessibilityLabel="Close saved check-in"
         onPress={() => void closeSheet()}
-        style={[styles.primaryButton, { backgroundColor: colors.accent }]}
-      >
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>Done</Text>
-      </TouchableOpacity>
+        style={styles.primaryButton}
+      />
     </Animated.View>
   );
 
@@ -968,18 +971,17 @@ export function VoiceCheckInSheet({
             : 'Couldn’t send check-in'}
       </Text>
       <Text accessibilityRole="alert" style={[styles.body, { color: colors.textMuted }]}>{errorMessage}</Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<ArrowCounterClockwiseIcon weight="bold" />}
+        label={recordedDurationMs > 0 ? 'Review & retry' : 'Try again'}
         accessibilityLabel={errorKind === 'send' ? 'Try sending again' : 'Return to voice check-in'}
         onPress={retryAfterError}
-        style={[styles.primaryButton, { backgroundColor: colors.accent }]}
-      >
-        <ArrowCounterClockwiseIcon size={IconSize.lg} color={colors.background} weight="bold" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>
-          {recordedDurationMs > 0 ? 'Review & retry' : 'Try again'}
-        </Text>
-      </TouchableOpacity>
+        style={styles.primaryButton}
+      />
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
@@ -1121,17 +1123,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  primaryButton: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['1'],
-  },
-  primaryButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  primaryButton: { marginTop: Spacing[1] },
   stopButton: {
     width: '100%',
     minHeight: 50,

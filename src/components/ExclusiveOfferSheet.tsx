@@ -44,6 +44,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -361,26 +362,15 @@ export function ExclusiveOfferSheet({
         {/* Bottom CTA area — pinned to bottom */}
         <View style={[styles.bottomArea, readableFrameStyle, { paddingBottom: insets.bottom + Spacing['4'] }]}>
           {/* Accept Offer / Fallback CTA */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.soft}
-            onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}
-            disabled={isPurchasing || (!offeringFailed && !targetPackage)}
-            accessibilityRole="button"
+          <Button
+            size="lg"
+            haptic={false}
+            label={offeringFailed ? 'View Plans' : isLoadingOfferings ? 'Loading...' : 'Accept Offer'}
             accessibilityLabel={offeringFailed ? 'View Plans' : 'Accept Offer'}
-            style={[
-              styles.acceptButton,
-              { backgroundColor: colors.accent },
-              isPurchasing && styles.buttonDisabled,
-            ]}
-          >
-            {isPurchasing ? (
-              <ActivityIndicator color={(colors.contrastText ?? colors.background)} size="small" />
-            ) : (
-              <Text style={[styles.acceptButtonText, { color: (colors.contrastText ?? colors.background) }]}>
-                {offeringFailed ? 'View Plans' : isLoadingOfferings ? 'Loading...' : 'Accept Offer'}
-              </Text>
-            )}
-          </TouchableOpacity>
+            loading={isPurchasing}
+            disabled={!offeringFailed && !targetPackage}
+            onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}
+          />
 
           {/* No thanks dismiss */}
           <TouchableOpacity
@@ -546,21 +536,6 @@ const styles = StyleSheet.create({
   bottomArea: {
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['4'],
-  },
-  acceptButton: {
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  acceptButtonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    letterSpacing: Tracking.wide,
   },
   dismissButton: {
     alignItems: 'center',

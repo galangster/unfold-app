@@ -23,9 +23,9 @@ import { getSeriesCover } from '@/lib/series-cover';
 import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
+import { Button } from '@/components/ui/Button';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -88,9 +88,14 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           <Text style={[styles.seriesTitle, { color: colors.text }]}>{chrome === 'tabRoot' ? 'No series in progress.' : 'Not Found'}</Text>
           {chrome === 'tabRoot' && <>
             <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin a series on Today and its whole arc appears here.</Text>
-            <TouchableOpacity onPress={() => router.navigate('/(tabs)/(today)')} accessibilityRole="button" accessibilityLabel="Go to Today" style={[styles.emptyCta, { backgroundColor: colors.accent }]}>
-              <Text style={{ fontFamily: FontFamily.uiMedium, color: colors.background }}>Go to Today</Text>
-            </TouchableOpacity>
+            <Button
+              size="lg"
+              shape="pill"
+              haptic={false}
+              label="Go to Today"
+              onPress={() => router.navigate('/(tabs)/(today)')}
+              style={styles.emptyCta}
+            />
             <PastSeriesLink onPress={openPastSeries} />
           </>}
         </View>
@@ -135,7 +140,7 @@ const styles = StyleSheet.create({
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },
   emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center', lineHeight: Leading[24], marginTop: Spacing[3] },
-  emptyCta: { minHeight: 48, paddingHorizontal: Spacing[7], borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', marginTop: Spacing[6] },
+  emptyCta: { marginTop: Spacing[6] },
   pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], minHeight: 44, marginTop: Spacing[6], paddingHorizontal: Spacing[4] },
   pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
 });

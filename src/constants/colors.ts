@@ -137,6 +137,29 @@ export const LightColors: ColorTheme = {
 };
 
 /**
+ * Accent choices (premium feature). Every value holds 4.5:1 as text on the page
+ * and as a button fill; accent-contrast.test.ts checks each one.
+ */
+export type AccentThemeId = 'gold' | 'ocean' | 'rose' | 'forest' | 'lavender' | 'ember' | 'slate';
+
+export interface AccentTheme {
+  id: AccentThemeId;
+  name: string;
+  dark: string;
+  light: string;
+}
+
+export const ACCENT_THEMES: AccentTheme[] = [
+  { id: 'gold', name: 'Gold', dark: DarkColors.accent, light: LightColors.accent },
+  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#396C9C' },
+  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#9C5363' },
+  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3F744C' },
+  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#6A5C9E' },
+  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#945C38' },
+  { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
+];
+
+/**
  * Fixed inks and scrims for surfaces that do not follow the theme: photos,
  * camera and video, modal scrims, and always-dark art.
  */

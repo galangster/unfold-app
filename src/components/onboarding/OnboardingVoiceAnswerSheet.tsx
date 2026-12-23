@@ -74,6 +74,7 @@ import {
 } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 export type OnboardingVoiceAnswerPhase =
   | 'idle'
@@ -695,18 +696,19 @@ export function OnboardingVoiceAnswerSheet({
       <Text style={[styles.body, { color: colors.textMuted }]}>
         {prompt}
       </Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        disabled={isBusy}
-        onPress={() => void startRecording()}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<MicrophoneIcon weight="fill" />}
+        label="Start recording"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start recording your answer'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
-        style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
-      >
-        <MicrophoneIcon size={IconSize.lg} color={colors.background} weight="fill" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>Start recording</Text>
-      </TouchableOpacity>
+        disabled={isBusy}
+        onPress={() => void startRecording()}
+        style={styles.primaryButton}
+      />
     </View>
   );
 
@@ -799,18 +801,19 @@ export function OnboardingVoiceAnswerSheet({
             <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
             <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            disabled={isBusy}
-            accessibilityRole="button"
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            icon={<CheckIcon weight="bold" />}
+            label="Transcribe"
             accessibilityLabel="Transcribe recording"
             accessibilityHint={demoMode ? 'Shows a preview transcript' : 'Sends the recording to turn it into text'}
+            loading={isBusy}
+            loadingLabel="Transcribe"
             onPress={() => void transcribe()}
-            style={[styles.sendButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
-          >
-            {isBusy ? <ActivityIndicator size="small" color={colors.background} /> : <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />}
-            <Text style={[styles.sendButtonText, { color: colors.background }]}>Transcribe</Text>
-          </TouchableOpacity>
+            style={styles.sendButton}
+          />
         </View>
       </View>
     );
@@ -877,22 +880,17 @@ export function OnboardingVoiceAnswerSheet({
           <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
           <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          disabled={!acceptance.canAccept}
-          accessibilityRole="button"
-          accessibilityLabel="Use this answer"
-          accessibilityState={{ disabled: !acceptance.canAccept }}
+        <Button
+          size="lg"
+          shape="pill"
+          haptic={false}
+          icon={<CheckIcon weight="bold" />}
+          label="Use this answer"
           accessibilityHint={acceptHint}
+          disabled={!acceptance.canAccept}
           onPress={acceptAnswer}
-          style={[styles.sendButton, {
-            backgroundColor: colors.accent,
-            opacity: acceptance.canAccept ? 1 : 0.45,
-          }]}
-        >
-          <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />
-          <Text style={[styles.sendButtonText, { color: colors.background }]}>Use this answer</Text>
-        </TouchableOpacity>
+          style={styles.sendButton}
+        />
       </View>
     </View>
   );
@@ -910,18 +908,17 @@ export function OnboardingVoiceAnswerSheet({
             : 'Couldn’t transcribe'}
       </Text>
       <Text accessibilityRole="alert" style={[styles.body, { color: colors.textMuted }]}>{errorMessage}</Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<ArrowCounterClockwiseIcon weight="bold" />}
+        label={recordedDurationMs > 0 || audioUri ? 'Review & retry' : 'Try again'}
         accessibilityLabel={recordedDurationMs > 0 || audioUri ? 'Review recording and retry' : 'Return to voice answer'}
         onPress={retryAfterError}
-        style={[styles.primaryButton, { backgroundColor: colors.accent }]}
-      >
-        <ArrowCounterClockwiseIcon size={IconSize.lg} color={colors.background} weight="bold" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>
-          {recordedDurationMs > 0 || audioUri ? 'Review & retry' : 'Try again'}
-        </Text>
-      </TouchableOpacity>
+        style={styles.primaryButton}
+      />
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
@@ -1090,17 +1087,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  primaryButton: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['1'],
-  },
-  primaryButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  primaryButton: { marginTop: Spacing[1] },
   stopButton: {
     width: '100%',
     minHeight: 50,
@@ -1155,16 +1142,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   secondaryButtonText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  sendButton: {
-    flex: 1,
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  sendButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  sendButton: { flex: 1 },
   textButton: { minHeight: 44, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
   textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },

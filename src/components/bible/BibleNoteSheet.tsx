@@ -29,25 +29,22 @@ import Animated, {
   FadeOut,
   SlideInDown,
   SlideOutDown,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  runOnJS,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, Spring } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -56,12 +53,9 @@ interface BibleNoteSheetProps {
   onDelete: (id: string) => void;
 }
 
-const DISMISS_THRESHOLD = 80;
-const RUBBER_BAND_FACTOR = 0.3;
 
 export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNoteSheetProps) {
   const { colors, isDark } = useTheme();
-  const accentInk = accentFillInk(colors.accent, colors.contrastText ?? colors.background);
   const reducedMotion = useReducedMotion();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -69,16 +63,17 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
   const [displayed, setDisplayed] = useState<BibleHighlight | null>(highlight);
 
   const visible = !!highlight;
-  const translateY = useSharedValue(0);
+  // The surface plays its own entrance; this adds drag-to-dismiss.
+  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion), enterFrom: 0 });
+  const { sheetMotionStyle } = sheetMotion;
 
   useEffect(() => {
     if (highlight) {
       setDisplayed(highlight);
       setIsEditing(false);
       setDraft(highlight.note ?? '');
-      translateY.value = 0;
     }
-  }, [highlight?.id, highlight?.note, translateY]);
+  }, [highlight?.id, highlight?.note]);
 
   /**
    * Commit a non-empty, changed draft through the same path as the explicit
@@ -113,27 +108,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
     onClose();
   }, [commitDraft, onClose]);
 
-  const panGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      'worklet';
-      if (event.translationY < 0) {
-        translateY.value = event.translationY * RUBBER_BAND_FACTOR;
-      } else {
-        translateY.value = event.translationY;
-      }
-    })
-    .onEnd((event) => {
-      'worklet';
-      if (event.translationY > DISMISS_THRESHOLD) {
-        runOnJS(dismiss)();
-      } else {
-        translateY.value = withSpring(0, Spring.release);
-      }
-    });
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const panGesture = useSheetDrag(sheetMotion, dismiss);
 
   const active = displayed;
 
@@ -203,7 +178,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               style={[
                 styles.sheet,
                 { backgroundColor: colors.backgroundElevated },
-                sheetAnimatedStyle,
+                sheetMotionStyle,
               ]}
             >
             <GestureDetector gesture={panGesture}>
@@ -261,14 +236,14 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                 </TouchableOpacity>
 
                 {isEditing ? (
-                  <TouchableOpacity
+                  <Button
+                    size="lg"
+                    haptic={false}
+                    label="Save"
                     onPress={handleSave}
-                    style={[styles.saveButton, { backgroundColor: colors.accent }]}
-                    activeOpacity={PressOpacity.default}
                     testID="bible-note-save"
-                  >
-                    <Text style={[styles.saveText, { color: accentInk }]}>Save</Text>
-                  </TouchableOpacity>
+                    style={styles.saveButton}
+                  />
                 ) : (
                   <TouchableOpacity
                     onPress={() => setIsEditing(true)}
@@ -367,14 +342,5 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
   },
-  saveButton: {
-    flex: 1,
-    paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.card,
-    alignItems: 'center',
-  },
-  saveText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
-  },
+  saveButton: { flex: 1 },
 });

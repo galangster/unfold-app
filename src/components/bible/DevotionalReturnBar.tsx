@@ -1,12 +1,9 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
 import { resolveStackRoute } from '@/lib/tab-stack-routes';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
 import {
@@ -15,6 +12,7 @@ import {
 } from '@/lib/scripture-practice';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 
 export function buildPracticeReturnNavigation(context: PracticeReturn): {
   pathname: string;
@@ -77,16 +75,16 @@ export function DevotionalReturnBar() {
           },
         ]}
       >
-        <TouchableOpacity
+        <Button
+          size="md"
+          shape="pill"
+          haptic={false}
+          label={label}
           onPress={handleContinue}
-          activeOpacity={PressOpacity.default}
-          accessibilityRole="button"
           accessibilityLabel={`${label}. Returns to the ${context.target.hostTab === '(study)' ? 'Devotional' : 'Today'} reader.`}
           testID="devotional-return-continue"
-          style={[styles.continue, { backgroundColor: colors.accent }]}
-        >
-          <Text style={[styles.continueLabel, { color: colors.background }]}>{label}</Text>
-        </TouchableOpacity>
+          style={styles.continue}
+        />
         <TouchableOpacity
           onPress={handleClose}
           activeOpacity={PressOpacity.default}
@@ -119,20 +117,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
     padding: Spacing['2'],
   },
-  continue: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2'],
-  },
-  continueLabel: {
-    ...Typography.uiLg,
-    fontFamily: FontFamily.uiSemiBold,
-    textAlign: 'center',
-  },
+  continue: { flex: 1 },
   close: {
     minWidth: 44,
     minHeight: 44,

@@ -72,6 +72,7 @@ import { AmbientMusicEntry } from './AmbientMusicEntry';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 export { AmbientMusicEntry };
 
@@ -439,18 +440,13 @@ function SheetTimerPanel({
           ) : null}
         </Pressable>
       ))}
-      <Pressable
-        onPress={() => {
-          setAmbientTimer(selectedDuration);
-          close();
-        }}
-        accessibilityRole="button"
-        style={[styles.primary, { backgroundColor: colors.accent }]}
-      >
-        <AmbientText style={[styles.actionText, { color: colors.background }]}>
-          {timerStatus === 'running' ? 'Restart timer' : 'Start timer'}
-        </AmbientText>
-      </Pressable>
+      <Button
+        size="lg"
+        haptic={false}
+        label={timerStatus === 'running' ? 'Restart timer' : 'Start timer'}
+        onPress={() => { setAmbientTimer(selectedDuration); close(); }}
+        style={styles.primary}
+      />
       {timerStatus === 'running' ? (
         <Pressable
           onPress={() => {
@@ -740,7 +736,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: Spacing[6],
   },
-  sheetTitle: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.body },
   actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
@@ -788,13 +783,7 @@ const styles = StyleSheet.create({
   },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
   timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
-  primary: {
-    minHeight: 50,
-    borderRadius: Radius.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing[5],
-  },
+  primary: { marginTop: Spacing[5] },
   note: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,

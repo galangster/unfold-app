@@ -446,7 +446,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
 
     const useButton = findByLabel(tree.root, 'Use this answer');
     expect(useButton?.props?.disabled).toBe(true);
-    expect(useButton?.props?.accessibilityState).toEqual({ disabled: true });
+    expect(useButton?.props?.accessibilityState).toMatchObject({ disabled: true });
 
     await act(async () => {
       useButton?.props?.onPress?.();

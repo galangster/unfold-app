@@ -1,7 +1,7 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -9,9 +9,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withDelay,
   withRepeat,
-  withSequence,
   Easing,
   FadeIn,
   FadeOut,
@@ -20,8 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
@@ -50,6 +47,7 @@ import { RevealGradientSurface } from '@/components/reveal/RevealBackdrop';
 import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -849,29 +847,14 @@ export function DevotionalSegue({
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            disabled={isRetrying}
+          <Button
+            size="lg"
+            haptic={false}
+            label={generationIssue.actionLabel}
+            loading={isRetrying}
+            loadingLabel="Trying again…"
             onPress={handleRetry}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: Spacing['4'],
-              borderRadius: Radius.md,
-              alignItems: 'center',
-              opacity: isRetrying ? 0.65 : 1,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.base,
-                color: colors.background,
-                letterSpacing: Tracking.wide,
-              }}
-            >
-              {isRetrying ? 'Trying again…' : generationIssue.actionLabel}
-            </Text>
-          </TouchableOpacity>
+          />
         </Animated.View>
       )}
 
@@ -881,30 +864,7 @@ export function DevotionalSegue({
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              onContinue();
-            }}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: Spacing['4'],
-              borderRadius: Radius.md,
-              alignItems: 'center',
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.base,
-                color: colors.background,
-                letterSpacing: Tracking.wide,
-              }}
-            >
-              Open your devotional
-            </Text>
-          </TouchableOpacity>
+          <Button size="lg" haptic="medium" label="Open your devotional" onPress={onContinue} />
         </Animated.View>
       )}
     </ScrollView>

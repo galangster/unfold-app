@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { HighlighterIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -32,6 +32,7 @@ import {
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
+import { Chip } from '@/components/ui/Chip';
 
 const UNDO_DURATION_MS = 5000;
 
@@ -109,43 +110,23 @@ function FilterChipRow<T extends string>({
   counts: (id: T) => number;
   onSelect: (id: T) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel={`${label} filter`}>
       {chips.map((chip) => {
         const isActive = active === chip.id;
         const count = counts(chip.id);
         return (
-          <TouchableOpacity
+          <Chip
             key={chip.id}
-            activeOpacity={PressOpacity.default}
+            haptic={false}
+            label={chip.label}
+            count={count}
+            selected={isActive}
             onPress={() => onSelect(chip.id)}
-            style={[
-              styles.chip,
-              {
-                borderColor: isActive ? colors.accent : colors.border,
-                backgroundColor: isActive ? colors.accent : 'transparent',
-              },
-            ]}
             accessibilityRole="radio"
             accessibilityLabel={`${chip.label}, ${count} ${count === 1 ? 'item' : 'items'}`}
             accessibilityState={{ selected: isActive, checked: isActive }}
-          >
-            <Text
-              style={[
-                styles.chipLabel,
-                {
-                  fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                  color: isActive ? colors.background : colors.textMuted,
-                },
-              ]}
-            >
-              {chip.label}
-            </Text>
-            <Text style={[styles.chipCount, { color: isActive ? colors.background : colors.textMuted }]}>
-              {count}
-            </Text>
-          </TouchableOpacity>
+          />
         );
       })}
     </View>
@@ -302,17 +283,6 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: Spacing['6'] },
   filters: { gap: Spacing['2'], marginBottom: Spacing['4'] },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  chipLabel: { fontSize: FontSize.xs },
-  chipCount: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro },
   empty: { alignItems: 'center', paddingVertical: Spacing[12], paddingHorizontal: Spacing['6'] },
   emptyIcon: {
     width: 64,

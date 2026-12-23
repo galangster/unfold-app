@@ -18,6 +18,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { CHECKIN_DAY_KEYS as DAYS } from '@/lib/check-in-schedule';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { Button } from '@/components/ui/Button';
 // NOTE: scheduleMiddayCheckIn / scheduleEveningWindDown are NOT imported here.
 // `useCheckInNotifications` owns the OS queue — this screen only mutates
 // store state (setMiddayCheckInTime / setEveningWindDownTime / setByDay),
@@ -176,15 +177,7 @@ export default function CheckInScheduleScreen() {
           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
             Customize your check-in times with Premium.
           </Text>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.soft}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}
-            style={{ backgroundColor: colors.accent, paddingVertical: Spacing[4], paddingHorizontal: Spacing['8'], borderRadius: Radius['2xl'] }}
-          >
-            <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.base, color: colors.background }}>
-              Unlock Premium
-            </Text>
-          </TouchableOpacity>
+          <Button size="lg" haptic="medium" label="Unlock Premium" onPress={() => router.push('/paywall')} />
         </View>
       </SafeAreaView>
     );

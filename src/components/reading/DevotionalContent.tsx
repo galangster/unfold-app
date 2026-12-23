@@ -39,6 +39,7 @@ import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Duration, Spring } from '@/constants/animations';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 /** Jump targets for the reader Contents sheet, in document order. */
 export type ReaderSection = 'scripture' | 'devotional' | 'reflection' | 'act' | 'prayer';
@@ -671,18 +672,13 @@ export function DevotionalContent({
               </Text>
             ) : (
               <View style={dcStyles.actOutcomeRow}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
-                  accessibilityRole="button"
-                  accessibilityLabel="I did it"
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    onActOutcome('done');
-                  }}
-                  style={[dcStyles.actOutcomeButton, { borderColor: colors.accent, backgroundColor: colors.accent }]}
-                >
-                  <Text style={[dcStyles.actOutcomeButtonText, { color: colors.background }]}>I did it</Text>
-                </TouchableOpacity>
+                <Button
+                  size="md"
+                  shape="pill"
+                  haptic={false}
+                  label="I did it"
+                  onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
+                />
                 <TouchableOpacity
                   activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
