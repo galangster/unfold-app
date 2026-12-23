@@ -58,6 +58,9 @@ export function readSuggestionList(value: unknown): string[] | undefined {
 /** A word for reaching a line, in any form: "call", "calling", "texted", "contact", "reach". */
 const REACH = String.raw`\b(?:call|text|dial|phone|chat|contact|reach)\w*`;
 
+const TEXT_LINE_NUMBER = /\b741[- ]?741\b/;
+const ABUSE_HOTLINE_NUMBER = /\b799[- .]?(?:7233|safe)\b/i;
+
 /**
  * Crisis lines as a reply can give them, matched loosely on purpose: hiding
  * chips under a reply that did not need it costs little, and a chip under a
@@ -82,8 +85,9 @@ const CRISIS_LINES: readonly RegExp[] = [
   new RegExp(String.raw`${REACH}\b[^.!?]{0,60}\b(?:988|911)\b`, 'i'),
   new RegExp(String.raw`\b(?:988|911)\b[^.!?]{0,60}${REACH}`, 'i'),
   /(?:life|hot|help)lines?\b|\bcrisis (?:text )?lines?\b/i,
-  /\b741[- ]?741\b|\b88788\b/,
-  /\b799[- .]?(?:7233|safe)\b/i,
+  TEXT_LINE_NUMBER,
+  /\b88788\b/,
+  ABUSE_HOTLINE_NUMBER,
   /\b273[- .]?(?:8255|talk)\b/i,
 ];
 
@@ -119,6 +123,16 @@ function namesNineEightEight(text: string): boolean {
 export function sharesCrisisLine(text: string): boolean {
   const readable = crisisReadable(text);
   return namesNineEightEight(readable) || CRISIS_LINES.some((pattern) => pattern.test(readable));
+}
+
+/** The lines a reply gives by number, so each can have a button that opens it. */
+export function crisisLinesIn(text: string): { lifeline: boolean; textLine: boolean; abuseHotline: boolean } {
+  const readable = crisisReadable(text);
+  return {
+    lifeline: namesNineEightEight(readable),
+    textLine: TEXT_LINE_NUMBER.test(readable),
+    abuseHotline: ABUSE_HOTLINE_NUMBER.test(readable),
+  };
 }
 
 /**

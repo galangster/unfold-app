@@ -146,9 +146,10 @@ export function withCrisisLines(text: string, abuse = false): string {
   return text ? `${text}\n\n${missing.join(' ')}` : missing.join(' ');
 }
 
-/** Phone and message links the crisis card opens. */
+/** Phone and message links the crisis buttons open. */
 export const CRISIS_LINKS = {
   call988: 'tel:988',
+  text988: 'sms:988',
   // iOS reads the body after "&", Android after "?".
   text741741: Platform.OS === 'ios' ? 'sms:741741&body=HOME' : 'sms:741741?body=HOME',
   callAbuseHotline: 'tel:18007997233',
