@@ -706,6 +706,13 @@ describe('ThreeStepPaywall headline labels', () => {
     const tree = await render(baseProps({ hasFreeTrial: false }));
     expect(headlineLabels(tree)).toContain('Unlock everything Unfold can do.');
   });
+
+  it.each([true, false])('says what Premium gives on the first page (free trial: %s)', async (hasFreeTrial) => {
+    const tree = await render(baseProps({ hasFreeTrial }));
+    expect(headlineLabels(tree)).toContain(
+      'Unlimited series and companion chats, plus daily check-ins.',
+    );
+  });
 });
 
 const PERMISSION_REASON = 'Allow notifications to get this reminder.';
