@@ -30,7 +30,8 @@ jest.mock('@/components/icons', () => ({
   XIcon: () => null,
 }));
 jest.mock('@/components/ui/Sheet', () => ({
-  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+  Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode) }) =>
+    visible ? (typeof children === 'function' ? children(onClose) : children) : null,
 }));
 jest.mock('@/components/ui/PressScale', () => ({ PressScale: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));

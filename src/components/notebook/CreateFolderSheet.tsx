@@ -203,6 +203,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={dismissSheet}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               styles.sheet,
               sheetMotionStyle,
@@ -231,7 +232,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
               <View style={styles.headerRow}>
                   <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.title, { color: colors.text }]}>
+                    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                       {parentFolderName ? 'New subfolder' : 'New folder'}
                     </Text>
                     {parentFolderName && (
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
     ...Shadow.sheet,
   },
   content: {
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
   },
   headerRow: {

@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Ease } from '@/constants/animations';
@@ -34,6 +35,16 @@ export function useSheetMotion({
   enterFrom = SHEET_OFFSCREEN,
 }: SheetMotionOptions) {
   const translateY = useSharedValue(enterFrom);
+  // How far the surface has to go to clear the screen. A tall sheet needs more than the default.
+  const travel = useSharedValue(SHEET_OFFSCREEN);
+
+  /** Give this to the surface, so that a sheet taller than the default leaves the screen whole. */
+  const onSheetLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      travel.value = Math.max(SHEET_OFFSCREEN, event.nativeEvent.layout.height);
+    },
+    [travel],
+  );
 
   useEffect(() => {
     if (!visible) return;
@@ -49,14 +60,14 @@ export function useSheetMotion({
   const slideOut = useCallback(
     (after: () => void) => {
       if (reducedMotion) {
-        translateY.value = SHEET_OFFSCREEN;
+        translateY.value = travel.value;
         after();
         return;
       }
-      translateY.value = withTiming(SHEET_OFFSCREEN, { duration: SHEET_DISMISS_MS, easing: Ease.out });
+      translateY.value = withTiming(travel.value, { duration: SHEET_DISMISS_MS, easing: Ease.out });
       setTimeout(after, SHEET_DISMISS_MS);
     },
-    [reducedMotion, translateY],
+    [reducedMotion, translateY, travel],
   );
 
   const sheetMotionStyle = useAnimatedStyle(() => ({
@@ -65,10 +76,10 @@ export function useSheetMotion({
 
   /** For `SheetScrim`: full while the sheet is up, gone once it is off screen. */
   const scrimStyle = useAnimatedStyle(() => ({
-    opacity: 1 - Math.min(1, Math.max(0, translateY.value / SHEET_OFFSCREEN)),
+    opacity: 1 - Math.min(1, Math.max(0, translateY.value / travel.value)),
   }));
 
-  return { translateY, reducedMotion, slideOut, sheetMotionStyle, scrimStyle };
+  return { translateY, reducedMotion, slideOut, sheetMotionStyle, scrimStyle, onSheetLayout };
 }
 
 interface SheetDragOptions {

@@ -9,7 +9,7 @@ jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { text: '#111', tex
 jest.mock('@/components/ui', () => {
   const { View, Text, TouchableOpacity } = require('react-native');
   return {
-    Sheet: ({ visible, children }: any) => visible ? <View>{children}</View> : null,
+    Sheet: ({ visible, onClose, children }: any) => visible ? <View>{typeof children === 'function' ? children(onClose) : children}</View> : null,
     Button: ({ label, onPress, disabled, loading }: any) => <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled || loading}><Text>{label}</Text></TouchableOpacity>,
   };
 });

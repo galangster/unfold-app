@@ -694,6 +694,7 @@ function FolderActionsSheet({
     <Sheet visible={visible} onClose={onClose} bottomPadding={24}>
       {/* Header — folder name (branded, no platform chrome) */}
       <Text
+        accessibilityRole="header"
         style={[folderSheetStyles.title, { color: colors.text }]}
         numberOfLines={1}
       >

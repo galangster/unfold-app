@@ -4,15 +4,9 @@
  * Handles backdrop, handle bar, slide animation, swipe-to-dismiss,
  * keyboard avoidance, and safe area insets.
  *
- * ANIMATION STORYBOARD
- *
- *    0ms   Modal mounts, sheet at translateY = OFFSCREEN (500)
- *   16ms   Sheet slides up (340ms, ease-out cubic)
- *  340ms   Sheet settled at rest position
- *
- *  DISMISS (swipe > 80px or tap backdrop):
- *    0ms   Sheet slides down (150ms)
- *  150ms   onClose() fires, Modal unmounts
+ * Motion comes from `useSheetMotion`. A sheet closes by sliding away and then
+ * calling `onClose`. Content with its own Close or Cancel button takes `dismiss`
+ * from the function form of `children`, so that button closes the same way.
  */
 
 import React, { useEffect, useRef, useCallback } from 'react';
@@ -46,8 +40,8 @@ import { useSheetDrag, useSheetMotion } from './useSheetMotion';
 interface SheetProps {
   visible: boolean;
   onClose: () => void;
-  children: React.ReactNode;
-  /** Content horizontal padding. Default: 28 */
+  children: React.ReactNode | ((dismiss: () => void) => React.ReactNode);
+  /** Content horizontal padding. Default: 24, the page margin */
   contentPadding?: number;
   /** Extra bottom padding beyond safe area. Default: 200 (for keyboard clearance) */
   bottomPadding?: number;
@@ -61,7 +55,7 @@ export function Sheet({
   visible,
   onClose,
   children,
-  contentPadding = 28,
+  contentPadding = Spacing['6'],
   bottomPadding = 200,
 }: SheetProps) {
   const { colors } = useTheme();
@@ -112,6 +106,7 @@ export function Sheet({
             style={[adaptiveSafeGutterStyle(insets.left, insets.right), styles.sheetGutter]}
           >
           <Animated.View
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               styles.sheet,
               sheetMotionStyle,
@@ -138,7 +133,7 @@ export function Sheet({
               style={{ flexShrink: 1 }}
               contentContainerStyle={[styles.content, { paddingHorizontal: contentPadding }]}
             >
-              {children}
+              {typeof children === 'function' ? children(dismissSheet) : children}
             </ScrollView>
           </Animated.View>
           </View>

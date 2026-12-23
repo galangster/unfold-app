@@ -3,8 +3,7 @@ import { View, TouchableOpacity, ActivityIndicator, Modal, ScrollView, StyleShee
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
@@ -17,13 +16,13 @@ import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useUnfoldStore } from '@/lib/store';
 import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
 import { referenceToRoute } from '@/lib/bible-constants';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
-import { Fixed } from '@/constants/colors';
 
 export interface SavedScripturePassage {
   text: string;
@@ -104,14 +103,14 @@ export function ScriptureTapSheet({
   const alreadyBookmarked = Boolean(existingBookmark);
 
   const canNavigate = parseReferenceForNav(reference) !== null;
-  // The shell plays the entrance, so the drag surface starts at rest.
-  const motion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
+  // Out of the way while the explanation is up, then back.
+  const motion = useSheetMotion({ visible: visible && !showExplainSheet, reducedMotion });
   const { slideOut, sheetMotionStyle } = motion;
-  const dismissBySwipe = useCallback(() => {
+  const dismiss = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     slideOut(onClose);
   }, [onClose, slideOut]);
-  const panGesture = useSheetDrag(motion, dismissBySwipe, { verticalOnly: true });
+  const panGesture = useSheetDrag(motion, dismiss, { verticalOnly: true });
 
   useEffect(() => {
     setLoadedVerse(null);
@@ -209,7 +208,7 @@ export function ScriptureTapSheet({
   const handleExplain = () => {
     if (!verse) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowExplainSheet(true);
+    slideOut(() => setShowExplainSheet(true));
   };
 
   if (!visible) return null;
@@ -219,22 +218,20 @@ export function ScriptureTapSheet({
     <Modal
       visible={visible && !showExplainSheet}
       transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      animationType="none"
+      onRequestClose={dismiss}
     >
       <GestureHandlerRootView style={s.container}>
-        {/* Backdrop */}
-        <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={onClose} style={s.backdrop} />
+        <SheetScrim motion={motion} />
+        <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={dismiss} style={StyleSheet.absoluteFill} />
 
-        {/* Sheet shell owns mount/unmount layout animation; inner sheet owns gesture transform. */}
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+        <View
           style={[s.sheetShell, placement]}
           accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
+          onAccessibilityEscape={dismiss}
+          pointerEvents="box-none"
         >
-          <Animated.View style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
+          <Animated.View onLayout={motion.onSheetLayout} style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
           <GestureDetector gesture={panGesture}>
             <View testID="scripture-sheet-swipe-dismiss-region" style={s.dragRegion}>
               <SheetHandle />
@@ -242,7 +239,7 @@ export function ScriptureTapSheet({
               {/* Header row: reference + translation + actions + close */}
               <View style={s.header}>
                 <View style={s.headerLeft}>
-                  <Text style={[s.reference, { color: colors.text }]} numberOfLines={1}>
+                  <Text accessibilityRole="header" style={[s.reference, { color: colors.text }]} numberOfLines={1}>
                     {reference}
                   </Text>
                   {verse?.translation && (
@@ -298,7 +295,7 @@ export function ScriptureTapSheet({
                   {/* Close */}
                   <PressScale
                     activeOpacity={PressOpacity.default}
-                    onPress={onClose}
+                    onPress={dismiss}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     style={s.iconBtn}
                     accessibilityLabel="Close scripture view"
@@ -387,7 +384,7 @@ export function ScriptureTapSheet({
             )}
           </ScrollView>
         </Animated.View>
-        </Animated.View>
+        </View>
       </GestureHandlerRootView>
     </Modal>
     {verse && (
@@ -414,10 +411,6 @@ const s = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: Fixed.scrim,
-  },
   sheetShell: {
     position: 'absolute',
     bottom: 0,
@@ -436,7 +429,7 @@ const s = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
     paddingBottom: Spacing['3.5'],
   },
@@ -447,8 +440,9 @@ const s = StyleSheet.create({
     gap: Spacing['2'],
   },
   reference: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.body,
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[26],
     flexShrink: 1,
   },
   translationPill: {
@@ -466,6 +460,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing[1],
     marginLeft: Spacing['2'],
+    // The cross lines up with the text margin, not the edge of its button.
+    marginRight: -Spacing['1.5'],
   },
   iconBtn: {
     width: 32,
@@ -491,7 +487,7 @@ const s = StyleSheet.create({
 
   // ─── Scroll ─────────────────────────────────────
   scroll: {
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
   },
   scrollContent: {
     paddingBottom: Spacing['12'],

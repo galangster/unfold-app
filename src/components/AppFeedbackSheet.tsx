@@ -44,6 +44,7 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
 
   return (
     <Sheet visible={visible} onClose={onClose} bottomPadding={Spacing['6']}>
+      {(dismiss) => (
       <View style={{ gap: Spacing['4'] }}>
         <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], color: colors.text }}>
           {status === 'sent' ? 'Thank you for helping Unfold grow.' : 'Help shape Unfold'}
@@ -53,7 +54,7 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
             <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, color: colors.textMuted }}>
               Your feedback has been sent to the Unfold team.
             </Text>
-            <Button label="Done" onPress={onClose} fullWidth />
+            <Button label="Done" onPress={dismiss} fullWidth />
           </>
         ) : (
           <>
@@ -81,10 +82,11 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
               </Text>
             )}
             <Button label={status === 'sending' ? 'Sending…' : 'Send feedback'} onPress={() => { void submit(); }} loading={status === 'sending'} disabled={!draft.trim()} fullWidth />
-            <Button label="Not now" variant="ghost" onPress={onClose} fullWidth />
+            <Button label="Not now" variant="ghost" onPress={dismiss} fullWidth />
           </>
         )}
       </View>
+      )}
     </Sheet>
   );
 }

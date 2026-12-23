@@ -270,7 +270,9 @@ function ConversationActionPanel({
       : 'Conversation options';
 
   return (
-    <Sheet visible onClose={onClose} contentPadding={16} bottomPadding={12}>
+    <Sheet visible onClose={onClose} bottomPadding={Spacing['3']}>
+      {(dismiss) => (
+      <>
         <View style={styles.actionHeaderRow}>
           <View style={styles.actionHeaderCopy}>
             <Text style={[styles.actionHeading, { color: colors.text }]}>{heading}</Text>
@@ -280,7 +282,7 @@ function ConversationActionPanel({
           </View>
           <PressScale
             activeOpacity={PressOpacity.default}
-            onPress={onClose}
+            onPress={dismiss}
             style={styles.headerClose}
             accessibilityRole="button"
             accessibilityLabel="Close options"
@@ -347,7 +349,7 @@ function ConversationActionPanel({
                   variant="secondary"
                   shape="pill"
                   label="Cancel"
-                  onPress={onClose}
+                  onPress={dismiss}
                   style={styles.footerButton}
                   accessibilityLabel="Cancel rename"
                 />
@@ -372,7 +374,7 @@ function ConversationActionPanel({
                   variant="secondary"
                   shape="pill"
                   label="Cancel"
-                  onPress={onClose}
+                  onPress={dismiss}
                   style={styles.footerButton}
                   accessibilityLabel="Cancel delete"
                 />
@@ -389,6 +391,8 @@ function ConversationActionPanel({
             </View>
           )}
         </View>
+      </>
+      )}
     </Sheet>
   );
 }

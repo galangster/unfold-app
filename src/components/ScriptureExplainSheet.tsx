@@ -189,7 +189,9 @@ export function ScriptureExplainSheet({
   const showRetry = status === 'error' && errorCode !== 'SCRIPTURE_EXPLAIN_INVALID_INPUT';
 
   return (
-    <Sheet visible={visible} onClose={onClose} contentPadding={Spacing['5']} bottomPadding={Spacing['6']}>
+    <Sheet visible={visible} onClose={onClose} bottomPadding={Spacing['6']}>
+      {(dismiss) => (
+      <>
       <View style={styles.header}>
         <View style={styles.headerTextGroup}>
           <View style={styles.referenceRow}>
@@ -206,7 +208,7 @@ export function ScriptureExplainSheet({
 
         <PressScale
           activeOpacity={PressOpacity.default}
-          onPress={onClose}
+          onPress={dismiss}
           style={styles.iconButton}
           accessibilityLabel="Close scripture explanation"
           accessibilityRole="button"
@@ -289,6 +291,8 @@ export function ScriptureExplainSheet({
           </View>
         )}
       </View>
+      </>
+      )}
     </Sheet>
   );
 }
@@ -330,6 +334,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: Spacing['3'],
+    // The cross lines up with the text margin, not the edge of its touch area.
+    marginRight: -Spacing['3'],
   },
   content: {
     gap: Spacing['6'],
