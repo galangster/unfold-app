@@ -167,6 +167,19 @@ describe('VoiceInputBar', () => {
     jest.useRealTimers();
   });
 
+  it('names the button in words when asked, and still starts recording', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar named value="" onChangeText={jest.fn()} />);
+    });
+    expect(findPressablesByLabel(tree.root, 'Tap to speak')).toHaveLength(0);
+    await act(async () => {
+      await findPressablesByLabel(tree.root, 'Say it instead')[0].props.onPress();
+    });
+    expect(mockStart).toHaveBeenCalled();
+    await act(async () => tree.unmount());
+  });
+
   it('keeps recording static when Reduce Motion is enabled', async () => {
     let tree: any;
     await act(async () => {

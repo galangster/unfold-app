@@ -1064,9 +1064,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     textAlignVertical="top"
                     keyboardAppearance={isDark ? 'dark' : 'light'}
                     accessibilityLabel="Journal entry"
-                    style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                    style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
-                  <VoiceInputBar inline value={content} onChangeText={handleTextChange} />
+                  <VoiceInputBar named value={content} onChangeText={handleTextChange} />
                 </Animated.View>
 
                 {/* Go Deeper button */}
@@ -1521,7 +1521,7 @@ const jStyles = StyleSheet.create({
     letterSpacing: Tracking.snug,
   },
   freewriteInput: {
-    minHeight: 160,
+    minHeight: 120,
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     lineHeight: Leading[26],
