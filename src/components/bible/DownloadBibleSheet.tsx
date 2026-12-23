@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { BookBookmarkIcon, WifiHighIcon, WarningCircleIcon } from '@/components/icons';
+import { BookBookmarkIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
@@ -10,7 +10,7 @@ import { Spacing, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 
-const GENERIC_DOWNLOAD_ERROR = "Something went wrong. Please try again.";
+const GENERIC_DOWNLOAD_ERROR = "The download didn't finish. Please try again.";
 
 /**
  * Map a raw download error (a thrown Error's message, straight from the
@@ -79,20 +79,17 @@ export function DownloadBibleSheet({
       <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)} style={styles.content}>
         <BookBookmarkIcon size={IconSize['6xl']} color={colors.accent} weight="light" />
 
-        <Text style={[styles.title, { color: colors.text, fontFamily: FontFamily.uiSemiBold }]}>
+        <Text style={[styles.title, { color: colors.text }]}>
           Set up your Bible
         </Text>
 
         <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          Download the Bible for offline reading. This only happens once.
+          Download it once, then read anywhere, even without a connection.
         </Text>
 
-        <View style={styles.sizeRow}>
-          <WifiHighIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
-          <Text style={[styles.sizeText, { color: colors.textMuted }]}>
-            ~14 MB — BSB + KJV translations
-          </Text>
-        </View>
+        <Text style={[styles.sizeText, { color: colors.textMuted }]}>
+          About 14 MB. Includes the Berean Standard Bible and the King James Version.
+        </Text>
 
         {error && (
           <View style={styles.errorRow}>
@@ -157,6 +154,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   title: {
+    fontFamily: FontFamily.display,
     textAlign: 'center',
     fontSize: FontSize['2xl'],
     marginTop: Spacing['2'],
@@ -167,16 +165,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: Leading[22],
   },
-  sizeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    marginTop: Spacing[1],
-  },
   sizeText: {
-    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: FontFamily.ui,
     fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
   },
   errorRow: {
     flexDirection: 'row',
