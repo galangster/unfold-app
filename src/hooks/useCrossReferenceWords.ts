@@ -20,15 +20,13 @@ export function useCrossReferenceWords(
     const [savedTranslation, ...wanted] = JSON.parse(key) as [BibleTranslation, ...string[]];
     if (wanted.length === 0) return;
     let cancelled = false;
-    void Promise.all(
-      wanted.map(async (reference) => [reference, await scriptureWords(reference, savedTranslation)] as const),
-    ).then((entries) => {
-      if (cancelled) return;
-      setLoaded({
-        key,
-        words: Object.fromEntries(entries.filter((entry): entry is [string, string] => entry[1] !== null)),
+    // Each passage shows as it arrives, so a slow one does not hold the others.
+    for (const reference of new Set(wanted)) {
+      void scriptureWords(reference, savedTranslation).then((words) => {
+        if (cancelled || words === null) return;
+        setLoaded((prev) => ({ key, words: { ...(prev.key === key ? prev.words : NONE), [reference]: words } }));
       });
-    });
+    }
     return () => { cancelled = true; };
   }, [key]);
 

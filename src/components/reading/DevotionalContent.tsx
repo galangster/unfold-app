@@ -581,7 +581,7 @@ export function DevotionalContent({
                   lineHeight: Math.round(fontSizes.body * 1.15) * 1.7,
                 }}
               >
-                {`\u201C${stripOuterQuotes(crossReferenceWords[ref.reference] ?? ref.text)}\u201D`}
+                {`\u201C${crossReferenceWords[ref.reference] ?? stripOuterQuotes(ref.text)}\u201D`}
               </Text>
             </View>
           ))}

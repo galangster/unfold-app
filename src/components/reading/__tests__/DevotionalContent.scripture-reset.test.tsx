@@ -126,7 +126,7 @@ describe('DevotionalContent versed scripture (Greptile A8)', () => {
 
   it('shows related passages in the Bible’s own words, and the generated words only when no Bible has them', async () => {
     mockFetchVerseLocal.mockImplementation(async (reference: string) => (
-      reference === 'Romans 8:28' ? { reference, translation: 'BSB', text: '²⁸ And we know the real words.' } : null
+      reference === 'Romans 8:28' ? { reference, translation: 'BSB', text: '²⁸ And we know the real words.', passage: { verses: [{ verse: 28, text: 'And we know the real words.' }] } } : null
     ));
     mockFetchVerse.mockImplementation(async (reference: string) => (
       reference === 'Psalm 46:1' ? { reference, translation: 'web', text: '¹ God is our refuge.' } : null

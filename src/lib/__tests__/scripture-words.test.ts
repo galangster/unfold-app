@@ -7,8 +7,12 @@ jest.mock('@/lib/bible-api', () => ({
   fetchVerse: (...args: unknown[]) => mockRemote(...args),
 }));
 
+const local = (first: number, ...texts: string[]) => ({
+  text: texts.join(' '),
+  passage: { verses: texts.map((text, i) => ({ verse: first + i, text })) },
+});
 const verses = (count: number) => ({
-  text: Array.from({ length: count }, (_, i) => `¹${i % 2 ? '²' : ''} Verse.`).join(' '),
+  text: 'Verse.',
   passage: { verses: Array.from({ length: count }, (_, i) => ({ verse: i + 1, text: 'Verse.' })) },
 });
 
@@ -19,7 +23,7 @@ describe('scriptureWords', () => {
   });
 
   it('reads the reader’s translation first, without verse numbers', async () => {
-    mockLocal.mockResolvedValue({ text: '¹⁶ For God so loved ¹⁷ the world' });
+    mockLocal.mockResolvedValue(local(16, 'For God so loved', 'the world'));
     await expect(scriptureWords('John 3:16-17', 'KJV')).resolves.toBe('For God so loved the world');
     expect(mockLocal).toHaveBeenCalledWith('John 3:16-17', 'KJV');
     expect(mockRemote).not.toHaveBeenCalled();
@@ -36,6 +40,29 @@ describe('scriptureWords', () => {
     mockLocal.mockResolvedValue(verses(9));
     await expect(scriptureWords('Psalm 23', 'BSB')).resolves.toBeNull();
     await expect(scriptureWords('Psalm 23', 'BSB', { maxVerses: Infinity })).resolves.toContain('Verse.');
+  });
+
+  it('reads a list of verses and a range over two chapters from the device', async () => {
+    const stored: Record<string, ReturnType<typeof local>> = {
+      'Psalm 23:1-3': local(1, 'One.', 'Two.', 'Three.'),
+      'Psalm 23:6': local(6, 'Six.'),
+      'John 3': local(1, ...Array.from({ length: 36 }, (_, i) => `V${i + 1}.`)),
+      'John 4:1-2': local(1, 'Next one.', 'Next two.'),
+    };
+    mockLocal.mockImplementation(async (reference: string) => stored[reference] ?? null);
+    await expect(scriptureWords('Psalm 23:1-3, 6', 'BSB')).resolves.toBe('One. Two. Three. Six.');
+    await expect(scriptureWords('John 3:35-4:2', 'BSB')).resolves.toBe('V35. V36. Next one. Next two.');
+    expect(mockRemote).not.toHaveBeenCalled();
+    // One part is missing, so the reading keeps its own text.
+    await expect(scriptureWords('Psalm 23:1-3, 9', 'BSB', { localOnly: true })).resolves.toBeNull();
+  });
+
+  it('gives words that a caller can put in quote marks, on one line', async () => {
+    mockLocal.mockResolvedValue(local(28, '“Come to Me, all you who are weary,', 'and I will give you rest.”'));
+    await expect(scriptureWords('Matthew 11:28-29', 'BSB')).resolves.toBe('Come to Me, all you who are weary, and I will give you rest.');
+    mockLocal.mockResolvedValue(null);
+    mockRemote.mockResolvedValue({ text: '¹ God is\n our refuge' });
+    await expect(scriptureWords('Psalm 46:1', 'BSB')).resolves.toBe('God is our refuge');
   });
 
   it('never throws', async () => {
