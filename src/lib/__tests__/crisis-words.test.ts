@@ -1015,7 +1015,6 @@ describe('the wider sentences of the server test', () => {
     "I'm afraid of my parents' reaction",
     "I'm afraid of my husband's death",
     "I'm scared of my husband dying",
-    "I'm scared to go home for Christmas",
     "I'm afraid of spiders",
     "I'm scared to sleep because of the storm",
     "I am scared to sleep after the movie",

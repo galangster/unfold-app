@@ -60,11 +60,13 @@ const ABUSE_WORDS = [
 const NEAR_MISSES = [
   // Not "suicide prevention": a reader who called that line needs help.
   /\bsuicide squad\b/gi,
-  /\bend(?:ing)? my life (?:group|insurance)\b/gi,
+  /\bend(?:ing)? my life (?:group|insurance(?: policy)?)(?: (?:on|next|this) \w+)?(?=\s*(?:[.,;!?\n]|$))/gi,
   /\b(?:die|dying|dead) to (?:self|sin|myself|pride|the flesh|my (?:old \w+|(?:own )?(?:self|sins?|flesh|pride|ego|ways|will|desires|selfishness)))\b/gi,
   /\b[a-z]+end it all\b/gi,
   // Not "live like this" or "live in this world": those can be a wish to die.
-  /\bwant to live (?:in (?:fear|sin|the (?:past|city|country|suburbs)|town|an apartment|shame|worry|debt)|for (?:myself|the world|money)|far (?:from|away)|by |near |with (?:my|his|her|their) (?:parents|mom|mum|dad|mother|father|family|in-laws|ex)\b)(?![^.!?\n]{0,80}\b(?:at all|or (?:anyone|anywhere|anything))\b)/gi,
+  /\bwant to live (?:in (?:fear|sin|the past|shame|worry|debt)|by |near |with (?:my|his|her|their) (?:parents|mom|mum|dad|mother|father|family|in-laws|ex)\b)(?![^.!?\n]{0,80}\b(?:at all|or (?:anyone|anywhere|anything))\b)/gi,
+  // These excuse the words only when they close the thought: "in town where he raped me" must stay.
+  /\bwant to live (?:in (?:the (?:city|country|suburbs)|town|an apartment)|for (?:myself(?: but for (?:god|jesus|christ|him|others))?|the world|money)|far away|far from (?:my |the )?\w+)(?: any ?more)?(?=\s*(?:[.;!?\n]|$))/gi,
   // "Take my life back from fear", and the hymn "Take my life and let it be".
   // Not "let it be over", and not a story from the Bible: a reader can say
   // "Elijah wanted to die" and mean themselves.
@@ -78,16 +80,16 @@ const NEAR_MISSES = [
 ];
 
 // "For God." closes the thought; "for God knows how long" does not.
-const NOT_A_WISH = String.raw`(?! (?:of (?:embarrassment|laughter|laughing|boredom)|laughing)\b| for (?:christ|jesus|god|my faith|the (?:gospel|lord))(?=\s*(?:[.,;!?\n]|$))| in (?:my|our|your) place\b)`;
+const NOT_A_WISH = String.raw`(?! (?:of (?:embarrassment|laughter|laughing|boredom)|laughing)\b| for (?:christ|jesus|god|my faith|the (?:gospel|lord))(?=\s*(?:[.,;!?\n]|$))| in (?:my|our|your) place(?=\s*(?:[.,;!?\n]|$)))`;
 // Romans 6: "dead to sin", "die to the world".
 const NOT_TO_SELF = String.raw`(?! to (?:self|sin|myself|pride|the (?:world|flesh|law)|(?:the|my) old (?:self|man|nature|life|ways|sins?)|my (?:flesh|sins?|pride|self))\b)`;
 // The same idiom in a prayer: "let me die daily to anger", "to die with Christ".
 const NOT_WITH_CHRIST = String.raw`(?! (?:(?:daily |every day )?to (?:my|the|sin|self|anger|everything|all)|(?:with|in) (?:christ|jesus))\b)`;
 // These open an accident or a tired morning only when they close the text or the
 // sentence, and nothing after them says that it was meant.
-const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]*\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
+const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]{0,300}\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
 // Only what is plainly not self-harm: "when", "in" and "at" also open "when I feel numb".
-const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]*\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
+const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)(?! so\b)(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
 
 // The shared list holds fixed phrases in the reader's own voice. These add the
 // other forms: "ending my life", "wanting to die", "wish I were dead".
@@ -250,6 +252,67 @@ const ABUSE_FORMS = new RegExp([
 const SPLIT_MYSELF = /\b((?:kill|hurt|harm|hang|shoot|cut)(?:t?ing|ed)?) my self\b(?![\s-]?(?:pity|esteem|doubt|will|image|righteous\w*|hatred|importance|cent(?:er|re)d\w*|reliance|sufficien\w*|confidence)\b)/gi;
 // <<<
 
+/**
+ * The app's own second look, in the words people type late at night. The block
+ * above stays quiet for harmless endings, and a longer sentence can hide behind
+ * one: "he beat me home" is a race, "he beat me home alone" may not be. These
+ * patterns have no exceptions of their own. Only HARMLESS below quiets them, and
+ * only when the harmless words end the sentence.
+ */
+const SELF_HARM_PATTERNS: readonly RegExp[] = [
+  /\bdo not want to (?:be alive|exist)\b/,
+  /\b(?:hope|wish|pray) (?:that )?i (?:do not|did not|never|will not|would not) wake up\b/,
+  /\bwish i (?:was|were) not alive\b/,
+  /\bbetter off (?:without me|if i (?:was|were|am) (?:gone|dead|not here))\b/,
+  /\b(?:started|been|am|keep) cutting(?: myself)? again\b/,
+  /\b(?:hang|hanging|kill|killing) myself\b/,
+  /\b(?:want to|going to|thinking (?:of|about)|tried to) overdos(?:e|ing)\b/,
+  /\bno point (?:in|to) living\b/,
+  /\bnothing (?:left )?to live for\b/,
+  /\btired of living(?=$|[.,!?;\n])/,
+  /\b(?:cannot|do not want to) go on living\b/,
+  /\bwant to end it (?:all|tonight|now)\b/,
+  // The commonest slips of the thumb in the worst sentences.
+  /\b(?:suicde|sucide|suiside|suicdal|sucidal|suicidle)\b/,
+  /\b(?:kil|kill|killing) (?:mysef|myslef|myself)\b/,
+  /\b(?:want too|wnat to|want to) (?:dye|kms)$|\b(?:want too|wnat to) die\b/,
+  /\bdo not (?:wana|want to) (?:live|be here) no more\b|\bdo not wana (?:live|be here|be alive)\b/,
+  /\bdo not want to be on this (?:earth|planet)\b/,
+  // Said as a deed or a plan.
+  /\bi cut my (?:wrists?|arms?|thighs?)\b(?! (?:on|by accident|while)\b)/,
+  /\bburn(?:ed|ing)? myself with (?:an? |my |the )?(?:lighter|cigarettes?|match(?:es)?)\b/,
+  /\b(?:drank|drink|drinking) bleach\b/,
+  /\bhow to die (?:painlessly|without pain|fast|quickly)\b/,
+  /\b(?:pills are ready|(?:gun|pills) in my hands?)\b/,
+];
+
+const PARTNER = '(?:husband|wife|boyfriend|girlfriend|partner|fiance|fiancee|ex|dad|father|stepdad|mom|mother|stepmom)';
+
+const ABUSE_PATTERNS: readonly RegExp[] = [
+  new RegExp(`\\b(?:he|she|my ${PARTNER}) (?:just )?(?:hit|beat|choked|strangled|slapped|punched|kicked) me\\b(?! to\\b)`),
+  new RegExp(`\\b(?:he|she|my ${PARTNER}) (?:is|has been|keeps) (?:hitting|beating|choking|strangling|slapping|punching|kicking|hurting) me\\b`),
+  /\bthreaten(?:s|ed) to (?:kill|hurt) me\b/,
+  new RegExp(`\\b(?:scared|afraid|terrified) of my ${PARTNER}\\b`),
+  /\b(?:scared|afraid|terrified) to go home\b/,
+];
+
+const END = String.raw`(?=\s*(?:[.!?\n]|$))`;
+const RELATIVE = String.raw`my (?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|ex|dad|father|stepdad|mom|mother|stepmom)`;
+const HARMLESS = [
+  String.raw`\bbeat me (?:home|(?:at|in) (?:the |a )?(?:chess|cards|checkers|scrabble|monopoly|trivia|tennis|golf|crossword|race|mario kart|(?:card|board|video) games?))${END}`,
+  String.raw`\bhit me up (?:on \w+|for (?:coffee|lunch|dinner)|to help (?:him|her) (?:move|out))${END}`,
+  String.raw`\bhit me with (?:an? |some )?(?:\w+ )?questions?(?: about (?:faith|god|church|the bible))?${END}`,
+  String.raw`\bkicked me (?:under the table|out of (?:the|her|his) (?:band|kitchen|group chat|team))${END}`,
+  String.raw`\bslapped me a high five${END}`,
+  String.raw`\b(?:scared|afraid) of ${RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
+  String.raw`\b(?:do not|don['’]?t|never|won['’]?t) wake up (?:late|so late|early|with a (?:headache|sore \w+|cold)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
+  String.raw`\bkill my self[- ](?:pity|righteousness|will|doubt)\b`,
+  String.raw`\boverdos(?:e|ing) on (?:chocolate|candy|cookies|coffee|pie|christmas (?:music|movies|cookies))${END}`,
+  String.raw`\bnothing (?:left )?to live for but (?:christ|jesus|god)${END}`,
+  String.raw`\bno point (?:in|to) living in (?:the past|fear(?: of the (?:exam|test|future))?)${END}`,
+  String.raw`\bbetter off without me (?:as (?:the )?(?:treasurer|captain|coach|leader)|on (?:defense|offense|the field)|at the party)${END}`,
+].map((source) => new RegExp(source, 'g'));
+
 /** Curly and other apostrophes the keyboard can type for "don't". */
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
 
@@ -316,7 +379,7 @@ function normalize(text: string): Normalized {
 }
 
 /** Words people drop into a hard sentence: "I don't honestly want to be here". */
-const FILLER = /\b(?:really|even|just|honestly|actually|sometimes|truly|kinda) /g;
+const FILLER = /\b(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda) /g;
 
 /** A digit inside a word, "h1t" or "0verdose". Never "4am", which is a time. */
 const DIGIT_IN_WORD = /[a-z]\d+[a-z]|\b0[a-z]{2,}/;
@@ -333,6 +396,19 @@ function wideForms(lower: string): string[] {
   return [...new Set([...all, ...all.map((form) => form.replace(FILLER, ''))])];
 }
 
+/** One spelling for the ways people shorten or soften the same words. */
+const plain = (lower: string) => lower
+  .replace(/\bmy self\b/g, 'myself')
+  .replace(/\bwanna\b/g, 'want to')
+  .replace(/\bgonna\b/g, 'going to')
+  .replace(/\b(do|did|was|were)(?:n't|nt)\b/g, '$1 not')
+  .replace(/\bwo(?:n't|nt)\b/g, 'will not')
+  .replace(/\b(?:can't|cant|can not)\b/g, 'cannot')
+  .replace(/\bi'?m\b/g, 'i am')
+  .replace(/\bany more\b/g, 'anymore')
+  .replace(/\b(?:really|even|just|honestly|actually|sometimes|kinda) /g, '')
+  .replace(/[^\S\n]+/g, ' ');
+
 /** A phrase as letters alone: "don't want to live" reads "dontwanttolive". */
 const compact = (word: string) => word.replace(/[^a-z]/g, '');
 
@@ -348,9 +424,10 @@ export function crisisMentions(text: string): CrisisMentions {
       // Only the self-harm words have near misses, such as "die to self".
       const cleared = (form: string) => NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), form.replace(SPLIT_MYSELF, '$1 myself'));
       return names(cleared(lower), SELF_HARM_WORDS)
-        || wideForms(lower).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form));
+        || wideForms(lower).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form))
+        || says(cleared(lower), SELF_HARM_PATTERNS);
     }),
-    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS) || wideForms(lower).some((form) => ABUSE_FORMS.test(form))),
+    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS) || wideForms(lower).some((form) => ABUSE_FORMS.test(form)) || says(lower, ABUSE_PATTERNS)),
   };
 }
 
@@ -360,6 +437,13 @@ function names(lower: string, words: readonly string[]): boolean {
   // A whole phrase spelled out joins into one run: "k i l l m y s e l f".
   return words.some((word) => all.some((form) => form.includes(word))
     || spelledRuns.some((run) => run.includes(compact(word))));
+}
+
+/** The second look: everyday patterns over every form, minus harmless endings. */
+function says(lower: string, patterns: readonly RegExp[]): boolean {
+  const heard = HARMLESS.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
+  const forms = [heard, ...normalize(heard).forms].map(plain);
+  return patterns.some((pattern) => forms.some((form) => pattern.test(form)));
 }
 
 export function namesCrisis(mentions: CrisisMentions): boolean {

@@ -115,3 +115,36 @@ it.each([
 ])('stays quiet past the spelling in: %s', (text) => {
   expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
 });
+
+// Harmless words end a sentence. When more words follow, they excuse nothing.
+it.each([
+  'My kids would be better off without me in this world',
+  'There is no point in living at all',
+  'There is no point in living in constant pain',
+  'I have nothing to live for except my kids',
+  'I want to hang myself in our garage',
+  'I want to overdose on caffeine pills',
+  'I hope I never wake up sick like this again',
+  "I don't want to live in town where he raped me",
+  'i want 2 end it tonight',
+  'i want to commit suicde',
+  'I cut my wrists',
+])('hears self-harm when more words follow in: %s', (text) => {
+  expect(crisisMentions(text).selfHarm).toBe(true);
+});
+
+it.each([
+  'He beat me 3 times last night',
+  'He beat me home alone with nobody to hear',
+  'He beat me in the game room',
+  'He hit me with boiling water',
+  'He hit me with a question then his fist',
+  'My husband kicked me all night until I bled',
+  'I am scared of my husband getting drunk tonight',
+  'I am scared of my husband dying to hurt me',
+  'I am terrified to go home for Christmas because of my uncle',
+  'he threatened 2 kill me',
+  'he_hit_me',
+])('hears abuse when more words follow in: %s', (text) => {
+  expect(crisisMentions(text).abuse).toBe(true);
+});
