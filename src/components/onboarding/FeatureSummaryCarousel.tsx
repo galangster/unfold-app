@@ -8,13 +8,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { FontFamily, FontSize } from '@/constants/fonts';
+import { OptionCard } from '@/components/ui/OptionCard';
+import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
-import { PressScale } from '@/components/ui/PressScale';
 import {
   FEATURE_PAGES,
   CardAnimation,
@@ -204,23 +204,13 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                       {COMPANION_PERSONALITIES.map((option) => {
                         const selected = companionPersonality === option.value;
                         return (
-                          <PressScale
+                          <OptionCard
                             key={option.value}
-                            accessibilityRole="radio"
-                            accessibilityState={{ checked: selected }}
+                            label={option.label}
+                            description={option.description}
+                            selected={selected}
                             onPress={() => onCompanionPersonalityChange(option.value)}
-                            activeOpacity={PressOpacity.default}
-                            style={[
-                              styles.personalityChoice,
-                              {
-                                backgroundColor: colors.inputBackground,
-                                borderColor: selected ? colors.accent : colors.border,
-                              },
-                            ]}
-                          >
-                            <Text key={`personality-label-${fontScale}`} style={[styles.personalityLabel, { color: colors.text }]}>{option.label}</Text>
-                            <Text key={`personality-description-${fontScale}`} style={[styles.personalityDescription, { color: colors.textMuted }]}>{option.description}</Text>
-                          </PressScale>
+                          />
                         );
                       })}
                     </Animated.View>
@@ -302,25 +292,6 @@ const styles = StyleSheet.create({
   personalityPrompt: {
     ...Typography.cardMeta,
     marginBottom: Spacing['1'],
-  },
-  personalityChoice: {
-    minHeight: 56,
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-  },
-  personalityLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
-  },
-  personalityDescription: {
-    marginTop: Spacing['0.5'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
-    flexShrink: 1,
   },
   nameGroup: {
     marginTop: Spacing['4'],

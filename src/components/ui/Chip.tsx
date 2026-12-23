@@ -24,7 +24,7 @@ import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { accentFillInk, selectedAccentSurface } from '@/constants/contrast';
-import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
+import { alpha, renderIcon } from './utils';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -174,6 +174,8 @@ export function Chip({
   };
 
   const getTextColor = () => {
+    // Gray, not faded: the words stay readable.
+    if (disabled) return colors.textMuted;
     switch (variant) {
       case 'filter':
         return selected
@@ -232,7 +234,6 @@ export function Chip({
           paddingVertical: config.paddingVertical,
           ...variantStyles,
         },
-        disabled && styles.disabled,
         style,
       ]}
       {...rest}
@@ -316,9 +317,6 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-  },
-  disabled: {
-    opacity: DISABLED_OPACITY,
   },
   colorDot: {
     marginRight: Spacing['1.5'], // 6

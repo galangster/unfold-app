@@ -1185,12 +1185,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               ? alpha(colors.accent, 0.19)
                               : hasContent
                               ? alpha(colors.accent, 0.08)
-                              : alpha(colors.border, 0.38),
+                              : colors.border,
                           },
                         ]}
                       >
                         {/* Letter badge */}
-                        <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : alpha(colors.border, 0.50) }]}>
+                        <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : colors.buttonBackground }]}>
                           <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textMuted }]}>
                             {section.letter}
                           </Text>
@@ -1276,7 +1276,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       jStyles.prayerItemButton,
                       {
                         backgroundColor: prayer.isAnswered ? alpha(colors.accent, 0.05) : 'transparent',
-                        borderColor: prayer.isAnswered ? alpha(colors.accent, 0.19) : alpha(colors.border, 0.38),
+                        borderColor: prayer.isAnswered ? alpha(colors.accent, 0.19) : colors.border,
                       },
                     ]}
                   >

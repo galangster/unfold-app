@@ -1,7 +1,7 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, TouchableOpacity, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icon
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -103,7 +103,6 @@ import { copyVariationFor } from '@/lib/copy-variation';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
-import { PressScale } from '@/components/ui/PressScale';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1457,28 +1456,22 @@ export default function GeneratingScreen() {
                     </Text>
                   </View>
                   <View style={genStyles.notificationChoices}>
-                    <PressScale
-                      activeOpacity={PressOpacity.default}
-                      onPress={handleRequestNotifications}
+                    <Button
+                      variant="secondary"
+                      shape="pill"
+                      haptic={false}
+                      label="Notify me"
                       accessibilityLabel="Notify me when ready"
-                      accessibilityRole="button"
-                      style={[genStyles.notificationOptIn, { borderColor: colors.border }]}
-                    >
-                      <Text style={[genStyles.secondaryActionText, { color: colors.text }]}>
-                        Notify me
-                      </Text>
-                    </PressScale>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
-                      onPress={handleDismissNotificationPrompt}
+                      onPress={handleRequestNotifications}
+                    />
+                    <Button
+                      variant="ghost"
+                      quiet
+                      haptic={false}
+                      label="I’ll wait"
                       accessibilityLabel="I'll wait"
-                      accessibilityRole="button"
-                      style={genStyles.secondaryAction}
-                    >
-                      <Text style={[genStyles.secondaryActionText, { color: colors.textMuted }]}>
-                        I’ll wait
-                      </Text>
-                    </TouchableOpacity>
+                      onPress={handleDismissNotificationPrompt}
+                    />
                   </View>
                 </Animated.View>
               )}
@@ -1499,17 +1492,13 @@ export default function GeneratingScreen() {
                   text={NOTIFY_NOTE_COPY.denied}
                   gap={Spacing['1']}
                 >
-                  <TouchableOpacity
-                    activeOpacity={PressOpacity.default}
-                    onPress={handleOpenNotificationSettings}
-                    accessibilityRole="button"
+                  <Button
+                    variant="ghost"
+                    haptic={false}
+                    label="Open Settings"
                     accessibilityLabel="Open Settings to turn on notifications"
-                    style={genStyles.secondaryAction}
-                  >
-                    <Text style={[genStyles.secondaryActionText, { color: colors.text }]}>
-                      Open Settings
-                    </Text>
-                  </TouchableOpacity>
+                    onPress={handleOpenNotificationSettings}
+                  />
                 </NotifyNote>
               )}
 
@@ -1533,17 +1522,14 @@ export default function GeneratingScreen() {
               {(notifyControl === 'link'
                 || notifyControl === 'registration-failed'
                 || notifyControl === 'registration-unavailable') && (
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
-                  onPress={handleRequestNotifications}
-                  accessibilityRole="button"
+                <Button
+                  variant="ghost"
+                  quiet
+                  haptic={false}
+                  label={notifyControl === 'link' ? 'Notify me when it’s ready' : 'Try notifications again'}
                   accessibilityLabel="Notify me when ready"
-                  style={genStyles.secondaryAction}
-                >
-                  <Text style={[genStyles.secondaryActionText, { color: colors.textMuted }]}>
-                    {notifyControl === 'link' ? 'Notify me when it’s ready' : 'Try notifications again'}
-                  </Text>
-                </TouchableOpacity>
+                  onPress={handleRequestNotifications}
+                />
               )}
             </Animated.View>
           )}
@@ -1786,28 +1772,6 @@ const genStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing['2'],
     marginTop: Spacing['2'],
-  },
-  notificationOptIn: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    borderWidth: 1,
-    borderRadius: Radius.full,
-  },
-  secondaryAction: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
-    textAlign: 'center',
   },
   rippleContainer: {
     width: 200,

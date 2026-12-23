@@ -10,7 +10,7 @@ import {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -22,7 +22,6 @@ import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { MissingContent } from '@/components/MissingContent';
-import { PressScale } from '@/components/ui/PressScale';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.

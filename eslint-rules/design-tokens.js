@@ -14,13 +14,16 @@ const COLOR = /(^|[a-z])color$/i;
 const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTextColor|selectionColor|cursorColor)$/;
 /** `size` is a type of scale step only on an icon or a spinner. */
 const ICON = /icon$|^(IconComponent|ActivityIndicator)$/i;
-const COLOR_VALUE = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\(.*|white|black|red|green|blue|gr[ae]y)$/i;
+const COLOR_VALUE = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\(.*|[a-z]+)$/i;
+/** Not a color of their own. `yellow` is the name of a highlighter, saved with a reader's words. */
+const NO_COLOR = /^(transparent|inherit|none|auto|currentcolor|yellow)$/i;
 
 const CSS_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b|\brgba?\(\s*\d/i;
 /** Inside CSS text: a color by name or in short form, a typed space or corner, a typed time. */
 const CSS_VALUES = [
   /\b(?:color|background|border(?:-[a-z]+)*|fill|stroke):[^;$]*(?:#[0-9a-f]{3}\b|(?<![-\w])(?:white|black|gr[ae]y|red)\b)/i,
   /\b(?:padding|margin|gap|border-radius)(?:-[a-z]+)*:[^;$]*\b[1-9]\d*(?:\.\d+)?px/i,
+  /\b(?:line-height|letter-spacing):\s*-?[\d.]*[1-9][\d.]*px/i,
   /\b(?:transition|animation)(?:-[a-z]+)*:[^;$]*\b\d*\.?[1-9]\d*m?s\b/i,
 ];
 /** Points are print sizes, so only px counts. */
@@ -105,7 +108,7 @@ function isHandTyped(kind, node) {
   if (node.type === "TemplateLiteral") {
     return kind === "color" && /^(#|rgba?\(\s*\d)/i.test(node.quasis[0].value.raw);
   }
-  if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value);
+  if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value) && !NO_COLOR.test(node.value);
   if (kind === "fontFamily") return typeof node.value === "string";
   if (kind === "weight") return true;
   if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
@@ -148,6 +151,7 @@ module.exports = {
     };
     /** `i * 40`: the step between list items is a token too. */
     const checkDelay = (name, value) => {
+      if (value?.type === "JSXExpressionContainer") return checkDelay(name, value.expression);
       if (value?.type === "BinaryExpression" && value.operator === "*") {
         checkDelay(name, value.left);
         checkDelay(name, value.right);
@@ -158,6 +162,16 @@ module.exports = {
       // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
       if (name === "opacity" && value?.type === "ConditionalExpression" && (DISABLED.test(context.sourceCode.getText(value.test)) || (isOne(value.consequent) && fades(value.alternate)) || (isOne(value.alternate) && fades(value.consequent)))) {
         return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
+      }
+      // `opacity: disabled && 0.3`, and `buttonDisabled: { opacity: 0.3 }` in a stylesheet.
+      if (name === "opacity" && value?.type === "LogicalExpression" && fades(value.right)) return checkKind("disabled", name, value.right);
+      if (/disabled$/i.test(name) && value?.type === "ObjectExpression") {
+        for (const side of value.properties) if (side.type === "Property" && side.key.name === "opacity" && fades(side.value)) checkKind("disabled", `${name}.opacity`, side.value);
+        return;
+      }
+      if (name === "boxShadow") {
+        for (const node of literals(value)) if (node.value && node.value !== "none") report("shadow", `${name}: ${context.sourceCode.getText(node)}`, node);
+        return;
       }
       if (name === "shadowOffset" && value?.type === "ObjectExpression") {
         for (const side of value.properties) if (side.type === "Property") checkKind("shadow", name, side.value);
@@ -219,6 +233,9 @@ module.exports = {
         else if (timing.type === "ObjectExpression" && !timing.properties.some((p) => p.type !== "Property" || p.key.name === "easing")) {
           report("curve", context.sourceCode.getText(node), node);
         }
+      },
+      "CallExpression[callee.name='withSpring'][arguments.length=1]"(node) {
+        report("spring", context.sourceCode.getText(node), node);
       },
       // FadeIn.duration(...) with no curve runs on the library's.
       "CallExpression[callee.type='MemberExpression'][callee.property.name='duration']:exit"(node) {

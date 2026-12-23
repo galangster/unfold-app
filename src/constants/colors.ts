@@ -16,7 +16,7 @@ export interface ColorTheme {
   text: string;
   /** Readable meta (12–15px). Dark 6.56:1 / light 5.94:1. Use this for real secondary copy. */
   textMuted: string;
-  /** Icons and placeholders only. Dark 3.46:1 / light 3.88:1 — fails 4.5:1 as text. */
+  /** Icons only. Dark 3.46:1 / light 3.88:1 — fails 4.5:1 as text. */
   textSubtle: string;
   /** Non-text chrome. Dark 2.04:1 / light 2.52:1. */
   textHint: string;

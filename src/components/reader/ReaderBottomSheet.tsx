@@ -115,7 +115,6 @@ export function ReaderBottomSheet({
               width: sheetPlacement.width,
               bottom: 0,
               backgroundColor: sheetBackground,
-              borderColor: colors.border,
               shadowColor: Fixed.black,
             },
           ]}

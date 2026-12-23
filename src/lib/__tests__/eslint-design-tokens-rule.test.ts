@@ -67,6 +67,13 @@ describe('unfold/design-tokens', () => {
     ['a time in CSS text', 'export const s = `transition: opacity 160ms;`;'],
     ['a short color in CSS text', 'export const s = `color: #fff;`;'],
     ['a named color in CSS text', 'export const s = `border-top: 1px solid black;`;'],
+    ['a color by name', "export const s = { color: 'tomato' };"],
+    ['a web shadow', "export const s = { boxShadow: '0 2px 8px black' };"],
+    ['a dimmed control, written short', 'export const s = { opacity: disabled && 0.3 };'],
+    ['a dimmed control in a stylesheet', 'export const s = { buttonDisabled: { opacity: 0.3 } };'],
+    ['a spring with no settings', 'export const s = withSpring(1);'],
+    ['a delay per list item, as a prop', 'export const s = <Row delay={i * 400} />;'],
+    ['a line height in CSS text', 'export const s = `line-height: 24px;`;'],
     ['className', 'export const s = <View className="p-4" />;'],
   ])('rejects %s', (_name, code) => {
     expect(reports(code)).toEqual([RULE]);

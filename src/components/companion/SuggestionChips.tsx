@@ -4,7 +4,7 @@
  *
  * ANIMATION STORYBOARD — Chip Interactions
  *
- *   0ms   staggered entrance: fade + slide up (250ms, 60ms stagger)
+ *   0ms   staggered entrance: fade + slide up (250ms, 40ms stagger)
  *   tap   shared press feedback (PressScale)
  *   unmount: all chips fade out (150ms)
  */
@@ -28,7 +28,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
@@ -161,7 +161,7 @@ export function SuggestionChips({ suggestions, onSelect, visible }: Props) {
               key={text}
               text={text}
               onPress={() => onSelect(text)}
-              delay={i * 60}
+              delay={i * Delay.xs}
               accentColor={colors.accent}
               colors={colors}
             />
