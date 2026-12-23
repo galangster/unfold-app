@@ -1,15 +1,16 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { canonicalGeneratedDayId } from '../devotional-canonical-days';
 import type { Devotional, DevotionalDay } from '../store';
 import { DayMenuScreen } from '@/app/(tabs)/(today)/day-menu';
 
 let mockDevotionals: Devotional[] = [];
 let mockCurrentDevotionalId: string | null = null;
+const mockBack = jest.fn();
 const mockNow = new Date(2026, 8, 27, 12, 0, 0);
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ dismissTo: jest.fn() }),
+  useRouter: () => ({ dismissTo: jest.fn(), canDismiss: () => true, dismiss: mockBack }),
   useLocalSearchParams: () => ({ devotionalId: 'series-1', currentDay: '1' }),
 }));
 jest.mock('@/lib/store', () => ({
@@ -102,4 +103,11 @@ it('marks the missing days of a paused series not prepared, with no unlock promi
   expect(view.getAllByText('Not prepared')).toHaveLength(3);
   expect(view.queryByText('Unlocks as you continue your reading')).toBeNull();
   expect(view.getByText('Day 1 title')).toBeTruthy();
+});
+
+it('closes from its own button, without picking a day', () => {
+  mockCurrentDevotionalId = 'series-1';
+  const view = render(<DayMenuScreen />);
+  fireEvent.press(view.getByLabelText('Close day list'));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });
