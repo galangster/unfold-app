@@ -4,7 +4,7 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
-import { CaretDownIcon, CaretRightIcon } from '@/components/icons';
+import { CaretDownIcon, CaretRightIcon, LockIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -30,7 +30,7 @@ export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy
 }
 
 /** One row of a grouped settings card that opens something. */
-export function SettingsRow({ icon, label, detail, onPress, opensLink = false, last = false, expanded, busy = false, testID }: {
+export function SettingsRow({ icon, label, detail, onPress, opensLink = false, last = false, expanded, busy = false, locked = false, testID }: {
   icon: RowIcon;
   label: string;
   detail?: string;
@@ -41,6 +41,8 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
   /** Set when the row opens in place: the caret points down, and up once open. */
   expanded?: boolean;
   busy?: boolean;
+  /** Needs Premium: a lock sits beside the label. */
+  locked?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -52,6 +54,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
       testID={testID}
       accessibilityRole={opensLink ? 'link' : 'button'}
       accessibilityLabel={label}
+      accessibilityHint={locked ? 'Needs Premium' : undefined}
       accessibilityValue={expanded !== undefined && detail ? { text: detail } : undefined}
       accessibilityState={{ disabled: busy, ...(expanded === undefined ? null : { expanded }) }}
       style={{
@@ -65,7 +68,10 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
     >
       <SettingsIcon icon={icon} busy={busy} />
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
+          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text, flexShrink: 1 }}>{label}</Text>
+          {locked && <LockIcon size={IconSize.xs} color={colors.textMuted} weight="light" />}
+        </View>
         {detail ? (
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
             {detail}
@@ -78,6 +84,45 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
         <CaretDownIcon size={IconSize.md} color={colors.textMuted} weight="light" style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
       )}
     </TouchableOpacity>
+  );
+}
+
+/** A row with its control on the right, or under the label when the two don't fit side by side. */
+export function SettingsControlRow({ icon, label, detail, stack, last = false, children }: {
+  icon: RowIcon;
+  label: string;
+  detail?: string;
+  stack: boolean;
+  last?: boolean;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: stack ? 'column' : 'row',
+        alignItems: stack ? 'stretch' : 'center',
+        gap: Spacing['3'],
+        padding: Spacing['4'],
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: colors.border,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['3.5'], flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+        <SettingsIcon icon={icon} />
+        <View style={{ flexShrink: 1, minWidth: 0 }}>
+          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
+          {detail ? (
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexShrink: 0, gap: Spacing['2'], marginLeft: stack ? LABEL_INDENT : 0 }}>
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -165,4 +210,5 @@ export function SettingsChoiceRow<T extends string>({ icon, label, options, valu
 }
 
 /** Options line up with the label above them, past the icon square. */
-const OPTION_INDENT = Spacing['4'] + 36 + Spacing['3.5'];
+const LABEL_INDENT = 36 + Spacing['3.5'];
+const OPTION_INDENT = Spacing['4'] + LABEL_INDENT;
