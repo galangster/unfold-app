@@ -10,10 +10,10 @@ import {
 
 describe('companionFacingError', () => {
   it('uses connection copy for offline, timeout, and unknown strings', () => {
-    expect(companionFacingError('You appear to be offline. Please check your connection and try again.')).toBe(
+    expect(companionFacingError('You’re offline.')).toBe(
       COMPANION_ERROR_CONNECTION,
     );
-    expect(companionFacingError('The request timed out. Please try again.', 'timeout')).toBe(
+    expect(companionFacingError('That took too long. Try again.', 'timeout')).toBe(
       COMPANION_ERROR_CONNECTION,
     );
     expect(companionFacingError('The companion ran into a problem answering.')).toBe(
@@ -27,7 +27,7 @@ describe('companionFacingError', () => {
       COMPANION_ERROR_CAPACITY,
     );
     expect(companionFacingError('Model overloaded')).toBe(COMPANION_ERROR_CAPACITY);
-    expect(companionFacingError('Our servers are experiencing issues. Please try again in a moment.')).toBe(
+    expect(companionFacingError('Unfold isn’t answering. Try again soon.')).toBe(
       COMPANION_ERROR_CAPACITY,
     );
     expect(companionFacingError('HTTP 503', 'server-error')).toBe(COMPANION_ERROR_CAPACITY);

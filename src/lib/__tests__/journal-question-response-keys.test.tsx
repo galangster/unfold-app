@@ -243,7 +243,7 @@ describe('journal question responses are keyed by question text', () => {
     act(() => { tree = renderer.create(<JournalScreen />); });
 
     const input = tree.root.findAll(
-      (node: any) => node.type === TextInput && node.props.placeholder === 'Write your response...',
+      (node: any) => node.type === TextInput && node.props.placeholder === 'Write a line',
     )[0];
     expect(input).toBeTruthy();
     act(() => { input.props.onChangeText('typed answer'); });

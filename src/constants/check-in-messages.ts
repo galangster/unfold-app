@@ -243,10 +243,10 @@ export const CHECKIN_CELEBRATION_MESSAGES: string[] = [
 ];
 
 /** A midday answer that could not be saved: in the check-in sheet, and in Today's alert after an account reset. */
-export const CHECKIN_NOT_SAVED_TITLE = 'Check-in not saved';
-export const CHECKIN_NOT_SAVED_REASON = 'The reading it belongs to was removed from this device while you were answering.';
+export const CHECKIN_NOT_SAVED_TITLE = 'Not saved';
+export const CHECKIN_NOT_SAVED_REASON = 'Its reading was removed.';
 /** Follows the reason when the sheet holds words the reader wrote. */
-export const CHECKIN_NOT_SAVED_WORDS_HINT = 'Your words are still here. Copy them to keep them.';
+export const CHECKIN_NOT_SAVED_WORDS_HINT = 'Copy your words to keep them.';
 /** Asked before the sheet closes with words that are not copied. */
 export const CHECKIN_CLOSE_WITHOUT_WORDS = {
   title: 'Close without your words?',

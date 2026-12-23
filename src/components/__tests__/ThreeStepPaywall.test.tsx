@@ -458,7 +458,7 @@ describe('ThreeStepPaywall purchase advances exactly once', () => {
     expect(props.onPurchaseSuccess).not.toHaveBeenCalled();
     expect(findText(tree, PAYWALL_ENTITLEMENT_PENDING_CUE)).toHaveLength(0);
     expect(findText(tree, PAYWALL_ENTITLEMENT_PENDING_MESSAGE).length).toBeGreaterThan(0);
-    expect(PAYWALL_ENTITLEMENT_PENDING_MESSAGE).toContain('Restore purchases');
+    expect(PAYWALL_ENTITLEMENT_PENDING_MESSAGE).toContain('tap Restore');
     expect(textColor(tree, PAYWALL_ENTITLEMENT_PENDING_MESSAGE)).toBe(colors.error);
     expect(notificationHaptics()).toEqual(['warning']);
     // One bounded wait only — nothing re-arms a listener after it gave up.

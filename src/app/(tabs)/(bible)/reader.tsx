@@ -1615,7 +1615,7 @@ export default function BibleReaderScreen() {
             {isEndOfBible ? (
               <View key={`end-of-bible-${adaptiveLayout.fontScale}`} style={styles.endOfBibleContainer}>
                 <Text style={[styles.endOfBibleText, { color: colors.textMuted }]}>
-                  You've reached the end of the Bible
+                  The end
                 </Text>
               </View>
             ) : canGoNext && (
@@ -1640,7 +1640,7 @@ export default function BibleReaderScreen() {
                   </View>
                 ) : (
                   <Text style={[styles.nextChapterText, { color: colors.text }]}>
-                    Continue to chapter {nextChapter?.chapter}
+                    Chapter {nextChapter?.chapter}
                   </Text>
                 )}
                 <CaretRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} />
@@ -1735,7 +1735,7 @@ export default function BibleReaderScreen() {
               <Input
                 ref={noteInputRef}
                 testID="bible-verse-note-input"
-                placeholder="Add a note..."
+                placeholder="Note"
                 value={noteText}
                 onChangeText={setNoteText}
                 multiline

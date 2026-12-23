@@ -90,11 +90,11 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           : <ScreenHeader onBack={handleBack} />}
         {chrome !== 'tabRoot' ? <MissingContent
           title="This series isn’t here"
-          message="It may have been deleted, or it hasn’t synced to this device yet."
-          actionLabel="Open your library"
+          message="It was deleted, or is on another phone."
+          actionLabel="Your devotionals"
           onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
         /> : <View style={styles.emptyState}>
-          <EmptyState icon={BookOpenIcon} title="No series in progress." message="Begin one and its whole arc appears here, day by day.">
+          <EmptyState icon={BookOpenIcon} title="No series yet">
             <StartSeriesAction variant="button" />
             <PastSeriesLink onPress={openPastSeries} />
           </EmptyState>

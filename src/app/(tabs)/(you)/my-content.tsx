@@ -106,7 +106,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <Input
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search saved..."
+              placeholder="Search"
               autoFocus
               icon={<MagnifyingGlassIcon />}
               accessibilityLabel="Search saved"

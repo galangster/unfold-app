@@ -318,8 +318,8 @@ describe('ScriptureTapSheet Explain CTA', () => {
 
     const content = textContent(tree);
     expect(content).toContain(verseResult.text);
-    expect(content).toContain('Explain this passage');
-    expect(content).toContain('Read in Bible');
+    expect(content).toContain('Explain');
+    expect(content).toContain('Open in Bible');
   }, 15000);
 
   it('offers a retry when a passage fails to load, and shows it once the retry works', async () => {
@@ -351,9 +351,9 @@ describe('ScriptureTapSheet Explain CTA', () => {
     });
     expect(mockFetchVerseLocal).not.toHaveBeenCalled();
     expect(mockFetchVerse).not.toHaveBeenCalled();
-    expect(textContent(tree)).toContain('This is a longer passage.');
-    expect(textContent(tree)).not.toContain('Check your connection');
-    expect(textContent(tree)).toContain('Read in Bible');
+    expect(textContent(tree)).toContain('Open in the Bible to read it all.');
+    expect(textContent(tree)).not.toContain('This didn’t load.');
+    expect(textContent(tree)).toContain('Open in Bible');
     act(() => tree.unmount());
   });
 
@@ -364,8 +364,8 @@ describe('ScriptureTapSheet Explain CTA', () => {
     await act(async () => {
       tree = renderer.create(<ScriptureTapSheet visible reference="Matthew 5:3, 5" onClose={jest.fn()} />);
     });
-    expect(textContent(tree)).toContain('Check your connection');
-    expect(textContent(tree)).toContain('Read in Bible');
+    expect(textContent(tree)).toContain('This didn’t load.');
+    expect(textContent(tree)).toContain('Open in Bible');
     act(() => tree.unmount());
   });
 

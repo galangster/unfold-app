@@ -418,7 +418,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     });
 
     await act(async () => {
-      findByLabel(accepted.root, 'Use this answer')?.props?.onPress?.();
+      findByLabel(accepted.root, 'Use this')?.props?.onPress?.();
     });
 
     expect(onAccept).toHaveBeenCalledWith('I am a dad. I want quieter mornings.');
@@ -432,7 +432,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     });
 
     expect(flattenText(tree.root)).toContain('Call or text 988');
-    expect(findByLabel(tree.root, 'Use this answer')?.props?.disabled).toBe(false);
+    expect(findByLabel(tree.root, 'Use this')?.props?.disabled).toBe(false);
   });
 
   it('preserves existing typed text until explicit acceptance', async () => {
@@ -466,9 +466,9 @@ describe('OnboardingVoiceAnswerSheet', () => {
     const input = tree.root.findAllByType(TextInput)[0];
     expect(input.props.value).toBe(overLimit);
     expect(text).toContain(`${overLimit.length} / 2000`);
-    expect(text).toContain('over the 2000-character limit');
+    expect(text).toContain('2000-character limit');
 
-    const useButton = findByLabel(tree.root, 'Use this answer');
+    const useButton = findByLabel(tree.root, 'Use this');
     expect(useButton?.props?.disabled).toBe(true);
     expect(useButton?.props?.accessibilityState).toMatchObject({ disabled: true });
 
@@ -489,7 +489,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     });
 
     expect(flattenText(tree.root)).toContain('Microphone access is off');
-    expect(flattenText(tree.root)).toContain('or close this and type your answer.');
+    expect(flattenText(tree.root)).toContain('or type.');
     // Only Settings can turn it back on, and nothing was recorded.
     expect(flattenText(tree.root)).toContain('Open Settings');
     expect(flattenText(tree.root)).not.toContain('Discard recording');
@@ -521,7 +521,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     expect(mockDeleteAudio).not.toHaveBeenCalled();
 
     await act(async () => {
-      findByLabel(tree.root, 'Review recording and retry')?.props?.onPress?.();
+      findByLabel(tree.root, 'Try again')?.props?.onPress?.();
     });
     await act(async () => {
       findByLabel(tree.root, 'Transcribe recording')?.props?.onPress?.();
@@ -628,7 +628,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     expect(mockReviewLease.release).toHaveBeenCalledTimes(1);
     expect(mockPlayer.play).not.toHaveBeenCalled();
     expect(flattenText(tree.root)).toContain('Recording interrupted');
-    expect(flattenText(tree.root)).toContain('Your recording is still on this device.');
+    expect(flattenText(tree.root)).toContain('Your recording is safe.');
   });
 
   it('ignores a stale transcription after the sheet is closed', async () => {
@@ -677,7 +677,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
     const input = tree.root.findAllByType(TextInput)[0];
     expect(input).toBeTruthy();
 
-    const useButton = findByLabel(tree.root, 'Use this answer');
+    const useButton = findByLabel(tree.root, 'Use this');
     expect(useButton?.props?.disabled).toBe(true);
 
     await act(async () => {

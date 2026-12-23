@@ -214,7 +214,7 @@ describe('native sound controls', () => {
     act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
     expect(screen.queryByText('Music stops when the timer ends.')).toBeNull();
     expect(screen.getByText('Restart for 15 minutes')).toBeTruthy();
-    expect(screen.getByText('Cancel timer')).toBeTruthy();
+    expect(screen.getByText('Stop')).toBeTruthy();
   });
 
   it.each([['sounds', 'Music'], ['timer', 'Timer']] as const)('names the %s panel', (panel, title) => {

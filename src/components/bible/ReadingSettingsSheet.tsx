@@ -122,7 +122,7 @@ export function ReadingSettingsSheet({
         <View>
         {onOpenSavedVerses ? (
           <ReaderLibraryRow
-            label="Saved Bible highlights"
+            label="Highlights"
             count={savedVersesCount}
             testID="reader-saved-verses-row"
             onPress={onOpenSavedVerses}

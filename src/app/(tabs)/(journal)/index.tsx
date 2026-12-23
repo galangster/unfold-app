@@ -152,9 +152,8 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
     >
       <EmptyState
         icon={NotepadIcon}
-        title="Your notebook awaits."
-        message="Sermon notes, study reflections, quiet time thoughts — capture it all in one place."
-        actionLabel="Write your first note"
+        title="No notes yet"
+        actionLabel="Write"
         onAction={onCreateNote}
         style={mainStyles.empty}
       />
@@ -1370,7 +1369,7 @@ export default function JournalHubScreen() {
                   }
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
+                placeholder={activeSegment === 'saved' ? 'Search' : 'Search'}
                 autoFocus
                 icon={<MagnifyingGlassIcon />}
                 wrapperStyle={mainStyles.searchField}
@@ -1594,8 +1593,7 @@ export default function JournalHubScreen() {
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
                 <EmptyState
                   icon={PencilLineIcon}
-                  title="No written reflections yet"
-                  message="Write one after a reading and it gathers here by month."
+                  title="Nothing written yet"
                   actionLabel="Go to Today"
                   onAction={() => router.navigate('/(tabs)/(today)')}
                   style={mainStyles.empty}
@@ -1680,7 +1678,7 @@ export default function JournalHubScreen() {
                       <EmptyState
                         compact
                         icon={NotepadIcon}
-                        title={activeFolderId !== null ? 'No notes in this folder yet' : 'No notes here yet'}
+                        title={activeFolderId !== null ? 'Empty folder' : 'No notes yet'}
                         message={activeFolderId !== null ? 'To add a folder inside it, touch and hold its name above.' : undefined}
                         actionLabel="New note"
                         onAction={handleCreateNote}

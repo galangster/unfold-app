@@ -1,7 +1,7 @@
 import type { PurchasesPackage } from 'react-native-purchases';
 
 export const PURCHASE_PLANS_UNAVAILABLE_MESSAGE =
-  "Couldn't load subscription plans. Check your connection and try again.";
+  "Prices didn’t load";
 
 export type PurchaseReadinessResult =
   | { action: 'purchase' }

@@ -1428,11 +1428,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       const msg = e instanceof Error ? e.message : String(e);
       if (msg === 'TTS_AUTH_REQUIRED' || msg.includes('401')) {
         logger.warn('[Reading] Audio auth error (token may have expired)');
-        setAudioToast({ visible: true, message: 'Audio unavailable — please try again' });
+        setAudioToast({ visible: true, message: 'Sound isn’t available' });
         setTimeout(() => setAudioToast(null), 3000);
       } else {
         logger.error('[Reading] Failed to load audio:', e);
-        setAudioToast({ visible: true, message: 'Audio unavailable — try again later' });
+        setAudioToast({ visible: true, message: 'Sound isn’t available' });
         setTimeout(() => setAudioToast(null), 3000);
       }
       // Dismiss the loading sheet on error
@@ -1497,7 +1497,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const handleHighlightFailed = useCallback(() => {
     logEvent(AnalyticsEvents.HIGHLIGHT_FAILED);
     Touch.warning();
-    setAudioToast({ visible: true, message: 'Couldn’t highlight that. Try selecting it again.' });
+    setAudioToast({ visible: true, message: 'That didn’t highlight. Try again.' });
     setTimeout(() => setAudioToast(null), 3000);
   }, []);
 
@@ -2132,7 +2132,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         source,
       });
       if (source === 'manual') {
-        setRetryError('Could not refresh this reading. Please try again.');
+        setRetryError('That didn’t refresh.');
         Touch.error();
       }
       return 'failed';
@@ -2290,7 +2290,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       setViewingDay(day);
     } catch {
       if (stillHere()) {
-        setActiveReadingLookup({ key, error: 'Couldn’t open the active reading. Try again, or go back.' });
+        setActiveReadingLookup({ key, error: 'That didn’t open.' });
         setCheckCooldown(syncCheckCooldown(Date.now()));
       }
     } finally {
@@ -2317,13 +2317,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     };
 
     Alert.alert(
-      'Continue this series?',
+      'Go back to this series?',
       activeTitle
         ? `“${currentDevotional.title}” will become your active series and “${activeTitle}” will be paused. Your progress in both series will be kept.`
         : `Continue “${currentDevotional.title}” from Day ${continuationDay}? Your saved progress will be kept.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: closeConfirmation },
-        { text: 'Continue this series', onPress: () => {
+        { text: 'Go back to it', onPress: () => {
           if (continuationDialogRef.current !== confirmation) return;
           closeConfirmation();
           const isViewCurrent = () => {
@@ -2349,7 +2349,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               setViewingDay(continuationDay);
             } catch {
               if (continuationPendingRef.current === pending && isViewCurrent()) {
-                setContinuationError('This series could not be continued yet. Please check your connection and try again.');
+                setContinuationError('That didn’t work. Your place is safe.');
               }
             } finally {
               if (continuationPendingRef.current === pending) {
@@ -2500,24 +2500,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
-                marginBottom: Spacing['3.5'],
+                marginBottom: Spacing[6],
               }}
             >
-              {missingDevotionalPullFailed ? 'This series couldn’t load.' : 'This series isn’t on the device.'}
+              {missingDevotionalPullFailed ? 'This series didn’t load' : 'This series isn’t on this phone'}
             </Text>
             {missingDevotionalPullFailed && effectiveDevotionalId ? (
               <>
-                <Text
-                  style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.subhead,
-                    color: colors.textMuted,
-                    textAlign: 'center',
-                    marginBottom: Spacing[6],
-                  }}
-                >
-                  Check your connection and try again.
-                </Text>
                 <Button
                   label="Try again"
                   size="lg"
@@ -2590,46 +2579,42 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     const isPrimaryActionDisabled = !isPausedSeriesDay && (isCheckBusy || isCheckResting || readBudgetBlocked
       || (needsActiveLookup && (!isOnline || continuationPhase !== null)));
     const primaryActionLabel = isPausedSeriesDay
-      ? 'Open Today'
+      ? 'Today'
       : isCheckBusy
         ? 'Checking...'
         : readBudgetBlocked
-          ? 'Try again in a minute'
+          ? 'Try again'
           : needsActiveLookup
-            ? isCheckResting ? 'Try again shortly' : 'Open active reading'
+            ? isCheckResting ? 'Try again' : 'Open active reading'
             : canRetryDailyJob
               ? 'Try again'
               : isCheckResting
-                ? 'Checked just now'
-                : `Check for Day ${viewingDay}`;
+                ? 'Not yet'
+                : 'Check again';
     const dailyHeadline = notice
       ? notice.title
       : dailyState.status === 'failed'
         ? dailyState.failureKind === 'job'
-          ? 'We couldn’t prepare this reading'
-          : 'We couldn’t match this reading'
+          ? `Day ${viewingDay} didn’t finish`
+          : `Day ${viewingDay} didn’t open`
         : dailyState.status === 'slow'
-          ? `Still preparing Day ${viewingDay}`
+          ? `Still writing Day ${viewingDay}`
           : dailyState.status === 'running'
-            ? `Preparing Day ${viewingDay}`
+            ? `Writing Day ${viewingDay}`
             : dailyState.status === 'checking'
-              ? `Looking for Day ${viewingDay}...`
-              : 'Reading not ready yet';
+              ? `Checking for Day ${viewingDay}`
+              : `Day ${viewingDay} isn’t written yet`;
     const dailyBody = notice
       ? continuationDay !== null
-        ? `Make this your active series to continue from Day ${viewingDay}, or open Today to read your active series.`
-        : needsActiveLookup ? 'This reading can’t be prepared in this series. Open your active reading to keep going.' : notice.body
+        ? 'This series is paused.'
+        : needsActiveLookup ? 'This day isn’t part of this series.' : notice.body
       : dailyState.status === 'failed'
-        ? dailyState.failureKind === 'job'
-          ? canRetryDailyJob
-            ? 'Your series is safe. Try this reading again when you’re ready.'
-            : 'Your series is safe. Check again for the latest reading status.'
-          : 'Check again so we can find the right reading for your series.'
+        ? 'Your series is safe.'
         : dailyState.status === 'slow'
-          ? 'This is taking longer than usual. You can leave and come back later.'
+          ? 'You can leave. It keeps going.'
           : dailyState.status === 'running'
-            ? 'We’ll keep working in the background. This reading will appear automatically.'
-            : `Day ${viewingDay} isn’t ready yet.\n${daysReady} day${daysReady !== 1 ? 's' : ''} ready so far.`;
+            ? 'You can leave. It keeps going.'
+            : `${daysReady} day${daysReady !== 1 ? 's' : ''} ready so far`;
 
     const handleRetryGeneration = async () => {
       try {
@@ -2638,7 +2623,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           void logBugEvent('reading-generation', 'manual-retry-blocked-offline', {
             viewingDay,
           }, 'warn');
-          setRetryError('You appear to be offline. Reconnect and try again.');
+          setRetryError('You’re offline');
           Touch.warning();
           return;
         }
@@ -2690,7 +2675,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           // After generation, the store update triggers re-render automatically
         } catch (err) {
           if (err instanceof SyncSessionInvalidatedError || !isSyncSessionCurrent(session)) return;
-          const msg = err instanceof Error ? err.message : 'Something went wrong';
+          const msg = err instanceof Error ? err.message : 'This didn’t open';
           logger.error('[Reading] Retry generation failed:', msg);
           void logBugError('reading-generation', err, {
             viewingDay,
@@ -2733,10 +2718,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               {usesDailyRecovery
                 ? dailyHeadline
                 : isRetrying
-                  ? 'Preparing...'
+                  ? 'Writing'
                   : isCheckingForSyncedDay
-                    ? 'Looking for Day ' + viewingDay + '...'
-                    : 'Reading not ready yet'}
+                    ? `Checking for Day ${viewingDay}`
+                    : `Day ${viewingDay} isn’t written yet`}
             </Text>
 
             <Text
@@ -2751,8 +2736,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               {usesDailyRecovery
                 ? dailyBody
                 : isRetrying
-                ? 'Preparing the rest of this series.\nThis may take a moment.'
-                : `Day ${viewingDay} isn’t ready yet.\n${daysReady} day${daysReady !== 1 ? 's' : ''} ready so far.`}
+                ? 'Writing the rest of this series.'
+                : `${daysReady} day${daysReady !== 1 ? 's' : ''} ready so far`}
             </Text>
 
             {!usesDailyRecovery && isWaitingForConnection && !isRetrying && (
@@ -2765,7 +2750,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   marginTop: Spacing['2.5'],
                 }}
               >
-                Waiting for connection… we’ll retry automatically when you’re back online.
+                You’re offline. It starts when you’re back.
               </Text>
             )}
 
@@ -2811,13 +2796,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
                 <Button
-                  label="Continue this series"
+                  label="Go back to it"
                   size="lg"
                   loading={isContinuingSeries}
                   loadingLabel="Continuing…"
                   onPress={handleContinueSeries}
                   disabled={isContinuationDisabled}
-                  accessibilityLabel="Continue this series"
+                  accessibilityLabel="Go back to it"
                   accessibilityHint="Asks to make this your active series, keeping your saved progress"
                   accessibilityState={{ disabled: isContinuationDisabled, busy: isContinuingSeries }}
                 />
@@ -2874,7 +2859,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   onPress={handleRetryGeneration}
                   disabled={isCheckingForSyncedDay || readBudgetBlocked}
                   accessibilityRole="button"
-                  accessibilityLabel="Prepare remaining readings"
+                  accessibilityLabel="Write the rest"
                   accessibilityHint={`Prepare the remaining ${expectedDays - daysReady} readings in your devotional`}
                   accessibilityState={{ disabled: isCheckingForSyncedDay || readBudgetBlocked }}
                   style={{
@@ -2893,7 +2878,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       color: colors.textMuted,
                     }}
                   >
-                    Prepare remaining readings
+                    Write the rest
                   </Text>
                 </TouchableOpacity>
               )}
@@ -3208,7 +3193,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             marginBottom: Spacing['4'],
                           }}
                         >
-                          Waiting for connection… we’ll retry automatically when you’re back online.
+                          You’re offline. It starts when you’re back.
                         </Text>
                       )}
                       {!isWaitingForConnection && autoRetrySecondsLeft !== null && !isGeneratingMore && (
@@ -3239,7 +3224,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           </View>
                         ) : isPremium ? (
                           <Button
-                            label="Prepare remaining readings"
+                            label="Write the rest"
                             size="lg"
                             icon={<ArrowsClockwiseIcon weight={IconWeight.base} />}
                             style={{ minWidth: 240 }}
@@ -3364,7 +3349,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         nextStep={{
           title: nextStudy?.title ?? weekMoment?.nextLine ?? undefined,
           detail: nextStudy?.detail,
-          primaryLabel: celebrationType === 'series' ? 'Choose next study' : completionReturnLabel,
+          primaryLabel: celebrationType === 'series' ? 'New series' : completionReturnLabel,
           onPrimary: () => dismissCelebration(),
           secondaryLabel: 'More from this day',
           onSecondary: () => {
@@ -3513,7 +3498,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             ]}
           >
             <BookmarkSimpleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
-            <Text style={styles.bookmarkToastText}>Saved to your library</Text>
+            <Text style={styles.bookmarkToastText}>Saved</Text>
             <Text style={[styles.bookmarkToastLink, { color: colors.accent }]}>View</Text>
           </Animated.View>
         </PressScale>

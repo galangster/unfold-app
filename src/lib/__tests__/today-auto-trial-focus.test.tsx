@@ -1351,7 +1351,7 @@ describe('Today midday check-in', () => {
 
     expect(mockTodayStoreState.addCheckIn).not.toHaveBeenCalled();
     expect(mockCheckInSheetProps).toEqual(expect.objectContaining({ visible: false }));
-    expect(alertSpy).toHaveBeenCalledWith('Check-in not saved', 'The reading it belongs to was removed from this device while you were answering.');
+    expect(alertSpy).toHaveBeenCalledWith('Not saved', 'Its reading was removed.');
     act(() => endLocalResetSession(resetToken));
   });
 
@@ -1365,7 +1365,7 @@ describe('Today midday check-in', () => {
     expect(mockCheckInSheetProps).toEqual(expect.objectContaining({ visible: false }));
     act(() => submitAfterReset({ mood: 5, moodLabel: 'Steady' }));
     expect(mockTodayStoreState.addCheckIn).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenCalledWith('Check-in not saved', expect.any(String));
+    expect(alertSpy).toHaveBeenCalledWith('Not saved', expect.any(String));
   });
 });
 

@@ -101,13 +101,13 @@ describe('formatRetryAfter', () => {
 describe('dailyAiBudgetMessage', () => {
   it('says the budget is used up and roughly when it resets', () => {
     expect(dailyAiBudgetMessage(5400)).toBe(
-      "You've used up your daily AI budget. It resets in about 2 hours.",
+      "That’s today’s limit. It resets in about 2 hours.",
     );
   });
 
   it('stays calm without a reset estimate', () => {
     expect(dailyAiBudgetMessage(null)).toBe(
-      "You've used up your daily AI budget. Please try again later.",
+      "That’s today’s limit. Try again later.",
     );
   });
 
@@ -126,7 +126,7 @@ describe('aiBudgetErrorFromBody', () => {
     expect(err?.status).toBe(429);
     expect(err?.code).toBe('SPEND_CAP_REACHED');
     expect(err?.retryAfterSeconds).toBe(5400);
-    expect(err?.message).toBe("You've used up your daily AI budget. It resets in about 2 hours.");
+    expect(err?.message).toBe("That’s today’s limit. It resets in about 2 hours.");
   });
 
   it('returns null for an ordinary 429', () => {
@@ -154,7 +154,7 @@ describe('readAiBudgetError', () => {
   it('reads the body of a budget 429 and takes retryAfter from the header when needed', async () => {
     const { response: res } = response(429, spendCapBody(), '600');
     const err = await readAiBudgetError(res);
-    expect(err?.message).toBe("You've used up your daily AI budget. It resets in about 10 minutes.");
+    expect(err?.message).toBe("That’s today’s limit. It resets in about 10 minutes.");
   });
 
   it('does not touch the body of a non-429', async () => {

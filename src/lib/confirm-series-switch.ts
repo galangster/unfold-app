@@ -7,11 +7,11 @@ export function confirmSeriesSwitch(currentId: string, beginSetup: () => void) {
   const release = holdToday();
   Alert.alert(
     'Start a new series?',
-    'Your current series will pause when the new one is ready. You can return to it from Past series when its next reading opens.',
+    'This one pauses. You can come back to it.',
     [
       { text: 'Cancel', style: 'cancel', onPress: release },
       {
-        text: 'Start new series',
+        text: 'Start',
         onPress: () => {
           release();
           const state = useUnfoldStore.getState();

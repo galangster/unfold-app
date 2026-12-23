@@ -321,18 +321,17 @@ export function CompletionCelebration({
             ]}
           >
             {/* The week moment keeps its children reachable, so Continue is its own button. */}
-            <Text
-              accessibilityRole={hasWeek ? 'button' : undefined}
-              accessibilityLabel={hasWeek ? 'Continue' : undefined}
-              onPress={hasWeek ? () => runAction(onDismiss) : undefined}
+            {hasWeek ? <Text
+              accessibilityRole="button"
+              onPress={() => runAction(onDismiss)}
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.footnote,
                 color: colors.textMuted,
               }}
             >
-              Tap anywhere to continue
-            </Text>
+              Continue
+            </Text> : null}
           </Animated.View>}
       </TouchableOpacity>
           {nextStep && (

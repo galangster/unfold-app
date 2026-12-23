@@ -205,7 +205,7 @@ describe('CompanionMessageContent error rows', () => {
 
   it('maps stored network copy onto the bubble, not as reply text', () => {
     const tree = render(
-      errorMessage({ content: 'You appear to be offline. Please check your connection and try again.' }),
+      errorMessage({ content: 'You’re offline.' }),
       jest.fn(),
     );
 

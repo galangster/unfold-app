@@ -260,8 +260,8 @@ describe('ScripturePracticeSheet', () => {
       tree = renderSheet({ methodId: 'scripture_meditation', assignedMethodId: 'scripture_meditation' });
     });
     const text = collectText(tree!.toJSON()).join(' ');
-    expect(text).toContain('This passage isn’t available in the app Bible');
-    expect(text).toContain('physical Bible');
+    expect(text).toContain('This passage isn’t in the app');
+    expect(text).toContain('Use your own Bible');
     expect(text).not.toContain('AI_FALLBACK_TEXT');
     expect(text).not.toContain('AI_CROSS_REF_TEXT');
     expect(mockFetchVerseLocal).toHaveBeenCalled();
@@ -455,7 +455,7 @@ describe('ScripturePracticeSheet', () => {
     expect(tree!.root.findByProps({ testID: 'breath-prayer-toggle' }).props.accessibilityLabel).toContain('The LORD is my shepherd');
     expect(tree!.root.findByProps({ testID: 'breath-prayer-toggle' })).toBeTruthy();
     expect(text).toContain('Breathe the phrase');
-    expect(text).not.toContain('Optional note');
+    expect(text).not.toContain('Note');
     expect(text).not.toContain('Notes stay on this device.');
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
   });
@@ -479,7 +479,7 @@ describe('ScripturePracticeSheet', () => {
       tree!.root.findByProps({ testID: 'breath-prayer-toggle' }).props.onPress();
     });
     expect(tree!.root.findByProps({ testID: 'breath-prayer-toggle' }).props.accessibilityState.selected).toBe(false);
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
   });
 
@@ -558,7 +558,7 @@ describe('ScripturePracticeSheet', () => {
       );
     });
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
-    expect(collectText(tree!.toJSON()).join(' ')).not.toContain('Optional note');
+    expect(collectText(tree!.toJSON()).join(' ')).not.toContain('Note');
     expect(mockUpdateScripturePractice.sessions['devo-1:2:breath_prayer']?.answers.breathe)
       .toBe('A kept breath note');
 

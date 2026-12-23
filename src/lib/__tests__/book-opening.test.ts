@@ -126,16 +126,16 @@ it('shrinks the hero book on short screens and larger text', () => {
 });
 
 it('keeps continue copy aligned with the paper page', () => {
-  expect(bookActionLabel('continue')).toBe('Continue reading');
+  expect(bookActionLabel('continue')).toBe('Continue');
   expect(bookActionLabel('read-again')).toBe('Read again');
   expect(bookActionLabel(null)).toBeNull();
   expect(bookPlaceLine(page)).toBeUndefined();
-  expect(bookPlaceLine({ ...page, completedToday: true, eyebrow: 'today-complete' })).toBe('Your next reading will be here tomorrow.');
+  expect(bookPlaceLine({ ...page, completedToday: true, eyebrow: 'today-complete' })).toBe('Tomorrow');
 });
 
 it('makes no promise for pages a paused series will not prepare', () => {
   expect(bookPlaceLine({ ...page, contentReady: false, canOpen: false, action: null, eyebrow: 'not-prepared' }))
-    .toBe('This page wasn’t prepared.');
+    .toBe('This day wasn’t written');
   expect(bookPlaceLine({ ...page, completedToday: true, action: 'read-again', eyebrow: 'next-not-prepared' }))
     .toBeUndefined();
 });

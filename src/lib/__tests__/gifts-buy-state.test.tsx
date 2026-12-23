@@ -97,10 +97,10 @@ describe('claiming', () => {
   it('opens on claiming, with the code filled in, for a reader who opened a gift link', async () => {
     mockParams = { code: 'UNFOLD-1234' };
     const view = render(<GiftsScreen />);
-    await waitFor(() => view.getByText('A year of Unfold is yours.'));
-    expect(view.getByText('A year of Unfold is yours.')).toBeTruthy();
+    await waitFor(() => view.getByText('A year of Premium is yours.'));
+    expect(view.getByText('A year of Premium is yours.')).toBeTruthy();
     expect(view.getByLabelText('Gift code').props.value).toBe('UNFOLD-1234');
-    expect(view.getByText('Sign in with Apple to claim it. That keeps your gift on a new device.')).toBeTruthy();
+    expect(view.getByText('Sign in with Apple to claim it. It stays yours if you change phones.')).toBeTruthy();
     expect(view.getAllByTestId('apple-sign-in')).toHaveLength(1);
     expect(view.queryByText('Buy a gift')).toBeNull();
   });
@@ -109,7 +109,7 @@ describe('claiming', () => {
     mockSignedIn = true;
     mockGifts = [{ transactionId: '1', status: 'available', code: 'UNFOLD-1', environment: 'PRODUCTION' }];
     const view = render(<GiftsScreen />);
-    await waitFor(() => view.getByText('Share gift code'));
+    await waitFor(() => view.getByText('Share code'));
     const texts = order(view);
     expect(texts.indexOf('Your gifts')).toBeLessThan(texts.indexOf('Give another'));
     expect(view.getByText('Buy another · $59.99')).toBeTruthy();
@@ -120,7 +120,7 @@ describe('claiming', () => {
     const view = render(<GiftsScreen />);
     await waitFor(() => view.getByText('Buy gift · $59.99'));
     expect(view.queryByText('Your gifts')).toBeNull();
-    expect(view.queryByText('Refresh gifts')).toBeNull();
+    expect(view.queryByText('Refresh')).toBeNull();
   });
 
   it('answers a refused code beside the Claim button', async () => {

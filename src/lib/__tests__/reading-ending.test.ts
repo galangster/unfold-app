@@ -113,8 +113,8 @@ describe('when the act comes back', () => {
     user: { dailyReminderEnabled: true, reminderTime: '7:15 AM' }, middayCheckInTime: '12:30', eveningWindDownTime: '20:30',
   };
   it('names the time the reminder will fire', () => {
-    expect(actReminderLine(previewActReminder(state, 'd', day(1), now)!, now)).toBe('It comes back at 12:30 PM, so you don’t have to remember.');
-    expect(actReminderLine(previewActReminder(state, 'd', { dayNumber: 1, act: 'Tomorrow, call her.' }, now)!, now)).toBe('It comes back tomorrow at 7:15 AM, so you don’t have to remember.');
+    expect(actReminderLine(previewActReminder(state, 'd', day(1), now)!, now)).toBe('It comes back at 12:30 PM.');
+    expect(actReminderLine(previewActReminder(state, 'd', { dayNumber: 1, act: 'Tomorrow, call her.' }, now)!, now)).toBe('It comes back tomorrow at 7:15 AM.');
   });
   it('promises nothing when no reminder will come', () => {
     expect(previewActReminder({ ...state, user: { dailyReminderEnabled: false, reminderTime: '7:15 AM' } }, 'd', day(1), now)).toBeNull();

@@ -105,7 +105,7 @@ describe('BreathPrayerGuide', () => {
     expect(toggle(tree!).props.disabled).toBe(false);
     expect(toggle(tree!).props.accessibilityState).toEqual({ disabled: false, selected: false });
     expect(toggle(tree!).props.accessibilityLabel).toContain('Begin the optional breath guide');
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
   });
 
   it('toggles from the circle and keeps a stable press target', () => {
@@ -137,7 +137,7 @@ describe('BreathPrayerGuide', () => {
     });
 
     expect(toggle(tree!).props.accessibilityState).toEqual({ disabled: false, selected: false });
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
     expect(tree!.root.findByProps({ testID: 'breath-prayer-hint' }).props.children).toBe(' ');
   });
 
@@ -159,14 +159,14 @@ describe('BreathPrayerGuide', () => {
     });
 
     expect(toggle(tree!).props.accessibilityState.selected).toBe(false);
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
 
     act(() => {
       appStateListener?.('active');
     });
 
     expect(toggle(tree!).props.accessibilityState.selected).toBe(false);
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
   });
 
   it('cancels when the sheet hides and keeps the phrase available', () => {
@@ -188,7 +188,7 @@ describe('BreathPrayerGuide', () => {
     expect(toggle(tree!).props.accessibilityState.selected).toBe(false);
     expect(toggle(tree!).props.accessibilityLabel)
       .toContain('I shall not want');
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Tap to begin');
+    expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
   });
 
   it('keeps static rings and an own-pace pause control under reduced motion', () => {

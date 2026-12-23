@@ -115,12 +115,12 @@ export function bookDayCaption(page: BookTodayPage): string {
 
 const BOOK_PLACE_LINES: Record<BookTodayPage['eyebrow'], string | undefined> = {
   today: undefined,
-  'today-complete': 'Your next reading will be here tomorrow.',
+  'today-complete': 'Tomorrow',
   // A paused series will not prepare the next page, so it promises nothing.
   'next-not-prepared': undefined,
   'series-complete': 'You can return to any page.',
-  preparing: 'This page is still being prepared.',
-  'not-prepared': 'This page wasn’t prepared.',
+  preparing: 'Writing',
+  'not-prepared': 'This day wasn’t written',
 };
 
 export function bookPlaceLine(page: BookTodayPage): string | undefined {
@@ -128,7 +128,7 @@ export function bookPlaceLine(page: BookTodayPage): string | undefined {
 }
 
 export function bookActionLabel(action: BookTodayPage['action']): string | null {
-  if (action === 'continue') return 'Continue reading';
+  if (action === 'continue') return 'Continue';
   if (action === 'read-again') return 'Read again';
   return null;
 }

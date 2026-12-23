@@ -238,7 +238,7 @@ export default function EveningWindDownScreen() {
   // recover the content. Only readers with no series need the creation state.
   const askToReadFirst =
     !!currentDevotional && (readiness === 'preparing' || (readiness === 'unread' && !reflectAnyway));
-  const readingActionLabel = readiness === 'preparing' ? "Open today's reading" : 'Read it now';
+  const readingActionLabel = readiness === 'preparing' ? "Read" : 'Read';
 
   const middayCheckIn = useMemo(() => {
     if (!currentDevotional || !currentDay) return undefined;
@@ -488,9 +488,7 @@ export default function EveningWindDownScreen() {
                     marginBottom: Spacing['5'],
                   }}
                 >
-                  {readiness === 'preparing'
-                    ? "Let's open today's reading first. Your evening reflection will be here when you're ready."
-                    : "You haven't finished this reading yet.\nTonight's reflection looks back on it."}
+                  Today’s reading first?
                 </Text>
                 <Button
                   size="lg"
@@ -517,7 +515,7 @@ export default function EveningWindDownScreen() {
                     style={{ marginTop: Spacing['2'], paddingVertical: Spacing['3'], paddingHorizontal: Spacing['5'] }}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     accessibilityRole="button"
-                    accessibilityLabel="Reflect anyway"
+                    accessibilityLabel="Just the evening"
                     accessibilityHint="Continues without opening the reading"
                   >
                     <Text
@@ -527,7 +525,7 @@ export default function EveningWindDownScreen() {
                         color: colors.textMuted,
                       }}
                     >
-                      Reflect anyway
+                      Just the evening
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -564,7 +562,7 @@ export default function EveningWindDownScreen() {
                     marginBottom: Spacing['5'],
                   }}
                 >
-                  Couldn't prepare your prayer right now.{'\n'}Check your connection and try again.
+                  The prayer didn’t load.{'\n'}Check your connection and try again.
                 </Text>
                 <Button
                   variant="secondary"
@@ -634,8 +632,8 @@ export default function EveningWindDownScreen() {
                   }}
                 >
                   {entryDecision === 'gate'
-                    ? 'Evening prayers are part of Unfold Premium.'
-                    : `Evening prayers grow out of your series.\nStart one on Today.`}
+                    ? 'Evening prayers come with Premium.'
+                    : `Start a series first.`}
                 </Text>
                 {entryDecision !== 'gate' && (
                   <Button size="lg" label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={{ marginTop: Spacing['5'] }} />
@@ -669,16 +667,6 @@ export default function EveningWindDownScreen() {
                 {scriptureLoading ? (
                   <View style={{ alignItems: 'center', paddingTop: Spacing[3], paddingBottom: Spacing[5] }}>
                     <ActivityIndicator size="small" color={colors.accent} />
-                    <Text
-                      style={{
-                        fontFamily: FontFamily.body,
-                        fontSize: FontSize.sm,
-                        color: colors.textMuted,
-                        marginTop: Spacing['3'],
-                      }}
-                    >
-                      Loading passage...
-                    </Text>
                   </View>
                 ) : scriptureText ? (
                   <Text

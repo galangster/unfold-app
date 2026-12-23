@@ -32,11 +32,11 @@ export function toFriendlyOnboardingGenerationError(errorMessage: string): strin
     normalized.includes('timeout') ||
     normalized.includes('timed out')
   ) {
-    return 'We couldn’t reach the writing service. Check your connection and try again.';
+    return 'No connection. Your answers are saved.';
   }
 
   if (normalized.includes('content filter')) {
-    return 'We hit a temporary writing limit. Try again with the same answers.';
+    return 'It’s busy right now. Your answers are saved.';
   }
 
   // The server's arc call could not produce a complete payload: the parser
@@ -51,14 +51,14 @@ export function toFriendlyOnboardingGenerationError(errorMessage: string): strin
     normalized.includes('json parse') ||
     normalized.includes('no valid json')
   ) {
-    return 'We couldn’t finish shaping your series. Try again, or start over with a shorter plan.';
+    return 'This series didn’t finish. Try fewer days.';
   }
 
   if (normalized.includes('output_truncated') || normalized.includes('truncated')) {
-    return 'The devotional was too long to generate in one go. Tap retry — we’ll break it into smaller pieces.';
+    return 'This one was too long. Trying again splits it up.';
   }
 
-  return 'We couldn’t finish creating this devotional right now. Please try again.';
+  return 'This reading didn’t finish. Your answers are saved.';
 }
 
 export function toFriendlyRemainingDaysGenerationError(message: string): string {
@@ -68,12 +68,12 @@ export function toFriendlyRemainingDaysGenerationError(message: string): string 
   }
 
   if (isTransientGenerationError(message)) {
-    return 'Connection was interrupted while writing. Please try again in a moment.';
+    return 'The connection dropped. Your answers are saved.';
   }
 
   if (message.toLowerCase().includes('content filter')) {
-    return 'We hit a temporary writing limitation. Please try generating again.';
+    return 'It’s busy right now. Your answers are saved.';
   }
 
-  return 'Could not finish writing the remaining days right now. Please try again.';
+  return 'The rest didn’t finish. The days you have are safe.';
 }

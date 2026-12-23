@@ -85,7 +85,7 @@ describe('share card', () => {
     first.unmount();
     render(<ShareCardScreen />);
     expect(screen.getByLabelText('Forest background').props.accessibilityState).toMatchObject({ checked: true });
-    await act(async () => { fireEvent.press(screen.getByLabelText('Share image')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Share')); });
     expect(mockDraw.mock.calls[0][0]).toMatchObject({ reference: 'Psalm 46:10', ink: { background: '#0D1A0D' } });
     expect(mockDraw.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
     expect(mockShare).toHaveBeenCalledTimes(1);
@@ -103,7 +103,7 @@ describe('share card', () => {
     mockPermission.mockResolvedValue({ status: 'denied' });
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     render(<ShareCardScreen />);
-    await act(async () => { fireEvent.press(screen.getByLabelText('Save image')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Save')); });
     const [title, , buttons] = (Alert.alert as jest.Mock).mock.calls[0];
     expect(title).toBe('Photos access is off');
     buttons.find((b: { text: string }) => b.text === 'Open Settings').onPress();

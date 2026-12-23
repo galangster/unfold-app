@@ -82,10 +82,10 @@ describe('reading.tsx server-side generation migration', () => {
     // While hydrating, the reader shows a serif-toned loading skeleton (PR4 #24).
     // After hydration finishes empty, the fallback names the miss and how to leave.
     expect(readingSource).toContain('<ReaderLoadingSkeleton colors={colors} />');
-    expect(readingSource).toContain('This series isn’t on the device.');
-    expect(readingSource).toContain('Go to Today');
+    expect(readingSource).toContain('This series isn’t on this phone');
+    expect(readingSource).toContain('Today');
     expect(readingSource).toContain("router.navigate('/(tabs)/(today)')");
-    expect(readingSource).not.toContain('No series found');
+    expect(readingSource).not.toContain('No series yet');
   });
 
   it('does not ship unguarded Reading debug console logs (FE-04)', () => {

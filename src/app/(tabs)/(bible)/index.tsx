@@ -364,7 +364,7 @@ export default function BibleHomeScreen() {
       <Input
         value={query}
         onChangeText={setQuery}
-        placeholder="Search the Bible..."
+        placeholder="Search"
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
@@ -391,11 +391,11 @@ export default function BibleHomeScreen() {
               <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} style={styles.searchStatus} />
             ) : searchError ? (
               <View style={styles.searchFailed}>
-                <Text accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work just now.</Text>
+                <Text accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work.</Text>
                 <Button variant="soft" label="Try again" onPress={retrySearch} />
               </View>
             ) : results.length === 0 ? (
-              <Text style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found. Check the reference, or try a word or phrase.</Text>
+              <Text style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found</Text>
             ) : results.map((result) => (
               <TouchableOpacity
                 activeOpacity={PressOpacity.default}

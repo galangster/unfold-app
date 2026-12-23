@@ -8,40 +8,40 @@ export function getDailyGenerationNotice(
   switch (state?.status) {
     case 'offline':
       return {
-        title: 'We lost the connection',
-        body: 'Your reading may still be preparing. Reconnect, then check again.',
+        title: 'No connection',
+        body: 'It may still be writing.',
       };
     case 'blocked':
       if (state.reason === 'series-read-only') {
         return {
-          title: 'This series is read-only',
-          body: 'Open Today to continue with your active series.',
+          title: 'This series is paused',
+          body: 'Your current one is on Today.',
         };
       }
       // The day is open here; the server is still waiting on the last read.
       if (state.reason === 'read-sync-pending') {
         return {
           title: 'Saving your last reading',
-          body: `Day ${dayNumber} will start once it’s saved. Check again in a moment.`,
+          body: `Day ${dayNumber} starts after that.`,
         };
       }
       return {
-        title: `Day ${dayNumber} isn’t available yet`,
-        body: 'Your series is safe. Check again after this day unlocks.',
+        title: `Day ${dayNumber} isn’t open yet`,
+        body: 'Your series is safe.',
       };
     case 'failed':
       // The server reopens a day whose retries are spent on the reader's next
       // local day. Until then, retrying or checking now cannot prepare it.
       return state.failureKind === 'job' && state.retriesExhausted
         ? {
-            title: `We couldn’t prepare Day ${dayNumber}`,
-            body: 'Your series is safe. We’ll try this reading again tomorrow.',
+            title: `Day ${dayNumber} didn’t finish`,
+            body: 'It tries again tomorrow.',
           }
         : null;
     case 'service-error':
       return {
-        title: `We couldn’t check Day ${dayNumber}`,
-        body: 'Please check again in a moment.',
+        title: `Day ${dayNumber} didn’t load`,
+        body: 'Try again soon.',
       };
     default:
       return null;
@@ -60,11 +60,11 @@ export function getPausedSeriesDayNotice(
   if (kind === 'restore-failed') {
     return {
       title: `Day ${dayNumber} couldn’t be restored`,
-      body: 'We couldn’t find this reading on the server. Open Today to keep reading.',
+      body: 'It isn’t on Unfold’s servers.',
     };
   }
   return {
-    title: `Day ${dayNumber} wasn’t prepared`,
-    body: `This series was paused before Day ${dayNumber}. Open Today to keep reading.`,
+    title: `Day ${dayNumber} wasn’t written`,
+    body: 'The series was paused first.',
   };
 }

@@ -38,7 +38,7 @@ export function ReturningReaderActions({
 }) {
   return (
     <View style={styles.actions}>
-      <Button size="hero" fullWidth label="Continue your series" disabled={busy} onPress={onContinue} />
+      <Button size="hero" fullWidth label="Continue" disabled={busy} onPress={onContinue} />
       <Button variant="ghost" size="lg" fullWidth label={freshLabel} disabled={busy} onPress={onFresh} />
     </View>
   );

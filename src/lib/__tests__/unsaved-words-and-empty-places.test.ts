@@ -28,13 +28,13 @@ describe('a half-written Bible note', () => {
 describe('empty places offer a next step', () => {
   it('starts a note from an empty folder', () => {
     const source = read('app/(tabs)/(journal)/index.tsx');
-    const start = source.indexOf('No notes in this folder yet');
+    const start = source.indexOf('Empty folder');
     expect(source.slice(start, start + 900)).toMatch(/actionLabel="New note"\s+onAction=\{handleCreateNote\}/);
   });
 
   it('clears a chat search with no match', () => {
     const source = read('components/companion/CompanionDrawer.tsx');
-    const start = source.indexOf('No chats match your search');
+    const start = source.indexOf('No matches');
     expect(source.slice(start, start + 500)).toContain('label="Clear search"');
   });
 });

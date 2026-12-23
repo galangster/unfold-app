@@ -95,14 +95,14 @@ export function resolveNotifyPromisePlacement(
 /** Notification status below the generation actions. */
 export const NOTIFY_NOTE_COPY: Record<Extract<NotifyControlState, 'pending' | 'denied' | 'registration-failed' | 'registration-unavailable'>, string> = {
   pending: 'Setting up your notification\u2026',
-  denied: 'Notifications are off. You can turn them on in\u00A0Settings.',
-  'registration-failed': 'We couldn\u2019t set up notifications.',
+  denied: 'Notifications are off.',
+  'registration-failed': 'That didn’t work.',
   'registration-unavailable': 'Notifications aren\u2019t available here.',
 };
 
 /** The wait line's second sentence when it carries the promise. */
 export const WAIT_LINE_NOTIFY_PROMISE_COPY =
-  'You can leave this screen. We\u2019ll let you know when Day 1 is ready.';
+  'You’ll get a notification. You can leave.';
 
 const KEEP_WRITING_COPY = 'We\u2019ll keep writing your first devotional.';
 

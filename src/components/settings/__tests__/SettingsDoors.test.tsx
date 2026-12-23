@@ -50,8 +50,8 @@ describe('SettingsDoors', () => {
     ['Your readings', {}],
     ['Companion', { section: 'companion' }],
     ['Reminders', { section: 'reminders' }],
-    ['Preferences', { section: 'appearance' }],
-    ['Premium, help and data', { section: 'premium' }],
+    ['Look and sound', { section: 'appearance' }],
+    ['Premium, help, data', { section: 'premium' }],
   ])('opens Settings at %s', async (label, params) => {
     await show();
     fireEvent.press(screen.getByLabelText(label));

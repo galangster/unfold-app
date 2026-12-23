@@ -17,7 +17,7 @@ export const GENERATING_CAN_CLOSE_COPY =
   'You can close Unfold and come back when you are ready.';
 
 export const GENERATING_WRITING_CONTINUES_COPY =
-  "Your first devotional will keep preparing while you're away.";
+  "You can leave. It keeps going.";
 
 export const GENERATING_GO_HOME_COPY = 'Go home';
 
@@ -25,12 +25,12 @@ export const GENERATING_GO_HOME_WRITING_COPY =
   'Go to Today';
 
 export const PERSONAL_CONTEXT_FUTURE_DAYS_COPY =
-  "The next days we write will use what you save here. A day that's already written stays as it is.";
+  "Changes shape days not yet written.";
 
 export const PERSONAL_CONTEXT_PENDING_SYNC_COPY =
-  "Saved here. We'll try syncing again.";
+  "Saved on this phone";
 
-export const PENDING_INITIAL_RESUME_TITLE = 'Your first days are still waiting.';
+export const PENDING_INITIAL_RESUME_TITLE = 'Day 1 is ready';
 
 export const PENDING_INITIAL_RESUME_BODY =
   'Continue when you are ready. Profile is still here if you want it.';

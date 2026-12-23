@@ -157,7 +157,7 @@ export function AmbientQuietEnding({
               </AmbientText>
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
-                  Finish for tonight
+                  Goodnight
                 </AmbientText>
               </TouchableOpacity>
             </>
@@ -169,7 +169,7 @@ export function AmbientQuietEnding({
               <Button
                 size="lg"
                 haptic={false}
-                label="Stay a little longer"
+                label="Stay"
                 onPress={() => setQuiet(true)}
                 style={styles.primary}
               />

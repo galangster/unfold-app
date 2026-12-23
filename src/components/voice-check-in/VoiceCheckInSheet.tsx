@@ -128,7 +128,7 @@ export function VoiceCheckInSheet({
   const [demoPlaying, setDemoPlaying] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [transcript, setTranscript] = useState(demoMode && initialDemoPhase !== 'idle' ? DEMO_TRANSCRIPT : '');
-  const [errorMessage, setErrorMessage] = useState('Your recording is still here. Try sending it again.');
+  const [errorMessage, setErrorMessage] = useState('Not sent. Your recording is safe.');
   const [errorKind, setErrorKind] = useState<VoiceCheckInErrorKind>('send');
   const [draft, setDraft] = useState<VoiceCheckInDraft | null>(null);
   const [savedCheckIns, setSavedCheckIns] = useState<SavedVoiceCheckIn[]>([]);
@@ -207,7 +207,7 @@ export function VoiceCheckInSheet({
       if (!mountedRef.current || capture !== recordingCaptureRef.current) return;
       recordingCaptureRef.current = null;
       setErrorKind('recording');
-      setErrorMessage('Recording was interrupted, but its local file could not be prepared.');
+      setErrorMessage('The recording didn’t save. Record again.');
       setPhase('error');
     }
   }, [player, recorder, releaseCapturedRecordingLease]);
@@ -234,7 +234,7 @@ export function VoiceCheckInSheet({
       setPhase(localDraft.status === 'failed' ? 'error' : 'review');
       if (localDraft.status === 'failed') {
         setErrorKind('send');
-        setErrorMessage('Your recording is still on this device. Try sending it again.');
+        setErrorMessage('Not sent. Your recording is safe.');
       }
     } else {
       setPhase('idle');
@@ -269,7 +269,7 @@ export function VoiceCheckInSheet({
     setShowTranscript(false);
     setDemoPlaybackMs(0);
     setDemoPlaying(false);
-    setErrorMessage('Your recording is still here. Try sending it again.');
+    setErrorMessage('Not sent. Your recording is safe.');
   }, [demoMode, initialDemoPhase]);
 
   useEffect(() => {
@@ -361,7 +361,7 @@ export function VoiceCheckInSheet({
       if (!mountedRef.current || !visibleRef.current || generation !== startGenerationRef.current) return;
       if (!permission.granted) {
         setErrorKind('permission');
-        setErrorMessage('Turn on the microphone for Unfold in Settings, then come back and try again.');
+        setErrorMessage('Turn it on in Settings.');
         setPhase('error');
         return;
       }
@@ -393,7 +393,7 @@ export function VoiceCheckInSheet({
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== startGenerationRef.current) return;
       setErrorKind('microphone');
-      setErrorMessage('The microphone could not start. Your previous draft was not changed.');
+      setErrorMessage('The microphone didn’t start.');
       setPhase('error');
     } finally {
       if (mountedRef.current && generation === startGenerationRef.current) {
@@ -437,7 +437,7 @@ export function VoiceCheckInSheet({
     } catch {
       releaseCapturedRecordingLease(operationLease);
       setErrorKind('recording');
-      setErrorMessage('The recording stopped, but its local file could not be prepared. Try recording again.');
+      setErrorMessage('The recording didn’t save. Record again.');
       setPhase('error');
     } finally {
       busyRef.current = false;
@@ -484,7 +484,7 @@ export function VoiceCheckInSheet({
         lease.release();
         if (reviewLeaseRef.current === lease) reviewLeaseRef.current = null;
         setErrorKind('recording');
-        setErrorMessage('The recording could not be played. Your recording is still on this device.');
+        setErrorMessage('It didn’t play. Your recording is safe.');
         setPhase('error');
         return;
       }
@@ -534,7 +534,7 @@ export function VoiceCheckInSheet({
     const localDraft = draft ?? readVoiceCheckInDraft();
     if (!audioUri || !localDraft) {
       setErrorKind('send');
-      setErrorMessage('The local recording file is missing. Record another check-in to continue.');
+      setErrorMessage('The recording is gone. Record again.');
       setPhase('error');
       return;
     }
@@ -562,10 +562,10 @@ export function VoiceCheckInSheet({
       setDraft(readVoiceCheckInDraft());
       setErrorKind('send');
       setErrorMessage(error instanceof VoiceCheckInApiError
-        ? error.message.toLowerCase().includes('still on this device')
+        ? error.message.toLowerCase().includes('recording is safe')
           ? error.message
-          : `${error.message} Your recording is still on this device.`
-        : 'Your recording is still on this device. Check your connection and try again.');
+          : `${error.message} Your recording is safe.`
+        : 'Not sent. Check your connection. Your recording is safe.');
       setPhase('error');
       void Touch.error();
     } finally {
@@ -587,7 +587,7 @@ export function VoiceCheckInSheet({
       Keyboard.dismiss();
     } catch {
       setErrorKind('send');
-      setErrorMessage('The transcript could not be updated. Your saved check-in is unchanged.');
+      setErrorMessage('Not saved. Try again.');
       setPhase('error');
     } finally {
       busyRef.current = false;
@@ -608,7 +608,7 @@ export function VoiceCheckInSheet({
       setPhase('idle');
     } catch {
       setErrorKind('send');
-      setErrorMessage('The saved check-in could not be deleted. Try again.');
+      setErrorMessage('Not deleted. Try again.');
       setPhase('error');
     } finally {
       busyRef.current = false;
@@ -617,8 +617,8 @@ export function VoiceCheckInSheet({
   }, [selectedCheckIn]);
 
   const confirmRemoveSavedCheckIn = useCallback(() => {
-    Alert.alert('Delete this check-in?', 'Your companion and future readings will stop using it. This can’t be undone.', [
-      { text: 'Keep it', style: 'cancel' },
+    Alert.alert('Delete this check-in?', 'Your readings and Theo stop using it. This can’t be undone.', [
+      { text: 'Keep', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void removeSavedCheckIn() },
     ]);
   }, [removeSavedCheckIn]);
@@ -680,15 +680,14 @@ export function VoiceCheckInSheet({
   const renderIdle = () => (
     <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
-      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How’s your day going?</Text>
-      <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
+      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How are you?</Text>
       <Button
         size="lg"
         shape="pill"
         haptic={false}
         fullWidth
         icon={<MicrophoneIcon weight={IconWeight.on} />}
-        label="Start recording"
+        label="Record"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start voice check-in recording'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
         disabled={isBusy}
@@ -697,7 +696,7 @@ export function VoiceCheckInSheet({
       />
       {!demoMode && savedCheckIns.length > 0 ? (
         <View style={styles.historyBlock}>
-          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Recent check-ins</Text>
+          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Earlier</Text>
           {savedCheckIns.slice(0, historyExpanded ? 25 : 3).map((item) => (
             <TouchableOpacity
               key={item.id}
@@ -725,7 +724,7 @@ export function VoiceCheckInSheet({
               onPress={() => setHistoryExpanded((value) => !value)}
               style={voiceSheetStyles.textButton}
             >
-              <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.accent }]}>{historyExpanded ? 'Show less' : `Show all ${savedCheckIns.length}`}</Text>
+              <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.accent }]}>{historyExpanded ? 'Less' : `Show all ${savedCheckIns.length}`}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -759,11 +758,11 @@ export function VoiceCheckInSheet({
 
         {demoMode && showTranscript ? (
           <View ref={fieldRef} style={voiceSheetStyles.transcriptBlock}>
-            <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'Transcript' : 'Optional note'}</Text>
+            <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'What you said' : 'Note'}</Text>
             <Input
               value={transcript}
               onChangeText={setTranscript}
-              placeholder="Add a few words about what you said…"
+              placeholder="Add a note"
               multiline
               autoFocus
               style={styles.transcriptInput}
@@ -779,12 +778,12 @@ export function VoiceCheckInSheet({
             style={styles.transcriptLink}
           >
             <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.firm} />
-            <Text style={[styles.transcriptLinkText, { color: colors.textMuted }]}>{demoMode ? 'Edit transcript' : 'Add a note'}</Text>
+            <Text style={[styles.transcriptLinkText, { color: colors.textMuted }]}>{demoMode ? 'Edit' : 'Add a note'}</Text>
           </TouchableOpacity>
         ) : null}
 
         {!demoMode ? (
-          <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>When you send, OpenAI turns your recording into text. The saved text can guide Companion and future readings.</Text>
+          <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>OpenAI turns this into text when you send it. Your readings and Theo can use the text.</Text>
         ) : null}
 
         <View style={voiceSheetStyles.reviewActions}>
@@ -819,7 +818,7 @@ export function VoiceCheckInSheet({
           testID={savePlayKey > 0 ? 'voice-save-check-draw' : 'voice-save-check-static'}
         />
       </View>
-      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>{demoMode ? 'Simulated save complete' : 'Check-in saved'}</Text>
+      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>{demoMode ? 'Simulated save complete' : 'Saved'}</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         {demoMode
           ? 'Demo mode did not create a file or upload anything.'
@@ -843,7 +842,7 @@ export function VoiceCheckInSheet({
             <Button
               variant="secondary"
               haptic={false}
-              label={isEditingTranscript ? 'Save changes' : 'Edit'}
+              label={isEditingTranscript ? 'Save' : 'Edit'}
               icon={<PencilSimpleIcon />}
               style={styles.savedAction}
               disabled={isBusy}
@@ -863,7 +862,7 @@ export function VoiceCheckInSheet({
               accessibilityHint="Deletes this transcript from future context"
             />
           </View>
-          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
+          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Your readings and Theo stop using it.</Text>
         </View>
       ) : null}
       <Button
@@ -888,10 +887,10 @@ export function VoiceCheckInSheet({
           ? 'Microphone unavailable'
           : errorKind === 'recording'
             ? 'Recording interrupted'
-            : 'Couldn’t send check-in'}
+            : 'Not sent'}
         message={errorMessage}
         canReview={recordedDurationMs > 0}
-        retryAccessibilityLabel={errorKind === 'send' ? 'Try sending again' : 'Return to voice check-in'}
+        retryAccessibilityLabel={errorKind === 'send' ? 'Send again' : 'Back'}
         onRetry={retryAfterError}
         onOpenSettings={errorKind === 'permission' ? () => void Linking.openSettings() : undefined}
         onDiscard={() => void discard()}
@@ -959,7 +958,7 @@ export function VoiceCheckInSheet({
               {phase === 'error' && renderError()}
 
               <Text style={[voiceSheetStyles.privacyLine, { color: colors.textMuted }]}>
-                {demoMode ? 'Demo · microphone and network off' : 'Audio removed after saving · transcript stays until you delete it'}
+                {demoMode ? 'Demo · microphone and network off' : 'Audio is deleted once saved. Text stays until you delete it.'}
               </Text>
             </ScrollView>
           </Animated.View>

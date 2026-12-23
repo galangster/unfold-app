@@ -72,7 +72,7 @@ function EndedTimerNotice({
       }}
     >
       <AmbientText style={{ fontFamily: FontFamily.body, color: colors.text, flex: 1 }}>
-        Your time is up. Stay as long as you like.
+        Your time is up.
       </AmbientText>
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
@@ -162,7 +162,7 @@ function EnabledAmbientSoundOverlay() {
       && timerStatus === 'ended'
       && previousTimerStatus.current !== 'ended'
     ) {
-      AccessibilityInfo.announceForAccessibility('Your time is up. Stay as long as you like.');
+      AccessibilityInfo.announceForAccessibility('Your time is up.');
     }
     previousTimerStatus.current = timerStatus;
   }, [timerStatus]);
@@ -316,7 +316,7 @@ function EnabledAmbientSoundOverlay() {
         key={announcementPages.map((page) => page.id).join('|') || 'closed'}
         visible={announcementOpen}
         pages={announcementPages}
-        actionLabel="Read with music"
+        actionLabel="Music"
         previewAllowed={appActive && !keyboardVisible && !narrationActive && !voiceActive}
         onClose={() => {
           setAnnouncementOpen(false);

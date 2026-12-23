@@ -27,12 +27,12 @@ interface StreakCelebrationProps {
 
 /** Milestone thresholds mapped to their display labels */
 const MILESTONE_LABELS: Record<number, string> = {
-  7: '1 Week!',
-  14: '2 Weeks!',
-  30: '1 Month!',
-  60: '2 Months!',
-  100: '100 Days!',
-  365: '1 Year!',
+  7: '7 days',
+  14: '14 days',
+  30: '30 days',
+  60: '60 days',
+  100: '100 days',
+  365: 'A year',
 };
 
 const MILESTONE_KEYS = Object.keys(MILESTONE_LABELS).map(Number);

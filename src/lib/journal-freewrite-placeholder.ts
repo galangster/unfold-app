@@ -3,7 +3,7 @@ type FreeWritePlaceholderInput = {
 };
 
 const DEFAULT_FREE_WRITE_PLACEHOLDER =
-  "Write whatever stood out from today's reading — a line, a question, a prayer, or something you want to remember.";
+  "Write";
 
 /**
  * Free Write should feel spacious, not like a repeated guided prompt.

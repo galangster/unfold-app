@@ -29,11 +29,11 @@ export function useCreationGate() {
     lastPendingFeedbackAtRef.current = now;
     Touch.warning();
     AccessibilityInfo.announceForAccessibility(
-      'Checking your subscription. Please try again in a moment.',
+      'Checking your subscription',
     );
     Alert.alert(
       'One moment',
-      "We're checking your subscription. Please try again in a moment.",
+      "Checking your subscription",
     );
   }, []);
 

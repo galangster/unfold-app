@@ -260,8 +260,7 @@ export function ScriptureExplainSheet({
 
         {status === 'loading' && (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={colors.accent} />
-            <Text style={[styles.loadingText, { color: colors.textMuted }]}>Reading the passage...</Text>
+            <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Loading" />
           </View>
         )}
 
@@ -304,7 +303,7 @@ export function ScriptureExplainSheet({
             <Text style={[styles.errorText, { color: colors.text }]}>
               {errorCode === 'SCRIPTURE_EXPLAIN_INVALID_INPUT'
                 ? 'Select a verse first.'
-                : "This didn't load. Try again in a moment."}
+                : "This didn’t load."}
             </Text>
             {showRetry ? (
               <Button
@@ -381,10 +380,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Spacing['8'],
     gap: Spacing['3'],
-  },
-  loadingText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
   },
   explanationWrap: {
     gap: Spacing['4'],

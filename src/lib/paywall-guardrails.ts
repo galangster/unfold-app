@@ -63,7 +63,7 @@ export function resolvePurchaseOutcome(
   if (!result.ok) {
     return {
       kind: 'error',
-      message: 'Something went wrong. Please try again.',
+      message: 'That didn’t finish. Try again.',
     };
   }
 
@@ -71,7 +71,7 @@ export function resolvePurchaseOutcome(
     return {
       kind: 'error',
       message:
-        'Premium was not activated because Apple did not return an active subscription. Please tap Restore purchases or contact support.',
+        'Apple shows no active subscription. Try Restore.',
     };
   }
 
@@ -88,14 +88,14 @@ export function resolveRestoreOutcome(
   if (!result.ok) {
     return {
       kind: 'error',
-      message: 'Could not restore purchases. Please try again.',
+      message: 'Restore didn’t work. Try again.',
     };
   }
 
   if (!hasUnfoldPremiumEntitlement(result.data)) {
     return {
       kind: 'error',
-      message: 'No active subscription found.',
+      message: 'No subscription found',
     };
   }
 
@@ -103,15 +103,15 @@ export function resolveRestoreOutcome(
 }
 
 /** User-facing fallback when a purchase/restore rejects unexpectedly. */
-export const PAYWALL_GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
+export const PAYWALL_GENERIC_ERROR_MESSAGE = 'That didn’t finish. Try again.';
 
 /** Copy for a purchase Apple has not answered inside the client deadline. */
 export const PAYWALL_PURCHASE_TIMEOUT_MESSAGE =
-  'Purchase took too long. Please check your connection and try again.';
+  'The App Store didn’t answer. Check your purchases before you try again.';
 
 /** Copy while the store transaction is done but Premium has not been granted yet. */
 export const PAYWALL_ENTITLEMENT_PENDING_MESSAGE =
-  'Your purchase went through, but Premium has not activated yet. It will unlock on its own in a moment — or tap Restore purchases.';
+  'Paid. Premium turns on in a moment. If not, tap Restore.';
 
 /**
  * Cue shown beside a spinner while the onboarding paywall waits on the grant.

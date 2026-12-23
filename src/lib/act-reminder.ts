@@ -209,11 +209,11 @@ export function previewActReminder(
   );
 }
 
-/** "It comes back at 12:30 PM, so you don’t have to remember." */
+/** "It comes back at 12:30 PM." */
 export function actReminderLine(at: Date, now = new Date()): string {
   const clock = formatReminderTime(`${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`);
   const when = localDayKey(at) === localDayKey(now) ? `at ${clock}` : `tomorrow at ${clock}`;
-  return `It comes back ${when}, so you don’t have to remember.`;
+  return `It comes back ${when}.`;
 }
 
 /** Whether the act reminder for this day already fired. One nudge, then silence. */

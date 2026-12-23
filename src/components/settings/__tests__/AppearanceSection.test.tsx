@@ -244,7 +244,7 @@ describe('AppearanceSection preference rows', () => {
     act(() => {
       tree = renderer.create(<AppearanceSection onPremiumFeature={onPremiumFeature} />);
     });
-    const row = tree!.root.findByProps({ accessibilityLabel: 'Accent colors' });
+    const row = tree!.root.findByProps({ accessibilityLabel: 'Accent' });
     expect(row.props.accessibilityHint).toBe('Needs Premium');
     act(() => row.props.onPress());
     expect(onPremiumFeature).toHaveBeenCalledWith('theme');

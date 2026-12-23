@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 
 interface MissingContentProps {
   title: string;
-  message: string;
+  message?: string;
   actionLabel: string;
   onAction: () => void;
   testID?: string;

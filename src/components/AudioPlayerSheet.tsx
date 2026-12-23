@@ -282,7 +282,7 @@ export function AudioPlayerSheet() {
               <View style={styles.preparingRow}>
                 <ActivityIndicator size={IconSize.xs} color={colors.accent} />
                 <Text style={[styles.seriesText, { color: colors.textMuted }]}>
-                  Preparing audio — this may take a minute or two...
+                  About a minute
                 </Text>
               </View>
             ) : seriesTitle ? (

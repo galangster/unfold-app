@@ -323,7 +323,6 @@ function ConversationActionPanel({
                 accessibilityLabel="Rename chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>Rename</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this chat a clearer title</Text>
               </PressScale>
 
               <PressScale
@@ -334,7 +333,6 @@ function ConversationActionPanel({
                 accessibilityLabel="Delete chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.error }]}>Delete</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this chat from your history</Text>
               </PressScale>
             </View>
           )}
@@ -734,7 +732,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           icon={<MagnifyingGlassIcon />}
           clearable
           clearLabel="Clear search"
-          placeholder="Search chats"
+          placeholder="Search"
           accessibilityLabel="Search chats"
           autoCorrect={false}
           autoCapitalize="none"
@@ -745,8 +743,8 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           <View style={styles.emptyState}>
             <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               {searchQuery.trim()
-                ? 'No chats match your search. Try a name, a verse or a word you remember.'
-                : 'Your chats will appear here'}
+                ? 'No matches'
+                : 'No chats yet'}
             </Text>
             {searchQuery.trim() ? (
               <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />

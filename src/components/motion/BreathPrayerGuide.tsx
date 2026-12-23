@@ -111,7 +111,7 @@ export function BreathPrayerGuide({
   }));
 
   const cueLabel = !active
-    ? 'Tap to begin'
+    ? 'Begin'
     : reducedMotion
       ? 'At your own pace'
       : cue === 'in'

@@ -29,7 +29,7 @@ export function analyzeNetworkError(error: unknown): NetworkErrorResult {
     return {
       type: 'offline',
       message: errorMessage,
-      userFriendlyMessage: 'You appear to be offline. Please check your connection and try again.',
+      userFriendlyMessage: 'You’re offline.',
       shouldRetry: true,
     };
   }
@@ -41,7 +41,7 @@ export function analyzeNetworkError(error: unknown): NetworkErrorResult {
     return {
       type: 'timeout',
       message: errorMessage,
-      userFriendlyMessage: 'The request timed out. Please try again.',
+      userFriendlyMessage: 'That took too long. Try again.',
       shouldRetry: true,
     };
   }
@@ -55,7 +55,7 @@ export function analyzeNetworkError(error: unknown): NetworkErrorResult {
     return {
       type: 'server-error',
       message: errorMessage,
-      userFriendlyMessage: 'Our servers are experiencing issues. Please try again in a moment.',
+      userFriendlyMessage: 'Unfold isn’t answering. Try again soon.',
       shouldRetry: true,
     };
   }
@@ -67,7 +67,7 @@ export function analyzeNetworkError(error: unknown): NetworkErrorResult {
     return {
       type: 'network-error',
       message: errorMessage,
-      userFriendlyMessage: 'Connection issue. Please check your internet and try again.',
+      userFriendlyMessage: 'Check your connection.',
       shouldRetry: true,
     };
   }
@@ -75,7 +75,7 @@ export function analyzeNetworkError(error: unknown): NetworkErrorResult {
   return {
     type: 'unknown',
     message: errorMessage,
-    userFriendlyMessage: 'Something went wrong. Please try again.',
+    userFriendlyMessage: 'That didn’t work. Try again.',
     shouldRetry: false,
   };
 }
@@ -133,7 +133,7 @@ export function showNetworkErrorAlert(
   const analyzed = analyzeNetworkError(error);
   
   Alert.alert(
-    'Connection Issue',
+    'No connection',
     analyzed.userFriendlyMessage,
     [
       { text: 'OK', style: 'cancel' },

@@ -34,8 +34,8 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(actionPanel).toContain('accessibilityLabel="Confirm delete chat"');
     expect(source).not.toContain('ActionSheetIOS');
     expect(source).not.toContain('Alert.prompt');
-    expect(source).toContain('Search chats');
-    expect(source).toContain('No chats match your search');
+    expect(source).toContain('Search');
+    expect(source).toContain('No matches');
     expect(source).toContain('accessibilityLabel="Close history"');
     expect(source).toContain('accessibilityLabel="Close options"');
     expect(source).toContain('accessibilityRole="header"');

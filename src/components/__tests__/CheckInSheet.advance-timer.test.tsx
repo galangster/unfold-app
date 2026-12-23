@@ -13,6 +13,7 @@ import renderer, { act } from 'react-test-renderer';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { CheckInSheet } from '../CheckInSheet';
+import { CHECKIN_CELEBRATION_MESSAGES } from '@/constants/check-in-messages';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('expo-haptics', () => ({
@@ -113,6 +114,9 @@ async function tapThroughCheckIn(tree: renderer.ReactTestRenderer) {
 
 const shownText = (tree: renderer.ReactTestRenderer) => collectText(tree.toJSON()).join(' ');
 
+/** The celebration shows one of its messages at random. */
+const celebrates = (text: string) => CHECKIN_CELEBRATION_MESSAGES.some((message) => text.includes(message));
+
 describe('CheckInSheet auto-advance timer (Greptile A10)', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -137,7 +141,7 @@ describe('CheckInSheet auto-advance timer (Greptile A10)', () => {
     });
 
     const text = shownText(tree);
-    expect(text).toContain('How are you today?');
+    expect(text).toContain('How are you?');
     expect(text).not.toContain(props.question);
   });
 
@@ -164,22 +168,22 @@ describe('CheckInSheet completion', () => {
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-    expect(text).not.toContain('Tap anywhere to continue');
+    expect(celebrates(text)).toBe(false);
   });
 
   it('celebrates a saved answer', async () => {
     const text = await completeCheckIn(() => true);
 
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
-    expect(text).toContain('Tap anywhere to continue');
+    expect(celebrates(text)).toBe(true);
   });
 });
 
 describe('CheckInSheet answer that was not saved', () => {
   const ANSWER = 'The talk with my brother';
   const NOTE = 'Lord, help me listen first.';
-  const REASON = 'The reading it belongs to was removed from this device while you were answering.';
-  const HINT = 'Your words are still here. Copy them to keep them.';
+  const REASON = 'Its reading was removed.';
+  const HINT = 'Copy your words to keep them.';
   let tree: renderer.ReactTestRenderer;
   let onClose: jest.Mock;
   let announce: jest.SpyInstance;
@@ -240,7 +244,7 @@ describe('CheckInSheet answer that was not saved', () => {
 
     expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ chipAnswer: ANSWER, freeText: NOTE }));
     const text = shownText(tree);
-    expect(text).toContain('Check-in not saved');
+    expect(text).toContain('Not saved');
     expect(text).toContain(`${REASON} ${HINT}`);
     expect(text).toContain(ANSWER);
     expect(text).toContain(NOTE);
@@ -248,7 +252,7 @@ describe('CheckInSheet answer that was not saved', () => {
     expect(text).not.toContain('Struggling');
     expect(onClose).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-    expect(text).not.toContain('Tap anywhere to continue');
+    expect(celebrates(text)).toBe(false);
     // The steps are over: nothing can be submitted a second time.
     expect(buttons(tree, 'Submit note')).toHaveLength(0);
     expect(buttons(tree, 'Back')).toHaveLength(0);
@@ -407,7 +411,7 @@ describe('CheckInSheet answer that was not saved', () => {
     await tapThroughCheckIn(tree);
 
     const text = shownText(tree);
-    expect(text).toContain('Check-in not saved');
+    expect(text).toContain('Not saved');
     expect(text).toContain(REASON);
     expect(text).not.toContain(HINT);
     // A tapped suggestion is not the reader's writing.
@@ -451,8 +455,8 @@ describe('CheckInSheet answer that was not saved', () => {
     });
 
     const text = shownText(tree);
-    expect(text).toContain('How are you today?');
-    expect(text).not.toContain('Check-in not saved');
+    expect(text).toContain('How are you?');
+    expect(text).not.toContain('Not saved');
     expect(text).not.toContain(NOTE);
   });
 
@@ -460,7 +464,7 @@ describe('CheckInSheet answer that was not saved', () => {
     await submitWrittenAnswer();
 
     expect(announce).toHaveBeenCalledTimes(1);
-    expect(announce).toHaveBeenCalledWith(`Check-in not saved. ${REASON} ${HINT}`);
+    expect(announce).toHaveBeenCalledWith(`Not saved. ${REASON} ${HINT}`);
     await press(tree, 'Copy my words');
     expect(announce).toHaveBeenLastCalledWith('Copied');
     const said = JSON.stringify(announce.mock.calls);
@@ -533,7 +537,7 @@ describe('CheckInSheet crisis help', () => {
 
     await press(tree, 'Skip this step');
     expect(shownText(tree)).toContain(HELP);
-    expect(shownText(tree)).not.toContain('Tap anywhere to continue');
+    expect(celebrates(shownText(tree))).toBe(false);
   });
 
   it('shows help for a note, and hides it when the words are gone', async () => {
@@ -552,7 +556,7 @@ describe('CheckInSheet crisis help', () => {
     await press(tree, 'Work stress');
     await write('I feel suicidal');
     await press(tree, 'Submit note');
-    expect(shownText(tree)).toContain('Check-in not saved');
+    expect(shownText(tree)).toContain('Not saved');
     expect(shownText(tree)).toContain(HELP);
   });
 });
@@ -602,7 +606,7 @@ describe('CheckInSheet keeps what the reader has given', () => {
     await press(tree, 'Back');
     await act(async () => { continueButtons(tree)[0].props.onPress(); });
     await act(async () => { jest.advanceTimersByTime(400); });
-    expect(shownText(tree)).toContain('Anything on your heart?');
+    expect(shownText(tree)).toContain('Anything to add?');
     await press(tree, 'Back');
     await press(tree, 'Back');
     await act(async () => { continueButtons(tree)[0].props.onPress(); });

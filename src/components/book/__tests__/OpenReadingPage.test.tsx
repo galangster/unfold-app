@@ -39,7 +39,7 @@ it('opens from one named button, and VoiceOver meets it once', () => {
   const open = jest.fn();
   const view = render(<OpenReadingPage page={page} colors={Colors} isDark onContinue={open} />);
   expect(view.getAllByRole('button')).toHaveLength(1);
-  fireEvent.press(view.getByRole('button', { name: 'Continue reading' }));
+  fireEvent.press(view.getByRole('button', { name: 'Continue' }));
   expect(open).toHaveBeenCalledTimes(1);
 });
 

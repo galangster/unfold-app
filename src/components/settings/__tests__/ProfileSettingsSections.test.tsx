@@ -27,7 +27,7 @@ jest.mock('@/components/settings/PersonalContextSection', () => ({ PersonalConte
 jest.mock('@/components/settings/RemindersSection', () => ({ RemindersSection: mockSection('Reminders') }));
 jest.mock('@/components/settings/CompanionPersonalitySection', () => ({ CompanionPersonalitySection: mockSection('Companion') }));
 jest.mock('@/components/settings/WritingStyleSection', () => ({ WritingStyleRows: () => null }));
-jest.mock('@/components/settings/AppearanceSection', () => ({ AppearanceSection: mockSection('Preferences') }));
+jest.mock('@/components/settings/AppearanceSection', () => ({ AppearanceSection: mockSection('Look and sound') }));
 jest.mock('@/components/settings/SoundEffectsSection', () => ({ SoundEffectsRow: () => null }));
 jest.mock('@/components/settings/SupportSection', () => ({ SupportSection: mockSection('Support') }));
 jest.mock('@/components/settings/QaToolsSection', () => ({ QaToolsSection: () => null }));
@@ -40,7 +40,7 @@ describe('ProfileSettingsSections', () => {
   it('puts what shapes the reading first and help and data last', () => {
     render(<ProfileSettingsSections />);
     expect(screen.getAllByRole('header').map((node) => node.props.children)).toEqual([
-      'Your readings', 'Companion', 'Reminders', 'Preferences', 'Premium', 'Support', 'Data',
+      'Your readings', 'Companion', 'Reminders', 'Look and sound', 'Premium', 'Support', 'Data',
     ]);
   });
 
@@ -49,7 +49,7 @@ describe('ProfileSettingsSections', () => {
     render(<ProfileSettingsSections />);
     fireEvent.press(screen.getByLabelText('Manage subscription'));
     expect(open).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions');
-    fireEvent.press(screen.getByLabelText('Gift a year of Unfold'));
+    fireEvent.press(screen.getByLabelText('Gifts'));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/gifts');
   });
 
@@ -66,6 +66,6 @@ describe('ProfileSettingsSections', () => {
     mockPolicy = 'denied';
     render(<ProfileSettingsSections />);
     expect(screen.queryByLabelText('Manage subscription')).toBeNull();
-    expect(screen.getByLabelText('Gift a year of Unfold')).toBeTruthy();
+    expect(screen.getByLabelText('Gifts')).toBeTruthy();
   });
 });

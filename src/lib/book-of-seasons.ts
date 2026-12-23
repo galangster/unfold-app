@@ -261,6 +261,6 @@ export function chapterStatusLabel(chapter: BookChapter): string {
     return `${chapter.readCount} of ${chapter.dayCount} days complete`;
   }
   return chapter.dayCount === 1
-    ? '1 day · Still to come'
+    ? '1 day'
     : `${chapter.dayCount} days · Still to come`;
 }

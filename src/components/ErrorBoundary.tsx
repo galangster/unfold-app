@@ -231,7 +231,7 @@ export class ErrorBoundary extends Component<Props, State> {
     const offerHome = shouldOfferHomeEscape(this.state.retryCount);
     return (
       <>
-        <Text style={[styles.title, { color: colors.text }]}>Something went wrong</Text>
+        <Text style={[styles.title, { color: colors.text }]}>This screen stopped working</Text>
         <Text style={[styles.message, { color: colors.textMuted }]}>
           {offerHome
             ? 'This keeps happening here. Starting again from Today usually clears it.'
@@ -262,29 +262,25 @@ export class ErrorBoundary extends Component<Props, State> {
     const { confirmingReset, resetting, resetFailed } = this.state;
     return (
       <>
-        <Text style={[styles.title, { color: colors.text }]}>Unfold keeps running into a problem</Text>
+        <Text style={[styles.title, { color: colors.text }]}>Unfold can’t start</Text>
         <Text style={[styles.message, { color: colors.textMuted }]}>
-          The app has had trouble starting several times in a row. Something saved on this
-          device may be causing it.
+          Something saved on this phone may be the cause.
         </Text>
         {confirmingReset ? (
           <View style={styles.confirmBlock} testID="error-boundary-reset-confirm-block">
             <Text style={[styles.confirmTitle, { color: colors.text }]}>
-              Reset everything on this device?
+              Erase this phone’s copy?
             </Text>
             <Text style={[styles.message, { color: colors.textMuted }]}>
-              This removes your devotionals, journal, notes and settings from this device,
-              disconnects this install from your synced data, and can't be undone. Your
-              subscription stays with your App Store or Google account — use Restore
-              Purchases afterwards if it doesn't show.
+              Your readings, journal, notes and settings leave this phone, and it can’t reach your synced copy again. This can’t be undone. Your subscription stays with Apple or Google; restore it after.
             </Text>
             {resetFailed && (
               <Text style={[styles.message, { color: colors.error }]} testID="error-boundary-reset-failed">
-                The reset didn't finish. Please try again, or reinstall Unfold.
+                It didn’t finish. Try again, or reinstall Unfold.
               </Text>
             )}
             <RecoveryButton
-              label={resetting ? 'Resetting…' : 'Reset and start fresh'}
+              label={resetting ? 'Resetting…' : 'Erase and start again'}
               onPress={this.handleConfirmReset}
               colors={colors}
               primary
@@ -292,7 +288,7 @@ export class ErrorBoundary extends Component<Props, State> {
               testID="error-boundary-reset-confirm"
             />
             <RecoveryButton
-              label="Keep my data"
+              label="Keep it"
               onPress={this.handleCancelReset}
               colors={colors}
               disabled={resetting}
@@ -309,7 +305,7 @@ export class ErrorBoundary extends Component<Props, State> {
               testID="error-boundary-recovery-retry"
             />
             <RecoveryButton
-              label="Reset local data"
+              label="Erase this phone’s copy"
               onPress={this.handleAskReset}
               colors={colors}
               testID="error-boundary-reset"

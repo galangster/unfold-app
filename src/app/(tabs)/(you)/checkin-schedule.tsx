@@ -160,10 +160,10 @@ export default function CheckInScheduleScreen() {
         <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
           <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
-            Custom schedules
+            Different days
           </Text>
           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
-            Customize your check-in times with Premium.
+            Comes with Premium.
           </Text>
           <Button size="lg" haptic="medium" label="Unlock Premium" onPress={() => router.push('/paywall')} />
         </View>
@@ -206,7 +206,7 @@ export default function CheckInScheduleScreen() {
               marginBottom: Spacing['3'],
             }}
           >
-            {customizeByDay ? 'Default time' : 'Notification time'}
+            {customizeByDay ? 'Time' : 'Time'}
           </Text>
 
           <TouchableOpacity
@@ -283,17 +283,7 @@ export default function CheckInScheduleScreen() {
                   color: colors.text,
                 }}
               >
-                Customize by day
-              </Text>
-              <Text
-                style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
-                  color: colors.textMuted,
-                  marginTop: Spacing['0.5'],
-                }}
-              >
-                Set different times or skip days
+                Different days
               </Text>
             </View>
             <Switch
@@ -304,7 +294,7 @@ export default function CheckInScheduleScreen() {
               // Web only: the ON thumb otherwise falls back to RN-web's teal.
               activeThumbColor={Fixed.white}
               accessibilityRole="switch"
-              accessibilityLabel="Customize by day"
+              accessibilityLabel="Different days"
               accessibilityHint="Set different times or skip days"
             />
           </View>

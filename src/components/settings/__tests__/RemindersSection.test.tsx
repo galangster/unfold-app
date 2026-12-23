@@ -145,7 +145,7 @@ describe('G11 RemindersSection toggle', () => {
     });
 
     const toggle = tree!.root.findAll(
-      (n) => n.props?.accessibilityLabel === 'Daily reminders' && typeof n.props?.onValueChange === 'function',
+      (n) => n.props?.accessibilityLabel === 'Daily reminder' && typeof n.props?.onValueChange === 'function',
     )[0];
     if (!toggle) throw new Error('Daily reminders toggle not found');
 
@@ -161,7 +161,7 @@ describe('G11 RemindersSection toggle', () => {
 
 describe('RemindersSection with VoiceOver', () => {
   // A switch inside an element that VoiceOver reads as one piece can't be reached.
-  it.each(['Midday check-in', 'Evening wind-down'])('keeps the %s switch beside the row, not inside it', async (label) => {
+  it.each(['Midday', 'Evening'])('keeps the %s switch beside the row, not inside it', async (label) => {
     let tree: any;
     await act(async () => {
       tree = renderer.create(<RemindersSection />);

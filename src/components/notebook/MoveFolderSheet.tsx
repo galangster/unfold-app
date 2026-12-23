@@ -435,7 +435,7 @@ export function MoveFolderSheet({
               {displayFolders.length === 0 && !onCreateFolder && (
                 <View style={styles.emptyState}>
                   <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                    No folders yet.
+                    No folders yet
                   </Text>
                 </View>
               )}

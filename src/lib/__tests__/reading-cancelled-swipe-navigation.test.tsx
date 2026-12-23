@@ -846,7 +846,7 @@ describe('reader swipe cancellation', () => {
         tree = renderer.create(<ReadingScreen hostTab={hostTab} />);
         await flushEffects();
       });
-      expect(JSON.stringify(tree!.toJSON())).toContain('Day 2 wasn’t prepared');
+      expect(JSON.stringify(tree!.toJSON())).toContain('Day 2 wasn’t written');
       const fallback = tree!.root.findByProps({ accessibilityLabel: 'Go back to day 1' });
       const pressFallback = fallback.props.onPress as () => void;
       await act(async () => {
@@ -958,8 +958,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     const observed = {
       localActive: useUnfoldStore.getState().currentDevotionalId,
       readOnly: routeParams.readOnly,
@@ -994,8 +994,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     const observed = { active: useUnfoldStore.getState().currentDevotionalId,
       readOnly: routeParams.readOnly, requests: mockSubmitGenerationJob.mock.calls.length };
     act(() => tree!.unmount());
@@ -1022,8 +1022,8 @@ describe('reader swipe cancellation', () => {
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
     try {
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       const eligible = name === 'progressive';
       expect(useUnfoldStore.getState().currentDevotionalId).toBe(eligible ? DEVOTIONAL_ID : ACTIVE_DEVOTIONAL_ID);
       expect(routeParams.readOnly).toBe(eligible ? '' : '1');
@@ -1032,7 +1032,7 @@ describe('reader swipe cancellation', () => {
       expect(after.days).toEqual(before.days);
       expect(after.currentDay).toBe(before.currentDay);
       expect(after.seriesStartDate).toBe(before.seriesStartDate);
-      if (!eligible) expect(JSON.stringify(tree!.toJSON())).toContain('This series could not be continued yet.');
+      if (!eligible) expect(JSON.stringify(tree!.toJSON())).toContain('That didn’t work. Your place is safe.');
     } finally { act(() => tree!.unmount()); }
   });
 
@@ -1062,10 +1062,10 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    const offers = tree!.root.findAllByProps({ accessibilityLabel: 'Continue this series' });
+    const offers = tree!.root.findAllByProps({ accessibilityLabel: 'Go back to it' });
     if (offers.length > 0) {
       act(() => (offers[0].props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     }
     const observed = { offered: offers.length > 0,
       postedIds: (globalThis.fetch as jest.Mock).mock.calls.flatMap((call) => JSON.parse(call[1].body).changes.map((change: { id: string }) => change.id)) };
@@ -1099,15 +1099,15 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     const observed = {
       localActive: useUnfoldStore.getState().currentDevotionalId,
       readOnly: routeParams.readOnly,
       acceptedClock: mockAcceptedResume?.archivedStateAt,
       synchronizedClock,
       generationRequests: mockSubmitGenerationJob.mock.calls.length,
-      hasContinuationError: JSON.stringify(tree!.toJSON()).includes('This series could not be continued yet.'),
+      hasContinuationError: JSON.stringify(tree!.toJSON()).includes('That didn’t work. Your place is safe.'),
     };
     act(() => tree!.unmount());
     expect(synchronizedClock).toBe(mockAcceptedResume!.archivedStateAt);
@@ -1126,8 +1126,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     await act(async () => { jest.advanceTimersByTime(15_000); await flushEffects(); });
     expect(globalThis.fetch).not.toHaveBeenCalled(); // No request was ever sent.
     act(() => tree!.unmount());
@@ -1162,8 +1162,8 @@ describe('reader swipe cancellation', () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
       let tree: ReaderTree;
       await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       expect(globalThis.fetch).not.toHaveBeenCalled();
       // Commit the actual unmount/focus change before releasing credentials.
       act(() => {
@@ -1198,13 +1198,13 @@ describe('reader swipe cancellation', () => {
       id: DEVOTIONAL_ID, deleted: target === 'deleted', updatedAt: TYPING_AT,
       data: { createdAt: DAY_3_COMPLETED_AT, generationMode: 'batch', archivedAt: null },
     }] } }, DEVOTIONAL_ID));
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
     expect(routeParams.readOnly).toBe('1');
     expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
-    expect(JSON.stringify(tree!.toJSON())).toContain('This series could not be continued yet.');
+    expect(JSON.stringify(tree!.toJSON())).toContain('That didn’t work. Your place is safe.');
     act(() => tree!.unmount());
   });
 
@@ -1226,8 +1226,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     const after = useUnfoldStore.getState().devotionals.find((series) => series.id === DEVOTIONAL_ID)!;
     expect(after.title).toBe(before.title);
     expect(after.currentDay).toBe(before.currentDay);
@@ -1250,7 +1250,7 @@ describe('reader swipe cancellation', () => {
     const button = (accessibilityLabel: string) => tree.root.findByProps({ accessibilityLabel }).props;
     // Retain the original handlers: the second tap can precede a disabled render.
     const open = button('Open active reading').onPress as () => Promise<void>;
-    const resume = button('Continue this series').onPress as () => void;
+    const resume = button('Go back to it').onPress as () => void;
     return { alert, button, open, resume };
   }
 
@@ -1261,12 +1261,12 @@ describe('reader swipe cancellation', () => {
     let lookup!: Promise<void>;
     act(() => { lookup = open(); resume(); });
     expect(alert).not.toHaveBeenCalled();
-    expect(button('Continue this series').disabled).toBe(true);
-    expect(button('Continue this series').accessibilityState).toEqual({ disabled: true, busy: false });
+    expect(button('Go back to it').disabled).toBe(true);
+    expect(button('Go back to it').accessibilityState).toEqual({ disabled: true, busy: false });
     expect(globalThis.fetch).not.toHaveBeenCalled();
 
     await act(async () => { finish(emptyPull()); await lookup; });
-    expect(button('Continue this series').disabled).toBe(false);
+    expect(button('Go back to it').disabled).toBe(false);
     act(resume);
     expect(alert).toHaveBeenCalledTimes(1);
     expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
@@ -1283,7 +1283,7 @@ describe('reader swipe cancellation', () => {
     expect(button('Open active reading').disabled).toBe(false);
 
     act(resume);
-    const confirm = alert.mock.calls[1][2]!.find((choice) => choice.text === 'Continue this series')!;
+    const confirm = alert.mock.calls[1][2]!.find((choice) => choice.text === 'Go back to it')!;
     await act(async () => { confirm.onPress!(); await flushEffects(); });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(button('Open active reading').accessibilityState).toEqual({ disabled: true, busy: false });
@@ -1305,12 +1305,12 @@ describe('reader swipe cancellation', () => {
       tree = renderer.create(<ReadingScreen />);
       await flushEffects();
     });
-    const continueButton = tree!.root.findByProps({ accessibilityLabel: 'Continue this series' });
+    const continueButton = tree!.root.findByProps({ accessibilityLabel: 'Go back to it' });
     const pressContinue = continueButton.props.onPress as () => void;
     act(() => { pressContinue(); pressContinue(); });
     expect(alert).toHaveBeenCalledTimes(1);
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
-    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!;
+    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!;
     await act(async () => { confirm.onPress!(); await flushEffects(); });
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
     const resumed = useUnfoldStore.getState().devotionals.find((series) => series.id === DEVOTIONAL_ID)!;
@@ -1374,8 +1374,8 @@ describe('reader swipe cancellation', () => {
       await flushEffects();
     });
     expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!;
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!;
     await act(async () => { confirm.onPress!(); confirm.onPress!(); await flushEffects(); });
     expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
     expect(mockSubmitGenerationJob).toHaveBeenCalledWith(expect.objectContaining({
@@ -1432,8 +1432,8 @@ describe('reader swipe cancellation', () => {
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       if (attempt === 0) {
         expect(useUnfoldStore.getState().devotionals).toEqual(before);
         expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
@@ -1474,8 +1474,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     expect(useUnfoldStore.getState().devotionals).toEqual(before);
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
     act(() => tree!.unmount());
@@ -1483,7 +1483,7 @@ describe('reader swipe cancellation', () => {
     await act(async () => { tree = renderer.create(<ReadingScreen hostTab="(study)" />); await flushEffects(); });
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
     expect(resumeClocks).toHaveLength(1);
-    expect(tree!.root.findAllByProps({ accessibilityLabel: 'Continue this series' })).toHaveLength(0);
+    expect(tree!.root.findAllByProps({ accessibilityLabel: 'Go back to it' })).toHaveLength(0);
     expect(tree!.root.findAllByProps({ accessibilityLabel: 'Check for day 2' }).length).toBeGreaterThan(0);
     expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
     act(() => tree!.unmount());
@@ -1513,15 +1513,15 @@ describe('reader swipe cancellation', () => {
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
     try {
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
-      expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
+      expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
       await act(async () => { jest.advanceTimersByTime(15_000); await flushEffects(); });
       expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
       expect(routeParams.readOnly).toBe('1');
       expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
       expect(globalThis.fetch).toHaveBeenCalledTimes(stage === 'auth' ? 0 : 1);
-      expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
+      expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
     } finally {
       const resetToken = beginLocalResetSession();
       await act(async () => {
@@ -1555,8 +1555,8 @@ describe('reader swipe cancellation', () => {
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-        act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-        await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+        act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+        await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
         expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
         expect(routeParams.readOnly).toBe('1');
         expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
@@ -1592,8 +1592,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
     await act(async () => { jest.advanceTimersByTime(8_000); await flushEffects(); });
     await act(async () => {
       releasePush({ ok: true, json: async () => ({ results: changes.map((change) => ({
@@ -1602,9 +1602,9 @@ describe('reader swipe cancellation', () => {
       await flushEffects();
     });
     await act(async () => { jest.advanceTimersByTime(6_000); await flushEffects(); });
-    expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
+    expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
     await act(async () => { jest.advanceTimersByTime(1_000); await flushEffects(); });
-    expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
+    expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
     await act(async () => { releaseAuth({ 'Content-Type': 'application/json' }); await flushEffects(); });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
@@ -1623,13 +1623,13 @@ describe('reader swipe cancellation', () => {
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[attempt][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       if (attempt === 0) {
         await act(async () => { jest.advanceTimersByTime(15_000); await flushEffects(); });
         expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
         expect(routeParams.readOnly).toBe('1');
-        expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
+        expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
       }
     }
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
@@ -1664,11 +1664,11 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
-    expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
+    expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
     await act(async () => { jest.advanceTimersByTime(15_000); await flushEffects(); });
-    expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
+    expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState).toEqual({ disabled: false, busy: false });
     await act(async () => { releaseAuth({ 'Content-Type': 'application/json' }); await flushEffects(); });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1); // Only the accepted resume push; no late verification fetch.
     expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
@@ -1703,9 +1703,9 @@ describe('reader swipe cancellation', () => {
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
+        act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
         await act(async () => {
-          alert.mock.calls[attempt][2]!.find((button) => button.text === 'Continue this series')!.onPress!();
+          alert.mock.calls[attempt][2]!.find((button) => button.text === 'Go back to it')!.onPress!();
           await flushEffects();
         });
         expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
@@ -1734,9 +1734,9 @@ describe('reader swipe cancellation', () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
       let tree: ReaderTree;
       await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-      const press = () => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)();
+      const press = () => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)();
       act(press);
-      const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!;
+      const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!;
       await act(async () => { confirm.onPress!(); confirm.onPress!(); await flushEffects(); });
       expect(globalThis.fetch).toHaveBeenCalledTimes(1);
       expect(changes).toEqual([expect.objectContaining({ table: 'devotionals', id: DEVOTIONAL_ID,
@@ -1745,7 +1745,7 @@ describe('reader swipe cancellation', () => {
       expect(useUnfoldStore.getState().devotionals).toEqual(before);
       expect(routeParams.readOnly).toBe('1');
       expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
-      expect(tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.accessibilityState)
+      expect(tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.accessibilityState)
         .toEqual({ disabled: true, busy: true });
       act(press);
       expect(alert).toHaveBeenCalledTimes(1);
@@ -1786,7 +1786,7 @@ describe('reader swipe cancellation', () => {
         expect(routeParams.readOnly).toBe('1');
         expect(after.archivedAt).toBe(DAY_3_COMPLETED_AT);
         expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
-        expect(JSON.stringify(tree!.toJSON())).toContain('This series could not be continued yet.');
+        expect(JSON.stringify(tree!.toJSON())).toContain('That didn’t work. Your place is safe.');
       }
       act(() => tree!.unmount());
     }, 30_000,
@@ -1805,8 +1805,8 @@ describe('reader swipe cancellation', () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
       let tree: ReaderTree;
       await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       expect(mockPullDevotionalContent).toHaveBeenLastCalledWith(DEVOTIONAL_ID, {
         forceFull: true, timeoutMs: 15_000, signal: expect.any(AbortSignal),
       });
@@ -1828,7 +1828,7 @@ describe('reader swipe cancellation', () => {
       if (outcome === 'verified') expect(mockWebViewProps.current?.day?.bodyText).toBe('Readback delivered Day 2.');
       if (outcome === 'back-day-1') expect(mockWebViewProps.current?.day?.bodyText).toBe('Shelley fixture: canonical Day 1 content.');
       if (outcome === 'rate-limit') {
-        expect(tree!.root.findAllByProps({ accessibilityLabel: 'Continue this series' })).toHaveLength(0);
+        expect(tree!.root.findAllByProps({ accessibilityLabel: 'Go back to it' })).toHaveLength(0);
         await act(async () => { jest.advanceTimersByTime(60_000); await flushEffects(); });
         expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
       }
@@ -1857,8 +1857,8 @@ describe('reader swipe cancellation', () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
       let tree: ReaderTree;
       await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+      await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!.onPress!(); await flushEffects(); });
       await act(async () => {
         if (change === 'blur') mockFocused = false;
         if (change === 'unmount') tree!.unmount();
@@ -1886,8 +1886,8 @@ describe('reader swipe cancellation', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree: ReaderTree;
     await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
-    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
-    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!;
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
+    const confirm = alert.mock.calls[0][2]!.find((button) => button.text === 'Go back to it')!;
     await act(async () => {
       useUnfoldStore.getState().updateDevotionalDays(DEVOTIONAL_ID, [makeDay(2, { isRead: false })]);
       await flushEffects();
@@ -1908,11 +1908,11 @@ describe('reader swipe cancellation', () => {
         tree = renderer.create(<ReadingScreen />);
         await flushEffects();
       });
-      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
+      act(() => (tree!.root.findByProps({ accessibilityLabel: 'Go back to it' }).props.onPress as () => void)());
       const buttons = alert.mock.calls[0][2]!;
       if (change === 'cancel') {
         act(() => buttons.find((button) => button.text === 'Cancel')!.onPress!());
-        act(() => buttons.find((button) => button.text === 'Continue this series')!.onPress!());
+        act(() => buttons.find((button) => button.text === 'Go back to it')!.onPress!());
       } else {
         await act(async () => {
           if (change === 'change-series') useUnfoldStore.setState({ currentDevotionalId: 'new-active-series' });
@@ -1923,7 +1923,7 @@ describe('reader swipe cancellation', () => {
           await flushEffects();
         });
         await act(async () => {
-          buttons.find((button) => button.text === 'Continue this series')!.onPress!();
+          buttons.find((button) => button.text === 'Go back to it')!.onPress!();
           await flushEffects();
         });
       }
@@ -1955,12 +1955,12 @@ describe('reader swipe cancellation', () => {
         expect(mockSubmitGenerationJob).toHaveBeenCalledWith(expect.objectContaining({
           devotionalId: DEVOTIONAL_ID, dayNumber: 3,
         }));
-        expect(JSON.stringify(tree!.toJSON())).toContain('This series is read-only');
+        expect(JSON.stringify(tree!.toJSON())).toContain('This series is paused');
         expect(tree!.root.findAllByProps({ accessibilityLabel: 'Check for day 3' })).toHaveLength(0);
         const open = tree!.root.findByProps({ accessibilityLabel: 'Open active reading' });
         expect(open.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
         await act(async () => { await (open.props.onPress as () => Promise<void>)(); await flushEffects(); });
-        expect(JSON.stringify(tree!.toJSON())).toContain('Couldn’t open the active reading');
+        expect(JSON.stringify(tree!.toJSON())).toContain('That didn’t open.');
         expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
         expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
         expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -2034,7 +2034,7 @@ describe('reader swipe cancellation', () => {
           expect(routeParams.dayNumber).toBe('4');
           expect(routeParams.devotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
         } else {
-          expect(JSON.stringify(tree!.toJSON())).toContain('Couldn’t open the active reading');
+          expect(JSON.stringify(tree!.toJSON())).toContain('That didn’t open.');
           expect(useUnfoldStore.getState().devotionals).toBe(before);
           expect(jest.requireMock('../devotional-sync-pull').commitDevotionalPullCursor).not.toHaveBeenCalled();
         }
@@ -2180,7 +2180,7 @@ describe('reader swipe cancellation', () => {
       await flushEffects();
     });
 
-    expect(JSON.stringify(tree!.toJSON())).toContain("Day 4 wasn’t prepared");
+    expect(JSON.stringify(tree!.toJSON())).toContain("Day 4 wasn’t written");
     expect(tree!.root.findByProps({ accessibilityLabel: 'Open Today' }).props.accessibilityState)
       .toEqual(expect.objectContaining({ disabled: false }));
     expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
@@ -2209,8 +2209,8 @@ describe('reader swipe cancellation', () => {
 
     const screenText = JSON.stringify(tree!.toJSON());
     expect(screenText).toContain('Day 2 couldn’t be restored');
-    expect(screenText).toContain('We couldn’t find this reading on the server. Open Today to keep reading.');
-    expect(screenText).not.toContain('wasn’t prepared');
+    expect(screenText).toContain('It isn’t on Unfold’s servers.');
+    expect(screenText).not.toContain('wasn’t written');
     expect(tree!.root.findByProps({ accessibilityLabel: 'Open Today' }).props.accessibilityState)
       .toEqual(expect.objectContaining({ disabled: false }));
     act(() => tree!.unmount());
@@ -2226,7 +2226,7 @@ describe('reader swipe cancellation', () => {
       await flushEffects();
     });
 
-    expect(JSON.stringify(tree!.toJSON())).toContain('Preparing Day 4');
+    expect(JSON.stringify(tree!.toJSON())).toContain('Writing Day 4');
     expect(tree!.root.findAllByProps({ accessibilityLabel: 'Open Today' })).toHaveLength(0);
     act(() => tree!.unmount());
   });
@@ -2328,7 +2328,7 @@ describe('reader swipe cancellation', () => {
     });
 
     const blocked = tree!.root.findByProps({ accessibilityLabel: 'Check for day 4' });
-    expect(JSON.stringify(tree!.toJSON())).toContain('Try again in a minute');
+    expect(JSON.stringify(tree!.toJSON())).toContain('Try again');
     expect(blocked.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     expect(mockLogBugError).not.toHaveBeenCalled();
     expect(mockCaptureAppError).not.toHaveBeenCalled();
@@ -2432,9 +2432,9 @@ describe('reader swipe cancellation', () => {
     const tree = await renderMissingSeries('missing-offline');
 
     let screenText = JSON.stringify(tree.toJSON());
-    expect(screenText).toContain('This series couldn’t load.');
-    expect(screenText).toContain('Check your connection and try again.');
-    expect(screenText).not.toContain('This series isn’t on the device.');
+    expect(screenText).toContain('This series didn’t load');
+    expect(screenText).toContain('This series didn’t load');
+    expect(screenText).not.toContain('This series isn’t on this phone');
     expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
 
     let resolveRetry: ((value: ReturnType<typeof emptyPull>) => void) | undefined;
@@ -2452,7 +2452,7 @@ describe('reader swipe cancellation', () => {
       await flushEffects();
     });
     screenText = JSON.stringify(tree.toJSON());
-    expect(screenText).toContain('This series isn’t on the device.');
+    expect(screenText).toContain('This series isn’t on this phone');
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Try again' })).toHaveLength(0);
     act(() => tree.unmount());
   });
@@ -2460,7 +2460,7 @@ describe('reader swipe cancellation', () => {
   it('asks again after a failed pull when the reader comes back, not while it stays open, and shows what it brings', async () => {
     mockPullDevotionalContent.mockRejectedValueOnce(Object.assign(new Error('Service Unavailable'), { status: 503 }));
     const tree = await renderMissingSeries('missing-5xx');
-    expect(JSON.stringify(tree.toJSON())).toContain('This series couldn’t load.');
+    expect(JSON.stringify(tree.toJSON())).toContain('This series didn’t load');
 
     await act(async () => {
       tree.update(<ReadingScreen />);
@@ -2486,7 +2486,7 @@ describe('reader swipe cancellation', () => {
 
     // The retried pull brings the series: its reading replaces the error.
     expect(tree.root.findAllByProps({ testID: 'devotional-reader-screen' }).length).toBeGreaterThan(0);
-    expect(JSON.stringify(tree.toJSON())).not.toContain('This series couldn’t load.');
+    expect(JSON.stringify(tree.toJSON())).not.toContain('This series didn’t load');
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Try again' })).toHaveLength(0);
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Loading reading' })).toHaveLength(0);
     act(() => tree.unmount());

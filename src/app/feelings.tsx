@@ -151,9 +151,6 @@ function FeelingList({ onChoose, focusOnArrival }: { onChoose: (feeling: Feeling
 
   return (
     <Animated.View exiting={leave} style={styles.section}>
-      <Animated.View entering={arrive(0)}>
-        <ReaderText style={[styles.kicker, { color: colors.textMuted }]}>Check in</ReaderText>
-      </Animated.View>
       <Animated.View entering={arrive(PROMPT_START)}>
         <ReaderText
           ref={promptRef}
@@ -161,12 +158,7 @@ function FeelingList({ onChoose, focusOnArrival }: { onChoose: (feeling: Feeling
           maxFontSizeMultiplier={DISPLAY_MAX_SCALE}
           style={[styles.prompt, { color: colors.text }]}
         >
-          How are you, really?
-        </ReaderText>
-      </Animated.View>
-      <Animated.View entering={arrive(100)}>
-        <ReaderText style={[styles.subtitle, { color: colors.textMuted }]}>
-          Pick a word. Unfold finds you a passage for it.
+          How are you?
         </ReaderText>
       </Animated.View>
       <View style={styles.words}>
@@ -235,7 +227,7 @@ function FeelingAnswer({ feeling, onBeginSeries, focusOnArrival }: { feeling: Fe
         </ReaderText>
       </Animated.View>
       <Animated.View entering={arrive(ACTIONS_START)} style={styles.actions}>
-        <Button size="lg" fullWidth label="Begin a series for this" onPress={onBeginSeries} />
+        <Button size="lg" fullWidth label="Start a series on this" onPress={onBeginSeries} />
         <Button
           variant="ghost"
           label={`Another passage ${shown.index + 1}/${count}`}
@@ -308,12 +300,6 @@ const styles = StyleSheet.create({
     letterSpacing: Tracking.display,
     marginTop: Spacing['2.5'],
     marginBottom: Spacing['2.5'],
-  },
-  subtitle: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
-    marginBottom: Spacing['8'],
   },
   words: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing['5'] },
   // Two per row: the basis leaves room for the gap, and the grow evens them out.

@@ -235,7 +235,7 @@ export function ScriptureTapSheet({
     >
       <BookOpenIcon size={IconSize.md} color={colors.accent} weight={IconWeight.base} />
       <Text style={[s.readCtaText, { color: colors.accent }]}>
-        Read in Bible
+        Open in Bible
       </Text>
       <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} style={{ marginLeft: 'auto' }} />
     </PressScale>
@@ -358,8 +358,7 @@ export function ScriptureTapSheet({
             >
               <BookOpenIcon size={IconSize.md} color={colors.accent} weight={IconWeight.base} />
               <View style={s.explainCtaTextGroup}>
-                <Text style={[s.explainCtaText, { color: colors.text }]}>Explain this passage</Text>
-                <Text style={[s.explainCtaSubtext, { color: colors.textMuted }]}>Meaning, context, and a prompt for prayer</Text>
+                <Text style={[s.explainCtaText, { color: colors.text }]}>Explain</Text>
               </View>
               <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} style={{ marginLeft: 'auto' }} />
             </PressScale>
@@ -369,14 +368,14 @@ export function ScriptureTapSheet({
         ) : isTooLongForSheet(reference) ? (
           <View style={s.errorWrap}>
             <Text style={[s.errorText, { color: colors.textMuted }]}>
-              This is a longer passage. Open it in the Bible.
+              Open in the Bible to read it all.
             </Text>
             {readInBible}
           </View>
         ) : (
           <View style={s.errorWrap}>
             <Text accessibilityRole="alert" style={[s.errorText, { color: colors.textMuted }]}>
-              Couldn't load this passage. Check your connection and try again.
+              This didn’t load.
             </Text>
             <Button
               variant="secondary"
@@ -524,10 +523,6 @@ const s = StyleSheet.create({
   explainCtaText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-  },
-  explainCtaSubtext: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
   },
 
   // ─── Read CTA ───────────────────────────────────

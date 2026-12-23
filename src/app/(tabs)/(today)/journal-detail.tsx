@@ -106,8 +106,8 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
           <MissingContent
             testID="journal-entry-missing"
             title="This entry isn’t here"
-            message="It may have been deleted, or written on another device."
-            actionLabel="Open your journal"
+            message="It was deleted, or is on another phone."
+            actionLabel="Journal"
             onAction={() => router.replace('/(tabs)/(journal)')}
           />
           </View>

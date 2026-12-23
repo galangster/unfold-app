@@ -15,7 +15,7 @@ export { withOnboardingFirstReadingArc } from '@/lib/auto-trial-series';
 
 export const ONBOARDING_FIRST_READING_SAVED_MESSAGE =
   'Saved to your bookshelf. Come back to this reading anytime.';
-export const ONBOARDING_FIRST_READING_COMPLETE_MESSAGE = 'Your first devotional, complete.';
+export const ONBOARDING_FIRST_READING_COMPLETE_MESSAGE = 'Day 1 is finished.';
 
 const EMPTY_CONTEXT: Devotional['userContext'] = {
   name: '',

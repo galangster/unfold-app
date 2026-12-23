@@ -26,7 +26,7 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
     expect(src).toContain("label: 'Free write'");
     expect(src).toContain("label: 'SOAP'");
     expect(composer).toContain('<VoiceInputBar');
-    expect(composer).toContain('label="Add prayer"');
+    expect(composer).toContain('accessibilityLabel="Add prayer"');
     expect(composer).toContain('accessibilityLabel="New prayer request"');
     expect(composer).toContain('accessibilityRole="checkbox"');
     expect(composer).toContain('accessibilityState={{ checked: prayer.isAnswered }}');

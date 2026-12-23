@@ -43,12 +43,12 @@ export function ReturningReaderSheet({ stepId, onContinue }: { stepId: string; o
   return (
     <Sheet visible onClose={keepAnswering} bottomPadding={Spacing[4]}>
       <ReaderText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        We found your series
+        Your series is here
       </ReaderText>
       <ReturningSeriesSummary series={returning.series} />
       <View style={styles.actions}>
         <ReturningReaderActions
-          freshLabel="Keep answering"
+          freshLabel="Start again"
           busy={carryingOn}
           onContinue={() => {
             setCarryingOn(true);

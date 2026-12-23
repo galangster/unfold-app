@@ -171,7 +171,7 @@ interface VoiceInputBarProps {
 // ── Component ────────────────────────────────────────────
 /** iOS asks for the microphone once. After a no, only Settings can turn it on. */
 function sayMicrophoneIsOff() {
-  Alert.alert('Microphone access is off', 'Turn on Microphone and Speech Recognition for Unfold in Settings, or type instead.', [
+  Alert.alert('Microphone access is off', 'Turn it on in Settings, or type.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open Settings', onPress: () => void Linking.openSettings() },
   ]);
@@ -468,7 +468,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       return (
         <Button
           variant="soft"
-          label={value.trim() ? 'Add by voice' : 'Say it instead'}
+          label={value.trim() ? 'Add by voice' : 'Speak'}
           icon={<MicrophoneIcon />}
           onPress={startRecording}
           style={styles.namedButton}

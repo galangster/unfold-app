@@ -7,7 +7,7 @@ import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
-import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -699,18 +699,6 @@ export function InlineReflectionJournal({
           >
             Reflection
           </Text>
-          <Text
-            testID="reflection-optional-label"
-            style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSizeTokens.xs,
-              lineHeight: Leading[16],
-              color: colors.textMuted,
-              textAlign: 'left',
-            }}
-          >
-            Optional
-          </Text>
         </View>
       </View>}
 
@@ -787,7 +775,7 @@ export function InlineReflectionJournal({
                 textAlign: 'left',
               }}
             >
-              Continue in Journal →
+              Open in Journal
             </Text>
           </View>
         </TouchableOpacity>
@@ -954,7 +942,7 @@ function ReflectionQuestionCard({
                 onInputBlur(index);
               }}
               onChangeText={(text) => onResponseChange(index, question, text)}
-              placeholder={editable ? (single ? 'Think about it, or write a line' : 'Write your thoughts...') : 'Unlock Premium to journal your reflections'}
+              placeholder={editable ? (single ? 'Think about it, or write a line' : 'Write a line') : 'Write with Premium'}
               placeholderTextColor={colors.textMuted}
               selectionColor={colors.accent}
               cursorColor={colors.accent}
@@ -992,7 +980,7 @@ function ReflectionQuestionCard({
                   activeOpacity={PressOpacity.default}
                   onPress={() => onRetrySave(index)}
                   accessibilityRole="button"
-                  accessibilityLabel="Save failed. Tap to retry."
+                  accessibilityLabel="Not saved. Try again"
                   accessibilityLiveRegion="assertive"
                   style={{
                     minHeight: Size.touch,
@@ -1010,7 +998,7 @@ function ReflectionQuestionCard({
                       textAlign: 'left',
                     }}
                   >
-                    Save failed. Tap to retry.
+                    Not saved. Try again
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -1042,7 +1030,7 @@ function ReflectionQuestionCard({
                         textAlign: 'left',
                       }}
                     >
-                      {saveState === 'saving' ? 'Saving...' : 'Saved to Journal'}
+                      {saveState === 'saving' ? 'Saving...' : 'Saved'}
                     </Text>
                   ) : null}
                 </View>
@@ -1069,7 +1057,7 @@ function ReflectionQuestionCard({
                     color: colors.accent,
                   }}
                 >
-                  {isLastQuestion ? 'Done' : 'Next question'}
+                  {isLastQuestion ? 'Done' : 'Next'}
                 </Text>
                 {isLastQuestion ? null : (
                   <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />

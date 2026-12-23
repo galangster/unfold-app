@@ -78,14 +78,14 @@ describe('useStartNewSeries', () => {
     start();
     expect(Alert.alert).toHaveBeenCalledWith(
       'Start a new series?',
-      'Your current series will pause when the new one is ready. You can return to it from Past series when its next reading opens.',
+      'This one pauses. You can come back to it.',
       expect.any(Array),
       expect.any(Object),
     );
     expect(lastAlertButton('Cancel').style).toBe('cancel');
     expect(calls).toEqual([]);
 
-    act(() => lastAlertButton('Start new series').onPress?.());
+    act(() => lastAlertButton('Start').onPress?.());
     expect(calls).toEqual(['archive', 'abandon intent', `replace ${JSON.stringify(NEW_SERIES_INTAKE)}`]);
   });
 
@@ -93,7 +93,7 @@ describe('useStartNewSeries', () => {
     mockState.currentDevotionalId = 'series-1';
     start();
     mockState.currentDevotionalId = 'series-2';
-    act(() => lastAlertButton('Start new series').onPress?.());
+    act(() => lastAlertButton('Start').onPress?.());
     expect(calls).toEqual([]);
   });
 

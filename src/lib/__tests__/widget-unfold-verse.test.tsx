@@ -126,7 +126,7 @@ describe('UnfoldVerse accessoryRectangular', () => {
   });
 
   it('asks to start a series when there is none', () => {
-    expect(texts(render('accessoryRectangular', NO_SERIES))).toEqual(['Open Unfold to start a series']);
+    expect(texts(render('accessoryRectangular', NO_SERIES))).toEqual(['New series']);
   });
 
   it('names the day at midnight while its text is not on the device yet', () => {

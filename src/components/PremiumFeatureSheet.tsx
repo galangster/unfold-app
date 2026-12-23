@@ -24,7 +24,6 @@ import {
   PaletteIcon,
   BookOpenTextIcon,
   CrownIcon,
-  ShieldCheckIcon,
   FireIcon,
   TextAaIcon,
   ImageIcon,
@@ -62,86 +61,74 @@ interface FeatureConfig {
 const FEATURES: Record<string, FeatureConfig> = {
   voice: {
     icon: CrownIcon,
-    headline: 'Unlock the full experience',
-    description: 'Get unlimited devotionals, custom themes, and more.',
-    cta: 'Unlock Premium',
+    headline: 'Unfold Premium',
+    cta: 'See plans',
   },
   series: {
     icon: BookOpenTextIcon,
-    headline: 'Keep going deeper',
-    description: 'Unlock unlimited devotional series, each one personalized to where you are right now.',
-    cta: 'Unlock Premium',
+    headline: 'More than one series',
+    cta: 'See plans',
   },
   theme: {
     icon: PaletteIcon,
-    headline: 'Make it yours',
-    description: 'Custom themes and accent colors to match your style. Your quiet place, your way.',
-    cta: 'Unlock Premium',
+    headline: 'Themes and colors',
+    cta: 'See plans',
   },
   font: {
     icon: TextAaIcon,
-    headline: 'Premium reading fonts',
-    description: 'Beautiful typefaces designed for long, comfortable reading sessions.',
-    cta: 'Unlock Premium',
+    headline: 'More fonts',
+    cta: 'See plans',
   },
   wallpaper: {
     icon: ImageIcon,
-    headline: 'More wallpaper styles',
-    description: 'Unlock every wallpaper style for your favorite verses and share them beautifully.',
-    cta: 'Unlock Premium',
+    headline: 'More backgrounds',
+    cta: 'See plans',
   },
   streak: {
     icon: FireIcon,
-    headline: 'Protect your streak',
-    description: 'Unlimited streak freezes so life never gets in the way of your daily practice.',
-    cta: 'Unlock Premium',
+    headline: 'Cover missed days',
+    cta: 'See plans',
   },
   journal: {
     icon: BookOpenTextIcon,
-    headline: 'Go deeper',
-    description: 'AI-powered reflection prompts that help you process what you just read.',
-    cta: 'Unlock Premium',
+    headline: 'More questions',
+    cta: 'See plans',
   },
   audio: {
     icon: CrownIcon,
-    headline: 'Unlock the full experience',
-    description: 'Get unlimited devotionals, custom themes, and more.',
-    cta: 'Unlock Premium',
+    headline: 'Unfold Premium',
+    cta: 'See plans',
   },
   translation: {
     icon: BookOpenTextIcon,
     headline: 'More translations',
-    description: 'Access premium Bible translations for richer study and deeper understanding.',
-    cta: 'Unlock Premium',
+    cta: 'See plans',
   },
   companion: {
     icon: ChatCircleIcon,
-    headline: 'Unlimited conversations',
-    description: `You've used today's ${FREE_COMPANION_DAILY_LIMIT} free messages. You get ${FREE_COMPANION_DAILY_LIMIT} more tomorrow, and anything you've typed stays here. With Premium you can keep going now.`,
-    cta: 'Unlock Premium',
+    headline: 'Keep talking',
+    description: `${FREE_COMPANION_DAILY_LIMIT} more free messages tomorrow. What you typed stays here.`,
+    cta: 'See plans',
   },
   highlight: {
     icon: HighlighterCircleIcon,
-    headline: 'More highlight colors',
-    description: 'Unlock green, blue, purple, and red highlights. Color-code your Bible study.',
-    cta: 'Unlock Premium',
+    headline: 'More colors',
+    cta: 'See plans',
   },
   devotionalLength: {
     icon: CalendarIcon,
-    headline: 'Longer devotional series',
-    cta: 'Unlock Premium',
+    headline: 'Longer series',
+    cta: 'See plans',
   },
   readingDuration: {
     icon: HourglassIcon,
-    headline: 'Longer daily readings',
-    description: 'Unlock 30-minute devotionals for a deeper daily experience. Free users get up to 15 minutes.',
-    cta: 'Unlock Premium',
+    headline: 'Up to 30 minutes a day',
+    cta: 'See plans',
   },
   general: {
     icon: CrownIcon,
-    headline: 'Unlock the full experience',
-    description: 'Get unlimited devotionals, custom themes, and more.',
-    cta: 'Unlock Premium',
+    headline: 'Unfold Premium',
+    cta: 'See plans',
   },
 };
 
@@ -238,21 +225,13 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
         {/* CTA button */}
         <Button size="lg" haptic={false} label={config.cta} onPress={handleStartTrial} />
 
-        {/* Trial reassurance */}
-        <View style={pfStyles.reassuranceRow}>
-          <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} style={pfStyles.shieldIcon} />
-          <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
-            Cancel anytime. No commitment.
-          </Text>
-        </View>
-
         {/* Maybe later */}
         <Button
           variant="ghost"
           quiet
           fullWidth
           haptic={false}
-          label="Maybe later"
+          label="Not now"
           onPress={dismissSheet}
         />
       </ScrollView>
@@ -289,18 +268,5 @@ const pfStyles = StyleSheet.create({
     lineHeight: Leading[22],
     marginBottom: Spacing['6'],
     paddingHorizontal: Spacing['2'],
-  },
-  reassuranceRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: Spacing['3'],
-  },
-  shieldIcon: {
-    marginRight: Spacing['1.5'],
-  },
-  reassuranceText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
   },
 });

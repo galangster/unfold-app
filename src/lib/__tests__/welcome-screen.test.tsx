@@ -72,7 +72,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-const label = "Let's get started.";
+const label = "Begin";
 const tagline = 'The world’s most personal Bible experience';
 
 beforeEach(() => {
@@ -247,10 +247,10 @@ describe('a reader whose series came back with the first sync', () => {
     expect(screen.getByLabelText('Learning to Wait, 4 of 14 days read')).toBeVisible();
     expect(screen.queryByRole('button', { name: label })).toBeNull();
     expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel))
-      .toEqual(['Continue your series', 'Start something new']);
+      .toEqual(['Continue', 'New series']);
     expect(mockRouter.replace).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     expect(mockCarryOn).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
@@ -258,7 +258,7 @@ describe('a reader whose series came back with the first sync', () => {
   it('opens the questions for a new start', () => {
     mockReturning = returning;
     render(<WelcomeScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Start something new' }));
+    fireEvent.press(screen.getByRole('button', { name: 'New series' }));
     expect(mockCarryOn).not.toHaveBeenCalled();
     expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
   });
@@ -268,12 +268,12 @@ describe('a reader whose series came back with the first sync', () => {
     act(() => { jest.advanceTimersByTime(4000); });
     mockReturning = returning;
     rerender(<WelcomeScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Start something new' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.press(screen.getByRole('button', { name: 'New series' }));
     expect(mockCarryOn).not.toHaveBeenCalled();
     expect(mockRouter.replace).not.toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(700); });
-    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     expect(mockCarryOn).toHaveBeenCalledTimes(1);
   });
 });

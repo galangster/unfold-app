@@ -32,9 +32,9 @@ export function parseVoiceInputError(status: number, body: string): VoiceInputAp
 }
 
 function defaultVoiceInputErrorMessage(status?: number): string {
-  if (status === 429) return 'Too many transcription requests. Try again in a moment.';
-  if (status === 503) return 'Voice transcription is temporarily unavailable.';
-  return 'The recording could not be transcribed.';
+  if (status === 429) return 'It’s busy. Try again soon.';
+  if (status === 503) return 'Speaking isn’t available right now.';
+  return 'That didn’t turn into text. Try again.';
 }
 
 function fileSizeBytes(file: File): number | null {
@@ -103,10 +103,10 @@ export async function transcribeVoiceInput(
       throw new VoiceInputApiError(
         timedOut ? 'TRANSCRIBE_TIMEOUT' : controller.signal.aborted ? 'TRANSCRIBE_CANCELLED' : 'TRANSCRIBE_NETWORK_FAILED',
         timedOut
-          ? 'Transcription took too long. Your recording is still on this device.'
+          ? 'That took too long. Your recording is safe.'
           : controller.signal.aborted
-            ? 'Transcription was cancelled. Your recording is still on this device.'
-            : 'The recording could not reach the server. Your recording is still on this device.',
+            ? 'Stopped. Your recording is safe.'
+            : 'Not sent. Your recording is safe.',
       );
     }
 

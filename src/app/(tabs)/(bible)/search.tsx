@@ -30,8 +30,7 @@ function SearchFailedState({ onRetry }: { onRetry: () => void }) {
     <View style={styles.emptyContainer}>
       <EmptyState
         icon={WarningCircleIcon}
-        title="Search didn’t work just now"
-        message="Check your connection, then try once more."
+        title="Search didn’t work"
         actionLabel="Try again"
         onAction={onRetry}
       />
@@ -56,7 +55,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
   const reducedMotion = useReducedMotion();
 
   const isPrompt = mode === 'prompt';
-  const description = `We couldn’t find a verse matching “${query}”. Try a different word, or start with one of these.`;
+  const description = `Nothing for “${query}”. Try another word, or one of these.`;
 
   const chips = (
     <View style={[styles.suggestionRow, isPrompt && styles.promptRow]} accessibilityRole="menu">
@@ -92,7 +91,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
       entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
       style={styles.emptyContainer}
     >
-      <EmptyState icon={MagnifyingGlassIcon} title="Nothing turned up" message={description}>
+      <EmptyState icon={MagnifyingGlassIcon} title="No verses found" message={description}>
         {chips}
       </EmptyState>
     </Animated.View>
@@ -144,7 +143,7 @@ export default function BibleSearchScreen() {
           ref={inputRef}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search the Bible..."
+          placeholder="Search"
           autoFocus
           returnKeyType="search"
           autoCapitalize="none"

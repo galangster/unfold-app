@@ -42,11 +42,11 @@ const MAX_APP_FONT_SCALE = 1.8;
 /** Why the last recording ended. One line, cleared by the next try or edit. */
 type VoiceNotice = VoiceInputOutcome | 'denied';
 const VOICE_NOTICES: Record<VoiceNotice, string> = {
-  denied: 'Microphone access is off. Allow it in Settings, then tap the mic to try again.',
-  empty: 'I didn’t hear anything. Tap the mic to try again.',
-  failed: 'Voice input stopped. Tap the mic to try again, or type instead.',
-  stopped: 'Recording stopped. Your words are saved.',
-  limit: 'Recording stops after one minute. Your words are saved.',
+  denied: 'The microphone is off.',
+  empty: 'Nothing heard. Try again.',
+  failed: 'It stopped. Try again, or type.',
+  stopped: 'Stopped. Your words are here.',
+  limit: 'One minute is the limit. Your words are here.',
 };
 
 const styles = StyleSheet.create({

@@ -92,7 +92,6 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <MissingContent
           testID="day-menu-missing"
           title="This series isn’t here"
-          message="It may have been removed from this device."
           actionLabel="Close"
           onAction={() => dismissOr(router, tabRootFromSegments([hostTab]))}
         />
@@ -165,7 +164,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             marginTop: Spacing['3'],
           }}
         >
-          Select a day
+          Days
         </Text>
         </View>
         <PressScale

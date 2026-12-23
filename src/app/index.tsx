@@ -17,8 +17,8 @@ import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onb
 import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
 import { Move } from '@/constants/animations';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Size, Page } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReturningReader } from '@/hooks/useReturningReader';
@@ -117,7 +117,7 @@ export default function WelcomeScreen() {
     offerSince.current = Date.now();
     // Said aloud only when it replaces a welcome that may already be read.
     if (Date.now() - mountedAt.current > SWAP_GUARD_MS) {
-      AccessibilityInfo.announceForAccessibility('Welcome back. Your series is still here.');
+      AccessibilityInfo.announceForAccessibility('Welcome back.');
     }
   }, [returningId]);
 
@@ -234,17 +234,17 @@ export default function WelcomeScreen() {
           {returning ? (
             <>
               <ReturningReaderActions
-                freshLabel="Start something new"
+                freshLabel="New series"
                 busy={carryingOn}
                 onContinue={continueSeries}
                 onFresh={startFresh}
               />
               <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
-                This series stays in your library either way.
+                You keep this series either way.
               </ReaderText>
             </>
           ) : (
-            <Button size="hero" fullWidth label="Let's get started." onPress={() => router.replace('/onboarding')} />
+            <Button size="hero" fullWidth label="Begin" onPress={() => router.replace('/onboarding')} />
           )}
         </View>
       </SafeAreaView>

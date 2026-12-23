@@ -64,10 +64,10 @@ export function SettingsDoors() {
           detail={remindersSummary({ daily: wantsDaily && notificationsAllowed, midday: granted && midday, evening: granted && evening })}
           onPress={open('reminders')}
         />
-        <SettingsRow icon={TextAaIcon} label="Preferences" detail="Theme, font and text size" onPress={open('appearance')} />
+        <SettingsRow icon={TextAaIcon} label="Look and sound" onPress={open('appearance')} />
         <SettingsRow
           icon={CreditCardIcon}
-          label={hasPremiumGroup ? 'Premium, help and data' : 'Help and data'}
+          label={hasPremiumGroup ? 'Premium, help, data' : 'Help, data'}
           last
           onPress={open(hasPremiumGroup ? 'premium' : 'support')}
         />

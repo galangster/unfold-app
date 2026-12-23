@@ -58,7 +58,7 @@ export function LaterEntryNotifySheet() {
       ? 'Not available here'
       : failed
         ? 'That didn\u2019t work'
-        : 'Know when it\u2019s ready';
+        : 'Get told when it’s ready?';
   const body = denied
     ? NOTIFY_NOTE_COPY.denied
     : failed

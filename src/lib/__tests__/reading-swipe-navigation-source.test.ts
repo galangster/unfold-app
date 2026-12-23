@@ -75,7 +75,7 @@ describe('reading swipe navigation source contract', () => {
     expect(readingSource).toContain('loadingLabel={primaryActionLabel}');
     expect(readingSource).toContain('setHasAttemptedSyncCheck(true)');
     expect(readingSource).toContain('!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError)');
-    expect(readingSource).toContain('Prepare remaining readings');
+    expect(readingSource).toContain('Write the rest');
   });
 
   it('pulls persisted day content before enabling progressive job discovery', () => {

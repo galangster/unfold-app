@@ -134,7 +134,6 @@ function ResumeCard({
             </View>
 
             <View style={[styles.resumeFooterRow, useCompactFooter && styles.resumeFooterRowCompact]}>
-              <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
               <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, Tint.lineStrong), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
                 <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{actionLabel}</Text>
                 <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
@@ -315,16 +314,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     flexDirection: 'column',
     gap: Spacing['2.5'],
-  },
-  resumeHelper: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
-  },
-  resumeHelperCompact: {
-    flex: 0,
-    width: '100%',
   },
   resumeCta: {
     flexDirection: 'row',

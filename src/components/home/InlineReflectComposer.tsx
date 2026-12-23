@@ -165,8 +165,8 @@ export function InlineReflectComposer({
   const isSaved = savedText !== null && savedText === text && text.trim().length > 0;
 
   const fullLinkLabel = reflectionStatus === 'started'
-    ? 'Finish your reflection'
-    : 'Open full reflection';
+    ? 'Continue'
+    : 'Open in Journal';
 
   return (
     <View>
@@ -204,7 +204,7 @@ export function InlineReflectComposer({
           accessibilityLiveRegion="polite"
           style={[styles.saveLine, { color: colors.textMuted }]}
         >
-          {isSaved ? 'Saved to Journal' : 'Saves to your Journal as you write'}
+          {isSaved ? 'Saved' : 'Saves to your Journal as you write'}
         </Text>
       )}
       <CrisisHelp words={text} />

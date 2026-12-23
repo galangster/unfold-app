@@ -55,7 +55,7 @@ describe('CompanionPassageStart', () => {
     act(() => tree.unmount());
   });
 
-  it.each([['(today)', 'Back to your reading'], ['(bible)', 'Back to the Bible']] as const)('goes back to %s', (from, label) => {
+  it.each([['(today)', 'Back to the reading'], ['(bible)', 'Back to the Bible']] as const)('goes back to %s', (from, label) => {
     const { tree, button } = open(from);
     expect(JSON.stringify(tree.toJSON())).toContain(label);
     act(() => button({ testID: 'companion-passage-back' }).props.onPress());

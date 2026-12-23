@@ -1,4 +1,4 @@
-export const PURCHASE_CONFIRMATION_TITLE = 'Welcome to Unfold Premium.';
+export const PURCHASE_CONFIRMATION_TITLE = 'Premium is on.';
 
 export const PURCHASE_CONFIRMATION_SETUP_TEXT = "Premium is on. Now let's shape a devotional journey around where you are right now.";
 

@@ -87,7 +87,7 @@ describe('generateDevotional on a 429', () => {
     );
 
     await expect(generateDevotional(CONTEXT)).rejects.toThrow(
-      "You've used up your daily AI budget. It resets in about 2 hours.",
+      "That’s today’s limit. It resets in about 2 hours.",
     );
 
     // One best-effort arc request plus a single batch attempt: a budget

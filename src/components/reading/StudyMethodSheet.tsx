@@ -480,7 +480,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                     />
 
                     <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
-                      How this method works
+                      How it works
                     </Text>
 
                     {guide.summary ? (

@@ -195,8 +195,7 @@ export default function StayScreen() {
         <Stack.Screen options={{ animation: reducedMotion ? 'none' : 'fade' }} />
         <MissingContent
           title={MISSING_TITLE[focus]}
-          message="Its reading may have been removed, or hasn’t synced to this device yet."
-          actionLabel={day ? 'Back to the reading' : 'Go to Today'}
+          actionLabel={day ? 'Back' : 'Go to Today'}
           onAction={handleDone}
           testID="stay-missing"
         />
