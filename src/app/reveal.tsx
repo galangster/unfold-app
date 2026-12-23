@@ -540,22 +540,22 @@ export default function RevealScreen() {
         <GestureDetector gesture={promptPanGesture}>
         <Animated.View style={[styles.swipePrompt, promptStyle]}>
           <Animated.View style={chevronStyle}>
-            <CaretUp size={24} color={colors.textMuted} weight="light" />
+            <CaretUp size={24} color={colors.text} weight="light" />
           </Animated.View>
 
           {reducedMotion || !focused ? (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20], textAlign: 'center', color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center', color: colors.text }}>
               Swipe up to reveal your devotional
             </Text>
           ) : <ShimmerText
             text="Swipe up to reveal your devotional"
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: FontSize.footnote,
+              fontSize: FontSize.subhead,
               textAlign: 'center',
-              lineHeight: Leading[20],
+              lineHeight: Leading[22],
               marginTop: Spacing[2],
-              color: colors.textMuted,
+              color: colors.text,
             }}
             shimmerWidth={60}
             sweepDuration={800}
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
   },
   revealButtonText: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    fontSize: FontSize.footnote,
     textAlign: 'center',
     textDecorationLine: 'underline',
   },

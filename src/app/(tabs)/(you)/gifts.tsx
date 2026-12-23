@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PurchasesPackage } from 'react-native-purchases';
-import { CaretLeftIcon } from '@/components/icons';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing } from '@/constants/spacing';
 import {
   cancelGiftIntent,
   claimGiftCode,
@@ -236,13 +236,7 @@ export default function GiftsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="gifts-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack}
-            style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-          </TouchableOpacity>
-          <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base }}>Gift Unfold</Text>
-        </View>
+        <ScreenHeader title="Gift Unfold" onBack={goBack} />
         <ScrollView contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }}>
           <Text style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize['3xl'], marginTop: Spacing['5'] }}>
             Give them a year to unfold.

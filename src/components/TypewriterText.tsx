@@ -61,10 +61,6 @@ const MagicalChar = React.memo(function MagicalChar({ char, accentColor, textCol
   const [settled, setSettled] = useState(reducedMotion);
 
   useEffect(() => {
-    Haptics.selectionAsync();
-  }, []);
-
-  useEffect(() => {
     // A shimmering word loops and never settles.
     if (settled || shimmer) return;
     const settleId = setTimeout(() => setSettled(true), ENTRANCE_SETTLE_MS);
@@ -182,6 +178,8 @@ export function TypewriterText({
     let lastWordFired = false;
 
     const delayId = setTimeout(() => {
+      // One tap as the line begins. A tap per letter was a long buzz.
+      Haptics.selectionAsync();
       intervalId = setInterval(() => {
         count++;
         setVisibleCount(count);

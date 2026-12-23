@@ -276,7 +276,7 @@ export default function PaywallScreen() {
   const userName = useUnfoldStore((s) => s.user?.name);
   const firstName = userName?.split(' ')[0];
 
-  const { data: offeringsResult, isLoading: isLoadingOfferings, refetch: refetchOfferings } = useQuery({
+  const { data: offeringsResult, isLoading: isLoadingOfferings, isRefetching: isRefetchingOfferings, refetch: refetchOfferings } = useQuery({
     queryKey: ['revenuecat', 'offerings'],
     queryFn: getOfferings,
     enabled: isRevenueCatEnabled(),
@@ -295,6 +295,7 @@ export default function PaywallScreen() {
   // Both store-verified prices must be present before we render any price text,
   // the renewal disclosure, or enable the subscribe CTA (PRICE-1).
   const offeringsReady = Boolean(yearlyPackage && monthlyPackage);
+  const isReloadingPlans = isRefetchingOfferings && !offeringsReady;
   const offeringsResultOk = offeringsResult?.ok ?? null;
   const offeringsResultReason = offeringsResult && !offeringsResult.ok ? offeringsResult.reason : null;
   const currentOfferingIdentifier = offerings?.current?.identifier ?? null;
@@ -694,6 +695,8 @@ export default function PaywallScreen() {
   };
 
   const isWaitingForEntitlement = entitlementPendingMessage !== null;
+  // Settled without plans: say so and offer the retry as the one main action.
+  const plansFailed = !offeringsReady && !isLoadingOfferings && !isReloadingPlans && !isRetryingOfferings;
   const isSubscribeDisabled = isPurchasing || !offeringsReady || isWaitingForEntitlement;
 
   // Never render stale fallback prices (PRICE-1): wait for RevenueCat packages.
@@ -1058,6 +1061,7 @@ export default function PaywallScreen() {
         }}
       >
         {/* Plan selection — stacked full-width cards */}
+        {plansFailed ? null : (
         <View style={{ gap: Spacing['2'], marginBottom: Spacing['2.5'] }}>
           <PressScale
             activeOpacity={PressOpacity.none}
@@ -1186,6 +1190,7 @@ export default function PaywallScreen() {
             ) : null}
           </PressScale>
         </View>
+        )}
 
         {/* Billing disclosure — real charge amount and period (App Review 3.1.2).
             yearlyPrice/monthlyPrice are RC priceStrings with honest fallbacks.
@@ -1204,7 +1209,29 @@ export default function PaywallScreen() {
           {disclosureText}
         </Text>
 
-        {/* Button owns the disabled dim; a second fade here made the label unreadable. */}
+        {/* No plans, no prices: explain it and make the retry the main button,
+            so nobody is left with a dead one. */}
+        {plansFailed ? (
+          <View style={{ gap: Spacing[3], marginBottom: Spacing[1] }}>
+            <View accessibilityLiveRegion="polite" style={{ gap: Spacing[1] }}>
+              <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead, color: colors.text, textAlign: 'center' }}>
+                Subscription plans unavailable
+              </Text>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20], color: colors.textMuted, textAlign: 'center' }}>
+                We couldn’t get the prices. Check your connection, then try again.
+              </Text>
+            </View>
+            <Button
+              size="hero"
+              label="Try again"
+              accessibilityLabel="Retry loading subscription plans"
+              onPress={() => {
+                setSubscribeError('');
+                refetchOfferings();
+              }}
+            />
+          </View>
+        ) : (
         <Button
           size="hero"
           haptic={false}
@@ -1223,38 +1250,13 @@ export default function PaywallScreen() {
                 ? `Start your ${selectedTrialDuration} free trial`
                 : 'Unlock Unfold Premium'
           }
-          loading={isPurchasing || isLoadingOfferings || isWaitingForEntitlement}
+          loading={isPurchasing || isLoadingOfferings || isReloadingPlans || isWaitingForEntitlement}
           loadingLabel={isPurchasing ? undefined : isWaitingForEntitlement ? PAYWALL_ENTITLEMENT_PENDING_CUE : 'Loading plans...'}
           disabled={isSubscribeDisabled}
           onPress={handleSubscribe}
           style={{ marginBottom: Spacing[1] }}
         />
-
-        {/* Offerings failed to load \u2014 disabled CTA above, explicit retry here.
-            Shown only when offerings are not loading and still not ready, so the
-            user is never stranded with a dead button and no recovery path. */}
-        {!offeringsReady && !isLoadingOfferings ? (
-          <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, textAlign: 'center' }}>
-              Subscription plans unavailable
-            </Text>
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
-              onPress={() => {
-                setSubscribeError('');
-                refetchOfferings();
-              }}
-              accessibilityLabel="Retry loading subscription plans"
-              accessibilityRole="button"
-              hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
-            >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.accent }}>
-                Tap to retry
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+        )}
 
         {entitlementPendingMessage ? (
           <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }} accessibilityLiveRegion="polite">
@@ -1268,7 +1270,7 @@ export default function PaywallScreen() {
         ) : null}
 
         {/* Error */}
-        {subscribeError && !entitlementPendingMessage ? (
+        {subscribeError && !entitlementPendingMessage && !plansFailed ? (
           <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.error, textAlign: 'center' }}>
               {subscribeError}

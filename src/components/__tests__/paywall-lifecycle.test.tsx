@@ -591,7 +591,7 @@ describe('standalone PaywallScreen lifecycle', () => {
       .mockReturnValue(refetch.promise);
     const { tree, unmount } = await renderPaywall();
 
-    await startPress(tree, 'Loading subscription plans');
+    await startPress(tree, 'Retry loading subscription plans');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
 
     await unmount();
@@ -608,7 +608,7 @@ describe('standalone PaywallScreen lifecycle', () => {
       .mockReturnValue(refetch.promise);
     const { tree, unmount } = await renderPaywall();
 
-    await startPress(tree, 'Loading subscription plans');
+    await startPress(tree, 'Retry loading subscription plans');
     await fireIdentityEpoch(3);
     await refetch.resolve(offeringsWithPackages());
 
