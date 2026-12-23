@@ -26,6 +26,9 @@ jest.mock('react-native-reanimated', () => {
     withDelay: (_delay: number, value: number) => value,
   };
 });
+jest.mock('@/components/ui/PressScale', () => ({
+  PressScale: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('@/components/icons', () => new Proxy({}, {
   get: (_target, name) => (name === '__esModule' ? true : () => null),
 }));
