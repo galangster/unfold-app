@@ -2835,15 +2835,18 @@ function OnboardingFlow() {
             }}
           />
           {/* Skipping leaves the answer blank: saving keeps the saved context,
-              and the follow-up questions never build on an old answer. */}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip life update" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
-            dataRef.current = { ...dataRef.current, currentSituation: '' };
-            setData((prev) => ({ ...prev, currentSituation: '' }));
-            useUnfoldStore.getState().setNewSeriesLifeDraft(null);
-            advanceToNextStep();
-          }}>
-            <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>Skip for now</Text>
-          </TouchableOpacity>
+              and the follow-up questions never build on an old answer.
+              With nothing written, the main button already says this. */}
+          {!isOptionalAndEmpty && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip life update" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
+              dataRef.current = { ...dataRef.current, currentSituation: '' };
+              setData((prev) => ({ ...prev, currentSituation: '' }));
+              useUnfoldStore.getState().setNewSeriesLifeDraft(null);
+              advanceToNextStep();
+            }}>
+              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
         </View>
       );
     }
