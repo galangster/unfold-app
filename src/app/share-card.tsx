@@ -168,7 +168,9 @@ export default function ShareCardScreen() {
   const activeTheme = CARD_THEMES.find((t) => t.id === selectedTheme) ?? CARD_THEMES[0];
   const useWhite = shouldUseWhiteText(activeTheme.bg);
   const textColor = useWhite ? 'rgba(245, 240, 235, 0.92)' : 'rgba(28, 23, 16, 0.88)';
-  const subtleColor = useWhite ? 'rgba(245, 240, 235, 0.35)' : 'rgba(28, 23, 16, 0.35)';
+  // At least 4.5:1 on every card colour. The logo mark stays quieter than the text.
+  const subtleColor = useWhite ? 'rgba(245, 240, 235, 0.65)' : 'rgba(28, 23, 16, 0.65)';
+  const markColor = useWhite ? 'rgba(245, 240, 235, 0.35)' : 'rgba(28, 23, 16, 0.35)';
   const dividerColor = useWhite ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
 
   // ─── Skia offscreen image generation ──────────────────────────────────────
@@ -185,6 +187,9 @@ export default function ShareCardScreen() {
         ? Skia.Color('rgba(245, 240, 235, 0.92)')
         : Skia.Color('rgba(28, 23, 16, 0.88)');
       const refColor = white
+        ? Skia.Color('rgba(245, 240, 235, 0.65)')
+        : Skia.Color('rgba(28, 23, 16, 0.65)');
+      const brandColor = white
         ? Skia.Color('rgba(245, 240, 235, 0.35)')
         : Skia.Color('rgba(28, 23, 16, 0.35)');
       const divColor = white
@@ -229,7 +234,7 @@ export default function ShareCardScreen() {
       const brandParagraphStyle = {
         textAlign: TextAlign.Left,
         textStyle: {
-          color: refColor,
+          color: brandColor,
           fontFamilies: ['Inter'],
           fontSize: FontSize.lg,
           letterSpacing: Tracking.ornament,
@@ -398,7 +403,7 @@ export default function ShareCardScreen() {
         <Text
           style={[
             s.themeLabel,
-            { color: isActive ? Fixed.white : isLocked ? alpha(Fixed.white, 0.25) : alpha(Fixed.white, 0.4) },
+            { color: isActive ? Fixed.white : alpha(Fixed.white, 0.65) },
           ]}
         >
           {item.name}
@@ -468,7 +473,6 @@ export default function ShareCardScreen() {
                   letterSpacing: Tracking.wider,
                   marginTop: Spacing[1],
                   textAlign: 'left',
-                  opacity: 0.7,
                 }}
               >
                 {translation}
@@ -482,7 +486,7 @@ export default function ShareCardScreen() {
               source={require('@/app/icon-paywall-light.png')}
               style={[s.brandIcon, { width: 14, height: 14 }]}
               contentFit="contain"
-              tintColor={subtleColor}
+              tintColor={markColor}
               cachePolicy="memory-disk"
             />
           </View>

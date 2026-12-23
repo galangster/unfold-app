@@ -122,6 +122,10 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   };
 
+  const dayCount = Math.max(devotional.totalDays ?? 0, (devotional.days ?? []).length);
+  const nextLockedDay = Array.from({ length: dayCount }, (_, i) => i + 1)
+    .find((dayNumber) => !canOpenDevotionalDay(devotional, dayNumber, calendarNow));
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
@@ -155,7 +159,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         contentContainerStyle={{ paddingHorizontal: Spacing['5'], paddingBottom: Spacing['5'] }}
         showsVerticalScrollIndicator={false}
       >
-        {Array.from({ length: Math.max(devotional.totalDays ?? 0, (devotional.days ?? []).length) }, (_, i) => {
+        {Array.from({ length: dayCount }, (_, i) => {
           const dayNumber = i + 1;
           const day = (devotional.days ?? []).find((d) => d.dayNumber === dayNumber);
           const isActive = dayNumber === activeViewingDay;
@@ -173,6 +177,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 isActive={isActive}
                 isDayRead={isDayRead}
                 isLocked={isLocked}
+                isNextLocked={dayNumber === nextLockedDay}
                 presentation={presentation}
                 isPressed={pressedDay === dayNumber}
                 isPulsing={isLocked && tappedLockedDay === dayNumber}
@@ -204,6 +209,7 @@ function DayRow({
   isActive,
   isDayRead,
   isLocked,
+  isNextLocked,
   presentation,
   isPressed,
   isPulsing,
@@ -218,6 +224,7 @@ function DayRow({
   isActive: boolean;
   isDayRead: boolean;
   isLocked: boolean;
+  isNextLocked: boolean;
   presentation: DayMenuPresentation;
   isPressed: boolean;
   isPulsing: boolean;
@@ -233,6 +240,10 @@ function DayRow({
   const unlockCaption = isLocked && presentation.kind !== 'not-prepared'
     ? presentation.unlockLabel ?? GENERIC_UNLOCK_LABEL
     : undefined;
+  // The general caption is the same for every day, so only the next locked day
+  // shows it, and a tapped one while it answers the tap. The others keep its
+  // space, so a tap never moves the list, and VoiceOver still reads it.
+  const captionShown = !!presentation.unlockLabel || isNextLocked || isPulsing;
 
   const pulse = useSharedValue(1);
   const captionEmphasis = useSharedValue(1);
@@ -250,10 +261,10 @@ function DayRow({
   }, [tapToken]);
 
   const pulseStyle = useAnimatedStyle(() => ({
-    opacity: (isLocked ? 0.38 : 1) * pulse.value,
+    opacity: pulse.value,
   }));
   const captionStyle = useAnimatedStyle(() => ({
-    opacity: captionEmphasis.value,
+    opacity: captionShown ? captionEmphasis.value : 0,
   }));
 
   return (

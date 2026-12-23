@@ -2912,7 +2912,6 @@ function OnboardingFlow() {
               fontSize: FontSize.footnote,
               color: colors.textMuted,
               marginTop: Spacing['2.5'],
-              opacity: 0.7,
             }}>
               The more you share, the more personal your devotional becomes.
             </Text>
