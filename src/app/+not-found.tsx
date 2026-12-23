@@ -16,7 +16,7 @@ export default function NotFoundScreen() {
       <MissingContent
         title="This page isn’t here"
         message="The link may be old, or the page may have moved."
-        actionLabel="Open Unfold"
+        actionLabel="Go home"
         onAction={() => router.replace('/')}
       />
     </SafeAreaView>

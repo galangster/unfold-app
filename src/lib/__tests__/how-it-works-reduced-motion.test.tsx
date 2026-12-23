@@ -44,6 +44,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+jest.mock('@/lib/theme', () => ({ AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,

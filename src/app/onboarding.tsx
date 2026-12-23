@@ -350,10 +350,10 @@ const ALL_STEPS = [
   { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'The more you share, the more personal your devotionals become.', type: 'multiline' as const, placeholder: "I'm a dad, an entrepreneur, and lately I've been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
   // STYLE PREFERENCES: one question per page. Each starts on a sensible answer, so a
   // reader in a hurry can keep it with one tap.
-  { id: 'stylePreferences1', question: "Your faith right\u00A0now.", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'lifeStage', question: "Your season of\u00A0life.", subtext: 'Your readings are written with this in mind.', type: 'lifeStage' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'stylePreferences2', question: "The voice you'd\u00A0like.", subtext: 'You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'contentDepth', question: "How deep to\u00A0go.", subtext: 'You can always change this in settings.', type: 'contentDepth' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'stylePreferences1', question: "Where is your faith right\u00A0now?", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'lifeStage', question: "What season of life are you\u00A0in?", subtext: 'Your readings are written with this in mind.', type: 'lifeStage' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'stylePreferences2', question: "What voice would you\u00A0like?", subtext: 'You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'contentDepth', question: "How deep should each day\u00A0go?", subtext: 'You can always change this in settings.', type: 'contentDepth' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // CONFRONT: Relationship with God — problem reinforcement
   { id: 'relationshipWithGod', question: "How would you describe your relationship with God right\u00A0now?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'close', label: 'Close and consistent' },
@@ -400,7 +400,7 @@ const ALL_STEPS = [
     { value: 'motivation', label: 'Lack of motivation' },
   ] },
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
-  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Real names help your devotionals get concrete. Just for you \u2014 never shared.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "If something could shift, what would you hope it would\u00A0be?", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
@@ -884,6 +884,14 @@ function OnboardingFlow() {
     }
   }, [currentStepId]);
 
+  // The growth page can be left as soon as its words are up. The curve keeps
+  // drawing, but nobody has to wait for it, and reduced motion waits for nothing.
+  useEffect(() => {
+    if (currentStepId !== 'growthGraph') return;
+    const timer = setTimeout(() => setScreenReady(true), reducedMotion ? 0 : beat(22));
+    return () => clearTimeout(timer);
+  }, [currentStepId, reducedMotion]);
+
   // Track pending auth data to merge into completeOnboarding's setUser/updateUser call.
   const pendingAuthDataRef = useRef<Partial<UserProfile> | null>(null);
 
@@ -1252,6 +1260,8 @@ function OnboardingFlow() {
     return STEPS.findIndex((s) => s.id === currentStepId);
   }, [STEPS, currentStepId]);
   const isLastStep = currentStepIndex === STEPS.length - 1;
+  /** The first theme page's rows open the next page themselves, so a waiting Continue would never wake. */
+  const rowsMoveOn = baseStep?.type === 'themeType' && themeSelectionMode === 'none' && !data.selectedMainOption;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
     (step?.type === 'multiSelect' && (data[step.id as keyof OnboardingData] as string[] | undefined ?? []).length === 0) ||
@@ -2126,7 +2136,7 @@ function OnboardingFlow() {
               />
 
               <TypewriterText
-                text={confirmation.text}
+                text={confirmation.title}
                 style={{ fontSize: FontSize.headline, lineHeight: Leading[36], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
                 charDelay={34}
                 delay={beat(2)}
@@ -2135,8 +2145,14 @@ function OnboardingFlow() {
                 onComplete={() => setScreenReady(true)}
               />
 
-              <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <TapPrompt color={colors.text} />
+              {/* The next step, kept apart from the welcome so each can be read on its own. */}
+              <View style={{ marginTop: Spacing['3'], alignItems: 'center', opacity: screenReady ? 1 : 0 }}>
+                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.textMuted, textAlign: 'center' }}>
+                  {confirmation.detail}
+                </Text>
+                <View style={{ marginTop: Spacing['6'] }}>
+                  <TapPrompt color={colors.text} />
+                </View>
               </View>
             </View>
           </TouchableOpacity>
@@ -2219,7 +2235,7 @@ function OnboardingFlow() {
                 marginBottom: Spacing['8'],
               }}
             >
-              Unfold writes devotionals around your life — every day more personal than the last.
+              Unfold writes devotionals around your life, each more personal than the last.
             </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
@@ -2227,9 +2243,6 @@ function OnboardingFlow() {
               <GrowthGraph
                 colors={colors}
                 animationDelay={600}
-                onDrawComplete={() => {
-                  setTimeout(() => setScreenReady(true), 1800);
-                }}
               />
             </Animated.View>
 
@@ -2244,7 +2257,7 @@ function OnboardingFlow() {
                 marginTop: Spacing['6'],
               }}
             >
-              Day 1, it's good. Day 7, it knows your story. Day 30, it feels like it was written by someone who's been walking beside you the whole time.
+              Day 1, it’s good. Day 7, it knows your story. Day 30, it feels like it was written by someone who’s been walking beside you the whole time.
             </AnimatedText>
 
             {/* Closer */}
@@ -2261,8 +2274,8 @@ function OnboardingFlow() {
               The more you share and reflect, the more it grows with you.
             </AnimatedText>
 
-            {/* Tap anywhere */}
-            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['8'] }}>
+            {/* Tap anywhere: shown at the moment it starts to work */}
+            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
               <TapPrompt color={colors.text} />
             </Animated.View>
           </TouchableOpacity>
@@ -2718,6 +2731,11 @@ function OnboardingFlow() {
       return (
         <View style={{ flex: 1 }}>
           {/* Discovery chips — quick-select contextual answers */}
+          {isDiscoveryStep && (
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.textMuted, marginBottom: Spacing['3'] }}>
+              Pick any that fit, or write your own.
+            </Text>
+          )}
           {isDiscoveryStep && (
             <View style={{
               flexDirection: 'row',
@@ -3845,7 +3863,7 @@ function OnboardingFlow() {
         gap: Spacing['3'],
       }}>
         {/* The question sits with the two answers to it, not at the end of the text. */}
-        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
+        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
         </Text>
         <Button
@@ -3859,7 +3877,6 @@ function OnboardingFlow() {
             // replaces the entire view, so the inputs need no fade-out.
             advanceToNextStep();
           }}
-          style={{ shadowColor: colors.accent, ...Glow.strong }}
         />
         <Button variant="ghost" size="lg" label="Let me adjust something" onPress={() => setShowMirrorCorrection(true)} />
       </View>
@@ -4118,7 +4135,7 @@ function OnboardingFlow() {
               thumb, in the same place the full-screen steps keep theirs. It is gray until
               the step can proceed.
               Self-navigating and cinematic "tap anywhere" steps keep their own. */}
-          {canStepShowContinue(step.type, step.id) ? (
+          {canStepShowContinue(step.type, step.id) && !rowsMoveOn ? (
             <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
               <View
                 style={{

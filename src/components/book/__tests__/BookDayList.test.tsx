@@ -73,3 +73,12 @@ it('shows the next day of a paused series as not prepared and lets the reader ch
   fireEvent.press(nextDay);
   expect(open).toHaveBeenCalledWith(2);
 });
+
+it('leaves out the day the page already leads with, and says the rest are other days', () => {
+  const view = render(
+    <BookDayList devotional={series} seriesPaused={false} now={now} colors={Colors} onOpenDay={jest.fn()} exceptDay={2} />,
+  );
+  expect(view.queryByRole('button', { name: /^Day 2,/ })).toBeNull();
+  expect(view.getByText('Other days')).toBeTruthy();
+  expect(view.getByRole('button', { name: /^Day 1,/ })).toBeTruthy();
+});

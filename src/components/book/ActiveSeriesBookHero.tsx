@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { TouchableOpacity, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { ArrowRightIcon } from '@/components/icons';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine, heroBookSize, type BookOpeningCover } from '@/lib/book-opening';
 import { useBookPageOpening } from './useBookPageOpening';
@@ -76,32 +78,36 @@ export function ActiveSeriesBookHero({
             </View>
           </TouchableOpacity>
         </GestureDetector>
+        {/* The hint is about the book, so it sits under the book and not under the button. */}
+        {opening.showHint && actionLabel && page.canOpen ? (
+          <Text style={[styles.hint, { color: colors.textMuted }]} pointerEvents="none">
+            Swipe left to open
+          </Text>
+        ) : null}
       </View>
       <Text style={[styles.caption, { color: colors.textMuted }]}>{bookDayCaption(page)}</Text>
       {page.chapterName ? <Text style={[styles.chapter, { color: colors.textMuted }]}>{page.chapterName}</Text> : null}
       {page.title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{page.title}</Text> : null}
       {page.invitation ? <Text style={[styles.invitation, { color: colors.textMuted }]}>{page.invitation}</Text> : null}
       {actionLabel && page.canOpen ? (
-        <TouchableOpacity
-          testID="book-continue-reading"
-          accessibilityRole="button"
-          accessibilityLabel={actionLabel}
-          accessibilityHint={statusLine}
-          onPress={opening.open}
-          activeOpacity={PressOpacity.soft}
-          style={styles.continue}
-        >
-          <Text style={[styles.continueLabel, { color: colors.text, textDecorationColor: colors.accent }]}>{actionLabel}</Text>
+        <View style={styles.continue}>
+          <Button
+            testID="book-continue-reading"
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={actionLabel}
+            variant={page.action === 'read-again' ? 'secondary' : 'primary'}
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
+            accessibilityHint={statusLine}
+            onPress={opening.open}
+          />
           {statusLine ? <Text style={[styles.status, { color: colors.textMuted }]}>{statusLine}</Text> : null}
-        </TouchableOpacity>
+        </View>
       ) : null}
       {(!actionLabel || !page.canOpen) && statusLine ? (
         <Text style={[styles.status, { color: colors.textMuted }]}>{statusLine}</Text>
-      ) : null}
-      {opening.showHint && actionLabel && page.canOpen ? (
-        <Text style={[styles.hint, { color: colors.textMuted }]} pointerEvents="none">
-          Swipe left to open
-        </Text>
       ) : null}
     </View>
   );
@@ -143,16 +149,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   continue: {
-    minHeight: 44,
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['2'],
-  },
-  continueLabel: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
-    textDecorationLine: 'underline',
-    textDecorationStyle: 'solid',
+    marginTop: Spacing['4'],
   },
   status: {
     marginTop: Spacing['1.5'],
@@ -161,7 +158,8 @@ const styles = StyleSheet.create({
     lineHeight: Leading[18],
   },
   hint: {
-    marginTop: Spacing['2'],
+    marginTop: Spacing['4'],
+    textAlign: 'center',
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     lineHeight: Leading[18],

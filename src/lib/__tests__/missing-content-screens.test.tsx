@@ -47,7 +47,7 @@ beforeEach(() => {
 
 it('gives an unknown route a way back into the app', () => {
   const view = render(<NotFoundScreen />);
-  fireEvent.press(view.getByText('Open Unfold'));
+  fireEvent.press(view.getByText('Go home'));
   expect(mockReplace).toHaveBeenCalledWith('/');
 });
 
