@@ -78,7 +78,7 @@ const StreakWidget = (
         text: '#1C1710',
         textMuted: 'rgba(28,23,16,0.68)',
         textSubtle: 'rgba(28,23,16,0.55)',
-        accent: '#7F662D',
+        accent: '#78602B',
       }
     : {
         bg: '#0A0A0A',

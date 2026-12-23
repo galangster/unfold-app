@@ -35,8 +35,8 @@ describe.each(MODES)('%s mode contrast', (mode, theme) => {
       for (const surface of [theme.background, theme.backgroundElevated]) {
         expect(contrastRatio(accent, surface)).toBeGreaterThanOrEqual(AA);
       }
-      // Selected chips and callouts set accent text on a 10% wash of itself.
-      expect(contrastRatio(accent, over(accent, theme.background, 0.1))).toBeGreaterThanOrEqual(AA);
+      // Selected chips and callouts set accent text on a wash of itself, up to 15%.
+      expect(contrastRatio(accent, over(accent, theme.background, 0.15))).toBeGreaterThanOrEqual(AA);
     },
   );
 

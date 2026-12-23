@@ -200,7 +200,7 @@ export default function YouScreen() {
               </TouchableOpacity>
             )}
             <View style={{ marginTop: Spacing['2'] }}>
-              <StreakDisplay compact hideDayLabel />
+              <StreakDisplay compact />
             </View>
           </Animated.View>
 

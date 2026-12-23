@@ -52,10 +52,10 @@ enum UnfoldColors {
 
   // MARK: - Accent (warm gold, contrast-tuned per theme)
 
-  /// Bright gold for dark mode. Deeper gold (`#7F662D`, AA contrast on cream) for light.
+  /// Bright gold for dark mode. Deeper gold (`#78602B`, AA contrast on cream) for light.
   static let accent = dynamic(
     dark: hex(0xC8_A5_5C),
-    light: hex(0x7F_66_2D))
+    light: hex(0x78_60_2B))
 
   static let contrastText = dynamic(
     dark: hex(0x0A_0A_0A),

@@ -427,7 +427,7 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
     <View style={s.hookContainer}>
       {/* Subtle label */}
       <Animated.View style={[nameStyle, { marginBottom: Spacing['5'] }]}>
-        <Text style={s.hookLabel}>YOUR STORY SO FAR</Text>
+        <Text style={s.hookLabel}>Your story so far</Text>
       </Animated.View>
 
       {/* The BIG title */}
@@ -476,7 +476,7 @@ function DaysCard({ data }: { data: RecapData }) {
         <SunIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
       <Reveal delay={100}>
-        <Text style={[s.label, { color: accent }]}>DAYS WITH GOD</Text>
+        <Text style={[s.label, { color: accent }]}>Days with God</Text>
       </Reveal>
 
       <ScaleReveal delay={250}>
@@ -564,7 +564,7 @@ function ArchetypeCard({ data }: { data: RecapData }) {
       </View>
 
       <Reveal delay={0}>
-        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: 1 }]}>YOU ARE</Text>
+        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: 1 }]}>You are</Text>
       </Reveal>
 
       {/* The big archetype name — this is THE moment */}
@@ -608,7 +608,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
         <BookOpenIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
       <Reveal delay={100}>
-        <Text style={[s.label, { color: accent }]}>SCRIPTURE MAP</Text>
+        <Text style={[s.label, { color: accent }]}>Scripture map</Text>
       </Reveal>
 
       <ScaleReveal delay={250}>
@@ -711,7 +711,7 @@ function HeartCard({ data }: { data: RecapData }) {
         <HeartIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
       <Reveal delay={100}>
-        <Text style={[s.label, { color: accent }]}>HEART CHECK</Text>
+        <Text style={[s.label, { color: accent }]}>Heart check</Text>
       </Reveal>
 
       {hasMoodData ? (
@@ -793,7 +793,7 @@ function JournalCard({ data }: { data: RecapData }) {
         <PencilLineIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
       <Reveal delay={100}>
-        <Text style={[s.label, { color: accent }]}>JOURNAL DEPTH</Text>
+        <Text style={[s.label, { color: accent }]}>Journal depth</Text>
       </Reveal>
 
       {hasEntries ? (
@@ -874,7 +874,7 @@ function StreakCard({ data }: { data: RecapData }) {
         <FireIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
       <Reveal delay={100}>
-        <Text style={[s.label, { color: accent }]}>YOUR STREAK</Text>
+        <Text style={[s.label, { color: accent }]}>Your streak</Text>
       </Reveal>
 
       {hasStreak ? (
@@ -1033,7 +1033,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
             locations={[0, 0.35, 0.7, 1]}
             style={StyleSheet.absoluteFill}
           />
-          <Text style={s.shareCardLabel}>MY UNFOLD JOURNEY</Text>
+          <Text style={s.shareCardLabel}>My Unfold journey</Text>
           <Text style={s.shareCardTitle}>Unfolded</Text>
           <View style={s.shareCardDivider} />
           <Text style={s.shareCardName}>{userName}</Text>
@@ -1390,9 +1390,8 @@ const s = StyleSheet.create({
   },
   hookLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.footnote,
     color: DarkColors.textMuted,
-    letterSpacing: Tracking.ornament,
   },
   hookTitle: {
     fontFamily: FontFamily.displayItalic,
@@ -1440,12 +1439,10 @@ const s = StyleSheet.create({
   },
   label: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    letterSpacing: Tracking.ornament,
+    fontSize: FontSize.footnote,
     marginTop: Spacing['3.5'],
     marginBottom: Spacing['1'],
     textAlign: 'center',
-    opacity: 0.8,
   },
   heroNumber: {
     fontFamily: FontFamily.display,
@@ -1484,7 +1481,7 @@ const s = StyleSheet.create({
   },
   statLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
@@ -1676,7 +1673,7 @@ const s = StyleSheet.create({
   },
   moodLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['1.5'],
   },
@@ -1791,8 +1788,7 @@ const s = StyleSheet.create({
   },
   shareCardLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    letterSpacing: Tracking.ornament,
+    fontSize: FontSize.footnote,
     color: DarkColors.textMuted,
     marginBottom: Spacing['3'],
   },
@@ -1833,9 +1829,8 @@ const s = StyleSheet.create({
   },
   shareCardStatLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     color: DarkColors.textMuted,
-    letterSpacing: Tracking.label,
     marginTop: Spacing['0.5'],
   },
   shareCardArchetype: {

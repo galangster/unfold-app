@@ -14,7 +14,7 @@ import Animated, {
   useReducedMotion,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Loop } from '@/constants/animations';
@@ -156,7 +156,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
           <Text
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: config.number * 0.7,
+              fontSize: Math.max(FontSize.xs, config.number * 0.7),
               color: colors.textMuted,
             }}
           >
@@ -172,7 +172,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
             importantForAccessibility="no-hide-descendants"
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: config.number * 0.7,
+              fontSize: Math.max(FontSize.xs, config.number * 0.7),
               color: colors.textMuted,
             }}
           >
@@ -197,7 +197,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
-              fontSize: config.number * 0.75,
+              fontSize: Math.max(FontSize.xs, config.number * 0.75),
               color: colors.textMuted,
             }}
           >
