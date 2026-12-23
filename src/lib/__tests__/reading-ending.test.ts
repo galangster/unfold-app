@@ -1,6 +1,6 @@
 import { actReminderLine, previewActReminder } from '../act-reminder';
 import { buildReaderContents } from '../reader-contents';
-import { chooseOneThing, hadHardDay, progressWeek, withoutAmen, type OneThingInput } from '../reading-ending';
+import { chooseEnding, chooseOneThing, hadHardDay, progressWeek, withoutAmen, type OneThingInput } from '../reading-ending';
 import type { CheckIn, Devotional, DevotionalDay, JournalEntry } from '../store';
 
 const now = new Date(2026, 11, 23, 9, 0);
@@ -34,6 +34,7 @@ describe('the one thing a reading ends with', () => {
 
   it('asks someone who writes, and gives the act to someone who does', () => {
     expect(chooseOneThing(reader(['wrote', '', 'wrote', '', '']))).toBe('question');
+    expect(chooseOneThing(reader(['', '', '', 'wrote', 'wrote']))).toBe('question');
     expect(chooseOneThing(reader(['did', '', '', 'wrote', '']))).toBe('act');
     expect(chooseOneThing(reader(['', 'wrote', '', '', '']))).toBe('act');
   });
@@ -63,6 +64,28 @@ describe('the one thing a reading ends with', () => {
   });
 });
 
+describe('what this visit ends with', () => {
+  const visit = { openedForAct: false, answered: false, questionsBeside: false };
+  const hard = [mood('Low', at(0, 7))];
+  const finished = (over: Partial<OneThingInput> = {}) => reader([], { day: day(1, { isRead: true, readAt: at(0) }), ...over });
+
+  it('shows the act its reminder opened, on that day only', () => {
+    expect(chooseEnding({ ...finished(), ...visit, openedForAct: true })).toBe('act');
+    expect(chooseEnding({ ...reader(['did'], { checkIns: hard }), ...visit })).toBe('rest');
+  });
+
+  it('keeps an answer where the reader can change it', () => {
+    expect(chooseEnding({ ...finished(), ...visit, answered: true })).toBe('question');
+    expect(chooseEnding({ ...reader(['did']), ...visit, answered: true })).toBe('question');
+    expect(chooseEnding({ ...finished(), ...visit, answered: true, questionsBeside: true })).toBe('none');
+  });
+
+  it('asks nothing new of a finished day, and keeps help there on a hard one', () => {
+    expect(chooseEnding({ ...finished(), ...visit })).toBe('none');
+    expect(chooseEnding({ ...finished({ checkIns: hard }), ...visit })).toBe('rest');
+  });
+});
+
 describe('a hard day', () => {
   it('is the last mood given today or yesterday', () => {
     expect(hadHardDay([mood('Low', at(1, 13))], now)).toBe(true);
@@ -77,10 +100,11 @@ describe('a hard day', () => {
 });
 
 it('shows a week as a week, and a longer series seven days at a time', () => {
-  expect(progressWeek(3, 7)).toEqual({ first: 1, count: 7, done: 3 });
-  expect(progressWeek(7, 7)).toEqual({ first: 1, count: 7, done: 7 });
-  expect(progressWeek(9, 10)).toEqual({ first: 8, count: 3, done: 2 });
-  expect(progressWeek(2, 5)).toEqual({ first: 1, count: 5, done: 2 });
+  const read = (...numbers: number[]) => numbers.map((dayNumber) => ({ dayNumber, isRead: true }));
+  expect(progressWeek(3, 7, read(1, 2))).toEqual({ first: 1, done: [true, true, true, false, false, false, false] });
+  expect(progressWeek(9, 10, read(8, 9))).toEqual({ first: 8, done: [true, true, false] });
+  // Counts the days finished, not the place reached.
+  expect(progressWeek(2, 4, read(3))).toEqual({ first: 1, done: [false, true, true, false] });
 });
 
 describe('when the act comes back', () => {
@@ -90,12 +114,22 @@ describe('when the act comes back', () => {
   };
   it('names the time the reminder will fire', () => {
     expect(actReminderLine(previewActReminder(state, 'd', day(1), now)!, now)).toBe('It comes back at 12:30 PM, so you don’t have to remember.');
-    expect(actReminderLine(previewActReminder(state, 'd', { act: 'Tomorrow, call her.' }, now)!, now)).toBe('It comes back tomorrow at 7:15 AM, so you don’t have to remember.');
+    expect(actReminderLine(previewActReminder(state, 'd', { dayNumber: 1, act: 'Tomorrow, call her.' }, now)!, now)).toBe('It comes back tomorrow at 7:15 AM, so you don’t have to remember.');
   });
   it('promises nothing when no reminder will come', () => {
     expect(previewActReminder({ ...state, user: { dailyReminderEnabled: false, reminderTime: '7:15 AM' } }, 'd', day(1), now)).toBeNull();
     expect(previewActReminder(state, 'another-series', day(1), now)).toBeNull();
-    expect(previewActReminder(state, 'd', {}, now)).toBeNull();
+    expect(previewActReminder(state, 'd', { dayNumber: 1 }, now)).toBeNull();
+    // A later day finished today is the one the planner reminds about.
+    const ahead = [{ id: 'd', days: [day(3, { isRead: true, readAt: at(0) })] } as unknown as Devotional];
+    expect(previewActReminder({ ...state, devotionals: ahead }, 'd', day(2), now)).toBeNull();
+  });
+  it('moves on when the reader takes long enough to miss a time', () => {
+    const line = (hour: number, minute: number) => {
+      const then = new Date(2026, 11, 23, hour, minute);
+      return actReminderLine(previewActReminder(state, 'd', { dayNumber: 1, act: 'Before bed, call her.', actSlot: 'evening' }, then)!, then);
+    };
+    expect(line(20, 10)).not.toBe(line(20, 20));
   });
 });
 

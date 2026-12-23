@@ -8,6 +8,9 @@ jest.mock('@/components/ui', () => ({
   ),
 }));
 jest.mock('react-native-reanimated', () => ({ __esModule: true, Easing: { bezier: () => (v: number) => v, out: (v: unknown) => v, inOut: (v: unknown) => v } }));
+jest.mock('@/components/journal/CrisisResourcesCard', () => ({
+  CrisisResourcesCard: () => { const { Text } = require('react-native'); return <Text>Crisis lines</Text>; },
+}));
 jest.mock('@/hooks/useActNote', () => ({ useActNote: () => 'Marked done.' }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: new Proxy({}, { get: () => '#888888' }) }) }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: (_target, name) => (name === '__esModule' ? true : () => null) }));
@@ -23,12 +26,12 @@ const day = (over: Partial<DevotionalDay> = {}) => ({
   crossReferences: [{ reference: 'Isaiah 40:31', text: '' }], act: 'Write one line.', closingPrayer: 'Stay.', isRead: true, ...over,
 }) as DevotionalDay;
 
-function open(over: Partial<DevotionalDay> = {}, nextDay: { dayNumber: number; title: string } | null = null) {
+function open(over: Partial<DevotionalDay> = {}, nextDay: { dayNumber: number; title: string } | null = null, hardDay = false) {
   const calls = {
     onClose: jest.fn(), onWrite: jest.fn(), onScripture: jest.fn(), onActOutcome: jest.fn(), onPrayer: jest.fn(),
     onCompanion: jest.fn(), onShare: jest.fn(), onNextDay: jest.fn(),
   };
-  const screen = render(<MoreFromThisDaySheet visible day={day(over)} devotionalId="d" companionLabel="Theo" nextDay={nextDay} {...calls} />);
+  const screen = render(<MoreFromThisDaySheet visible day={day(over)} devotionalId="d" companionLabel="Theo" nextDay={nextDay} hardDay={hardDay} {...calls} />);
   return { screen, calls };
 }
 
@@ -52,6 +55,13 @@ describe('More from this day', () => {
       expect(screen.getByText(name)).toBeTruthy();
     }
     expect(screen.queryByTestId('more-next-day')).toBeNull();
+  });
+
+  it('keeps help one tap away on a hard day only', () => {
+    expect(open().screen.queryByText('I need help right now')).toBeNull();
+    const { screen } = open({}, null, true);
+    fireEvent.press(screen.getByText('I need help right now'));
+    expect(screen.getByText('Crisis lines')).toBeTruthy();
   });
 
   it('marks the act in place, then shows its note', () => {

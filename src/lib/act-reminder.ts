@@ -193,12 +193,15 @@ function actClocks(middayTime?: string | null, eveningTime?: string | null, morn
 export function previewActReminder(
   state: ActReminderStoreSlice,
   devotionalId: string,
-  day: Pick<DevotionalDay, 'act' | 'actSlot'>,
+  day: Pick<DevotionalDay, 'dayNumber' | 'act' | 'actSlot'>,
   now = new Date(),
 ): Date | null {
   const act = day.act?.trim();
   if (!act || !actRemindersEnabled(state.user)) return null;
-  if (getCurrentDevotional(state.devotionals, state.currentDevotionalId)?.id !== devotionalId) return null;
+  const current = getCurrentDevotional(state.devotionals, state.currentDevotionalId);
+  if (current?.id !== devotionalId) return null;
+  // The planner reminds about the furthest day read today, and that one is ahead of this.
+  if (getDaysReadToday(current, now).some((read) => read.dayNumber > day.dayNumber)) return null;
   return getActReminderFireAt(
     inferActSlot(act, day.actSlot),
     now,

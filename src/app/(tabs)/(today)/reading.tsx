@@ -94,7 +94,7 @@ import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
 import { CompletionCelebration } from '@/components/CompletionCelebration';
 import { getCompletionDismissRoute, type CompletionDismissTarget } from '@/lib/completion-dismiss-route';
-import { completionAnnouncement, getCompletionNextStep, resolveWeekCompletion } from '@/lib/completion-next-step';
+import { completionAnnouncement, resolveWeekCompletion, seriesNextStep } from '@/lib/completion-next-step';
 import { readSeriesWeeks, withholdsWeekPromise } from '@/lib/series-weeks';
 import { markActOutcome } from '@/lib/act-outcome';
 import { copySeed, takeCompletionOrdinal } from '@/lib/copy-variation';
@@ -112,7 +112,7 @@ import { ReflectionQuestionNav, type ReflectionKeyboardToolbarState } from '@/co
 import { READER_PAGE_PADDING, ReflectionFacingPage } from '@/components/reading/ReflectionFacingPage';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { MoreFromThisDaySheet } from '@/components/reading/MoreFromThisDaySheet';
-import { chooseOneThing, progressWeek, type OneThing } from '@/lib/reading-ending';
+import { chooseEnding, hadHardDay, progressWeek, type OneThing } from '@/lib/reading-ending';
 import { actReminderLine, previewActReminder } from '@/lib/act-reminder';
 import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { ScripturePracticeSheet, buildPracticeBibleHref } from '@/components/reading/ScripturePracticeSheet';
@@ -174,6 +174,8 @@ import { useSideRail } from '@/hooks/useSideRail';
 import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
 
 /** How long Undo stays on screen after a highlight. */
+/** How often an open page checks when the act would come back. */
+const ACT_LINE_REFRESH_MS = 30_000;
 const UNDO_TOAST_MS = Hold.undo;
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
@@ -733,7 +735,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
     const ref = scrollViewRef.current as unknown as Record<string, unknown> | null;
     const proto = ref ? Object.getPrototypeOf(ref) as Record<string, unknown> | null : null;
-    const options = { x: 0, y, animated: true };
+    const options = { x: 0, y, animated: !reducedMotion };
     const nativeRef = typeof ref?.getNativeScrollRef === 'function'
       ? (ref.getNativeScrollRef as () => unknown)()
       : null;
@@ -762,13 +764,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       UIManager.dispatchViewManagerCommand(
         readerScrollNativeTargetRef.current,
         'scrollTo',
-        [0, y, true],
+        [0, y, !reducedMotion],
       );
       return true;
     }
 
     return method !== 'none';
-  }, []);
+  }, [reducedMotion]);
 
   const currentDayEntries = useMemo(
     () => journalEntries.filter((e) => e.devotionalId === effectiveDevotionalId && e.dayNumber === viewingDay),
@@ -791,21 +793,19 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // the reader's own words, or the act when its reminder brought them here.
   const oneThing = useMemo<OneThing>(() => {
     if (!currentDayData || !effectiveDevotionalId) return 'none';
-    if (params.focus === 'act' && currentDayData.act) return 'act';
-    const choice = currentDayData.isRead
-      ? (answeredHere ? 'question' : 'none')
-      : chooseOneThing({
-        day: currentDayData,
-        devotionalId: effectiveDevotionalId,
-        devotionals,
-        journalEntries,
-        checkIns,
-        canWrite: premiumPolicy === 'granted',
-        now: calendarNow,
-      });
-    // The facing page already holds the questions.
-    return choice === 'question' && reflectionPlacement === 'facing' ? 'none' : choice;
-  }, [currentDayData, effectiveDevotionalId, params.focus, answeredHere, devotionals, journalEntries, checkIns, premiumPolicy, calendarNow, reflectionPlacement]);
+    return chooseEnding({
+      day: currentDayData,
+      devotionalId: effectiveDevotionalId,
+      devotionals,
+      journalEntries,
+      checkIns,
+      canWrite: premiumPolicy === 'granted',
+      now: calendarNow,
+      openedForAct: params.focus === 'act' && requestedDayNumber === viewingDay,
+      answered: answeredHere,
+      questionsBeside: reflectionPlacement === 'facing',
+    });
+  }, [currentDayData, effectiveDevotionalId, params.focus, requestedDayNumber, viewingDay, answeredHere, devotionals, journalEntries, checkIns, premiumPolicy, calendarNow, reflectionPlacement]);
 
   // Promise the act's return only when this phone will really show it.
   const [notificationsAllowed, setNotificationsAllowed] = useState(false);
@@ -818,12 +818,20 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       .catch(() => { if (current) setNotificationsAllowed(false); });
     return () => { current = false; };
   }, [oneThing, notificationPermissionEpoch]);
-  const actComesBack = useMemo(() => {
-    if (oneThing !== 'act' || !notificationsAllowed || premiumPolicy !== 'granted' || !currentDayData || !effectiveDevotionalId) return null;
-    const now = new Date();
-    const at = previewActReminder(useUnfoldStore.getState(), effectiveDevotionalId, currentDayData, now);
-    return at ? actReminderLine(at, now) : null;
-  }, [oneThing, notificationsAllowed, premiumPolicy, currentDayData, effectiveDevotionalId]);
+  // The time counts from the finish, so it is read again while the page is open.
+  const [actComesBack, setActComesBack] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => {
+      if (oneThing !== 'act' || !notificationsAllowed || premiumPolicy !== 'granted' || !currentDayData || !effectiveDevotionalId) return null;
+      const now = new Date();
+      const at = previewActReminder(useUnfoldStore.getState(), effectiveDevotionalId, currentDayData, now);
+      return at ? actReminderLine(at, now) : null;
+    };
+    setActComesBack(read());
+    if (oneThing !== 'act' || currentDayData?.isRead) return;
+    const timer = setInterval(() => setActComesBack(read()), ACT_LINE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [oneThing, notificationsAllowed, premiumPolicy, currentDayData, effectiveDevotionalId, calendarNow]);
 
   const availableSections = useMemo(() => {
     const sections = new Set(Object.keys(sectionOffsets) as ReaderSection[]);
@@ -966,7 +974,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     logEvent('act_outcome', { outcome, source: 'reading' });
   }, [effectiveDevotionalId, viewingDay]);
 
-  // Sets the prayer in the middle of the screen, with Amen under it.
+  // Brings the prayer up, with Amen under it.
   const handleGoToPrayer = useCallback(() => {
     Keyboard.dismiss();
     Haptics.selectionAsync();
@@ -1734,8 +1742,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, setScripturePracticeReturn, recordStreakRead, syncWidgets, seriesWeeks]);
 
   // Only the open overlay reads the step, so a hidden render skips the draw.
-  const completionNextStep = showCelebration
-    ? getCompletionNextStep(currentDevotional, viewingDay, celebrationType, new Date(), copySeed(), celebrationOrdinal)
+  const nextStudy = showCelebration && celebrationType === 'series'
+    ? seriesNextStep(copySeed(), celebrationOrdinal)
     : null;
   // The restrained week moment after day 7, 14 or 21 of a chaptered series.
   // It never replaces the series celebration on the last day.
@@ -3349,18 +3357,20 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         week={weekMoment}
         title={celebrationType === 'series' ? 'You finished the whole series.' : `Day ${viewingDay} is finished.`}
         message={currentDayData?.carryLine}
-        progress={progressWeek(viewingDay, totalDays)}
-        nextStep={completionNextStep ? {
-          title: celebrationType === 'series' ? completionNextStep.title : weekMoment?.nextLine ?? undefined,
-          detail: celebrationType === 'series' ? completionNextStep.detail : undefined,
+        progress={progressWeek(viewingDay, totalDays, currentDevotional?.days ?? [])}
+        nextStep={{
+          title: nextStudy?.title ?? weekMoment?.nextLine ?? undefined,
+          detail: nextStudy?.detail,
           primaryLabel: celebrationType === 'series' ? 'Choose next study' : completionReturnLabel,
           onPrimary: () => dismissCelebration(),
           secondaryLabel: 'More from this day',
           onSecondary: () => {
+            // A rating request would land on top of the sheet. The next finish can ask.
+            pendingReviewRef.current = null;
             dismissCelebration(null);
             openMoreTimer.current = setTimeout(() => setShowMore(true), Duration.fast);
           },
-        } : undefined}
+        }}
         type={celebrationType}
         ordinal={celebrationOrdinal}
         seriesReflectionSummary={
@@ -3378,6 +3388,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           devotionalId={effectiveDevotionalId ?? ''}
           companionLabel={companionLabel}
           nextDay={nextReadableDay}
+          hardDay={hadHardDay(checkIns, calendarNow)}
           onWrite={() => handleOpenJournal()}
           onScripture={(reference) => setScriptureSheetRef({ reference })}
           onActOutcome={handleActOutcome}

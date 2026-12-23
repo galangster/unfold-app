@@ -140,46 +140,12 @@ export function completionCopy(
     };
 }
 
-/**
- * The paragraph under "Up next" (lib/completion-next-step.ts), per state of
- * the next day. Each entry keeps the facts of the line it varies: a day that
- * opens tomorrow says so, a day still being prepared says so, and a day not
- * on the device names no date.
- */
-export const NEXT_STEP_DETAILS = {
-  ready: [
-    'Your next reading is ready whenever you are.',
-    'The next day is open now, if you want to keep going.',
-    'Your next reading is here when you want it.',
-    'You can go on to the next day now, or come back later.',
-    'The next day is ready. There is no hurry.',
-  ],
-  opensTomorrow: [
-    'Your next reading opens tomorrow. Take today’s words with you.',
-    'The next day opens tomorrow. Carry one line from today until then.',
-    'The next reading comes tomorrow. Let today’s settle first.',
-    'Your next reading opens tomorrow. Today’s is yours to keep thinking about.',
-    'The next day opens tomorrow. For now, today’s reading is enough.',
-  ],
-  preparing: [
-    'Your next reading is being prepared. You can find it on Today when it is ready.',
-    'The next day is being prepared. It will be on Today when it is ready.',
-    'Your next reading is being prepared now. Look for it on Today.',
-    'The next day is being prepared for you. Today will show it when it is ready.',
-  ],
-  ahead: [
-    'There is more ahead in this series. Return to Today for your next reading.',
-    'This series has more to come. Your next reading will be on Today.',
-    'More of this series is ahead. Look for the next reading on Today.',
-    'The series goes on from here. Find your next reading on Today.',
-    'There is more of this series to read. Today is where it will be.',
-  ],
-  series: [
-    'Your streak continues across series. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your completed series stays in your library.',
-    'Your completed series stays in your library, and your streak carries on. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow.',
-    'On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your streak continues, and this series stays in your library.',
-  ],
-} as const;
+/** The paragraph after a finished series (lib/completion-next-step.ts). */
+export const SERIES_NEXT_STEPS = [
+  'Your streak continues across series. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your completed series stays in your library.',
+  'Your completed series stays in your library, and your streak carries on. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow.',
+  'On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your streak continues, and this series stays in your library.',
+] as const;
 
 // ─── Today ──────────────────────────────────────────────────────────────────
 

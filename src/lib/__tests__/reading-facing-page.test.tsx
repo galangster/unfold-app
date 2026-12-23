@@ -703,6 +703,19 @@ describe('reader next step after a finished day', () => {
     act(() => tree.unmount());
   });
 
+  it('keeps words typed a moment before Amen', async () => {
+    seedReader();
+    const tree = await renderAt(PHONE);
+    act(() => { (responseInputs(tree.root)[0].props.onChangeText as (text: string) => void)('Still waiting.'); });
+    const [complete] = tree.root.findAllByProps({ testID: 'reading-complete-day' })
+      .filter((node) => typeof node.props.onPress === 'function');
+    await act(async () => { (complete.props.onPress as () => void)(); });
+    const saved = useUnfoldStore.getState().getJournalEntry(DEVOTIONAL_ID, 1)?.questionResponses;
+    expect(saved).toEqual([expect.objectContaining({ question: QUESTION, response: 'Still waiting.' })]);
+    expect(responseInputs(tree.root)[0].props.value).toBe('Still waiting.');
+    act(() => tree.unmount());
+  });
+
   it('offers a return to Today on a finished day', async () => {
     seedReader({ isRead: true });
     const tree = await renderAt(PHONE);

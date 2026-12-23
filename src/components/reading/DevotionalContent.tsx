@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type React from 'react';
-import { View, TouchableOpacity, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, View, TouchableOpacity, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon, BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import Animated, {
@@ -198,6 +198,7 @@ export function DevotionalContent({
   readingProgress,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
+  const prayerHeadingRef = useRef<View>(null);
   const actLocatedRef = useRef(false);
   const layoutCommitFrameRef = useRef<number | null>(null);
   const [reflectionLayoutCommitSignal, setReflectionLayoutCommitSignal] = useState(0);
@@ -405,7 +406,11 @@ export function DevotionalContent({
       testID="reading-go-to-prayer"
       variant="soft"
       label="Go on to the prayer"
-      onPress={onGoToPrayer}
+      onPress={() => {
+        onGoToPrayer();
+        const heading = prayerHeadingRef.current && findNodeHandle(prayerHeadingRef.current);
+        if (heading) AccessibilityInfo.setAccessibilityFocus(heading);
+      }}
       style={dcStyles.goToPrayer}
     />
   ) : null;
@@ -748,7 +753,7 @@ export function DevotionalContent({
           onLayout={(event) => onSectionLayout?.('prayer', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
           {oneThing ? (
-            <EndingPrayer prayer={day.isRead ? day.closingPrayer : withoutAmen(day.closingPrayer)} ownWords={ownWords} fontSize={fontSize} progress={readingProgress} />
+            <EndingPrayer headingRef={prayerHeadingRef} prayer={day.isRead ? day.closingPrayer : withoutAmen(day.closingPrayer)} ownWords={ownWords} fontSize={fontSize} progress={readingProgress} />
           ) : (<>
           <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: Spacing[8] }} />
           <ReaderSectionHeader typography={reflectionTypography} label="A prayer" textColor={colors.text} />

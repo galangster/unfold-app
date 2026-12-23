@@ -5,7 +5,7 @@
  */
 import { ACT_OUTCOME_NOTES, actOutcomeNote, completionCopy, completionVariation } from '@/constants/daily-copy';
 import type { CopyVariation } from '@/lib/variation-bag';
-import { getCompletionNextStep } from '../completion-next-step';
+import { seriesNextStep } from '../completion-next-step';
 import {
   actNoteOrdinal,
   COPY_MEMORY_KEY_PREFIX,
@@ -33,7 +33,6 @@ jest.mock('@/lib/mmkv-storage', () => ({
 
 beforeEach(() => mockValues.clear());
 
-const NOON = new Date(2026, 9, 16, 12);
 
 /** Every field the overlay draws, for one completion. */
 const OVERLAY_FIELDS: Record<string, (variation: CopyVariation) => string> = {
@@ -41,8 +40,7 @@ const OVERLAY_FIELDS: Record<string, (variation: CopyVariation) => string> = {
   dayLine: (v) => completionCopy('day', v).message,
   seriesTitle: (v) => completionCopy('series', v).title,
   seriesLine: (v) => completionCopy('series', v).message,
-  nextStepAhead: (v) => getCompletionNextStep(null, 2, 'day', NOON, v.seed, v.dayIndex).detail,
-  nextStepSeries: (v) => getCompletionNextStep(null, 2, 'series', NOON, v.seed, v.dayIndex).detail,
+  nextStepSeries: (v) => seriesNextStep(v.seed, v.dayIndex).detail,
 };
 const ACT_OUTCOMES = Object.keys(ACT_OUTCOME_NOTES) as (keyof typeof ACT_OUTCOME_NOTES)[];
 

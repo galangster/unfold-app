@@ -48,7 +48,7 @@ interface CompletionCelebrationProps {
    */
   week?: { title: string; line: string; spokenLine: string } | null;
   /** One sun for each of the seven days around this one. */
-  progress?: { first: number; count: number; done: number };
+  progress?: { first: number; done: boolean[] };
   nextStep?: {
     title?: string;
     detail?: string;
@@ -269,10 +269,10 @@ export function CompletionCelebration({
                 testID="completion-progress"
                 accessible
                 accessibilityRole="image"
-                accessibilityLabel={`${progress.done} of ${progress.count} days finished`}
+                accessibilityLabel={`Days ${progress.first} to ${progress.first + progress.done.length - 1}: ${progress.done.filter(Boolean).length} of ${progress.done.length} finished`}
                 style={[{ marginTop: Spacing['8'], flexDirection: 'row', gap: Spacing['3'] }, subtitleStyle]}
               >
-                {Array.from({ length: progress.count }, (_, index) => (
+                {progress.done.map((done, index) => (
                   <View
                     key={index}
                     style={{
@@ -281,7 +281,7 @@ export function CompletionCelebration({
                       borderRadius: Radius.full,
                       borderWidth: 1.5,
                       borderColor: colors.accent,
-                      backgroundColor: index < progress.done ? colors.accent : undefined,
+                      backgroundColor: done ? colors.accent : undefined,
                     }}
                   />
                 ))}

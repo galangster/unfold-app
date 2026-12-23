@@ -2,7 +2,7 @@
  * The end of a reading: one thing for this reader (lib/reading-ending), then
  * the day's prayer. Everything else waits in MoreFromThisDaySheet.
  */
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -122,12 +122,13 @@ function EndingLight({ progress }: { progress?: SharedValue<number> }) {
 }
 
 /** The prayer that ends the reading. Amen, under it, finishes the day. */
-export function EndingPrayer({ prayer, ownWords, fontSize, progress }: {
+export function EndingPrayer({ prayer, ownWords, fontSize, progress, headingRef }: {
   prayer: string;
   /** What the reader just wrote, so they pray with it in view. */
   ownWords?: string;
   fontSize: ReaderFontSize;
   progress?: SharedValue<number>;
+  headingRef?: Ref<View>;
 }) {
   const { colors } = useTheme();
   const readingFont = useReadingFont();
@@ -137,6 +138,8 @@ export function EndingPrayer({ prayer, ownWords, fontSize, progress }: {
   return (
     <View style={styles.prayer}>
       <EndingLight progress={progress} />
+      {/* The page shows no heading here, so a screen reader is told what this is. */}
+      <View ref={headingRef} accessible accessibilityRole="header" accessibilityLabel="A prayer" collapsable={false} style={styles.heading} />
       {ownShown ? (
         <Text
           testID="reading-own-words"
@@ -170,6 +173,7 @@ const styles = StyleSheet.create({
   edge: { alignSelf: 'flex-start', marginTop: Spacing['4'], marginLeft: -Spacing['4'] },
   prayer: { paddingTop: Spacing['20'], paddingHorizontal: Spacing['6'], alignItems: 'center' },
   light: { position: 'absolute', top: -Spacing['16'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },
+  heading: { alignSelf: 'stretch', height: 1 },
   own: { textAlign: 'center', marginBottom: Spacing['6'] },
   centered: { textAlign: 'center' },
 });

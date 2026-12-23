@@ -2,8 +2,9 @@
  * Everything the end of a reading no longer lays out: both questions, the
  * related passages, the act, the prayer on its own, the companion and Share.
  */
-import { useCallback, useEffect, useRef, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Sheet } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +26,8 @@ interface MoreFromThisDaySheetProps {
   companionLabel: string;
   /** The next day, when it can be read now. */
   nextDay?: { dayNumber: number; title: string } | null;
+  /** The last check-in was a hard one, so help stays one tap away. */
+  hardDay?: boolean;
   onWrite: () => void;
   onScripture: (reference: string) => void;
   onActOutcome: (outcome: 'done' | 'skipped') => void;
@@ -59,11 +62,12 @@ function Row({ Icon, title, detail, onPress, testID }: {
 }
 
 export function MoreFromThisDaySheet({
-  visible, onClose, day, devotionalId, companionLabel, nextDay,
+  visible, onClose, day, devotionalId, companionLabel, nextDay, hardDay,
   onWrite, onScripture, onActOutcome, onPrayer, onCompanion, onShare, onNextDay,
 }: MoreFromThisDaySheetProps) {
   const { colors } = useTheme();
   const actNote = useActNote(day, devotionalId, day.dayNumber);
+  const [showHelp, setShowHelp] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -72,6 +76,7 @@ export function MoreFromThisDaySheet({
   // choice waits until the sheet is gone.
   const handleClosed = useCallback(() => {
     onClose();
+    setShowHelp(false);
     const action = pending.current;
     pending.current = null;
     if (action) timer.current = setTimeout(action, Duration.fast);
@@ -151,6 +156,17 @@ export function MoreFromThisDaySheet({
               onPress={choose(onCompanion)}
             />
             <Row testID="more-share" Icon={UploadSimpleIcon} title="Share" detail="A line from this reading" onPress={choose(onShare)} />
+            {hardDay && !showHelp ? (
+              <Button
+                variant="ghost"
+                quiet
+                label="I need help right now"
+                accessibilityHint="Shows crisis lines you can call or text"
+                onPress={() => setShowHelp(true)}
+                style={styles.help}
+              />
+            ) : null}
+            {hardDay && showHelp ? <CrisisResourcesCard crisis={{ selfHarm: true, abuse: false, assault: false }} /> : null}
           </View>
         );
       }}
@@ -171,5 +187,6 @@ const styles = StyleSheet.create({
   rowTop: { alignItems: 'flex-start' },
   words: { flex: 1 },
   detail: { ...Typography.uiMd, marginTop: Spacing['0.5'] },
+  help: { alignSelf: 'flex-start', marginTop: Spacing['3'], marginLeft: -Spacing['4'] },
   outcomes: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['3'] },
 });

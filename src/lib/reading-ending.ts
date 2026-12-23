@@ -82,20 +82,48 @@ export function chooseOneThing({
     wrote: wroteOn(journalEntries, id, row.dayNumber),
     did: row.actOutcome === 'done',
   }));
+  if (recent.filter(({ wrote }) => wrote).length >= WRITES_AT) return 'question';
   // Neither has been used for three days: each kind gets three days in turn.
   if (!recent.slice(0, RUN).some(({ wrote, did }) => wrote || did)) {
     return Math.floor(finished.length / RUN) % 2 === 0 ? 'question' : 'act';
   }
-  return recent.filter(({ wrote }) => wrote).length >= WRITES_AT ? 'question' : 'act';
+  return 'act';
+}
+
+/**
+ * What this visit to the reading ends with. A finished day asks for nothing
+ * new. An answer already given stays where the reader can change it, and a
+ * hard day keeps help on the page after Amen too.
+ */
+export function chooseEnding({ openedForAct, answered, questionsBeside, ...input }: OneThingInput & {
+  /** The act's reminder brought the reader to this very day. */
+  openedForAct: boolean;
+  /** The day's first question has the reader's words. */
+  answered: boolean;
+  /** The facing page already holds the questions. */
+  questionsBeside: boolean;
+}): OneThing {
+  if (openedForAct && input.day.act?.trim()) return 'act';
+  const hard = hadHardDay(input.checkIns, input.now);
+  const choice = answered && (input.day.isRead || !hard) ? 'question'
+    : hard ? 'rest'
+      : input.day.isRead ? 'none' : chooseOneThing(input);
+  return choice === 'question' && questionsBeside ? 'none' : choice;
 }
 
 /**
  * The seven days a progress row shows: the whole series when it is a week or
  * less, otherwise the seven this day belongs to.
  */
-export function progressWeek(dayNumber: number, totalDays: number): { first: number; count: number; done: number } {
+export function progressWeek(
+  dayNumber: number,
+  totalDays: number,
+  days: readonly Pick<DevotionalDay, 'dayNumber' | 'isRead'>[],
+): { first: number; done: boolean[] } {
   const first = Math.floor((dayNumber - 1) / 7) * 7 + 1;
-  return { first, count: Math.max(1, Math.min(7, totalDays - first + 1)), done: dayNumber - first + 1 };
+  const read = new Set(days.filter((day) => day.isRead).map((day) => day.dayNumber)).add(dayNumber);
+  const count = Math.max(1, Math.min(7, totalDays - first + 1));
+  return { first, done: Array.from({ length: count }, (_, index) => read.has(first + index)) };
 }
 
 /** The prayer without its own closing amen, for the page where the reader says it. */
