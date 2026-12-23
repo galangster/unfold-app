@@ -340,7 +340,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
     >
       <HeroGround active={ambienceVisible}>
         <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Choose a new devotional thread for the season you’re in now.</Text>
+        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Start a new series for the season you’re in now.</Text>
       </HeroGround>
 
       <View style={styles.heroCtaRow}>
@@ -348,10 +348,10 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
           activeOpacity={PressOpacity.default}
           onPress={onCreateNew}
           accessibilityRole="button"
-          accessibilityLabel="Start a new study"
+          accessibilityLabel="Start a new series"
           style={[styles.returningCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.08) }]}
         >
-          <Text style={[styles.returningCtaText, { color: colors.text }]}>Start a New Study</Text>
+          <Text style={[styles.returningCtaText, { color: colors.text }]}>Start a New Series</Text>
           <Text style={[styles.returningCtaArrow, { color: colors.accent }]}>→</Text>
         </TouchableOpacity>
       </View>
