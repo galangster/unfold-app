@@ -1030,7 +1030,7 @@ export function useCompanionChat() {
       // too; only real reply text is worth quoting back.
       const previousReply =
         (companionMessage.status === 'complete' || companionMessage.interrupted)
-          && companionMessage.content !== CRISIS_REPLY
+          && !companionMessage.content.startsWith(CRISIS_REPLY)
           ? companionMessage.content
           : '';
       return runTurnToTheEnd(target.userMessage.content, {
