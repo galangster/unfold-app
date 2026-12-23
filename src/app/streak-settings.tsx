@@ -149,6 +149,9 @@ function FactRow({ label, detail, value, divided }: { label: string; detail?: st
   );
 }
 
+/** Four tiers share one row, so their labels stop growing before they touch. */
+const ROADMAP_MAX_SCALE = 1.3;
+
 export default function StreakSettingsScreen() {
   const guardedBack = useGuardedBack();
   const { colors, isDark } = useTheme();
@@ -299,6 +302,7 @@ export default function StreakSettingsScreen() {
                   weight={isActive || isPast ? 'fill' : 'light'}
                 />
                 <Text
+                  maxFontSizeMultiplier={ROADMAP_MAX_SCALE}
                   style={[
                     ssStyles.tierRoadmapName,
                     {
@@ -309,7 +313,7 @@ export default function StreakSettingsScreen() {
                 >
                   {tier.name}
                 </Text>
-                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
+                <Text maxFontSizeMultiplier={ROADMAP_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
                   {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
                 </Text>
               </View>

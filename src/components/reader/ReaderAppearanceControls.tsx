@@ -99,7 +99,8 @@ export function ReaderAppearanceControls({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
     >
-      <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
+      {/* Three choices share one row, so they stop growing before they touch. */}
+      <Text maxFontSizeMultiplier={1.4} style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
         {label}
       </Text>
     </TouchableOpacity>

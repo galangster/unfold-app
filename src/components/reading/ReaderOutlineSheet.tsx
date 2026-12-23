@@ -50,6 +50,9 @@ function entryPreview(entry: JournalEntry): string {
  * Reader outline behind the book icon: jump to a section, a highlight, or a
  * reflection written for this day.
  */
+/** Three tabs share one row, so their labels stop growing before they touch. */
+const TAB_MAX_SCALE = 1.3;
+
 export function ReaderOutlineSheet({
   visible,
   onClose,
@@ -115,6 +118,7 @@ export function ReaderOutlineSheet({
               accessibilityLabel={`${t.label}, ${counts[t.id]} ${counts[t.id] === 1 ? 'item' : 'items'}`}
             >
               <Text
+                maxFontSizeMultiplier={TAB_MAX_SCALE}
                 style={[
                   styles.tabLabel,
                   { color: active ? colors.text : colors.textMuted, fontFamily: active ? FontFamily.uiMedium : FontFamily.ui },
@@ -122,7 +126,7 @@ export function ReaderOutlineSheet({
               >
                 {t.label}
               </Text>
-              <Text style={[styles.tabCount, { color: colors.textMuted }]}>{counts[t.id]}</Text>
+              <Text maxFontSizeMultiplier={TAB_MAX_SCALE} style={[styles.tabCount, { color: colors.textMuted }]}>{counts[t.id]}</Text>
             </TouchableOpacity>
           );
         })}
