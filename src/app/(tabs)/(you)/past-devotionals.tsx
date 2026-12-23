@@ -18,7 +18,7 @@ import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { firstReadingLabel, filterShelf, resolveShelfSelection, seriesReadingProgress, type ShelfFilter } from '@/lib/bookshelf';
+import { firstReadingLabel, filterShelf, resolveShelfSelection, seriesReadingProgress, shelfProgressLabel, type ShelfFilter } from '@/lib/bookshelf';
 import { clearShelfOpening, useShelfOpening } from '@/lib/shelf-opening';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
@@ -251,9 +251,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           <TouchableOpacity activeOpacity={PressOpacity.default} style={styles.action} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} accessibilityRole="button">
             <Text style={[styles.actionText, { color: colors.accent }]}>{devotionals.length ? 'Show all series' : 'Go to Today'}</Text>
           </TouchableOpacity>
-        </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <TouchableOpacity activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
+        </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <TouchableOpacity activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
           <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact />
-          {firstReadingLabel(item) ? <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{firstReadingLabel(item)}</Text> : null}
+          <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{[firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(' · ')}</Text>
         </TouchableOpacity>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
           <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2] }}>
             <AnimatedShelfScrollView ref={list} horizontal

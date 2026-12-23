@@ -3,6 +3,7 @@ import {
   filterShelf,
   resolveShelfSelection,
   seriesReadingProgress,
+  shelfProgressLabel,
 } from "../bookshelf";
 import {
   countReadDays,
@@ -73,6 +74,18 @@ describe("bookshelf reading progress", () => {
       complete: true,
     });
     expect(isSeriesComplete(series)).toBe(true);
+  });
+
+  it("says how far a series has been read", () => {
+    const days = (read: number, total: number) =>
+      Array.from({ length: total }, (_, i) => day(i + 1, { isRead: i < read }));
+    const label = (read: number, total: number) =>
+      shelfProgressLabel(
+        book({ totalDays: total, seriesArc: undefined, days: days(read, total) }),
+      );
+    expect(label(2, 7)).toBe("2 of 7 readings");
+    expect(label(0, 1)).toBe("0 of 1 reading");
+    expect(label(7, 7)).toBe("Completed");
   });
 
   it("uses valid canonical day hints when the planned total is missing", () => {
