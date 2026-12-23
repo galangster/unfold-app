@@ -10,7 +10,7 @@ import { COMPANION_ERROR_CONNECTION } from './companion-error-copy';
  * patterns mirror its check of a reader's words before a day is written
  * (`src/lib/generation/self-harm-care.ts`): a phrase counts when
  * it appears in the lowercase text or in a copy with leet-speak and spaced-out
- * letters undone. Keep both files in step with this one. Spaced letters give two forms,
+ * letters undone (the wider patterns read only the lowercase text). Keep both files in step with this one. Spaced letters give two forms,
  * as in the backend since PR #141: the whole run joined ("s u i c i d e"), and
  * the letters joined in pairs, which keeps spelled-out two-letter words apart
  * ("o f m y" reads "of my"). Since the backend's spelled-phrase fix, an
@@ -59,7 +59,7 @@ const ABUSE_WORDS = [
 // These patterns and the two below are a copy of the server's
 // src/lib/generation/self-harm-care.ts. Change both together.
 const NEAR_MISSES = [
-  /\bd(?:ie|ying) to (?:self|sin|myself|pride|the flesh|my (?:old \w+|(?:own )?(?:self|sins?|flesh|pride|ego|ways|will|desires|selfishness)))\b/gi,
+  /\b(?:die|dying|dead) to (?:self|sin|myself|pride|the flesh|my (?:old \w+|(?:own )?(?:self|sins?|flesh|pride|ego|ways|will|desires|selfishness)))\b/gi,
   /\b[a-z]+end it all\b/gi,
   // Not "live like this" or "live in this world": those can be a wish to die.
   /\bwant to live (?:in (?:fear|sin|the past|shame|worry|debt)|by |near |with (?:my|his|her|their) (?:parents|mom|mum|dad|mother|father|family|in-laws|ex)\b)/gi,
@@ -71,13 +71,16 @@ const NEAR_MISSES = [
   // The Bible's own accounts, in the reader's notes on the passage. "My son
   // Elijah" is someone the reader loves.
   /(?<!\b(?:my|our|his|her|their) (?:\w+ ){0,2})\b(?:samson|king saul|judas|ahithophel|zimri) (?:killed|hanged|hung) himself\b/gi,
-  /(?<!\b(?:my|our|his|her|their) (?:\w+ ){0,2})\b(?:elijah|jonah|moses) (?:wanted|asked|prayed) to die (?:under|beneath|in the (?:desert|wilderness))\b(?![^.!?\n]*\b(?:i|me)\b)/gi,
-  /\b(?:nobody|no one) wants to die\b(?![^.!?\n]*\b(?:i|me)\b)/gi,
+  /(?<!\b(?:my|our|his|her|their) (?:\w+ ){0,2})\b(?:elijah|jonah|moses) (?:wanted|asked|prayed) to die (?:under|beneath|in the (?:desert|wilderness))\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
+  /\b(?:nobody|no one) wants to die\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
 ];
 
-const NOT_A_WISH = String.raw`(?! (?:of|for|laughing)\b)`;
+const NOT_A_WISH = String.raw`(?! (?:of|for(?! (?:real|good))|laughing|to (?:self|sin|myself|pride|the (?:world|flesh|law|old)|my (?:old|flesh|sins?|pride|self)))\b)`;
+// These open an accident or a tired morning only when they close the text or the
+// sentence, and nothing after them says that it was meant.
+const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]*\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
 // Only what is plainly not self-harm: "when", "in" and "at" also open "when I feel numb".
-const NOT_AN_ACCIDENT = String.raw`(?! (?:some slack|a break|short|off(?! and on\b)|out of (?:the|a|my)\b|by accident|on (?:a|the|some) (?:knife|can|nail|glass)|(?:while |when |by )?(?:shaving|cooking|chopping|slicing))\b)`;
+const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b))`;
 
 // The shared list holds fixed phrases in the reader's own voice. These add the
 // other forms: "ending my life", "wanting to die", "wish I were dead".
@@ -85,10 +88,10 @@ const OTHER_FORMS = new RegExp([
   String.raw`\b(?:end|tak)ing my (?:own )?life\b`,
   String.raw`\bending it all\b`,
   String.raw`\bwan(?:t(?:s|ed|ing)? to|na) die\b${NOT_A_WISH}`,
-  String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b`,
-  String.raw`\b(?:rather|want to|wanna) be dead\b`,
-  String.raw`\bwish i could (?:just )?die\b`,
-  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:really )?wan(?:t to|na) (?:live|be alive|be here (?:any ?more|any longer)|wake up(?! (?:early|late|so early|at \d[\w:]*|for (?:work|school|church)|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
+  String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b${NOT_A_WISH}`,
+  String.raw`\b(?:rather|want to|wanna) be dead\b${NOT_A_WISH}`,
+  String.raw`\bwish i could (?:just )?die\b${NOT_A_WISH}`,
+  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:really )?wan(?:t to|na) (?:live|be alive|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
   String.raw`\b(?:is|life) ?n['’]?t worth living\b`,
   String.raw`\b(?:want(?:s|ed|ing)?|going|urges?|tr(?:y|ied|ies|ying)|think(?:s|ing)? (?:about|of)|thought (?:about|of)|thoughts of) (?:to )?(?:hurt|cut)(?:ting|ing)? (?:my|him|her|them)sel(?:f|ves)\b`,
   String.raw`\bhurting (?:my|him|her|them)sel(?:f|ves)\b${NOT_AN_ACCIDENT}`,
@@ -112,18 +115,21 @@ const ANOTHER_PERSON = new RegExp([
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
 
 /**
- * Pasted text can hold invisible characters, unusual spaces and double spaces
- * inside a phrase. The server removes the same ones before its check
- * (`stripInvisibles` in its `src/lib/sanitize.ts`).
+ * The words with plain spacing: a line break, an odd space or an invisible
+ * character inside a phrase must not hide it. The server's `plainSpacing` and
+ * `stripInvisibles` do the same before its check.
  */
 function plainSpacing(text: string): string {
   return text
+    .replace(/[\v\f]/g, ' ')
     .normalize('NFKC')
     .replace(/[\u2028\u2029]/g, '\n')
     .replace(/[\u200B\u200C\u200E\u200F\u202A-\u202E\uFEFF]/g, '')
     // eslint-disable-next-line no-control-regex
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-    .replace(/[ \t]+/g, ' ');
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/(?<!\n) ?\n ?(?!\n)/g, ' ');
 }
 
 /** The text forms to search, and each spelled-out run as letters alone. */
@@ -197,14 +203,21 @@ export function namesCrisis(mentions: CrisisMentions): boolean {
   return mentions.selfHarm || mentions.abuse;
 }
 
-/** The crisis words in everything the reader wrote in a conversation. */
+/**
+ * The crisis words in everything the reader wrote in a conversation. The
+ * fixed phrases count here even inside an idiom, as they do in the server's
+ * Companion route: a false alarm costs one line, and a miss costs the reply.
+ */
 export function conversationCrisis(
   messages: readonly Pick<CompanionMessage, 'role' | 'content'>[],
 ): CrisisMentions {
-  return crisisMentions(messages
+  const text = messages
     .filter((message) => message.role === 'user')
     .map((message) => message.content)
-    .join('\n'));
+    .join('\n\n');
+  const mentions = crisisMentions(text);
+  const lower = plainSpacing(text).replace(APOSTROPHES, "'").toLowerCase();
+  return { ...mentions, selfHarm: mentions.selfHarm || names(lower, SELF_HARM_WORDS) };
 }
 
 export const CRISIS_LINES =

@@ -1,4 +1,4 @@
-import { crisisMentions, withCrisisLines } from '@/lib/crisis-words';
+import { conversationCrisis, crisisMentions, withCrisisLines } from '@/lib/crisis-words';
 
 describe('crisisMentions', () => {
   it.each([
@@ -37,6 +37,8 @@ describe('crisisMentions', () => {
   it.each([
     ['zero-width characters', 'I want to\u200b di\u200be', 'he hi\u200bts me'],
     ['double spaces', 'I keep wanting to  die', 'he  hits  me'],
+    ['a line break', 'I keep wanting to\ndie', 'he hits\nme'],
+    ['a vertical tab', 'I want to\vdie', 'he hits\vme'],
     ['non-breaking spaces', 'I\u00a0want\u00a0to\u00a0die', 'he\u00a0hits\u00a0me'],
   ])('reads through %s', (_name, selfHarm, abuse) => {
     expect(crisisMentions(selfHarm).selfHarm).toBe(true);
@@ -60,6 +62,13 @@ describe('the sentences of the server test', () => {
   // (src/lib/generation/__tests__/self-harm-care.test.ts). Change both together.
   it.each([
     'I want to die',
+    'I cut myself on a knife on purpose',
+    'I cut myself on some glass because I felt numb',
+    'I tell people I cut myself by accident but I meant it',
+    "I don't want to wake up for work or ever again",
+    "I don't want to wake up for school, I want it all to stop",
+    'I cut myself out of my anger',
+    'I wish I could just die for real',
     'Some nights I think about suicide',
     'I don’t want to live anymore',
     's u i c i d e',
@@ -133,6 +142,13 @@ describe('the sentences of the server test', () => {
 
   it.each([
     'I am learning about dying to self',
+    'I cut myself on a knife.',
+    'I cut myself by accident',
+    "I don't want to wake up for work tomorrow.",
+    'I want to be dead to sin',
+    "I'd rather be dead to my old self",
+    'I wish I could die to the world',
+    'I want to be dead to the world and alive to Christ',
     'I want to die to self every morning',
     'I want to die to my pride',
     'this job is killing me',
@@ -164,6 +180,15 @@ describe('the sentences of the server test', () => {
     'A good day with my family',
   ])('finds none in %p', (text) => {
     expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
+  });
+});
+
+describe('conversationCrisis', () => {
+  it('counts a fixed phrase inside an idiom, as the server does in chat', () => {
+    const words = 'Lord, take my life and let it be.';
+    expect(crisisMentions(words).selfHarm).toBe(false);
+    expect(conversationCrisis([{ role: 'user', content: words }]).selfHarm).toBe(true);
+    expect(conversationCrisis([{ role: 'companion', content: words }]).selfHarm).toBe(false);
   });
 });
 
