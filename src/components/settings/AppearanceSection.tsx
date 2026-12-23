@@ -151,7 +151,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                       accessibilityRole="radio"
                       accessibilityState={{ checked: isSelected }}
                       accessibilityLabel={isLocked ? `${theme.name} accent theme, premium only` : `${theme.name} accent theme`}
-                      style={{ alignItems: 'center', width: 56 }}
+                      style={{ alignItems: 'center', minWidth: 56 }}
                     >
                       <View
                         style={{

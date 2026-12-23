@@ -23,19 +23,18 @@ const youSrc = fs.readFileSync(
 );
 
 describe('Settings appearance rows Dynamic Type contract (RT-DYN-1/RT-DYN-2)', () => {
-  it('defines the settings-row scale caps', () => {
-    expect(appearanceSrc).toContain('const SETTINGS_LABEL_MAX_SCALE = 1.4;');
-    expect(appearanceSrc).toContain('const SETTINGS_CHIP_MAX_SCALE = 1.2;');
+  it('drops the Theme and Text size controls under their labels instead of capping the text', () => {
+    expect(appearanceSrc).toContain('shouldStackSettingsPreferenceRow(measuredCardWidth, fontScale)');
+    for (const label of ['Theme', 'Text size']) {
+      const row = appearanceSrc.slice(0, appearanceSrc.indexOf(`label="${label}"`)).lastIndexOf('<SettingsControlRow');
+      expect(row).toBeGreaterThan(-1);
+      expect(appearanceSrc.slice(row, appearanceSrc.indexOf('>', appearanceSrc.indexOf('stack=', row)))).toContain('stack={stackPreferenceRows}');
+    }
+    expect(appearanceSrc).not.toContain('maxFontSizeMultiplier');
   });
 
-  it('caps both row labels and the theme chips', () => {
-    // Theme and Text size share PreferenceChipRow, which applies the label cap
-    // once. The theme chips still set the chip cap at each control.
-    expect(appearanceSrc).toContain('function PreferenceChipRow');
-    expect(appearanceSrc).toContain('label="Theme"');
-    expect(appearanceSrc).toContain('label="Text size"');
-    expect((appearanceSrc.match(/maxFontSizeMultiplier=\{SETTINGS_LABEL_MAX_SCALE\}/g) ?? []).length).toBe(1);
-    expect((appearanceSrc.match(/maxFontSizeMultiplier=\{SETTINGS_CHIP_MAX_SCALE\}/g) ?? []).length).toBe(1);
+  it('lets an accent swatch grow with its name', () => {
+    expect(appearanceSrc).toContain("alignItems: 'center', minWidth: 56");
   });
 });
 
