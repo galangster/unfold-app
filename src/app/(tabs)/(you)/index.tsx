@@ -291,18 +291,18 @@ export default function YouScreen() {
                         width: 36,
                         height: 36,
                         borderRadius: Radius.chip,
-                        backgroundColor: alpha(colors.accent, 0.06),
+                        backgroundColor: colors.buttonBackground,
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginRight: Spacing['3.5'],
                       }}
                     >
-                      <item.icon size={18} color={colors.accent} weight="light" />
+                      <item.icon size={18} color={colors.text} weight="light" />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text
                         style={{
-                          fontFamily: FontFamily.uiMedium,
+                          fontFamily: FontFamily.ui,
                           fontSize: FontSize.subhead,
                           color: colors.text,
                         }}

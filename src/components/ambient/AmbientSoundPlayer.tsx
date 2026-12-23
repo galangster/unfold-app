@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1 },
   title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, marginTop: Spacing[1] },
+  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing[1] },
   iconButton: {
     minWidth: 44,
     minHeight: 44,

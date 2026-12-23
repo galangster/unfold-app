@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   },
   source: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     marginTop: Spacing[4],
     letterSpacing: Tracking.label,
   },

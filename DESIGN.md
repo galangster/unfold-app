@@ -162,6 +162,7 @@ The source gives three rules in its comments:
 
 - `sectionHeader` uses sentence case. It replaces a label with a rule above a content group.
 - `cardMeta` sits below the card title.
+- `FontSize.micro` (11) is for badges, counts and labels inside a drawing. Anything a reader reads as words is 12 or larger.
 - `onboardingHeadline` is the one scale for each onboarding question.
 
 ## Spacing
@@ -250,6 +251,8 @@ Source: `src/components/ui`.
 | `Sheet` | A bottom sheet with standard layout |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
+| `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
+| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger. `Button`, `Chip` and `OptionCard` use it |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 

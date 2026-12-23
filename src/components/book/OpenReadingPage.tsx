@@ -241,11 +241,11 @@ const styles = StyleSheet.create({
   savedPlace: {
     paddingRight: Spacing[16],
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[14],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   chapter: { ...Typography.cardMeta, marginBottom: Spacing['2'] },
-  hint: { position: 'absolute', left: 24, right: 78, bottom: 12, fontFamily: FontFamily.ui, fontSize: FontSize.micro, lineHeight: Leading[16] },
+  hint: { position: 'absolute', left: 24, right: 78, bottom: 12, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
   cornerButton: { position: 'absolute', right: 0, bottom: 0, width: 76, height: 76 },
   turnCorner: {
     position: 'absolute',
@@ -257,8 +257,8 @@ const styles = StyleSheet.create({
   place: {
     marginTop: Spacing['2.5'],
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[16],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
 });

@@ -24,6 +24,7 @@ import type { Note } from '@/lib/store';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { actionsRestOpen } from '@/components/ui/swipe-motion';
 
 const ACTION_WIDTH = 56;
 
@@ -130,14 +131,8 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           translateX.value = clamp(raw, -totalActionsWidth, 0);
         })
         .onEnd((e) => {
-          const isOpen = translateX.value < -snapThreshold;
-          const isFlick = e.velocityX < -500;
-
-          if (isOpen || isFlick) {
-            translateX.value = withTiming(-totalActionsWidth, TIMING_CONFIG);
-          } else {
-            translateX.value = withTiming(0, TIMING_CONFIG);
-          }
+          const open = actionsRestOpen(translateX.value, e.velocityX, snapThreshold);
+          translateX.value = withTiming(open ? -totalActionsWidth : 0, TIMING_CONFIG);
         }),
     [contextX, translateX, snapThreshold, totalActionsWidth],
   );

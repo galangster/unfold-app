@@ -17,6 +17,7 @@ import { useTheme } from '@/lib/theme';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { actionsRestOpen } from '@/components/ui/swipe-motion';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
@@ -87,7 +88,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
           translateX.value = clamp(contextX.value + e.translationX, -actionWidth, 0);
         })
         .onEnd((e) => {
-          const open = translateX.value < -snapThreshold || e.velocityX < -500;
+          const open = actionsRestOpen(translateX.value, e.velocityX, snapThreshold);
           translateX.value = withTiming(open ? -actionWidth : 0, TIMING_CONFIG);
         }),
     [contextX, translateX, snapThreshold, actionWidth],

@@ -25,9 +25,9 @@ export function SettingsSectionHeader({ label }: { label: string }) {
 }
 
 /** Grouped-card chrome shared by the settings section cards. */
-export function getSettingsCardStyle(colors: { inputBackground: string; border: string }): ViewStyle {
+export function getSettingsCardStyle(colors: { backgroundElevated: string; border: string }): ViewStyle {
   return {
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.backgroundElevated,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: colors.border,

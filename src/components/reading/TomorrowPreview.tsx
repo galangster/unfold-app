@@ -81,8 +81,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[14],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     letterSpacing: Tracking.wide,
     textAlign: 'left',
   },

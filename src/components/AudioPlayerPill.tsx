@@ -45,6 +45,7 @@ import { Duration, Ease, Loop } from '@/constants/animations';
 import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -125,7 +126,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
       translateX.value = e.translationX;
     })
     .onEnd((e) => {
-      if (Math.abs(e.translationX) > SWIPE_DISMISS_THRESHOLD) {
+      if (shouldSwipeAway(e.translationX, e.velocityX)) {
         runOnJS(handleDismiss)();
       } else {
         translateX.value = withTiming(0, { duration: Duration.fast });

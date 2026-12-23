@@ -151,13 +151,13 @@ const styles = StyleSheet.create({
   status: {
     marginTop: Spacing['1.5'],
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[16],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   hint: {
     marginTop: Spacing['2'],
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[16],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });

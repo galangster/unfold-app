@@ -45,8 +45,8 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           {
             "flexShrink": 0,
             "fontFamily": "Inter_400Regular",
-            "fontSize": 11,
-            "lineHeight": 16,
+            "fontSize": 12,
+            "lineHeight": 18,
           },
           {
             "color": "#B8AA96",
@@ -174,9 +174,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
             [
               {
                 "fontFamily": "Inter_400Regular",
-                "fontSize": 11,
+                "fontSize": 12,
                 "letterSpacing": 0,
-                "lineHeight": 16,
+                "lineHeight": 18,
               },
               {
                 "color": "#C8A55C",
@@ -325,9 +325,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
             [
               {
                 "fontFamily": "Inter_400Regular",
-                "fontSize": 11,
+                "fontSize": 12,
                 "letterSpacing": 0,
-                "lineHeight": 16,
+                "lineHeight": 18,
               },
               {
                 "color": "#B8AA96",

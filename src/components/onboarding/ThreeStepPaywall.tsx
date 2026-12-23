@@ -857,7 +857,7 @@ function ScreenPricing({
           <Text
             style={{
               fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-              fontSize: FontSize.micro,
+              fontSize: FontSize.xs,
               color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
             }}
           >
@@ -950,7 +950,7 @@ function ScreenPricing({
             <Text
               style={{
                 fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-                fontSize: FontSize.micro,
+                fontSize: FontSize.xs,
                 color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
               }}
             >
