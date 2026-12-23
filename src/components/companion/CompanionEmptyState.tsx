@@ -1,5 +1,7 @@
 /**
  * CompanionEmptyState — greeting and 4 starter cards.
+ * The greeting has the open space. The cards sit just above the message field,
+ * in reach of a thumb, where a reply's suggestions appear later.
  * The greeting and cards fade in together, one short step apart.
  */
 import { useEffect, useMemo } from 'react';
@@ -123,34 +125,36 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
         style={{ flex: 1 }}
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: 'flex-start',
           paddingHorizontal: Spacing['6'],
           paddingTop: Spacing['4'],
-          paddingBottom: Spacing['6'],
+          paddingBottom: Spacing['4'],
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* Greeting */}
-        <FadeSlideIn delay={0} translateY={8}>
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontFamily: FontFamily.display,
-              fontSize: FontSize.title,
-              color: colors.text,
-              textAlign: 'center',
-              maxWidth: 280,
-              alignSelf: 'center',
-            }}
-          >
-            {greeting}
-          </Text>
-        </FadeSlideIn>
+        {/* Greeting. With the keyboard up or large text the space closes, and
+            the screen scrolls from the greeting down. */}
+        <View style={{ flexGrow: 1, justifyContent: 'center' }}>
+          <FadeSlideIn delay={0} translateY={8}>
+            <Text
+              accessibilityRole="header"
+              style={{
+                fontFamily: FontFamily.display,
+                fontSize: FontSize.title,
+                color: colors.text,
+                textAlign: 'center',
+                maxWidth: 280,
+                alignSelf: 'center',
+              }}
+            >
+              {greeting}
+            </Text>
+          </FadeSlideIn>
+        </View>
 
         {/* Starter cards */}
-        <View style={{ marginTop: Spacing['8'], gap: Spacing['2.5'] }}>
+        <View style={{ marginTop: Spacing['6'], gap: Spacing['2.5'] }}>
           {starters.map((starter, i) => {
             const Icon = STARTER_ICONS[starter.kind];
             return (
