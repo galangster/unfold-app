@@ -217,17 +217,15 @@ export function VoicePlayback({
 
 export function VoiceDiscardButton({ onPress, colors }: { onPress: () => void; colors: ColorTheme }) {
   return (
-    <PressScale
-      activeOpacity={PressOpacity.default}
-      accessibilityRole="button"
+    <Button
+      variant="secondary"
+      haptic={false}
+      label="Discard"
+      icon={<TrashIcon />}
+      onPress={onPress}
       accessibilityLabel="Discard recording"
       accessibilityHint="Deletes this recording from this device"
-      onPress={onPress}
-      style={[voiceSheetStyles.secondaryButton, { borderColor: colors.border }]}
-    >
-      <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
-      <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
-    </PressScale>
+    />
   );
 }
 
@@ -284,15 +282,14 @@ export function VoiceErrorPanel({
       />
       {/* Nothing was recorded without the microphone, so there is nothing to discard. */}
       {onOpenSettings ? null : (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          accessibilityRole="button"
-          accessibilityLabel="Discard failed recording"
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Discard recording"
           onPress={onDiscard}
-          style={voiceSheetStyles.textButton}
-        >
-          <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.textMuted }]}>Discard recording</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Discard failed recording"
+        />
       )}
     </>
   );

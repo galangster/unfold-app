@@ -36,6 +36,8 @@ import {
   ShareNetworkIcon,
 } from '@/components/icons';
 import { CARD_ACCENTS, CARD_BACKGROUNDS } from '@/constants/palettes';
+import { Button } from '@/components/ui/Button';
+import { AlwaysDarkTheme } from '@/lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
@@ -901,17 +903,16 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
       </Reveal>
 
       {data.totalDaysRead > 0 && (
-        <PressScale
-          accessibilityRole="button"
+        <Button
+          size="lg"
+          shape="pill"
+          haptic={false}
+          label="Share your story"
+          loading={isSharing}
+          loadingLabel="Preparing…"
+          icon={<ShareNetworkIcon weight="bold" />}
           onPress={handleShare}
-          style={s.shareButton}
-          activeOpacity={PressOpacity.default}
-        >
-          <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
-          <Text style={s.shareButtonText}>
-            {isSharing ? 'Preparing...' : 'Share your story'}
-          </Text>
-        </PressScale>
+        />
       )}
 
       {/* Off-screen share card — captured as image when sharing */}
@@ -964,7 +965,16 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
 // ═══════════════════════════════════════════════════════════════
 //  MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════
+/** Dark by design, whatever the reader's theme, so the shared buttons on it are too. */
 export default function UnfoldedScreen() {
+  return (
+    <AlwaysDarkTheme>
+      <Recap />
+    </AlwaysDarkTheme>
+  );
+}
+
+function Recap() {
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const insets = useSafeAreaInsets();
@@ -1211,29 +1221,23 @@ export default function UnfoldedScreen() {
         )}
         {screenReaderOn && (
           <View style={s.pageButtons}>
-            <PressScale
-              onPress={goPrev}
+            <Button
+              variant="secondary"
+              haptic={false}
+              label="Previous"
               disabled={currentCard === 0}
-              style={[s.pageButton, currentCard === 0 && s.pageButtonOff]}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
+              onPress={goPrev}
               accessibilityLabel="Previous page"
-              accessibilityState={{ disabled: currentCard === 0 }}
-            >
-              <Text style={s.pageButtonText}>Previous</Text>
-            </PressScale>
+            />
             <Text style={s.pageCount}>{`Page ${currentCard + 1} of ${pages.length}`}</Text>
-            <PressScale
-              onPress={goNext}
+            <Button
+              variant="secondary"
+              haptic={false}
+              label="Next"
               disabled={isLastPage}
-              style={[s.pageButton, isLastPage && s.pageButtonOff]}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
+              onPress={goNext}
               accessibilityLabel="Next page"
-              accessibilityState={{ disabled: isLastPage }}
-            >
-              <Text style={s.pageButtonText}>Next</Text>
-            </PressScale>
+            />
           </View>
         )}
       </View>
@@ -1279,19 +1283,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing['3'],
-  },
-  pageButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['4'],
-  },
-  pageButtonOff: {
-    opacity: 0.4,
-  },
-  pageButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    color: DarkColors.text,
   },
   pageCount: {
     fontFamily: FontFamily.ui,
@@ -1658,23 +1649,6 @@ const s = StyleSheet.create({
     lineHeight: Leading[28],
     marginBottom: Spacing[9],
     maxWidth: 300,
-  },
-  shareButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
-    backgroundColor: DarkColors.accent,
-    paddingHorizontal: Spacing['8'],
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius['2xl'],
-    shadowColor: DarkColors.accent,
-    ...Glow.strong,
-  },
-  shareButtonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.subhead,
-    color: DarkColors.background,
-    letterSpacing: Tracking.snug,
   },
 
   // ─── Off-screen share card (captured as image) ───

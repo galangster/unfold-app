@@ -28,6 +28,7 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { PressScale } from '@/components/ui/PressScale';
+import { Button } from '@/components/ui/Button';
 import { Radius } from '@/constants/radius';
 
 const REMINDER_TIMES = [
@@ -428,12 +429,23 @@ export function RemindersSection() {
             You usually read around {suggestion.suggested}. Move your reminder there?
           </Text>
           <View style={{ flexDirection: 'row', columnGap: Spacing['4'], marginTop: Spacing['2'] }}>
-            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleAcceptSuggestion} accessibilityRole="button" accessibilityLabel={`Move reminder to ${suggestion.suggested}`}>
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Move it</Text>
-            </TouchableOpacity>
-            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleDismissSuggestion} accessibilityRole="button" accessibilityLabel="Keep current reminder time">
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>Keep it</Text>
-            </TouchableOpacity>
+            <Button
+              variant="ghost"
+              size="md"
+              haptic={false}
+              label="Move it"
+              onPress={handleAcceptSuggestion}
+              accessibilityLabel={`Move reminder to ${suggestion.suggested}`}
+            />
+            <Button
+              variant="ghost"
+              quiet
+              size="md"
+              haptic={false}
+              label="Keep it"
+              onPress={handleDismissSuggestion}
+              accessibilityLabel="Keep current reminder time"
+            />
           </View>
         </View>
       )}

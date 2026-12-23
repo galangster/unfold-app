@@ -9,7 +9,7 @@
  */
 
 import { useRef, useEffect, useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, type StyleProp, type TextStyle } from 'react-native';
+import { View, StyleSheet, Modal, Pressable, ScrollView, type StyleProp, type TextStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
@@ -39,7 +39,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
@@ -277,16 +277,14 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               </View>
 
               {/* Maybe later */}
-              <TouchableOpacity activeOpacity={PressOpacity.default}
+              <Button
+                variant="ghost"
+                quiet
+                fullWidth
+                haptic={false}
+                label="Maybe later"
                 onPress={dismissSheet}
-                accessibilityRole="button"
-                accessibilityLabel="Maybe later"
-                style={pfStyles.maybeLaterButton}
-              >
-                <Text style={[pfStyles.maybeLaterText, { color: colors.textMuted ?? colors.textMuted }]}>
-                  Maybe later
-                </Text>
-              </TouchableOpacity>
+              />
             </ScrollView>
           </Animated.View>
           </View>
@@ -351,16 +349,5 @@ const pfStyles = StyleSheet.create({
   reassuranceText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-  },
-  maybeLaterButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: Spacing['3'],
-    paddingVertical: Spacing['2'],
-  },
-  maybeLaterText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
   },
 });

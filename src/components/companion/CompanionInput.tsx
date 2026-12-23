@@ -13,7 +13,6 @@ import {
   AccessibilityInfo,
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   Platform,
   Linking,

@@ -262,6 +262,8 @@ Source: `src/components/ui`.
 | --- | --- |
 | `Button` | Every filled action. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls |
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
+| `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out, such as Skip or Not now: it turns gray, so it never competes with the main action |
+| `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
 | `ScreenHeader` | Back button and serif title on every screen opened from another one |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
 | `SegmentButton` | One of a few settings side by side, such as theme or translation |

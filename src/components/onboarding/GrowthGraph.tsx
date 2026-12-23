@@ -8,7 +8,6 @@ import {
   LinearGradient,
   vec,
   Group,
-  Rect,
   Circle,
 } from '@shopify/react-native-skia';
 import {
