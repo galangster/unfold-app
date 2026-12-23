@@ -1203,37 +1203,31 @@ export default function PaywallScreen() {
           {disclosureText}
         </Text>
 
-        {/* CTA button. The disabled dim lives on a plain wrapper View: the
-            gesture-handler TouchableOpacity seeds its own Animated opacity
-            from `style` once at mount and only re-syncs on touch, so an
-            `opacity` in its style never tracks `isSubscribeDisabled`. Same
-            0.5 as this screen's other disabled affordances (Close, Restore). */}
-        <View style={{ opacity: isSubscribeDisabled ? 0.5 : 1 }}>
-          <Button
-            size="hero"
-            haptic={false}
-            /* The label carries the billed amount, never the calculated per-month equivalent (3.1.2c). */
-            label={!offeringsReady
-                  ? 'Unlock Premium'
-                  : isTrialEligible
-                    ? `Start My Free Trial`
-                    : selectedPlan === 'yearly'
-                      ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
-                      : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
-            accessibilityLabel={
-              isLoadingOfferings || !offeringsReady
-                ? 'Loading subscription plans'
+        {/* Button owns the disabled dim; a second fade here made the label unreadable. */}
+        <Button
+          size="hero"
+          haptic={false}
+          /* The label carries the billed amount, never the calculated per-month equivalent (3.1.2c). */
+          label={!offeringsReady
+                ? 'Unlock Premium'
                 : isTrialEligible
-                  ? `Start your ${selectedTrialDuration} free trial`
-                  : 'Unlock Unfold Premium'
-            }
-            loading={isPurchasing || isLoadingOfferings || isWaitingForEntitlement}
-            loadingLabel={isPurchasing ? undefined : isWaitingForEntitlement ? PAYWALL_ENTITLEMENT_PENDING_CUE : 'Loading plans...'}
-            disabled={isSubscribeDisabled}
-            onPress={handleSubscribe}
-            style={{ marginBottom: Spacing[1] }}
-          />
-        </View>
+                  ? `Start My Free Trial`
+                  : selectedPlan === 'yearly'
+                    ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
+                    : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
+          accessibilityLabel={
+            isLoadingOfferings || !offeringsReady
+              ? 'Loading subscription plans'
+              : isTrialEligible
+                ? `Start your ${selectedTrialDuration} free trial`
+                : 'Unlock Unfold Premium'
+          }
+          loading={isPurchasing || isLoadingOfferings || isWaitingForEntitlement}
+          loadingLabel={isPurchasing ? undefined : isWaitingForEntitlement ? PAYWALL_ENTITLEMENT_PENDING_CUE : 'Loading plans...'}
+          disabled={isSubscribeDisabled}
+          onPress={handleSubscribe}
+          style={{ marginBottom: Spacing[1] }}
+        />
 
         {/* Offerings failed to load \u2014 disabled CTA above, explicit retry here.
             Shown only when offerings are not loading and still not ready, so the

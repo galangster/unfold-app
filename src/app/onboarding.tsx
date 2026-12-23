@@ -183,6 +183,9 @@ const ONBOARDING_MIRROR_VERSE_EXCLUSION: ReadonlyArray<ExclusionZone> = [
 ];
 
 // Slow-pulsing text — opacity breathes in and out gently
+/** Lowest fade that keeps muted text above 4.5:1 on the dark page. */
+const PULSE_TEXT_FLOOR = 0.8;
+
 function PulsingText({ text, style }: { text: string; style: any }) {
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
@@ -194,7 +197,7 @@ function PulsingText({ text, style }: { text: string; style: any }) {
     }
     opacity.value = withRepeat(
       withSequence(
-        withTiming(0.3, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
         withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
