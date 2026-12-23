@@ -44,6 +44,21 @@ type TextSegment = InlineSegment | { type: 'verse'; reference: string };
  */
 export const VERSE_PILL_PAD = '\u202F';
 
+const BULLET = '\u2022';
+/** A list line after preprocessing: its marker, then its words. */
+const LIST_LINE = /^(\u2022|\d+\.) ([\s\S]*)$/;
+
+const styles = StyleSheet.create({
+  listItem: { flexDirection: 'row' },
+  listItemGap: { marginTop: Spacing['2'] },
+  listMarker: {
+    ...Typography.bodyRelaxed,
+    minWidth: Spacing['6'],
+    fontVariant: ['tabular-nums'],
+  },
+  listContent: { flex: 1 },
+});
+
 // ── Pre-process full text: strip markdown line-level syntax ──────────────
 
 export function preprocessMarkdown(text: string): string {
@@ -280,17 +295,36 @@ function InlineText({
   // routinely drops the last wrapped line of a long run (Jordan item 4).
   return (
     <>
-      {lines.map((line, lineIndex) => (
-        <MessageLine
-          key={lineIndex}
-          text={line}
-          lineIndex={lineIndex}
-          onVersePress={handleVersePress}
-          flashKey={flashKey}
-          isBlockquote={isBlockquote}
-          colors={colors}
-        />
-      ))}
+      {lines.map((line, lineIndex) => {
+        const item = line.match(LIST_LINE);
+        const content = (
+          <MessageLine
+            key={lineIndex}
+            text={item ? item[2] : line}
+            lineIndex={lineIndex}
+            onVersePress={handleVersePress}
+            flashKey={flashKey}
+            isBlockquote={isBlockquote}
+            colors={colors}
+          />
+        );
+        if (!item) return content;
+        // The marker keeps its own column, so wrapped lines align with the
+        // words above them instead of running back under the number.
+        const isBullet = item[1] === BULLET;
+        return (
+          <View key={lineIndex} style={[styles.listItem, lineIndex > 0 && styles.listItemGap]}>
+            <Text
+              accessibilityElementsHidden={isBullet}
+              importantForAccessibility={isBullet ? 'no-hide-descendants' : 'auto'}
+              style={[styles.listMarker, { color: colors.textMuted }]}
+            >
+              {item[1]}
+            </Text>
+            <View style={styles.listContent}>{content}</View>
+          </View>
+        );
+      })}
     </>
   );
 }
@@ -308,7 +342,7 @@ function MessageLine({
   onVersePress: (key: string, reference: string) => void;
   flashKey: string | null;
   isBlockquote?: boolean;
-  colors: { text: string; accent: string };
+  colors: { text: string; textMuted: string; accent: string };
 }) {
   const segments = useMemo(() => parseSegments(text), [text]);
 
@@ -340,7 +374,9 @@ function MessageLine({
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.sm,
-                lineHeight: FontSize.sm * 1.8,
+                // The same as the text around it, so a line that holds a
+                // reference is no taller than its neighbours.
+                lineHeight: Typography.bodyRelaxed.lineHeight,
                 color: colors.accent,
                 backgroundColor: alpha(colors.accent, flashKey === key ? 0.30 : 0.10),
                 borderRadius: Radius.tag,
@@ -440,9 +476,10 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
             <View
               key={i}
               style={{
-                paddingHorizontal: Spacing['3'],
-                paddingVertical: Spacing['2'],
-                marginVertical: Spacing[1],
+                paddingHorizontal: Spacing['4'],
+                paddingVertical: Spacing['3'],
+                marginTop: i > 0 ? Spacing['4'] : 0,
+                marginBottom: i < blocks.length - 1 ? Spacing['1'] : 0,
                 borderRadius: Radius.sm,
                 backgroundColor: alpha(colors.accent, 0.05),
                 borderTopWidth: StyleSheet.hairlineWidth,
@@ -461,7 +498,7 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
         }
 
         return (
-          <View key={i} style={i > 0 ? { marginTop: Spacing['3'] } : undefined}>
+          <View key={i} style={i > 0 ? { marginTop: Spacing['4'] } : undefined}>
             <InlineText text={block.content} onVersePress={onVersePress} />
           </View>
         );

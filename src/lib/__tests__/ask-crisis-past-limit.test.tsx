@@ -88,6 +88,8 @@ jest.mock('@/components/PremiumFeatureSheet', () => {
   };
 });
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
+jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
+jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));
 jest.mock('@/components/companion/UserMessageBubble', () => ({ UserMessageBubble: () => null }));
 jest.mock('@/components/companion/CompanionMessageContent', () => ({
   CompanionMessageContent: ({ message, onRetry }: { message: Message; onRetry?: () => void }) => {

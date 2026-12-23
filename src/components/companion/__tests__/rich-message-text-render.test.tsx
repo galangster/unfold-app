@@ -1,12 +1,13 @@
 import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
+import { Typography } from '@/constants/typography';
 import { RichMessageText, VERSE_PILL_PAD } from '../RichMessageText';
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
-  useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE' } }),
+  useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE', textMuted: '#999' } }),
 }));
 
 /** Every string leaf in render order — the text a reader would actually see. */
@@ -61,6 +62,8 @@ describe('RichMessageText verse pills', () => {
     // cramped 1x \u2014 the earlier padding-only fix did nothing for tap comfort
     // since nested Text ignores padding on iOS/Android.
     expect(pill.props.style.lineHeight).toBeGreaterThan(pill.props.style.fontSize * 1.4);
+    // The same as the text around it, so lines with a reference are not taller.
+    expect(pill.props.style.lineHeight).toBe(Typography.bodyRelaxed.lineHeight);
   });
 
   it('renders Acts 5-7 as a single chapter-range pill', () => {
@@ -121,6 +124,17 @@ describe('RichMessageText list items', () => {
     expect(item4).not.toBe(item5);
     expect(instanceVisibleText(item4)).not.toContain('5.');
     expect(instanceVisibleText(item5)).not.toContain('does that mean you chose wrong?');
+  });
+
+  it('gives the marker its own column so wrapped lines align with the words', () => {
+    const tree = render('- First thing\n- Second thing');
+    const bullets = tree.root.findAllByType(Text).filter((node: any) => node.props.children === '\u2022');
+    expect(bullets).toHaveLength(2);
+    // The bullet is decoration. A number is read out.
+    expect(bullets[0].props.accessibilityElementsHidden).toBe(true);
+    const numbered = render('1. First thing');
+    const number = numbered.root.findAllByType(Text).find((node: any) => node.props.children === '1.');
+    expect(number.props.accessibilityElementsHidden).toBe(false);
   });
 
   it('does not reintroduce ** on the stable Jordan list', () => {
