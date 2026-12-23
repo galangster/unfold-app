@@ -162,7 +162,7 @@ export default function YouScreen() {
                 accessibilityLabel="Go back"
                 style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
               </TouchableOpacity>
             </View>
             <ProfileAvatar size={64} editable />
