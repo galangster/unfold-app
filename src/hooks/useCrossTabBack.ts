@@ -16,6 +16,7 @@ export const FROM_TO_ROUTE: Record<string, TabRootHref> = {
   bible: '/(tabs)/(bible)',
   you: '/(tabs)/(you)',
   study: '/(tabs)/(study)',
+  companion: '/(tabs)/(ask)',
 };
 
 export const FROM_TO_TAB: Record<string, TabGroupSegment> = {
@@ -24,6 +25,7 @@ export const FROM_TO_TAB: Record<string, TabGroupSegment> = {
   bible: '(bible)',
   you: '(you)',
   study: '(study)',
+  companion: '(ask)',
 };
 
 export function getCurrentTabFromSegments(segments: readonly string[]): string | undefined {

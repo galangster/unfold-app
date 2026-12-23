@@ -357,7 +357,7 @@ export default function BibleHomeScreen() {
             }}
           />
           {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
-          <ProfileEntryButton testID="bible-profile-button" />
+          <ProfileEntryButton from="bible" testID="bible-profile-button" />
         </View>
       </View>
 

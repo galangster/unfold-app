@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import {
   BookOpenIcon,
   PencilLineIcon,
+  CaretLeftIcon,
   CaretRightIcon,
   CrownIcon,
   SparkleIcon,
@@ -29,6 +30,7 @@ import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
 import { libraryCountLabel } from '@/lib/saved-items';
@@ -73,7 +75,12 @@ export default function YouScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section, from } = useLocalSearchParams<{ section?: string; from?: string }>();
+  /** You has no tab of its own to press, so it leads back to the tab it was opened from. */
+  const leaveYou = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.navigate((from && from !== 'you' && FROM_TO_ROUTE[from]) || FROM_TO_ROUTE.home);
+  };
   const [settingsWrapperY, setSettingsWrapperY] = useState(0);
   const { scrollViewRef, handleScrollLayout, handleSectionLayout } = useSettingsSectionScroll(
     section,
@@ -147,6 +154,17 @@ export default function YouScreen() {
               alignItems: 'center',
             }}
           >
+            <View style={{ position: 'absolute', zIndex: 1, top: Spacing['2'], left: Spacing['3'] }}>
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
+                onPress={leaveYou}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
             <ProfileAvatar size={64} editable />
             {isEditingName ? (
               <TextInput
