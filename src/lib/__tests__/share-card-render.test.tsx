@@ -105,7 +105,7 @@ describe('share card', () => {
     render(<ShareCardScreen />);
     await act(async () => { fireEvent.press(screen.getByLabelText('Save image')); });
     const [title, , buttons] = (Alert.alert as jest.Mock).mock.calls[0];
-    expect(title).toBe('Allow access to Photos');
+    expect(title).toBe('Photos access is off');
     buttons.find((b: { text: string }) => b.text === 'Open Settings').onPress();
     expect(open).toHaveBeenCalled();
     expect(mockDraw).not.toHaveBeenCalled();
