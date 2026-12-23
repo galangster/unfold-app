@@ -54,7 +54,7 @@ jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsyn
 jest.mock('expo-media-library', () => ({ requestPermissionsAsync: () => mockPermission(), createAssetAsync: jest.fn() }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', writeAsStringAsync: jest.fn(async () => {}), EncodingType: { Base64: 'base64' } }));
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: (k: string) => mockStore.get(k) ?? null, setItem: (k: string, v: string) => { mockStore.set(k, v); } } }));
-jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: {} }) }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: jest.requireActual('@/constants/colors').LightColors }), AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => ({}) }));
 jest.mock('@/lib/premium-access-helpers', () => ({ canUsePremiumFeature: () => mockPremium }));
 
