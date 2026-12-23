@@ -183,7 +183,8 @@ jest.mock('@/components/ProfileEntryButton', () => ({
 
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 jest.mock('@/hooks/useCreationGate', () => ({ useCreationGate: () => ({ gate: jest.fn() }) }));
-jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => jest.fn() }));
+const mockStartNewSeries = jest.fn();
+jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => mockStartNewSeries }));
 jest.mock('@/components/icons', () => ({
   PlusIcon: () => null,
   CaretLeftIcon: 'CaretLeftIcon',
@@ -411,7 +412,11 @@ describe('Book of Seasons tab root', () => {
     const emptyTree = renderTab();
     const empty = allRenderedText(emptyTree);
     expect(empty).toContain('No series in progress.');
-    expect(empty).toContain('Go to Today');
+    // Starts right here. It used to send the reader to Today to look for the same button.
+    expect(empty).toContain('Start a new series');
+    const startFirst = emptyTree.root.findAllByProps({ testID: 'book-start-first-series' })[0] as { props: { onPress: () => void } };
+    act(() => startFirst.props.onPress());
+    expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
     expect(empty).toContain('Past series');
     const emptyArchive = emptyTree.root.findAllByProps({ testID: 'book-past-series' })[0] as { props: { onPress: () => void } };
     act(() => emptyArchive.props.onPress());
