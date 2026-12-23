@@ -132,6 +132,13 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const dayCount = Math.max(devotional.totalDays ?? 0, (devotional.days ?? []).length);
   const nextLockedDay = Array.from({ length: dayCount }, (_, i) => i + 1)
     .find((dayNumber) => !canOpenDevotionalDay(devotional, dayNumber, calendarNow));
+  // The unwritten days at the end all say the same thing, so they share one row.
+  let listedDays = dayCount;
+  while (
+    listedDays > 0
+    && getDayMenuPresentation(devotional, listedDays, calendarNow, seriesPaused).kind === 'coming-soon'
+  ) listedDays -= 1;
+  if (dayCount - listedDays < 2) listedDays = dayCount;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
@@ -178,7 +185,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         contentContainerStyle={{ paddingHorizontal: Spacing['5'], paddingBottom: Spacing['5'] }}
         showsVerticalScrollIndicator={false}
       >
-        {Array.from({ length: dayCount }, (_, i) => {
+        {Array.from({ length: listedDays }, (_, i) => {
           const dayNumber = i + 1;
           const day = (devotional.days ?? []).find((d) => d.dayNumber === dayNumber);
           const isActive = dayNumber === activeViewingDay;
@@ -210,6 +217,25 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             </Animated.View>
           );
         })}
+        {listedDays < dayCount ? (
+          <View
+            accessible
+            accessibilityLabel={`Days ${listedDays + 1} to ${dayCount}. ${GENERIC_UNLOCK_LABEL}`}
+            style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'] }}
+          >
+            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Radius.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
+              <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted }}>
+                Days {listedDays + 1} to {dayCount}
+              </Text>
+              <Text style={{ ...Typography.cardMeta, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+                {GENERIC_UNLOCK_LABEL}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
       </View>
     </SafeAreaView>
