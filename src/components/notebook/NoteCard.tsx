@@ -54,6 +54,8 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
   // unknown one shows as General instead of taking the whole list down.
   const categoryConfig = CATEGORY_CONFIG[note.category] ?? CATEGORY_CONFIG.general;
   const CategoryIcon = categoryConfig.Icon;
+  // General only means the note has no kind, so it goes unsaid.
+  const kind = categoryConfig === CATEGORY_CONFIG.general ? null : categoryConfig.label;
 
   // Strip HTML tags for plain-text derivation (handles both HTML and legacy markdown)
   const plainContent = isHtmlContent(note.content) ? stripHtml(note.content) : note.content;
@@ -96,7 +98,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
         onLongPress={handleLongPress}
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
-        accessibilityLabel={`${displayTitle}, ${categoryConfig.label}, ${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
+        accessibilityLabel={`${displayTitle}, ${kind ? `${kind}, ` : ''}${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
       >
         <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <View style={styles.dateColumn}>
@@ -131,7 +133,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             <View style={styles.metadataRow}>
               <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
               <Text style={[styles.metadataText, { color: colors.textMuted }]}>
-                {`${categoryConfig.label} · ${relativeDate}`}
+                {kind ? `${kind} · ${relativeDate}` : relativeDate}
               </Text>
 
               {visibleTags.map((tag) => (
