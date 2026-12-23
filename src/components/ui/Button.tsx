@@ -44,6 +44,8 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   /** Text shown beside the spinner while `loading`. */
   loadingLabel?: string;
   destructiveStyle?: 'filled' | 'ghost';
+  /** With `ghost`: gray, for a way out such as Skip or Not now. Plain ghost is gold, for a way forward. */
+  quiet?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -101,6 +103,7 @@ export function Button({
   shape = variant === 'soft' ? 'pill' : 'rounded',
   loadingLabel,
   destructiveStyle = 'filled',
+  quiet = false,
   disabled = false,
   onPress,
   style,
@@ -181,7 +184,7 @@ export function Button({
       case 'secondary':
         return colors.text;
       case 'ghost':
-        return colors.accent;
+        return quiet ? colors.textMuted : colors.accent;
       case 'destructive':
         if (destructiveStyle === 'ghost') return colors.error;
         return colors.contrastText ?? colors.background;

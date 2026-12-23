@@ -27,8 +27,8 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: Object.assign((selector: (state: unknown) => unknown) => selector(mockState), { getState: () => mockState }),
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { background: '#000', text: '#fff', textMuted: '#ccc' }, isDark: true }) }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
-jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').ScrollView }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }) }));
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').ScrollView, KeyboardStickyView: jest.requireActual('react-native').View }));
 jest.mock('@/components/ui', () => {
   const { createElement } = jest.requireActual('react');
   return { Button: (props: object) => createElement('Button', props) };
@@ -80,7 +80,7 @@ describe('life update before a new series', () => {
     mockState.lifeContextDraft = 'I also want to learn about forgiveness.';
     render();
     act(() => view.root.findByType(TextInput).props.onChangeText('Starting a new job'));
-    press('Close');
+    act(() => view.root.findByProps({ accessibilityLabel: 'Close life update' }).props.onPress());
     act(() => view.unmount());
     render();
     expect(view.root.findByType(TextInput).props.value).toBe('Starting a new job');
@@ -166,6 +166,15 @@ describe('life update before a new series', () => {
     press('Save and create series');
     expect(mockUpdateUser).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('leaves Close as the one way out when no series follows', () => {
+    mockNext = undefined;
+    render();
+    expect(view.root.findAllByProps({ label: 'Skip for now' })).toHaveLength(0);
+    act(() => view.root.findByProps({ accessibilityLabel: 'Close life update' }).props.onPress());
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUser).not.toHaveBeenCalled();
   });
 
   it('saves a reminder update without starting a series', () => {
