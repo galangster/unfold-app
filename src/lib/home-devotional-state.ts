@@ -114,6 +114,28 @@ export function hasReadDevotionalToday({
   ));
 }
 
+export interface ReadingWeekDay {
+  key: string;
+  date: Date;
+  read: boolean;
+  isToday: boolean;
+}
+
+/** The last seven local days, today last, and whether a reading was finished on each. */
+export function getReadingWeek(devotionals: readonly Devotional[], now = new Date()): ReadingWeekDay[] {
+  const readDays = new Set(
+    devotionals.flatMap((devotional) => devotional.days)
+      .filter((day) => day.isRead && day.readAt)
+      .map((day) => localDayKeyFromIso(day.readAt!)),
+  );
+  return Array.from({ length: 7 }, (_, index) => {
+    // Noon keeps the date right on the days the clocks change.
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index), 12);
+    const key = localDayKey(date);
+    return { key, date, read: readDays.has(key), isToday: index === 6 };
+  });
+}
+
 export function shouldPrepareCurrentDevotionalDay(
   devotional: Devotional | undefined,
   now = new Date(),
