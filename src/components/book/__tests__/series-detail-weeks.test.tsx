@@ -25,7 +25,7 @@ jest.mock('react-native-svg', () => ({
   __esModule: true, default: 'Svg', Svg: 'Svg', Circle: 'Circle', Defs: 'Defs', Ellipse: 'Ellipse',
   LinearGradient: 'LinearGradient', Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop', G: 'G', Line: 'Line',
 }));
-jest.mock('@/components/icons', () => ({ CaretRightIcon: 'CaretRightIcon', CheckIcon: 'CheckIcon' }));
+jest.mock('@/components/icons', () => ({ CaretRightIcon: 'CaretRightIcon', ArrowRightIcon: 'ArrowRightIcon', CheckIcon: 'CheckIcon' }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
