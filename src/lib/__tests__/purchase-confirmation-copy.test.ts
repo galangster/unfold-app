@@ -5,7 +5,7 @@ import {
 } from '../purchase-confirmation-copy';
 
 const TODAY_SETUP_TEXT =
-  "Now let's shape a devotional journey around where you are right now.";
+  "Premium is on. Now let's shape a devotional journey around where you are right now.";
 
 const AUTO_TRIAL_FORBIDDEN = /shape|question|answer|tell us|\$|day trial/i;
 
