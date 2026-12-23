@@ -37,6 +37,9 @@ const USER_BUBBLE_RADIUS = {
   bottomLeft: 20,
 };
 
+/** From here up the reader has chosen large text. */
+const LARGE_TEXT_SCALE = 1.3;
+
 interface Props {
   message: CompanionMessage;
   fontScale: number;
@@ -76,7 +79,8 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
           }
         }}
         style={{
-          maxWidth: '78%',
+          // Large text needs the whole row, or a few words fill each line.
+          maxWidth: fontScale >= LARGE_TEXT_SCALE ? '100%' : '78%',
           marginRight: USER_BUBBLE_TAIL_WIDTH,
           paddingHorizontal: Spacing['3.5'],
           paddingVertical: Spacing['2.5'],
@@ -101,6 +105,9 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
         )}
         <Text
           key={`font-scale-${fontScale}`}
+          // Sight tells the speakers apart by side and bubble. This is the same
+          // cue for a screen reader; everything without it is the companion.
+          accessibilityLabel={`You said: ${message.content}`}
           style={{
             ...Typography.bodyRelaxed,
             color: colors.text,
