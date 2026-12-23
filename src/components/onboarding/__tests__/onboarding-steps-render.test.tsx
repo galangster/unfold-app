@@ -528,3 +528,21 @@ describe('onboarding series length cards', () => {
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(['3 days', '7 days', '14 days', '30 days']);
   });
 });
+
+describe('first-run "6 months from now" step', () => {
+  it('offers the choices first, then one line for your own words with the microphone inside', async () => {
+    const root = await openAt('aspiration');
+    const chip = () => root.root.findAll((n: { props?: { accessibilityRole?: string; accessibilityLabel?: string; onPress?: unknown } }) =>
+      n.props?.accessibilityRole === 'checkbox' && n.props?.accessibilityLabel === 'Hearing God clearly' && typeof n.props?.onPress === 'function')[0];
+
+    expect(chip().props.accessibilityState).toEqual({ checked: false });
+    await act(async () => { chip().props.onPress(); });
+    expect(chip().props.accessibilityState).toEqual({ checked: true });
+
+    const { VoiceInputBar } = jest.requireMock('@/components/VoiceInputBar');
+    const [mic] = root.root.findAll((n: { type?: unknown }) => n.type === VoiceInputBar);
+    expect(mic.props.inline).toBe(true);
+    expect(root.root.findAll((n: { props?: { accessibilityLabel?: string } }) => n.props?.accessibilityLabel === 'In your own words')).not.toHaveLength(0);
+    expect(textNodes(root, 'The more you share, the more personal your devotional becomes.')).toHaveLength(0);
+  });
+});
