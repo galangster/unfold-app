@@ -117,12 +117,21 @@ export function Daybreak() {
     sky.toUI({ x: f.W * (300 + 28 * q) / 393, y: f.H + 30 + (2 - e - 30) * Math.min(1, q * 1.4), bloom: 0.1 * q }, held.value ? LIFT.sunHeld : LIFT.sun);
   }, [duo, f, sky]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
-  const pinned = useSharedValue(-1);
-  useAnimatedReaction(() => { const m = marks.value; return y.value > m.body - f.H * 0.5 ? m.body : m.psalm + (spots.value[pinned.value] ?? 0); }, (now, was) => {
-    if (was === null || edge.value <= 1 || pinned.value < 0 || Math.abs(now - was) < 0.5 || Math.abs(now - was) > 900) return;
-    scrollTo(scroller, 0, y.value + now - was, false);
-  }, [f.H, scroller]);
-  const openText = () => { pinned.value = verse; lift.open(); };
+  const pinned = useSharedValue({ body: false, i: 0, off: 0 });
+  const pinAt = (body: boolean, i: number) => { 'worklet'; return body ? marks.value.body : marks.value.psalm + (spots.value[i] ?? 0); };
+  useAnimatedReaction(() => pinAt(pinned.value.body, pinned.value.i), (now, was) => {
+    if (was === null || edge.value <= 1 || Math.abs(now - was) < 0.5) return;
+    // From where the page was when the sheet opened, so many small changes never add up to a drift.
+    scrollTo(scroller, 0, now + pinned.value.off, false);
+  }, [scroller]);
+  const openText = () => {
+    scheduleOnUI((i: number, H: number) => {
+      'worklet';
+      const body = y.value > marks.value.body - H * 0.5;
+      pinned.value = { body, i, off: y.value - pinAt(body, i) };
+    }, verse, f.H);
+    lift.open();
+  };
 
   // ---- tools step away while the reader reads on
   const tools = useSharedValue(0);
