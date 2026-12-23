@@ -116,6 +116,39 @@ const ANOTHER_PERSON = new RegExp([
   String.raw`\b(?:cuts|hurts|(?:is|are|been|was|were|keeps?|started) cutting) (?:him|her|them)sel(?:f|ves)\b${NOT_AN_ACCIDENT}`,
 ].join("|"), "i");
 
+/**
+ * The same things in the words people type late at night, read from the
+ * `plain` form below ("dont even wanna" is already "do not want to").
+ * They add to OTHER_FORMS above, and near misses are removed first.
+ * Mirrored in the backend's check; keep the two in step. Each pattern has to
+ * leave ordinary sentences alone ("I hurt myself running", "it hit me how
+ * good God is"); crisis-words-everyday.test.ts holds both kinds.
+ */
+const SELF_HARM_PATTERNS: readonly RegExp[] = [
+  /\bdo not want to (?:be alive|exist)\b/,
+  /\b(?:hope|wish|pray) (?:that )?i (?:do not|did not|never|will not|would not) wake up\b/,
+  /\bwish i (?:was|were) not alive\b/,
+  /\bbetter off (?:without me|if i (?:was|were|am) (?:gone|dead|not here))\b/,
+  /\b(?:started|been|am|keep) cutting(?: myself)? again\b/,
+  /\b(?:hang|hanging|kill|killing) myself\b/,
+  /\b(?:want to|going to|thinking (?:of|about)|tried to) overdos(?:e|ing)\b/,
+  /\bno point (?:in|to) living\b/,
+  /\bnothing (?:left )?to live for\b/,
+  /\btired of living(?=$|[.,!?;\n])/,
+  /\b(?:cannot|do not want to) go on living\b/,
+  /\bwant to end it (?:all|tonight|now)\b/,
+];
+
+const PARTNER = '(?:husband|wife|boyfriend|girlfriend|partner|fiance|fiancee|ex|dad|father|stepdad|mom|mother|stepmom)';
+
+const ABUSE_PATTERNS: readonly RegExp[] = [
+  new RegExp(`\\b(?:he|she|my ${PARTNER}) (?:just )?(?:hit|beat|choked|strangled|slapped|punched|kicked) me\\b(?! to\\b)`),
+  new RegExp(`\\b(?:he|she|my ${PARTNER}) (?:is|has been|keeps) (?:hitting|beating|choking|strangling|slapping|punching|kicking|hurting) me\\b`),
+  /\bthreaten(?:s|ed) to (?:kill|hurt) me\b/,
+  new RegExp(`\\b(?:scared|afraid|terrified) of my ${PARTNER}\\b`),
+  /\b(?:scared|afraid|terrified) to go home\b/,
+];
+
 /** Curly and other apostrophes the keyboard can type for "don't". */
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
 
@@ -181,6 +214,19 @@ function normalize(text: string): Normalized {
   return { forms: [runs, pairs].map((form) => form.replace(/\s+/g, ' ').trim()), spelledRuns };
 }
 
+/** One spelling for the ways people shorten or soften the same words. */
+const plain = (lower: string) => lower
+  .replace(/\bmy self\b/g, 'myself')
+  .replace(/\bwanna\b/g, 'want to')
+  .replace(/\bgonna\b/g, 'going to')
+  .replace(/\b(do|did|was|were)(?:n't|nt)\b/g, '$1 not')
+  .replace(/\bwo(?:n't|nt)\b/g, 'will not')
+  .replace(/\b(?:can't|cant|can not)\b/g, 'cannot')
+  .replace(/\bi'?m\b/g, 'i am')
+  .replace(/\bany more\b/g, 'anymore')
+  .replace(/\b(?:really|even|just|honestly|actually|sometimes|kinda) /g, '')
+  .replace(/[^\S\n]+/g, ' ');
+
 /** A phrase as letters alone: "don't want to live" reads "dontwanttolive". */
 const compact = (word: string) => word.replace(/[^a-z]/g, '');
 
@@ -195,9 +241,9 @@ export function crisisMentions(text: string): CrisisMentions {
     selfHarm: spaced.some((lower) => {
       // Only the self-harm words have near misses, such as "die to self".
       const checked = NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
-      return names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked) || ANOTHER_PERSON.test(checked);
+      return names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked) || ANOTHER_PERSON.test(checked) || says(checked, SELF_HARM_PATTERNS);
     }),
-    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)),
+    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS) || says(lower, ABUSE_PATTERNS)),
   };
 }
 
@@ -207,6 +253,12 @@ function names(lower: string, words: readonly string[]): boolean {
   // A whole phrase spelled out joins into one run: "k i l l m y s e l f".
   return words.some((word) => all.some((form) => form.includes(word))
     || spelledRuns.some((run) => run.includes(compact(word))));
+}
+
+function says(lower: string, patterns: readonly RegExp[]): boolean {
+  const { forms } = normalize(lower);
+  const everyday = [lower, ...forms].map(plain);
+  return patterns.some((pattern) => everyday.some((form) => pattern.test(form)));
 }
 
 export function namesCrisis(mentions: CrisisMentions): boolean {
