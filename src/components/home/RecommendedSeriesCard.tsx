@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   ideasTitle: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    marginBottom: Spacing['1'],
+    marginTop: Spacing['4'],
   },
   idea: {
     flexDirection: 'row',

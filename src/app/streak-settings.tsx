@@ -319,58 +319,58 @@ export default function StreakSettingsScreen() {
                   </Text>
                 </View>
               )}
-            </Animated.View>
 
-            {/* Tier roadmap - all 4 tiers shown as a row */}
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
-              {STREAK_TIERS.map((tier) => {
-                const isActive = tier.id === currentTier.id;
-                const isPast = tier.minDays < currentTier.minDays;
-                const iconColor = isActive || isPast ? colors.accent : colors.textHint;
+              {/* All four levels, right under the bar they explain */}
+              <View style={ssStyles.tierRoadmapRow}>
+                {STREAK_TIERS.map((tier) => {
+                  const isActive = tier.id === currentTier.id;
+                  const isPast = tier.minDays < currentTier.minDays;
+                  const iconColor = isActive || isPast ? colors.accent : colors.textHint;
 
-                return (
-                  <View
-                    key={tier.id}
-                    accessible
-                    accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
-                    style={[
-                      ssStyles.tierRoadmapItem,
-                      {
-                        backgroundColor: isActive
-                          ? (isDark ? alpha(colors.accent, 0.06) : alpha(colors.accent, 0.03))
-                          : 'transparent',
-                        borderWidth: isActive ? 1 : 0,
-                        borderColor: isActive
-                          ? (isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12))
-                          : 'transparent',
-                      },
-                    ]}
-                  >
-                    <TierIcon
-                      tier={tier}
-                      size={IconSize.lg}
-                      color={iconColor}
-                      weight={isActive || isPast ? 'fill' : 'light'}
-                    />
-                    <Text
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE}
+                  return (
+                    <View
+                      key={tier.id}
+                      accessible
+                      accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
                       style={[
-                        ssStyles.tierRoadmapName,
+                        ssStyles.tierRoadmapItem,
                         {
-                          fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                          color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
+                          backgroundColor: isActive
+                            ? (isDark ? alpha(colors.accent, 0.06) : alpha(colors.accent, 0.03))
+                            : 'transparent',
+                          borderWidth: isActive ? 1 : 0,
+                          borderColor: isActive
+                            ? (isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12))
+                            : 'transparent',
                         },
                       ]}
                     >
-                      {tier.name}
-                    </Text>
-                    <Text numberOfLines={1} maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
-                      {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
-                    </Text>
-                  </View>
-                );
-              })}
+                      <TierIcon
+                        tier={tier}
+                        size={IconSize.lg}
+                        color={iconColor}
+                        weight={isActive || isPast ? 'fill' : 'light'}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE}
+                        style={[
+                          ssStyles.tierRoadmapName,
+                          {
+                            fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
+                            color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
+                          },
+                        ]}
+                      >
+                        {tier.name}
+                      </Text>
+                      <Text numberOfLines={1} maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
+                        {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
             </Animated.View>
           </>
         )}
@@ -510,8 +510,8 @@ const ssStyles = StyleSheet.create({
   },
   tierRoadmapRow: {
     flexDirection: 'row',
-    gap: Spacing['2'],
-    marginBottom: Spacing['6'],
+    gap: Spacing['1'],
+    marginTop: Spacing['4'],
   },
   tierRoadmapItem: {
     flex: 1,

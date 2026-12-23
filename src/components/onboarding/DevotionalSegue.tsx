@@ -227,8 +227,7 @@ function OrbitalLoader({
           height: ORBIT_RADIUS * 2 + DOT_SIZE,
           alignItems: 'center',
           justifyContent: 'center',
-          alignSelf: 'center',
-          marginBottom: Spacing['8'],
+          alignSelf: 'flex-start',
         },
         containerStyle,
       ]}
@@ -839,7 +838,7 @@ export function DevotionalSegue({
         <Animated.View style={phase1Style}>
           <TypewriterText text={OPENING_LINE} colors={colors} />
 
-          <View style={{ marginTop: Spacing['6'] }}>
+          <View style={{ marginTop: Spacing['8'] }}>
             <OrbitalLoader accent={colors.accent} isSettled={false} />
           </View>
 

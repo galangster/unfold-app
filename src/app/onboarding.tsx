@@ -2254,7 +2254,7 @@ function OnboardingFlow() {
                 fontSize: FontSize.body,
                 color: colors.text,
                 lineHeight: Leading[28],
-                marginTop: Spacing['6'],
+                marginTop: Spacing['10'],
               }}
             >
               Day 1, it’s good. Day 7, it knows your story. Day 30, it feels like it was written by someone who’s been walking beside you the whole time.
@@ -3607,19 +3607,6 @@ function OnboardingFlow() {
       return (
         <View>
           <View>
-            {/* Gold accent line */}
-            <Animated.View
-              entering={FadeIn.delay(beat(1)).duration(Narrative.reveal).easing(Ease.out)}
-              style={{
-                width: 40,
-                height: 1.5,
-                backgroundColor: colors.accent,
-                opacity: 0.4,
-                marginBottom: Spacing['5'],
-                borderRadius: Radius.full,
-              }}
-            />
-
             {/* The note */}
             <View style={{ gap: Spacing['4'] }}>
               <AnimatedText
@@ -3651,7 +3638,7 @@ function OnboardingFlow() {
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
-                  color: colors.textMuted,
+                  color: colors.text,
                   lineHeight: Leading[28],
                 }}
               >

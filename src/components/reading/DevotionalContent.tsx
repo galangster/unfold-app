@@ -821,7 +821,8 @@ const dcStyles = StyleSheet.create({
   scriptureRefRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing['3.5'],
+    // The row is as tall as its button, which is the whole gap above the verse.
+    minHeight: 44,
     gap: Spacing['2.5'],
   },
   scriptureRef: {

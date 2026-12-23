@@ -200,7 +200,7 @@ export function GrowthGraph({ colors, animationDelay = 0 }: GrowthGraphProps) {
       <Text style={{
         ...Typography.cardMeta,
         color: colors.textMuted,
-        marginTop: Spacing['3'],
+        marginTop: Spacing['1'],
         textAlign: 'center',
       }}>
         Illustrative, not measured

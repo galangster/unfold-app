@@ -150,7 +150,7 @@ export default function YouScreen() {
             style={{
               paddingHorizontal: Spacing['6'],
               paddingTop: Spacing['4'],
-              paddingBottom: Spacing['5'],
+              paddingBottom: Spacing['8'],
               alignItems: 'center',
             }}
           >
@@ -229,7 +229,8 @@ export default function YouScreen() {
                 </Text>
               </TouchableOpacity>
             )}
-            <View style={{ marginTop: Spacing['2'] }}>
+            {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
+            <View>
               <StreakDisplay compact />
             </View>
           </Animated.View>
