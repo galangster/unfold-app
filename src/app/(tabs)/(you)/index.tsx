@@ -56,7 +56,8 @@ export default function YouScreen() {
       }
     : adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const youProfileColumnStyle = youPanes ? { width: youPanes.first } : undefined;
-  const youRowsColumnStyle = youPanes ? { width: youPanes.second } : undefined;
+  // Beside the profile, the settings start level with it.
+  const youRowsColumnStyle = youPanes ? { width: youPanes.second, paddingTop: Spacing['4'] } : undefined;
   const [profileHeight, setProfileHeight] = useState(0);
   const profileScrollY = useSharedValue(0);
   const handleProfileScroll = useAnimatedScrollHandler({

@@ -1448,6 +1448,8 @@ export default function BibleReaderScreen() {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
+  const headerSideSpace = Math.max(0, (adaptiveLayout.width - insets.left - insets.right - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'];
+
   // In the header, or at the top of the page beside the side rail.
   const chapterTitle = (
     <TouchableOpacity
@@ -1472,8 +1474,9 @@ export default function BibleReaderScreen() {
       {sideRail ? null : (
       <View onLayout={(event) => setMeasuredHeaderHeight(event.nativeEvent.layout.height)} style={[styles.header, {
         paddingTop: insets.top + Spacing['1'],
-        paddingLeft: Math.max(insets.left, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
-        paddingRight: Math.max(insets.right, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
+        // Centered in the safe area like the text below, not in the whole window.
+        paddingLeft: insets.left + headerSideSpace,
+        paddingRight: insets.right + headerSideSpace,
         borderBottomColor: alpha(colors.text, 0.04),
         backgroundColor: colors.background,
         opacity: showNavigator ? 0 : 1,

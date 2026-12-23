@@ -1172,7 +1172,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
-    minHeight: Spacing[11],
     alignSelf: 'flex-start',
   },
   typeOwnText: {
