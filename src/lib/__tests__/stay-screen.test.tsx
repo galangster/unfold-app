@@ -166,6 +166,26 @@ describe('StayScreen', () => {
     expect(mockDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('says a missing reading isn’t here, with one way on to Today', () => {
+    mockParams.dayNumber = '9';
+    const tree = render();
+    const missing = tree.root.findByProps({ testID: 'stay-missing' }).props;
+    expect(missing.title).toBe('This prayer isn’t here');
+    expect(missing.actionLabel).toBe('Go to Today');
+    expect(hosts(tree, 'stay-done')).toHaveLength(0);
+  });
+
+  it('leads back to the reading when only the passage is missing', () => {
+    mockParams.dayNumber = '3';
+    mockParams.focus = 'passage';
+    const tree = render();
+    const missing = tree.root.findByProps({ testID: 'stay-missing' }).props;
+    expect(missing.title).toBe('This passage isn’t here');
+    expect(missing.actionLabel).toBe('Back to the reading');
+    act(() => missing.onAction());
+    expect(mockDismiss).toHaveBeenCalled();
+  });
+
   it('focuses the passage and its reference in one column', () => {
     mockParams.focus = 'passage';
     const tree = render();
