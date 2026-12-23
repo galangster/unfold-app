@@ -3,6 +3,8 @@ import { deriveReflectionStatus, type ReflectionStatus } from '@/lib/reflection-
 
 export interface CompletedDayReflection {
   freeWriteDraft: string;
+  /** The words saved for the day. Undefined while the day has no entry. */
+  storedText: string | undefined;
   reflectionStatus: ReflectionStatus;
 }
 
@@ -23,6 +25,7 @@ export function useCompletedDayReflection(
 
   return {
     freeWriteDraft: entry?.content ?? '',
+    storedText: entry?.content,
     reflectionStatus: deriveReflectionStatus(entry, completedDay?.reflectionQuestions?.length ?? 0),
   };
 }

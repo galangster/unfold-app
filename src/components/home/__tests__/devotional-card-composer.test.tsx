@@ -652,6 +652,22 @@ describe('DevotionalCard completed-day hold while editing', () => {
     jest.useRealTimers();
   });
 
+  it.each([
+    ['today', makeCompleteTodayState({ dayData: makeDayData({ dayNumber: 3 }) })],
+    ['tomorrow-locked', makeTomorrowLockedState({ completedDayData: makeDayData({ dayNumber: 3 }) })],
+  ])('takes in words saved elsewhere while the %s field is held for editing', (_name, state) => {
+    const card = () => <DevotionalCard state={{ ...state }} seriesId="dev-1" progressIdentity="account-a" />;
+    mockStoreState.journalEntries = [makeJournalEntry({ dayNumber: 3, content: 'Mine.' })];
+    const tree = renderInAct(card());
+    const field = () => tree.root.findByProps({ testID: 'home-reflect-composer' });
+    act(() => { field().props.onFocus(); });
+    mockStoreState.journalEntries = [makeJournalEntry({ dayNumber: 3, content: 'Mine. From the iPad.' })];
+    act(() => { tree.update(card()); });
+    expect(field().props.value).toBe('Mine. From the iPad.');
+    act(() => { tree.unmount(); });
+    mockStoreState.journalEntries = [];
+  });
+
   it('defers same-day save presentation until blur without replacing in-flight typing', () => {
     const onSaveFreeWrite = jest.fn();
     const tree = renderInAct(

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -12,6 +12,7 @@ import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { createAutosaveController, shouldFlushAutosaveOnAppState } from '@/lib/autosave-controller';
 import { reflectionComposerPlaceholder } from '@/constants/daily-copy';
+import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
 import { flushUnfoldStorePersist } from '@/lib/store';
 import { copyVariationFor } from '@/lib/copy-variation';
 import {
@@ -28,6 +29,8 @@ const MAX_HEIGHT = 132;
 interface Props {
   /** Existing free-write content for the day (prefills the field). */
   initialDraft: string;
+  /** The day's saved words now, also while the field is in use. Undefined without an entry. */
+  storedText?: string;
   reflectionStatus: ReflectionStatus;
   /** Persist the draft. Called debounced while typing and flushed on blur/unmount. */
   onSaveDraft: (text: string) => void;
@@ -52,6 +55,7 @@ interface Props {
  */
 export function InlineReflectComposer({
   initialDraft,
+  storedText,
   reflectionStatus,
   onSaveDraft,
   onOpenFull,
@@ -90,6 +94,20 @@ export function InlineReflectComposer({
       }),
     [syncSession],
   );
+
+  // The full journal and a sync write the same entry while this field stays
+  // mounted. A save writes the field's whole text, so it must hold their words
+  // before the next one. A layout effect runs before a pending autosave can.
+  useLayoutEffect(() => {
+    const base = savedRef.current;
+    if (storedText === undefined || storedText === base) return;
+    savedRef.current = storedText;
+    const next = rebaseJournalDraft(base, storedText, textRef.current);
+    if (next !== storedText) autosave.schedule();
+    if (next === textRef.current) return;
+    textRef.current = next;
+    setText(next);
+  }, [autosave, storedText]);
 
   // Flush pending text on unmount (tab switch, state change) so nothing is lost.
   useEffect(() => () => { autosave.flush(); }, [autosave]);
