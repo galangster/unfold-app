@@ -401,7 +401,7 @@ export function SupportSection() {
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <StarIcon size={IconSize.lg} color={colors.text} weight="fill" />
+            <StarIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
