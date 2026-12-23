@@ -89,6 +89,11 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('regenerateReply({ companionId })');
     expect(source).not.toContain('handleSendRef.current(userText)');
   });
+
+  it('offers retry on a stopped reply only while it is the last message', () => {
+    expect(source).toContain("(isLastMessage || !stoppedByReader)");
+    expect(source).toContain('retryDisabled={onRetry !== undefined && isStreaming}');
+  });
 });
 
 describe('Companion response motion', () => {

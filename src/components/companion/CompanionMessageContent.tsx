@@ -7,8 +7,10 @@
  * ANIMATION: Fade in on mount (200ms, ease-out).
  */
 import { useMemo, useRef } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { ArrowClockwiseIcon } from '@/components/icons';
 import type { TextStyle, ViewStyle } from 'react-native';
 import Animated, { FadeIn, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
@@ -47,6 +49,8 @@ interface Props {
   reduceMotion?: boolean;
   onVersePress?: (reference: string) => void;
   onRetry?: () => void;
+  /** Another reply is on its way, so this one has to wait. */
+  retryDisabled?: boolean;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -91,6 +95,7 @@ export function CompanionMessageContent({
   reduceMotion,
   onVersePress,
   onRetry,
+  retryDisabled = false,
 }: Props) {
   const { colors } = useTheme();
   const initialReducedMotion = useReducedMotion();
@@ -125,8 +130,8 @@ export function CompanionMessageContent({
   // Error rows: an interrupted reply keeps its partial text in `content`
   // (rendered below as normal reply text, with a short error line beneath
   // when a cause was stored). User-stop and unknown causes have no line —
-  // do not invent a connection error. Every other error row stores the
-  // error string itself in `content`.
+  // do not invent a connection error; "Try again" alone says what to do next.
+  // Every other error row stores the error string itself in `content`.
   const isInterrupted = message.status === 'error' && Boolean(message.interrupted);
   const interruptedReply = isInterrupted ? message.content : '';
   const errorText = isInterrupted
@@ -134,6 +139,10 @@ export function CompanionMessageContent({
     : companionFacingError(message.content);
   const errorBoxStyle: ViewStyle = {
     marginTop: interruptedReply ? Spacing['3'] : undefined,
+  };
+  const retryButtonStyle: ViewStyle = {
+    alignSelf: 'flex-start',
+    marginTop: interruptedReply || errorText ? Spacing['3'] : undefined,
   };
   const errorTextStyle: TextStyle = {
     fontFamily: FontFamily.body,
@@ -186,23 +195,23 @@ export function CompanionMessageContent({
                 onVersePress={onVersePress ?? noopVersePress}
               />
             )}
-            {errorText.length > 0 && (onRetry ? (
-              <Pressable
-                onPress={onRetry}
-                accessibilityRole="button"
-                accessibilityLabel={`Retry. ${errorText}`}
-                style={errorBoxStyle}
-              >
-                <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
-              </Pressable>
-            ) : (
-              <View
-                accessibilityRole="alert"
-                style={errorBoxStyle}
-              >
+            {errorText.length > 0 && (
+              <View accessibilityRole="alert" style={errorBoxStyle}>
                 <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
               </View>
-            ))}
+            )}
+            {onRetry && (
+              <Button
+                variant="secondary"
+                shape="pill"
+                label="Try again"
+                accessibilityHint="Asks for this reply again"
+                icon={<ArrowClockwiseIcon weight="regular" />}
+                onPress={onRetry}
+                disabled={retryDisabled}
+                style={retryButtonStyle}
+              />
+            )}
           </>
         ) : isComplete && onVersePress ? (
           // Complete message — rich text with verse pills + blockquotes

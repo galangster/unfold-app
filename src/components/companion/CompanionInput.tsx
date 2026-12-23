@@ -4,7 +4,7 @@
  * BEHAVIOR:
  *   - Empty field, not streaming → show mic button (STT)
  *   - Text entered, not streaming → show send arrow (accent)
- *   - Streaming → show stop button (red)
+ *   - Streaming → show stop button (neutral: stopping is not an error)
  *   - Multiline: grows up to 5 lines (~120px), then scrolls internally
  *   - Voice recording replaces the entire input bar with waveform UI
  */
@@ -23,9 +23,9 @@ import Animated, {
   withTiming,
   useSharedValue,
 } from 'react-native-reanimated';
-import { ArrowUpIcon, StopCircleIcon, MicrophoneIcon } from '@/components/icons';
+import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { alpha } from '@/components/ui';
+import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -37,7 +37,6 @@ import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
-import { Fixed } from '@/constants/colors';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
@@ -284,8 +283,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               accessibilityRole="button"
               style={styles.actionFrame}
             >
-              <View style={[styles.actionVisual, { backgroundColor: alpha(colors.error, 0.60) }]}>
-                <StopCircleIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="fill" />
+              <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
+                <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
               </View>
             </TouchableOpacity>
           ) : showMic ? (
@@ -313,7 +312,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
                 <ArrowUpIcon
                   size={IconSize.lg}
-                  color={isDark ? Fixed.white : colors.backgroundPure}
+                  color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
                   weight="bold"
                 />
               </View>

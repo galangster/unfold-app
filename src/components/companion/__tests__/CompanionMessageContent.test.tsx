@@ -116,6 +116,10 @@ function replyTexts(tree: any): string[] {
     .map((node: any) => node.props.children);
 }
 
+function retryButtons(tree: any) {
+  return tree.root.findAllByProps({ testID: 'retry' }).filter((node: any) => typeof node.type === 'string');
+}
+
 function errorTexts(tree: any): string[] {
   return tree.root
     .findAllByType(Text)
@@ -128,6 +132,14 @@ function pendingEllipses(tree: any) {
     .findAllByProps({ testID: 'companion-pending-ellipsis' })
     .filter((node: any) => node.type === Text);
 }
+
+jest.mock('@/components/ui/Button', () => ({
+  Button: ({ label, onPress, disabled, accessibilityHint }: any) => {
+    const { createElement } = jest.requireActual('react');
+    return createElement('RetryButton', { testID: 'retry', label, onPress, disabled, accessibilityHint });
+  },
+}));
+jest.mock('@/components/icons', () => ({ ArrowClockwiseIcon: () => null }));
 
 describe('CompanionMessageContent error rows', () => {
   it('renders an interrupted partial reply as reply text with a separate error line', () => {
@@ -144,8 +156,9 @@ describe('CompanionMessageContent error rows', () => {
     expect(errorTexts(tree)).not.toContain(partial);
 
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: `Retry. ${COMPANION_ERROR_CONNECTION}` }).props.onPress();
+      retryButtons(tree)[0].props.onPress();
     });
+    expect(retryButtons(tree)[0].props.label).toBe('Try again');
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -160,12 +173,22 @@ describe('CompanionMessageContent error rows', () => {
     expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CAPACITY]);
   });
 
-  it('does not invent a connection error when the user stopped the stream', () => {
+  it('offers Try again without blaming the network when the user stopped the stream', () => {
     const tree = render(errorMessage({ content: 'A partial answer', interrupted: true }), jest.fn());
 
     expect(replyTexts(tree)).toEqual(['A partial answer']);
     expect(errorTexts(tree)).toEqual([]);
-    expect(tree.root.findAllByProps({ accessibilityLabel: `Retry. ${COMPANION_ERROR_CONNECTION}` })).toHaveLength(0);
+    expect(retryButtons(tree)).toHaveLength(1);
+  });
+
+  it('holds Try again while another reply is on its way', () => {
+    let tree: any;
+    act(() => {
+      tree = renderer.create(
+        <CompanionMessageContent message={errorMessage()} isStreaming={false} onRetry={jest.fn()} retryDisabled />
+      );
+    });
+    expect(retryButtons(tree)[0].props.disabled).toBe(true);
   });
 
   it('offers no retry affordance for an interrupted reply without a handler', () => {
@@ -177,7 +200,7 @@ describe('CompanionMessageContent error rows', () => {
 
     expect(replyTexts(tree)).toEqual(['A partial answer']);
     expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CONNECTION]);
-    expect(tree.root.findAllByProps({ accessibilityLabel: `Retry. ${COMPANION_ERROR_CONNECTION}` })).toHaveLength(0);
+    expect(retryButtons(tree)).toHaveLength(0);
   });
 
   it('maps stored network copy onto the bubble, not as reply text', () => {
