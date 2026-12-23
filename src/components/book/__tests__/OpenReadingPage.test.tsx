@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, within } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { OpenReadingPage } from '../OpenReadingPage';
 import { Colors } from '@/constants/colors';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
@@ -48,6 +49,8 @@ it('keeps the decorative corner outside the captured flat page', () => {
 });
 
 it('makes room for the hint when large text wraps it', async () => {
+  // An earlier press marks the hint as learned.
+  await AsyncStorage.clear();
   const view = render(<OpenReadingPage page={page} colors={Colors} isDark onContinue={jest.fn()} />);
   const hint = await view.findByText('Tap or drag the corner to read');
   const layout = (height: number) => fireEvent(hint, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height } } });
