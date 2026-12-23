@@ -339,5 +339,42 @@ describe('the reader\'s next steps after a lost reply', () => {
       expect(await confirmSwitch('other')).toBe('finished');
       expect(current()).toBe('other');
     });
+
+    const readDays = Array.from({ length: 7 }, (_, index) => ({
+      dayNumber: index + 1, title: `Day ${index + 1}`, isRead: true, readAt: NOW,
+    })) as DevotionalDay[];
+
+    it.each([
+      ['a finished series', () => useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((series) => (series.id === 'later' ? { ...series, days: readDays } : series)),
+      }))],
+      ['nothing', () => {
+        server.delete('later');
+        useUnfoldStore.setState((state) => ({
+          devotionals: state.devotionals.filter((series) => series.id !== 'later'), currentDevotionalId: null,
+        }));
+      }],
+    ])('and a sync in between moved Today off %s to the first one, Today still follows the later one', async (_name, start) => {
+      start();
+      await confirmSwitch();
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      const answer = global.fetch;
+      let movedTo: string | null = null;
+      global.fetch = jest.fn(async (url: string, init: { body: string }) => {
+        if (String(url).includes('/sync/push') && init.body.includes('"other"') && !movedTo) {
+          await pullAllUserData({ full: true });
+          movedTo = current();
+        }
+        return answer(url, init as unknown as RequestInit);
+      }) as unknown as typeof fetch;
+      pushMode = 'answered';
+      await confirmSwitch('other');
+      expect(movedTo).toBe('earlier');
+
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await pullAllUserData({ full: true });
+      expect(current()).toBe('other');
+      expect(local('earlier')!.archivedAt).toBeTruthy();
+    });
   });
 });

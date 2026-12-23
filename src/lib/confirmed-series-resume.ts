@@ -107,9 +107,12 @@ export function finishConfirmedResume(pulled?: readonly ActiveSeriesCandidate[])
   const latestAgo = Date.now() - attempts[attempts.length - 1].sentAt;
   const latestIsOut = latestAgo >= 0 && latestAgo < REQUEST_MS;
   const latestId = attempts[attempts.length - 1].devotionalId;
+  // Once the old series is finished or gone, a pull can move Today to one
+  // attempt's series by itself. That is the series a later attempt replaces.
+  const movedToId = currentDevotionalId !== expectedActiveId ? currentDevotionalId : null;
   // Only the series the server writes can finish, so at most one does.
   const done = attempts.findIndex((attempt) => (!latestIsOut || attempt.devotionalId === latestId)
-    && finishAttempt(attempt, expectedActiveId, pulled));
+    && finishAttempt(attempt, movedToId && movedToId !== attempt.devotionalId ? movedToId : expectedActiveId, pulled));
   if (done < 0) return;
   // Activation forgot the switch. A later one may still reach the server.
   const finished = attempts[done].devotionalId;
