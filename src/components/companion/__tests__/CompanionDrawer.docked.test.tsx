@@ -177,6 +177,32 @@ describe('CompanionDrawer docked mode', () => {
     expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233']);
   });
 
+  it('renames and deletes a chat with the shared buttons, and holds Save until there is a title', () => {
+    const { tree } = renderDrawer({ docked: true });
+    const find = (key: string, value: string) =>
+      tree.root.findAll((node: any) => node.props[key] === value && node.props.onPress)[0];
+    const press = (label: string) => act(() => find('accessibilityLabel', label).props.onPress());
+    const type = (text: string) =>
+      act(() => {
+        tree.root
+          .findAll((node: any) => node.props.accessibilityLabel === 'Conversation title' && node.props.onChangeText)[0]
+          .props.onChangeText(text);
+      });
+
+    press('Conversation options for Morning psalm');
+    press('Rename conversation');
+    type('  ');
+    expect(find('accessibilityLabel', 'Save conversation title').props.disabled).toBe(true);
+    type('Psalm at dawn');
+    press('Save conversation title');
+    expect(useCompanionChatStore.getState().conversations.find((c) => c.id === 'a')?.title).toBe('Psalm at dawn');
+
+    press('Conversation options for Psalm at dawn');
+    press('Delete conversation');
+    press('Permanently delete conversation');
+    expect(useCompanionChatStore.getState().conversations.map((c) => c.id)).toEqual(['b']);
+  });
+
   it('does not listen for the keyboard while docked', () => {
     const addListener = jest.spyOn(Keyboard, 'addListener');
     renderDrawer({ docked: true });
