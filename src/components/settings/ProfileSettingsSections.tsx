@@ -27,7 +27,7 @@ import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settin
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Server data not confirmed deleted';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
-  "Your data was deleted from this device, but we couldn't confirm that your synced data was deleted from Unfold's servers. This device is no longer linked to it. If you'd like it removed, contact us from the Support section in Profile.";
+  "Your data was deleted from this device, but we couldn't confirm that your synced data was deleted from Unfold's servers. This device is no longer linked to it. If you'd like it removed, contact us from the Support section in Settings.";
 
 export type { SettingsSection } from '@/components/settings/settings-section-scroll';
 export { useSettingsSectionScroll } from '@/components/settings/settings-section-scroll';
@@ -37,7 +37,7 @@ interface ProfileSettingsSectionsProps {
 }
 
 /**
- * Shared settings body used by Profile and the compatibility settings route.
+ * Every setting, on the Settings page. On an open folding display it sits beside the profile instead.
  * Owns reset, premium-sheet, and section composition so those are not copied.
  * What shapes the reading comes first; help, legal and data come last.
  */
@@ -63,7 +63,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           onPress: () => {
             Alert.alert(
               'Are you absolutely sure?',
-              "This deletes app data and asks Unfold to erase synced content. Gift records remain unless you first use Profile > Gift a year of Unfold > Delete gift account. This cannot be undone.",
+              "This deletes app data and asks Unfold to erase synced content. Gift records remain unless you first use Gift a year of Unfold > Delete gift account. This cannot be undone.",
               [
                 { text: 'Go back', style: 'cancel' },
                 {
@@ -117,7 +117,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
       </View>
 
       {showPremium && (
-        <View style={styles.sectionBlock}>
+        <View style={styles.sectionBlock} onLayout={onSectionLayout?.('premium')}>
           <SettingsSectionHeader label="Premium" />
           <View style={getSettingsCardStyle(colors)}>
             {isPremium && (
@@ -142,7 +142,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         </View>
       )}
 
-      <View style={styles.sectionBlock}>
+      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('support')}>
         <SupportSection />
       </View>
 
