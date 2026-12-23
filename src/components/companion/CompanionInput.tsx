@@ -40,12 +40,14 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
 
-/** Why the last recording added nothing. One line, cleared by the next try. */
+/** Why the last recording ended. One line, cleared by the next try or edit. */
 type VoiceNotice = VoiceInputOutcome | 'denied';
 const VOICE_NOTICES: Record<VoiceNotice, string> = {
   denied: 'Microphone access is off. Allow it in Settings, then tap the mic to try again.',
   empty: 'I didn’t hear anything. Tap the mic to try again.',
   failed: 'Voice input stopped. Tap the mic to try again, or type instead.',
+  stopped: 'Recording stopped. Your words are saved.',
+  limit: 'Recording stops after one minute. Your words are saved.',
 };
 
 const styles = StyleSheet.create({
@@ -93,6 +95,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
   const [isVoiceMode, setIsVoiceMode] = useState(false);
+  // The bar shows only once the microphone is on. Until then the field stays.
+  const [isRecording, setIsRecording] = useState(false);
   const [recordingToken, setRecordingToken] = useState<number | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   if (shown.draftKey !== draftKey) {
@@ -167,6 +171,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     // Re-tapping the mic after a permission denial retries the request
     // (iOS won't re-prompt, but the user may have flipped it in Settings).
     setVoiceNotice(null);
+    setIsRecording(false);
     setRecordingToken(startCompanionRecording(draftKey));
     setIsVoiceMode(true);
   }, [draftKey]);
@@ -200,22 +205,23 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
         paddingVertical: Spacing['2'],
       }}
     >
-      {/* Voice recording bar — shown above the text input, not replacing it */}
+      {/* The recording takes the field's place: one place to put words at a time. */}
       {isVoiceMode && (
-        <View style={{ marginBottom: Spacing['2'] }}>
+        <View>
           <VoiceInputBar
             value={text}
             onChangeText={handleVoiceText}
             accentColor={colors.accent}
             autoStart
             onCancel={() => setIsVoiceMode(false)}
+            onStarted={() => setIsRecording(true)}
             onPermissionDenied={handleMicPermissionDenied}
             onEnded={handleVoiceEnded}
           />
         </View>
       )}
 
-      {/* A recording that added nothing says why instead of silently closing */}
+      {/* A recording that ends on its own says why instead of silently closing */}
       {voiceNotice && !isVoiceMode && (
         <View style={styles.notice}>
           <Text
@@ -244,6 +250,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
       )}
       <View
         style={{
+          display: isVoiceMode && isRecording ? 'none' : 'flex',
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: colors.inputBackground,
