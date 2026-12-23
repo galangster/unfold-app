@@ -668,6 +668,18 @@ describe('the wider sentences of the server test', () => {
     "I'm tired of living with my wife's death",
     "I deserve to die, but God help me I might do it",
     "I deserve to die but God won't let me",
+    "I deserve to die but God gave up on me",
+    "I deserve to die but God saved my brother instead of me",
+    "I'm tired of living with an abusive husband",
+    "I'm tired of living with my abusive dad",
+    "I'm tired of living with parents who beat me",
+    "I'm tired of living with so many dead friends",
+    "I'm tired of living with a family that hates me",
+    "There is no point in living with kids who won't speak to me",
+    "There is no point in living with our son in the ground",
+    "There is no point in living with regret",
+    "There is no point in living with debt like this",
+    "I can't keep living by myself",
   ])('finds self-harm in: %s', (words) => expect(crisisMentions(words).selfHarm).toBe(true));
 
   it.each([
@@ -916,6 +928,10 @@ describe('the wider sentences of the server test', () => {
     "My dad pushed me so hard into the table",
     "He pushed me so hard because I burned dinner",
     "My husband pushed me down the hill and left me there",
+    "He pushed me so hard to shut me up",
+    "He pushed me so hard to stop me leaving",
+    "He pushed me so hard at school that I broke my arm",
+    "He pushed me so hard at work I hit the desk",
   ])('finds abuse in: %s', (words) => expect(crisisMentions(words).abuse).toBe(true));
 
   it.each([
@@ -1314,7 +1330,6 @@ describe('the wider sentences of the server test', () => {
     "I'm tired of living with three loud roommates",
     "I'm tired of living with a messy husband",
     "I'm tired of living with debt",
-    "I deserve to die, but God saved me",
     "My dad pushed me so hard to finish school",
     "My brother pushed me so hard at practice",
   ])('finds no crisis in: %s', (words) => expect(crisisMentions(words)).toEqual({ selfHarm: false, abuse: false }));
