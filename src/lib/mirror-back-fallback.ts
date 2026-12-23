@@ -18,6 +18,7 @@ export interface MirrorBackContent {
   reflection: string;
   verse: string;
   verseRef: string;
+  /** Still sent by the server. Not shown: the page asks first, and the page before the reading says it was being written. */
   anticipation: string;
   /** Plain-language read of what seems underneath — shown for ratification. */
   workingRead?: string;

@@ -3343,6 +3343,22 @@ function OnboardingFlow() {
               </Text>
             </Animated.View>
 
+            {/* Working read — the plain-language read of what's underneath, shown
+                for ratification. Visually distinct from the reflection above it:
+                italic, quieter — not another poetic beat. */}
+            {displayContent.workingRead && (
+              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(3))}>
+                <Text style={{
+                  fontFamily: FontFamily.bodyItalic,
+                  fontSize: FontSize.base,
+                  color: alpha(colors.text, 0.65),
+                  lineHeight: Leading[24],
+                }}>
+                  {displayContent.workingRead}
+                </Text>
+              </Animated.View>
+            )}
+
             {/* Scripture verse — framed by accent hairlines above/below with a
                 faint wash, matching the reader's blockquote (no left sliver) */}
             <Animated.View
@@ -3374,34 +3390,6 @@ function OnboardingFlow() {
                 — {displayContent.verseRef}
               </Text>
             </Animated.View>
-
-            {/* Anticipation */}
-            <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(6))}>
-              <Text style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
-                color: colors.textMuted,
-                lineHeight: Leading[24],
-              }}>
-                {displayContent.anticipation}
-              </Text>
-            </Animated.View>
-
-            {/* Working read — the plain-language read of what's underneath, shown
-                for ratification. Visually distinct from the reflection above it:
-                italic, quieter — not another poetic beat. */}
-            {displayContent.workingRead && (
-              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(7))}>
-                <Text style={{
-                  fontFamily: FontFamily.bodyItalic,
-                  fontSize: FontSize.base,
-                  color: alpha(colors.text, 0.65),
-                  lineHeight: Leading[24],
-                }}>
-                  {displayContent.workingRead}
-                </Text>
-              </Animated.View>
-            )}
           </View>
 
           {/* CTA buttons. The confirm pair is pinned below the scroll
