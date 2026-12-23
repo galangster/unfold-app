@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -78,6 +78,17 @@ async function loadGiftPackage(): Promise<PurchasesPackage | null> {
   }
 }
 
+/** What the page says while it waits, so nobody buys or claims twice. */
+const BUSY_COPY = {
+  signin: 'Signing in…',
+  buy: 'Buying your gift. Keep Unfold open.',
+  claim: 'Claiming your gift…',
+  restore: 'Looking for your gift…',
+  refresh: 'Checking your gifts…',
+  'delete-account': 'Deleting your gift account…',
+} as const;
+type BusyAction = keyof typeof BUSY_COPY;
+
 export default function GiftsScreen() {
   const goBack = useGuardedBack();
   const { colors } = useTheme();
@@ -89,7 +100,7 @@ export default function GiftsScreen() {
   const [giftPackage, setGiftPackage] = useState<PurchasesPackage | null>(null);
   const [giftLoading, setGiftLoading] = useState(true);
   const [pendingPurchase, setPendingPurchase] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<BusyAction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -126,9 +137,10 @@ export default function GiftsScreen() {
     return () => { active = false; };
   }, [refreshGifts]);
 
-  const run = async (name: string, action: () => Promise<void>) => {
+  const run = async (name: BusyAction, action: () => Promise<void>) => {
     if (busy) return;
     setBusy(name);
+    AccessibilityInfo.announceForAccessibility(BUSY_COPY[name]);
     setError(null);
     setNotice(null);
     try { await action(); }
@@ -288,9 +300,14 @@ export default function GiftsScreen() {
             </View>
           )}
 
-          {error && <Text accessibilityRole="alert" style={{ color: colors.error, marginBottom: Spacing['4'] }}>{error}</Text>}
-          {notice && <Text accessibilityRole="text" style={{ color: colors.text, marginBottom: Spacing['4'] }}>{notice}</Text>}
-          {busy && <ActivityIndicator color={colors.accent} style={{ marginBottom: Spacing['4'] }} />}
+          {error && <Text accessibilityRole="alert" style={{ color: colors.error, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginBottom: Spacing['4'] }}>{error}</Text>}
+          {notice && <Text accessibilityRole="text" style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginBottom: Spacing['4'] }}>{notice}</Text>}
+          {busy && (
+            <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'], marginBottom: Spacing['4'] }}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={{ flexShrink: 1, color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>{BUSY_COPY[busy]}</Text>
+            </View>
+          )}
 
           {canBuyGifts && (
             <>

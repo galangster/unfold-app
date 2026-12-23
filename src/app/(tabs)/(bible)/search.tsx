@@ -167,7 +167,7 @@ export default function BibleSearchScreen() {
       {/* Results */}
       {isSearching && query.length > 0 ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} />
         </View>
       ) : query.length === 0 ? (
         <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />

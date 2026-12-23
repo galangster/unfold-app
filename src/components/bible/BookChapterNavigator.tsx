@@ -422,7 +422,7 @@ export function BookChapterNavigator({
 
         {showSearchLoading && (
           <View style={styles.searchLoadingRow}>
-            <ActivityIndicator size="small" color={colors.textSubtle} />
+            <ActivityIndicator accessible accessibilityLabel="Searching" size="small" color={colors.textSubtle} />
           </View>
         )}
       </View>
@@ -534,7 +534,7 @@ export function BookChapterNavigator({
     if (!selectedBook || verseCount === 0) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.textSubtle} />
+          <ActivityIndicator accessible accessibilityLabel="Loading verses" size="small" color={colors.textSubtle} />
         </View>
       );
     }

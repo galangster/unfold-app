@@ -387,7 +387,7 @@ export default function BibleHomeScreen() {
               </Text>
             )}
             {isSearching ? (
-              <ActivityIndicator color={colors.accent} style={styles.searchStatus} />
+              <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} style={styles.searchStatus} />
             ) : searchError ? (
               <View style={styles.searchFailed}>
                 <Text accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work just now.</Text>

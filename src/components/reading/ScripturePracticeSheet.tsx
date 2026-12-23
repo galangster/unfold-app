@@ -755,7 +755,7 @@ function CompareBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID="scripture-practice-compare-loading">
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
       </View>
     );
   }
@@ -816,7 +816,7 @@ function PassageBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID={testID}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
       </View>
     );
   }
