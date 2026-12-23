@@ -1,7 +1,7 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from './AppText';
 import { PressScale } from './PressScale';
@@ -42,11 +42,11 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 44,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
+    borderWidth: Stroke.hair,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['3'],
   },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, textAlign: 'center' },

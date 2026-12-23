@@ -173,7 +173,7 @@ describe('Screen 1 phone mockup fits the page instead of hard-cutting at the CTA
       threeStep.indexOf('styles.screen1Gradient'),
     );
     expect(fadeBlock).toContain('alpha(colors.background, 0)');
-    expect(fadeBlock).toContain('alpha(colors.background, 0.85)');
+    expect(fadeBlock).toContain('alpha(colors.background, Veil.strong)');
     expect(fadeBlock).not.toMatch(/#[0-9a-fA-F]{6}/);
   });
 

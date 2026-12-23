@@ -1,7 +1,7 @@
-import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export type ReflectionKeyboardToolbarState = {
@@ -13,8 +13,8 @@ export type ReflectionKeyboardToolbarState = {
 };
 
 const navButtonStyle = {
-  minWidth: 44,
-  minHeight: 44,
+  minWidth: Size.touch,
+  minHeight: Size.touch,
   paddingHorizontal: Spacing['2'],
   justifyContent: 'center' as const,
 };
@@ -46,9 +46,9 @@ export function ReflectionQuestionNav({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        minHeight: 44,
+        minHeight: Size.touch,
         paddingHorizontal: Spacing['1'],
-        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopWidth: Stroke.hair,
         borderTopColor: colors.border,
         flexWrap: wrapActions ? 'wrap' : 'nowrap',
       }}

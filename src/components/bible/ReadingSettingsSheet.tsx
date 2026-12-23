@@ -7,8 +7,8 @@ import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceCo
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { SegmentButton } from '@/components/ui/SegmentButton';
@@ -136,7 +136,7 @@ export function ReadingSettingsSheet({
             useCrossTabBack return to the Bible tab on back. */}
         <ReaderLibraryRow
           label="All settings"
-          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight="regular" />}
+          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight={IconWeight.firm} />}
           testID="reader-all-settings-row"
           onPress={() => {
             onClose();
@@ -155,8 +155,8 @@ const styles = StyleSheet.create({
   },
   bibleBlock: {
     gap: Spacing['4'],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
+    borderWidth: Stroke.hair,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['3.5'],
   },
   groupTitle: {

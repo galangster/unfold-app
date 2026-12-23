@@ -11,7 +11,7 @@ import {
   ArrowRightIcon, BookOpenIcon, ChatCircleIcon, HandsPrayingIcon, PencilLineIcon, SunIcon, UploadSimpleIcon,
 } from '@/components/icons';
 import { Duration } from '@/constants/animations';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, IconWeight, PressOpacity, Spacing, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useActNote } from '@/hooks/useActNote';
 import type { DevotionalDay } from '@/lib/store';
@@ -52,7 +52,7 @@ function Row({ Icon, title, detail, onPress, testID }: {
       accessibilityLabel={[title, detail].filter(Boolean).join('. ')}
       style={[styles.row, { borderBottomColor: colors.border }]}
     >
-      <Icon size={IconSize.lg} color={colors.accent} weight="light" />
+      <Icon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
       <View style={styles.words}>
         <Text style={[Typography.uiLg, { color: colors.text }]}>{title}</Text>
         {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}
@@ -122,7 +122,7 @@ export function MoreFromThisDaySheet({
             ))}
             {day.act ? (
               <View testID="more-act" style={[styles.row, styles.rowTop, { borderBottomColor: colors.border }]}>
-                <SunIcon size={IconSize.lg} color={colors.accent} weight="light" />
+                <SunIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
                 <View style={styles.words}>
                   <Text style={[Typography.uiLg, { color: colors.text }]}>Something to do</Text>
                   <Text style={[styles.detail, { color: colors.textMuted }]}>{day.act}</Text>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['4'],
     paddingVertical: Spacing['3'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   rowTop: { alignItems: 'flex-start' },
   words: { flex: 1 },

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -17,7 +18,6 @@ import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   runOnJS,
   useSharedValue,
   useAnimatedStyle,
@@ -26,7 +26,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Gesture, GestureDetector, Directions } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   PencilSimpleIcon,
@@ -41,10 +40,10 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
-import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
+import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
@@ -79,6 +78,8 @@ import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -147,7 +148,7 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
     >
       <EmptyState
         icon={NotepadIcon}
@@ -186,7 +187,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
   );
 
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onPress(highlight);
   }, [highlight, onPress]);
 
@@ -208,7 +209,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
         ]}
       >
         <View style={verseNoteStyles.referenceRow}>
-          <BookOpenIcon size={IconSize.sm} color={colors.accent} weight="light" />
+          <BookOpenIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
           <Text
             style={[verseNoteStyles.reference, { color: colors.accent }]}
             numberOfLines={1}
@@ -237,10 +238,10 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
 
 const verseNoteStyles = StyleSheet.create({
   card: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     padding: Spacing['4'],
     marginBottom: Spacing['2.5'],
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   referenceRow: {
     flexDirection: 'row',
@@ -294,8 +295,8 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         translateY.value = 0;
         opacity.value = visible ? 1 : 0;
       } else {
-        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal, easing: Ease.out });
-        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal, easing: Ease.out });
+        translateY.value = withTiming(visible ? 0 : 12, Move.arrive);
+        opacity.value = withTiming(visible ? 1 : 0, Move.arrive);
       }
       prevVisible.current = visible;
     }
@@ -307,21 +308,21 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
   }));
 
   const handlePressIn = useCallback(() => {
-    scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
+    scale.value = withTiming(PRESS_SCALE, Move.answer);
   }, [scale]);
 
   const handlePressOut = useCallback(() => {
-    scale.value = withTiming(1.0, { duration: Duration.fast, easing: Ease.out });
+    scale.value = withTiming(1.0, Move.leave);
   }, [scale]);
 
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     onPress();
   }, [onPress]);
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
       pointerEvents={visible ? 'auto' : 'none'}
       style={[
         fabStyles.container,
@@ -344,7 +345,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         accessibilityLabel="Create new note"
         style={fabStyles.touchable}
       >
-        <PlusIcon size={IconSize['2xl']} color={colors.background} weight="bold" />
+        <PlusIcon size={IconSize['2xl']} color={colors.background} weight={IconWeight.small} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -356,8 +357,8 @@ const FAB_EDGE_OFFSET = 24;
 const fabStyles = StyleSheet.create({
   container: {
     position: 'absolute',
-    width: 52,
-    height: 52,
+    width: Size.field,
+    height: Size.field,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -365,8 +366,8 @@ const fabStyles = StyleSheet.create({
     zIndex: 100,
   },
   touchable: {
-    width: 52,
-    height: 52,
+    width: Size.field,
+    height: Size.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -417,7 +418,7 @@ function FolderActionsSheet({
   const isRenameEnabled = draftName.trim().length > 0;
 
   const handleStartRename = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setIsRenaming(true);
     setTimeout(() => renameInputRef.current?.focus(), 120);
   }, []);
@@ -472,17 +473,17 @@ function FolderActionsSheet({
       ) : (
         <View style={folderSheetStyles.actions}>
           <FolderActionRow
-            icon={<PencilSimpleIcon size={IconSize.xl} color={colors.text} weight="light" />}
+            icon={<PencilSimpleIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
             label="Rename"
             onPress={handleStartRename}
           />
           <FolderActionRow
-            icon={<FolderSimplePlusIcon size={IconSize.xl} color={colors.text} weight="light" />}
+            icon={<FolderSimplePlusIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
             label="Add subfolder"
             onPress={onAddSubfolder}
           />
           <FolderActionRow
-            icon={<TrashIcon size={IconSize.xl} color={colors.error} weight="light" />}
+            icon={<TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />}
             label="Delete folder"
             destructive
             onPress={onDelete}
@@ -853,7 +854,7 @@ export default function JournalHubScreen() {
       logger.warn('[Journal] handleWriteToday with no current devotional');
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     // Navigate to the day being reflected on (last completed), not the next day
     const reflectionDay = currentDayData?.dayNumber ?? currentDevotional.currentDay;
     router.push({
@@ -868,7 +869,7 @@ export default function JournalHubScreen() {
   const handleQuestionTap = useCallback(
     (questionIndex: number) => {
       if (!currentDevotional) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       // The index belongs to currentDayData's questions (the day being
       // reflected on), not to currentDay, which has already advanced.
       const reflectionDay = currentDayData?.dayNumber ?? currentDevotional.currentDay;
@@ -945,7 +946,7 @@ export default function JournalHubScreen() {
       if (!noteToMove) return;
       moveNoteToFolder(noteToMove.id, folderId);
       setNoteToMove(null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     },
     [noteToMove, moveNoteToFolder],
   );
@@ -954,7 +955,7 @@ export default function JournalHubScreen() {
     (name: string, color?: string, parentId?: string) => {
       if (!gate()) return;
       addFolder(name, color, parentId);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     },
     [addFolder, gate],
   );
@@ -964,7 +965,7 @@ export default function JournalHubScreen() {
 
   // Open the branded folder-actions sheet (#12 — replaces the OS long-press Alert)
   const handleFolderLongPress = useCallback((folder: NoteFolder) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setFolderActionsStartRenaming(false);
     setFolderForActions(folder);
   }, []);
@@ -979,7 +980,7 @@ export default function JournalHubScreen() {
       if (!folderForActions) return;
       if (!gate()) return;
       updateFolder(folderForActions.id, { name: newName });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
       setFolderForActions(null);
       setFolderActionsStartRenaming(false);
     },
@@ -1011,7 +1012,7 @@ export default function JournalHubScreen() {
 
     setUndoActions((prev) => [...prev, plan.undoAction]);
     storeDeleteFolder(folder.id, false);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
 
     if (plan.navigation.activeFolderId !== activeFolderId) {
       setActiveFolderId(plan.navigation.activeFolderId);
@@ -1031,7 +1032,7 @@ export default function JournalHubScreen() {
   }, [folderForActions, performFolderDelete]);
 
   const handleFolderAction = useCallback((folder: NoteFolder, action: FolderChipAction) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (action === 'rename') {
       setFolderActionsStartRenaming(true);
       setFolderForActions(folder);
@@ -1068,7 +1069,7 @@ export default function JournalHubScreen() {
     // a copy there), so a later Restore cannot duplicate them.
     useUnfoldStore.setState((state) => undoJournalDeletions(state, undoActions, clientUpdatedAt));
     setUndoActions([]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
   }, [undoActions]);
 
   const handleUndoDismiss = useCallback(() => {
@@ -1095,13 +1096,13 @@ export default function JournalHubScreen() {
 
   const switchToNotebookFromSwipe = useCallback(() => {
     if (activeSegment === 'notebook') return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setActiveSegment('notebook');
   }, [activeSegment]);
 
   const switchToReflectionsFromSwipe = useCallback(() => {
     if (activeSegment === 'reflections') return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setActiveSegment('reflections');
   }, [activeSegment]);
 
@@ -1111,7 +1112,7 @@ export default function JournalHubScreen() {
       const index = SEGMENTS.findIndex((segment) => segment.id === activeSegment);
       const next = SEGMENTS[index + delta];
       if (!next) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       setActiveSegment(next.id);
     },
     [activeSegment],
@@ -1325,7 +1326,7 @@ export default function JournalHubScreen() {
             <View style={journalFrameStyle}>
           {/* Header. Search closes from beside its own field, not from up here. */}
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={mainStyles.headerRow}
           >
             <Text
@@ -1349,7 +1350,7 @@ export default function JournalHubScreen() {
                   <MagnifyingGlassIcon
                     size={IconSize.xl}
                     color={colors.textMuted}
-                    weight="light"
+                    weight={IconWeight.base}
                   />
                 </PressScale>
               )}
@@ -1360,7 +1361,7 @@ export default function JournalHubScreen() {
           {/* Search Bar */}
           {showSearch && (
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
               style={mainStyles.searchContainer}
             >
               <Input
@@ -1399,13 +1400,13 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'reflections' && (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={reflectionsSwipeStyle}
               >
               {/* WR-07: reflections search results (non-virtualized — notebook
                   rows are the only FlatList-virtualized data by design) */}
               {isSearchingReflections && (
-                <View style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['5'] }}>
+                <View style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['5'] }}>
                   {filteredEntries.length === 0 ? (
                     <JournalNoResults
                       message={`No reflections match “${searchQuery}”.`}
@@ -1451,7 +1452,7 @@ export default function JournalHubScreen() {
                                 {`Day ${entry.dayNumber} · ${formatRelativeDate(entry.updatedAt)}`}
                               </Text>
                             </View>
-                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
                         </TouchableOpacity>
                         </View>
@@ -1467,8 +1468,8 @@ export default function JournalHubScreen() {
               {/* Today's prompts step aside while search is open, so the entries to search lead. */}
               {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && currentDevotional && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
-                  style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, 0.035), borderColor: alpha(colors.accent, 0.14) }]}
+                  entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
+                  style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, Tint.whisper), borderColor: alpha(colors.accent, Tint.wash) }]}
                 >
                   <TouchableOpacity
                     onPress={handleWriteToday}
@@ -1509,7 +1510,7 @@ export default function JournalHubScreen() {
                       onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
                       activeOpacity={PressOpacity.default}
                     >
-                      <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, 0.14) }]}>
+                      <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, Tint.wash) }]}>
                         <View style={todayCardStyles.text}>
                           <Text style={[todayCardStyles.questionText, { color: colors.text }]} numberOfLines={2}>
                             {firstUnansweredQuestion.question}
@@ -1522,7 +1523,7 @@ export default function JournalHubScreen() {
                             </Text>
                           )}
                         </View>
-                        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </View>
                     </TouchableOpacity>
                   )}
@@ -1532,7 +1533,7 @@ export default function JournalHubScreen() {
               {/* Quiet Archive — individual written reflections in date order. */}
               {!isSearchingReflections && filteredEntries.length > 0 && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.page(Delay.sm)}
                   style={archiveStyles.archiveSection}
                 >
                   {filteredEntries.map((entry, index) => {
@@ -1568,7 +1569,7 @@ export default function JournalHubScreen() {
                                 {`Day ${entry.dayNumber} · ${entryDevotional?.title ?? 'Reflection'}`}
                               </Text>
                             </View>
-                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
                         </TouchableOpacity>
                       </View>
@@ -1583,7 +1584,7 @@ export default function JournalHubScreen() {
                       style={archiveStyles.viewAllAction}
                     >
                       <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
-                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
+                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
                     </TouchableOpacity>
                   </View>
                 </Animated.View>
@@ -1606,7 +1607,7 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'notebook' && (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={notebookSwipeStyle}
               >
                 {/* Folder filter chips */}
@@ -1648,14 +1649,14 @@ export default function JournalHubScreen() {
                     alignItems: 'center',
                     alignSelf: 'flex-end',
                     gap: Spacing[1],
-                    paddingHorizontal: Spacing['6'],
+                    paddingHorizontal: Page.gutter,
                     marginTop: Spacing['2'],
                   }}
                 >
                   <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>
                     {`Recently deleted (${deletedNotesCount})`}
                   </Text>
-                  <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
+                  <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
                 </TouchableOpacity>
               )}
 
@@ -1665,7 +1666,7 @@ export default function JournalHubScreen() {
                   footer) so "no notes match" never contradicts visible rows. */}
               {filteredNotes.length === 0 && !(searchQuery.trim() && verseNoteMatches.length > 0) && (
                     !searchQuery.trim() && activeFolderId === null && currentParentId === null ? (
-                      <View style={{ paddingHorizontal: Spacing['6'] }}>
+                      <View style={{ paddingHorizontal: Page.gutter }}>
                         <NotebookEmptyState onCreateNote={handleCreateNote} />
                       </View>
                     ) : searchQuery.trim() ? (
@@ -1693,7 +1694,7 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'saved' && (
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
               style={savedSwipeStyle}
             >
               <SavedSegment searchQuery={searchQuery} onRemove={savedUndo.remove} />
@@ -1823,7 +1824,7 @@ export default function JournalHubScreen() {
 
 const mainStyles = StyleSheet.create({
   headerRow: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['2'],
     flexDirection: 'row',
@@ -1849,8 +1850,8 @@ const mainStyles = StyleSheet.create({
     alignItems: 'center',
   },
   headerAction: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1864,7 +1865,7 @@ const mainStyles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   segmentContainer: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['4'],
     marginBottom: Spacing['4'],
   },
@@ -1874,29 +1875,29 @@ const mainStyles = StyleSheet.create({
   empty: { paddingVertical: Spacing['8'] },
   clearSearch: { marginTop: Spacing['5'] },
   notesListContainer: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
 });
 
 const todayCardStyles = StyleSheet.create({
-  card: { marginHorizontal: Spacing['6'], marginTop: Spacing['5'], borderRadius: Radius.md, borderWidth: 1, overflow: 'hidden' },
-  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
+  card: { marginHorizontal: Page.gutter, marginTop: Spacing['5'], borderRadius: Corner.cardNested, borderWidth: Stroke.line, overflow: 'hidden' },
+  row: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
   text: { flex: 1, gap: Spacing['1'] },
   title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
   meta: { ...Typography.cardMeta },
   action: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  question: { borderTopWidth: 1 },
+  question: { borderTopWidth: Stroke.line },
   questionText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
 });
 
 const archiveStyles = StyleSheet.create({
   archiveSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['7'],
   },
   libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
   viewAllAction: {
-    minHeight: 44,
+    minHeight: Size.touch,
     minWidth: 72,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1907,7 +1908,7 @@ const archiveStyles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   monthHeader: {
-    minHeight: 48,
+    minHeight: Size.large,
     paddingTop: Spacing['5'],
     paddingBottom: Spacing['2'],
     flexDirection: 'row',
@@ -1926,7 +1927,7 @@ const archiveStyles = StyleSheet.create({
   entryRow: {
     minHeight: 112,
     paddingVertical: Spacing['4'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing['3'],

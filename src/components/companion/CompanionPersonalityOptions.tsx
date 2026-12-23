@@ -4,11 +4,11 @@
  * the settings section and the sheet in the chat, so the two never differ.
  */
 import { View, StyleSheet } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { Spacing } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import { OptionCard } from '@/components/ui/OptionCard';
+import { Touch } from '@/lib/haptics';
 
 /** `bare` leaves out the card, for a list that already sits in one. */
 export function CompanionPersonalityOptions({ bare = false }: { bare?: boolean }) {
@@ -29,7 +29,7 @@ export function CompanionPersonalityOptions({ bare = false }: { bare?: boolean }
           haptic={false}
           onPress={() => {
             if (stored === option.value) return;
-            void Haptics.selectionAsync();
+            void Touch.select();
             updateUser({ companionPersonality: option.value });
           }}
         />

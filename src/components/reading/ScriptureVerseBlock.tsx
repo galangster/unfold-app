@@ -10,13 +10,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
-import * as Haptics from 'expo-haptics';
 import { LockSimpleIcon, XIcon } from '@/components/icons';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size } from '@/constants/spacing';
 import type { VersePassage } from '@/lib/bible-api';
 import { toSuperscript } from '@/lib/superscript';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -27,6 +26,7 @@ import { useUnfoldStore, type BibleHighlightColor } from '@/lib/store';
 import { Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Fixed } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
 
 interface ScriptureTextStyle {
   fontFamily: string;
@@ -68,7 +68,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
   const clearSelection = useCallback(() => setSelected(new Set()), []);
 
   const toggleVerse = useCallback((verse: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     dismissHighlightHint();
     setSelected((prev) => {
       const next = new Set(prev);
@@ -81,7 +81,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
   const applyColor = useCallback((color: BibleHighlightColor) => {
     if (selected.size === 0) return;
     if (!isPremium && !isHighlightColorFree(color)) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
       setShowPremiumSheet(true);
       return;
     }
@@ -98,7 +98,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
     for (const id of plan.toRemove) removeBibleHighlight(id);
     for (const h of plan.toAdd) addBibleHighlight(h);
     clearSelection();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
   }, [selected, isPremium, chapterHighlights, passage, addBibleHighlight, removeBibleHighlight, clearSelection]);
 
   const removeSelected = useCallback(() => {
@@ -109,7 +109,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
     });
     for (const id of plan.toRemove) removeBibleHighlight(id);
     clearSelection();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
   }, [chapterHighlights, selected, passage.translation, removeBibleHighlight, clearSelection]);
 
   const selectionBg = isDark ? BIBLE_SELECTED_OVERLAY_BG.dark : BIBLE_SELECTED_OVERLAY_BG.light;
@@ -171,7 +171,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
             accessibilityRole="button"
             accessibilityLabel="Dismiss verse highlight hint"
           >
-            <XIcon size={IconSize.xs} color={mutedColor} weight="bold" />
+            <XIcon size={IconSize.xs} color={mutedColor} weight={IconWeight.small} />
           </PressScale>
         </View>
       )}
@@ -188,7 +188,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
               accessibilityRole="button"
             >
               <View style={[styles.colorDot, { backgroundColor: mutedColor }]}>
-                <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
+                <XIcon size={IconSize.xs} color={Fixed.white} weight={IconWeight.small} />
               </View>
             </PressScale>
           )}
@@ -206,7 +206,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
                 accessibilityRole="button"
               >
                 <View style={[styles.colorDot, { backgroundColor: c.color, opacity: locked ? DISABLED_OPACITY : 1 }]}>
-                  {locked && <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />}
+                  {locked && <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight={IconWeight.on} />}
                 </View>
               </PressScale>
             );
@@ -219,7 +219,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
             accessibilityLabel="Clear verse selection"
             accessibilityRole="button"
           >
-            <XIcon size={IconSize.sm} color={mutedColor} weight="bold" />
+            <XIcon size={IconSize.sm} color={mutedColor} weight={IconWeight.small} />
           </PressScale>
         </View>
       )}
@@ -243,8 +243,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   hintDismiss: {
-    width: 32,
-    height: 32,
+    width: Size.small,
+    height: Size.small,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   colorButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     marginLeft: 'auto',
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },

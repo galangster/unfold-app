@@ -5,7 +5,7 @@ import { Sheet } from '@/components/ui';
 import { BookOpenIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { HIGHLIGHT_COLOR_LABELS, type DevotionalDay, type Highlight, type JournalEntry } from '@/lib/store';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -210,7 +210,7 @@ export function ReaderOutlineSheet({
           <Button
             size="lg"
             haptic={false}
-            icon={<BookOpenIcon weight="regular" />}
+            icon={<BookOpenIcon weight={IconWeight.firm} />}
             label="Write a reflection"
             accessibilityHint="Opens the journal for this reading"
             onPress={onWriteReflection}
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   title: { ...Typography.sheetTitle },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
   tabs: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
-  row: { paddingVertical: Spacing['3'], borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { paddingVertical: Spacing['3'], borderBottomWidth: Stroke.hair },
   contentsLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing['3'] },
   here: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },

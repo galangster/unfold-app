@@ -10,5 +10,5 @@ it('names each folder color, so VoiceOver never reads out a hex code', () => {
 });
 
 it('gives each color a full touch target', () => {
-  expect(source).toMatch(/colorTarget: \{\s*width: Spacing\[11\],\s*height: Spacing\[11\]/);
+  expect(source).toMatch(/colorTarget: \{\s*width: Size.touch,\s*height: Size.touch/);
 });

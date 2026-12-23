@@ -4,6 +4,8 @@
  * Matches Tailwind naming convention.
  */
 
+import { StyleSheet } from 'react-native';
+
 export const Spacing = {
   '0': 0,
   px: 1,
@@ -47,6 +49,54 @@ export const IconSize = {
   '5xl': 40,
   '6xl': 48,
   '7xl': 64,
+} as const;
+
+/** Icon line weight, by job. */
+export const IconWeight = {
+  /** Most icons. */
+  base: 'light',
+  /** An icon that stands alone or carries a control. */
+  firm: 'regular',
+  /** Small marks, such as a check or an arrow, which the thin line would lose. */
+  small: 'bold',
+  /** On, saved or current. */
+  on: 'fill',
+} as const;
+
+/** Line thickness in pt. */
+export const Stroke = {
+  /** The thinnest line the screen can draw: dividers. */
+  hair: StyleSheet.hairlineWidth,
+  /** Cards, fields and buttons. */
+  line: 1,
+  /** Something chosen or focused. */
+  strong: 1.5,
+  ring: 2,
+  /** The ring around a chosen color, which has to show on any color. */
+  swatch: 3,
+  /** The edge of a drawn book. */
+  fine: 0.5,
+} as const;
+
+/** Fixed sizes of controls in pt. */
+export const Size = {
+  /** The smallest area a finger can hit. Never lower it. */
+  touch: 44,
+  /** Icon wells, small round buttons and compact controls. */
+  small: 32,
+  compact: 36,
+  medium: 40,
+  /** Rows and fields. */
+  large: 48,
+  field: 52,
+  /** The main button on a screen. */
+  action: 56,
+} as const;
+
+/** The frame every screen shares. */
+export const Page = {
+  /** Space between content and the sides of the screen. */
+  gutter: Spacing['6'],
 } as const;
 
 /** Room under a writing surface so the last line clears the keyboard. */

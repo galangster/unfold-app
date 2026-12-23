@@ -12,13 +12,12 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize as FontSizeTokens, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
 import { stripOuterQuotes } from '@/lib/cn';
@@ -41,9 +40,10 @@ import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflec
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Duration, Ease, Spring, beat } from '@/constants/animations';
+import { Spring, beat, Move } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
 
 /** Reflection numbers sit a little above the reader's own text size. */
 const REFLECTION_NUMBER_RATIO = 1.1;
@@ -371,7 +371,7 @@ export function DevotionalContent({
     accentLineWidth.value = 0;
     accentLineWidth.value = withDelay(
       beat(1),
-      withTiming(36, { duration: Duration.slow, easing: Ease.out })
+      withTiming(36, Move.settle)
     );
   }, [accentLineWidth, reducedMotion]);
 
@@ -385,7 +385,7 @@ export function DevotionalContent({
   const handleBookmarkPress = useCallback(() => {
     bookmarkScale.value = 0.8;
     bookmarkScale.value = withSpring(1, Spring.release);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     onToggleBookmark?.({
       reference: day.scriptureReference,
       text: displayScripture,
@@ -430,7 +430,7 @@ export function DevotionalContent({
                   shape="pill"
                   haptic={false}
                   label="I did it"
-                  onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
+                  onPress={() => { Touch.success(); onActOutcome('done'); }}
                 />
                 <Button
                   variant="secondary"
@@ -492,7 +492,7 @@ export function DevotionalContent({
           <Text style={[dcStyles.methodName, { color: colors.textMuted }]}>
             {BIBLE_STUDY_METHODS[day.studyMethod].name}
           </Text>
-          <CaretRightIcon size={IconSize.sm} color={isDark ? colors.text : colors.textMuted} weight="light" />
+          <CaretRightIcon size={IconSize.sm} color={isDark ? colors.text : colors.textMuted} weight={IconWeight.base} />
         </PressScale>
       )}
 
@@ -509,7 +509,7 @@ export function DevotionalContent({
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               onScriptureTap?.(day.scriptureReference);
             }}
             hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
@@ -534,7 +534,7 @@ export function DevotionalContent({
                 <BookmarkSimpleIcon
                   size={IconSize.md}
                   color={isBookmarked ? colors.accent : colors.textSubtle}
-                  weight={isBookmarked ? "fill" : "regular"}
+                  weight={isBookmarked ? IconWeight.on : IconWeight.firm}
                 />
               </Animated.View>
             </PressScale>
@@ -609,7 +609,7 @@ export function DevotionalContent({
       {!oneThing && day.crossReferences && day.crossReferences.length > 0 && (
         <View style={dcStyles.crossRefSection}>
           <View style={dcStyles.crossRefHeader}>
-            <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
+            <BookOpenIcon size={IconSize.md} color={colors.accent} weight={IconWeight.base} />
             <Text style={[dcStyles.crossRefLabel, { color: colors.accent }]}>
               Related Scripture
             </Text>
@@ -619,7 +619,7 @@ export function DevotionalContent({
               <TouchableOpacity
                 activeOpacity={PressOpacity.default}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Touch.tap();
                   onScriptureTap?.(ref.reference);
                 }}
                 hitSlop={{ top: 9, bottom: 9, left: 8, right: 8 }}
@@ -863,11 +863,11 @@ const dcStyles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   methodRow: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: Radius.sm,
+    borderRadius: Corner.rowTight,
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
     marginBottom: Spacing['5'],
@@ -890,8 +890,8 @@ const dcStyles = StyleSheet.create({
     ...Typography.cardMeta,
   },
   bookmarkButton: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

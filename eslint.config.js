@@ -63,6 +63,7 @@ const ROUTER_BACK_SELECTORS = [
 const DESIGN_TOKEN_EXEMPT = [
   // The tokens themselves.
   "src/constants/**",
+  "src/lib/haptics.ts",
   "src/components/ui/utils/alpha.ts",
   "src/**/__tests__/**",
   // Developer-only screens that never ship to readers.

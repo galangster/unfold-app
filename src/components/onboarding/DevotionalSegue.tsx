@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,15 +12,12 @@ import Animated, {
   withTiming,
   withRepeat,
   Easing,
-  FadeIn,
-  FadeOut,
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Loop, beat, Duration, Ease } from '@/constants/animations';
+import { Spacing, Page } from '@/constants/spacing';
+import { Loop, beat, Duration, Ease, Move } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -48,6 +46,7 @@ import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -61,6 +60,8 @@ interface Props {
   submitFallback?: () => Promise<OnboardingSubmitResult>;
   onDevotionalReady: (result: OnboardingGenerationResult) => void;
   onContinue: () => void;
+  /** Goes on with setup when the reading can't be had. Offered only once something has gone wrong. */
+  onContinueWithout: () => void;
 }
 
 type GenerationIssueKind = 'submit' | 'poll' | 'failed' | 'timeout' | 'invalid';
@@ -211,7 +212,7 @@ function OrbitalLoader({
   const containerOpacity = useSharedValue(1);
   useEffect(() => {
     if (isSettled) {
-      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
+      containerOpacity.value = withTiming(0, Move.settle);
     }
   }, [isSettled, containerOpacity]);
 
@@ -354,8 +355,8 @@ function CyclingStatusLines({
       {visible && (
         <AnimatedText
           key={`status-${currentIndex}`}
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={{
             fontFamily: FontFamily.body,
             fontSize: FontSize.subhead,
@@ -384,7 +385,7 @@ function WaitLines({ colors }: { colors: ColorTheme }) {
     return () => clearTimeout(timer);
   }, []);
 
-  const entering = reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out);
+  const entering = reducedMotion ? undefined : Arrive.soft();
   const lineStyle = {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
@@ -410,6 +411,7 @@ export function DevotionalSegue({
   submitFallback,
   onDevotionalReady,
   onContinue,
+  onContinueWithout,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
@@ -503,7 +505,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again. We won’t leave you stuck here.',
+        message: 'Check your connection and try again, or go on without it for now.',
         actionLabel: 'Try again',
         canRetry: false,
       });
@@ -571,7 +573,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again. We won’t leave you stuck here.',
+        message: 'Check your connection and try again, or go on without it for now.',
         actionLabel: 'Try again',
         canRetry: true,
       });
@@ -585,7 +587,7 @@ export function DevotionalSegue({
         setGenerationIssue({
           kind: 'submit',
           title: 'We couldn’t start your devotional yet.',
-          message: 'Check your connection and try again. We won’t leave you stuck here.',
+          message: 'Check your connection and try again, or go on without it for now.',
           actionLabel: 'Try again',
           canRetry: false,
         });
@@ -711,7 +713,7 @@ export function DevotionalSegue({
 
     const session = captureSyncSession();
     generationSessionRef.current = session;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setIsRetrying(true);
     setGenerationIssue(null);
     setIsReady(false);
@@ -808,7 +810,7 @@ export function DevotionalSegue({
 
       {/* Phase 1: Theatrical reveal — heading above orbital */}
       {generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
             style={{
               fontFamily: FontFamily.display,
@@ -853,7 +855,7 @@ export function DevotionalSegue({
 
       {/* Phase 2: Ready reveal — larger heading, upper-middle */}
       {showReadyReveal && !generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(1))}>
           <Text
             style={{
               fontFamily: FontFamily.display,
@@ -884,18 +886,28 @@ export function DevotionalSegue({
       <View style={styles.flex1} />
 
       {/* Recovery Button — only if preparation failed or timed out */}
-      {generationIssue && generationIssue.canRetry && (
+      {generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
-          style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
+          entering={reducedMotion ? undefined : Arrive.soft(beat(1))}
+          style={{ gap: Spacing['2'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
+          {generationIssue.canRetry ? (
+            <Button
+              size="lg"
+              haptic={false}
+              label={generationIssue.actionLabel}
+              loading={isRetrying}
+              loadingLabel="Trying again…"
+              onPress={handleRetry}
+            />
+          ) : null}
+          {/* A reading that can't be had must not keep the reader out of the app. */}
           <Button
             size="lg"
-            haptic={false}
-            label={generationIssue.actionLabel}
-            loading={isRetrying}
-            loadingLabel="Trying again…"
-            onPress={handleRetry}
+            variant={generationIssue.canRetry ? 'ghost' : 'primary'}
+            quiet={generationIssue.canRetry}
+            label="Continue without it"
+            onPress={onContinueWithout}
           />
         </Animated.View>
       )}
@@ -903,7 +915,7 @@ export function DevotionalSegue({
       {/* CTA Button — only in Phase 2 */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3)).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft(beat(3))}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           <Button size="lg" haptic="medium" label="Open your devotional" onPress={onContinue} />
@@ -919,7 +931,7 @@ export function DevotionalSegue({
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['4'],
   },
   flex1: {

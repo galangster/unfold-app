@@ -1,6 +1,6 @@
+import { Arrive } from '@/lib/arrive';
 import React from 'react';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { TodayCompanionBubble } from '@/components/home/TodayCompanionBubble';
 import type { ColorTheme } from '@/constants/colors';
@@ -16,7 +16,7 @@ export function DailyBridgeCard({ text, colors, onDismiss, active }: Props) {
   const { entering } = useAccessibleAnimation();
 
   return (
-    <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
+    <Animated.View entering={entering(Arrive.soft())}>
       <TodayCompanionBubble
         colors={colors}
         text={text}

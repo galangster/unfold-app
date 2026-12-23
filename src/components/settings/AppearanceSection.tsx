@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import {
   SunIcon,
   MoonIcon,
@@ -15,7 +14,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import {
   useUnfoldStore,
@@ -33,6 +32,7 @@ import { shouldStackSettingsPreferenceRow } from './preference-row-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 import { OptionRow } from '@/components/ui/OptionRow';
+import { Touch } from '@/lib/haptics';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -94,22 +94,22 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                 activeOpacity={PressOpacity.default}
                 key={value}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Touch.tap();
                   updateUser({ themeMode: value });
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`${label} theme`}
                 accessibilityState={{ selected: isSelected }}
                 style={{
-                  width: 44,
-                  height: 44,
+                  width: Size.touch,
+                  height: Size.touch,
                   borderRadius: Radius.full,
                   backgroundColor: isSelected ? colors.text : colors.fillSelected,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon size={IconSize.md} color={isSelected ? colors.background : colors.text} weight="light" />
+                <Icon size={IconSize.md} color={isSelected ? colors.background : colors.text} weight={IconWeight.base} />
               </PressScale>
             );
           })}
@@ -124,11 +124,11 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
           last={expandedPremium === 'colors'}
           onPress={() => {
             if (!isPremium) {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              Touch.warning();
               onPremiumFeature('theme');
               return;
             }
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             setExpandedPremium(expandedPremium === 'colors' ? null : 'colors');
           }}
         />
@@ -144,11 +144,11 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                       key={theme.id}
                       onPress={() => {
                         if (isLocked) {
-                          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                          Touch.warning();
                           onPremiumFeature('theme');
                           return;
                         }
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        Touch.tap();
                         updateUser({ accentTheme: theme.id });
                       }}
                       accessibilityRole="radio"
@@ -158,11 +158,11 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                     >
                       <View
                         style={{
-                          width: 44,
-                          height: 44,
+                          width: Size.touch,
+                          height: Size.touch,
                           borderRadius: Radius.full,
                           backgroundColor: swatchColor,
-                          borderWidth: isSelected ? 3 : 1,
+                          borderWidth: isSelected ? Stroke.swatch : Stroke.line,
                           borderColor: isSelected ? colors.text : colors.border,
                           justifyContent: 'center',
                           alignItems: 'center',
@@ -170,10 +170,10 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                         }}
                       >
                         {isSelected && (
-                          <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
+                          <CheckIcon size={IconSize.md} color={colors.background} weight={IconWeight.small} />
                         )}
                         {isLocked && !isSelected && (
-                          <LockIcon size={IconSize.sm} color={colors.background} weight="fill" />
+                          <LockIcon size={IconSize.sm} color={colors.background} weight={IconWeight.on} />
                         )}
                       </View>
                       <Text
@@ -200,7 +200,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
           expanded={expandedPremium === 'fonts'}
           last={expandedPremium === 'fonts'}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             setExpandedPremium(expandedPremium === 'fonts' ? null : 'fonts');
           }}
         />
@@ -218,11 +218,11 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                     last={index === READING_FONTS.length - 1}
                     onPress={() => {
                       if (!isPremium) {
-                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                        Touch.warning();
                         onPremiumFeature('font');
                         return;
                       }
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                       // Belt-and-braces with the mount-time preload: guarantees
                       // the newly chosen family is requested even if the
                       // preload failed or is still in flight.
@@ -240,7 +240,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
             sizes={READING_BODY_SIZES}
             value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body}
             onChange={(body) => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               updateUser({ fontSize: fontSizeForBody(body) });
             }}
           />

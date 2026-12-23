@@ -82,6 +82,16 @@ export function forgetConfirmedResumeUnlessTo(devotionalId: string): void {
   else if (attempts.length < resume.attempts.length) writeConfirmedResume({ ...resume, attempts });
 }
 
+function mayStillBeOut(attempt: ResumeAttempt): boolean {
+  const ago = Date.now() - attempt.sentAt;
+  return ago >= 0 && ago < REQUEST_MS;
+}
+
+/** A switch the reader just confirmed here may still be waiting for its answer. */
+export function isConfirmedResumeOut(): boolean {
+  return readConfirmedResume()?.attempts.some(mayStillBeOut) ?? false;
+}
+
 /**
  * Call after a pull is applied, never after a push answer, which holds only
  * the rows it answers. `pulled` is every series row the pull returned.
@@ -104,8 +114,7 @@ export function finishConfirmedResume(pulled?: readonly ActiveSeriesCandidate[])
   // While the latest request may still be out, only it can finish: moving Today
   // for an older one would cancel it. A later pull finishes the older one.
   const { attempts, expectedActiveId } = resume;
-  const latestAgo = Date.now() - attempts[attempts.length - 1].sentAt;
-  const latestIsOut = latestAgo >= 0 && latestAgo < REQUEST_MS;
+  const latestIsOut = mayStillBeOut(attempts[attempts.length - 1]);
   const latestId = attempts[attempts.length - 1].devotionalId;
   // Once the old series is finished or gone, a pull can move Today to one
   // attempt's series by itself. That is the series a later attempt replaces.

@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   AppState,
@@ -15,9 +16,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
 import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   DotsThreeIcon,
   TrashIcon,
@@ -51,9 +50,9 @@ import {
   useKeyboard,
 } from '@10play/tentap-editor';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -112,6 +111,8 @@ import { elevated } from '@/constants/shadows';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Tint, Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -220,9 +221,9 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
       display: none !important;
     }
     blockquote {
-      border: 1px solid ${alpha(colors.accent, 0.18)};
-      border-radius: ${Radius.md}px;
-      background-color: ${alpha(colors.accent, 0.055)};
+      border: 1px solid ${alpha(colors.accent, Tint.line)};
+      border-radius: ${Corner.cardNested}px;
+      background-color: ${alpha(colors.accent, Tint.faint)};
       padding: ${Spacing['3']}px ${Spacing['3.5']}px;
       margin: ${Spacing['2.5']}px 0;
       color: ${colors.textMuted};
@@ -395,7 +396,7 @@ export default function NoteDetailScreen() {
 
   // Menu state
   const [showMoreMenu, setShowMoreMenu] = useState(false);
-  const [headerFrame, setHeaderFrame] = useState({ x: 0, y: 0, width: 0, height: 52 });
+  const [headerFrame, setHeaderFrame] = useState<{ x: number; y: number; width: number; height: number }>({ x: 0, y: 0, width: 0, height: Size.field });
   const [showMoveFolderSheet, setShowMoveFolderSheet] = useState(false);
   const [showCreateFolderSheet, setShowCreateFolderSheet] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -876,7 +877,7 @@ export default function NoteDetailScreen() {
   /* ───── Keyboard dismissal ───── */
 
   const handleDismissKeyboard = useCallback(async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     // Blur EVERY possible first responder, not just the rich-text editor.
     // Dino (build 245) reported Done doing nothing; the old handler never
@@ -933,7 +934,7 @@ export default function NoteDetailScreen() {
   const handleMinimize = useCallback(async () => {
     if (!gate() || isMinimizingRef.current) return;
     isMinimizingRef.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     try {
       const html = await getCurrentEditorHtml();
@@ -1000,7 +1001,7 @@ export default function NoteDetailScreen() {
   }, [noteId, getCurrentEditorHtml, persistCurrentSnapshot]);
 
   const handleToggleFavorite = useCallback(async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const id = await ensureNoteSaved();
     const currentNote = notes.find((n) => n.id === id);
     if (currentNote) {
@@ -1013,7 +1014,7 @@ export default function NoteDetailScreen() {
   }, [ensureNoteSaved, notes, updateNote]);
 
   const handleShare = useCallback(async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const id = await ensureNoteSaved();
     const currentNote = notes.find((n) => n.id === id);
     setShowMoreMenu(false);
@@ -1047,14 +1048,14 @@ export default function NoteDetailScreen() {
 
     if (!deleteConfirm) {
       setDeleteConfirm(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
       deleteTimeoutRef.current = setTimeout(() => {
         setDeleteConfirm(false);
       }, 3000);
       return;
     }
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Touch.warning();
     // Cancel any pending autosave BEFORE deleting — the unmount flush would
     // otherwise resurrect the note via updateNote's resurrect-on-missing path.
     autoSaveControllerRef.current?.cancel();
@@ -1075,7 +1076,7 @@ export default function NoteDetailScreen() {
     async (folderId: string | null) => {
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     },
     [ensureNoteSaved, moveNoteToFolder],
   );
@@ -1091,7 +1092,7 @@ export default function NoteDetailScreen() {
       const folderId = addFolder(name, color);
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     },
     [addFolder, ensureNoteSaved, moveNoteToFolder, gate],
   );
@@ -1100,7 +1101,7 @@ export default function NoteDetailScreen() {
   /* ───── Scripture actions ───── */
 
   const handleScripturePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (!IS_NATIVE_EDITOR) {
       // tentap: save cursor position before the sheet steals focus
       editor.injectJS(`window.__savedSelection = window.editor.state.selection.anchor;`);
@@ -1188,27 +1189,27 @@ export default function NoteDetailScreen() {
   /* ───── Toolbar actions ───── */
 
   const handleUndo = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.undo() : editor.undo();
   }, [editor]);
 
   const handleRedo = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.redo() : editor.redo();
   }, [editor]);
 
   const handleBold = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.toggleBold() : editor.toggleBold();
   }, [editor]);
 
   const handleItalic = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.toggleItalic() : editor.toggleItalic();
   }, [editor]);
 
   const handleBulletList = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (IS_NATIVE_EDITOR) {
       // Pull fresh state from native — `didChangeSelectionAt` doesn't
       // always fire on tap-to-reposition, so the cached selectionState
@@ -1225,7 +1226,7 @@ export default function NoteDetailScreen() {
   }, [editor]);
 
   const handleOrderedList = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (IS_NATIVE_EDITOR) {
       editorRef.current?.getSelectionState().then((state) => {
         const command = getNativeListCommand(state.listType, 'ordered');
@@ -1239,7 +1240,7 @@ export default function NoteDetailScreen() {
   }, [editor]);
 
   const handleTaskList = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (IS_NATIVE_EDITOR) {
       editorRef.current?.getSelectionState().then((state) => {
         const command = getNativeListCommand(state.listType, 'checklist');
@@ -1253,7 +1254,7 @@ export default function NoteDetailScreen() {
   }, [editor]);
 
   const handleHeading = useCallback((level: 'h1' | 'h2' | 'h3') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (IS_NATIVE_EDITOR) {
       editorRef.current?.getSelectionState().then((state) => {
         const next = getNativeBlockTypeCommand(state.blockType, level);
@@ -1270,12 +1271,12 @@ export default function NoteDetailScreen() {
   const handleH3 = useCallback(() => handleHeading('h3'), [handleHeading]);
 
   const handleIndent = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.indentList() : editor.sink();
   }, [editor]);
 
   const handleOutdent = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     IS_NATIVE_EDITOR ? editorRef.current?.outdentList() : editor.lift();
   }, [editor]);
 
@@ -1348,7 +1349,7 @@ export default function NoteDetailScreen() {
                   <ArrowCounterClockwiseIcon
                     size={IconSize.xl}
                     color={!IS_NATIVE_EDITOR && !editorState.canUndo ? colors.textHint : colors.textMuted}
-                    weight="light"
+                    weight={IconWeight.base}
                   />
                 </TouchableOpacity>
 
@@ -1365,7 +1366,7 @@ export default function NoteDetailScreen() {
                   <ArrowClockwiseIcon
                     size={IconSize.xl}
                     color={!IS_NATIVE_EDITOR && !editorState.canRedo ? colors.textHint : colors.textMuted}
-                    weight="light"
+                    weight={IconWeight.base}
                   />
                 </TouchableOpacity>
 
@@ -1377,7 +1378,7 @@ export default function NoteDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
-                  <ArrowsInSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+                  <ArrowsInSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
                 </TouchableOpacity>
 
                 {/* Done — dismisses the keyboard and flushes the pending save */}
@@ -1398,7 +1399,7 @@ export default function NoteDetailScreen() {
             {/* More menu button */}
             <PressScale
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 setShowMoreMenu(!showMoreMenu);
                 setDeleteConfirm(false);
               }}
@@ -1409,7 +1410,7 @@ export default function NoteDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="More options"
             >
-              <DotsThreeIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+              <DotsThreeIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           </View>}
         />
@@ -1446,7 +1447,7 @@ export default function NoteDetailScreen() {
               <Text style={[styles.metadataDot, { color: colors.textMuted }]}>
                 {'\u00B7'}
               </Text>
-              <StarIcon size={IconSize.xs} color={colors.accent} weight="fill" />
+              <StarIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.on} />
             </View>
           )}
 
@@ -1463,8 +1464,8 @@ export default function NoteDetailScreen() {
         {/* ── Scripture references (keyboard down only, non-native — native uses chip strip) ── */}
         {!isKeyboardUp && !IS_NATIVE_EDITOR && liveScriptureRefs.length > 0 && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={styles.scriptureSection}
           >
             {liveScriptureRefs.map((ref, idx) => (
@@ -1473,8 +1474,8 @@ export default function NoteDetailScreen() {
                 style={[
                   styles.scriptureCard,
                   {
-                    backgroundColor: alpha(colors.accent, 0.05),
-                    borderColor: alpha(colors.accent, 0.18),
+                    backgroundColor: alpha(colors.accent, Tint.whisper),
+                    borderColor: alpha(colors.accent, Tint.line),
                   },
                 ]}
               >
@@ -1566,7 +1567,7 @@ export default function NoteDetailScreen() {
             />
             {nativeEditorMasked && (
               <Animated.View
-                exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+                exiting={reducedMotion ? undefined : Leave.quick()}
                 pointerEvents="none"
                 style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
               />
@@ -1581,7 +1582,7 @@ export default function NoteDetailScreen() {
               {/* Solid overlay hides WebView white flash */}
               {!editorReady && (
                 <Animated.View
-                  exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+                  exiting={reducedMotion ? undefined : Leave.quick()}
                   pointerEvents="none"
                   style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
                 />
@@ -1593,8 +1594,8 @@ export default function NoteDetailScreen() {
         {/* ── Tags section (keyboard down only) ── */}
         {!isKeyboardUp && liveNote && liveNote.tags.length > 0 && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={styles.tagsSection}
           >
             <View style={styles.tagsWrap}>
@@ -1604,8 +1605,8 @@ export default function NoteDetailScreen() {
                   style={[
                     styles.tagPill,
                     {
-                      backgroundColor: alpha(colors.accent, 0.08),
-                      borderColor: alpha(colors.accent, 0.20),
+                      backgroundColor: alpha(colors.accent, Tint.soft),
+                      borderColor: alpha(colors.accent, Tint.line),
                     },
                   ]}
                 >
@@ -1632,7 +1633,7 @@ export default function NoteDetailScreen() {
                 left: 0,
                 right: 0,
                 borderTopColor: colors.border,
-                backgroundColor: alpha(colors.background, 0.97),
+                backgroundColor: alpha(colors.background, Veil.nearly),
               },
             ]}
           >
@@ -1654,70 +1655,70 @@ export default function NoteDetailScreen() {
             active={IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive}
             label="Bold"
           >
-            <TextBIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextBIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleItalic}
             active={IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive}
             label="Italic"
           >
-            <TextItalicIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextItalicIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH1}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1}
             label="Heading 1"
           >
-            <TextHOneIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHOneIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH2}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2}
             label="Heading 2"
           >
-            <TextHTwoIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHTwoIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH3}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3}
             label="Heading 3"
           >
-            <TextHThreeIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHThreeIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleBulletList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive}
             label="Bullets"
           >
-            <ListBulletsIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <ListBulletsIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleOrderedList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive}
             label="Numbered"
           >
-            <ListNumbersIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <ListNumbersIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleTaskList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive}
             label="Checklist"
           >
-            <CheckSquareIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <CheckSquareIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleIndent}
             label="Indent"
             disabled={IS_NATIVE_EDITOR ? false : (!editorState.canSink && !editorState.canSinkTaskListItem)}
           >
-            <ArrowLineRightIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
+            <ArrowLineRightIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleOutdent}
             label="Outdent"
             disabled={IS_NATIVE_EDITOR ? false : (!editorState.canLift && !editorState.canLiftTaskListItem)}
           >
-            <ArrowLineLeftIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
+            <ArrowLineLeftIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
           </ToolbarButton>
                 </View>
               </View>
@@ -1743,7 +1744,7 @@ export default function NoteDetailScreen() {
             testID="note-more-menu-backdrop"
           />
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.quick()}
             pointerEvents="auto"
             style={[
               styles.moreMenu, elevated('lg', isDark),
@@ -1764,7 +1765,7 @@ export default function NoteDetailScreen() {
               accessibilityLabel="Share note"
               accessibilityHint="Opens the share sheet for this note"
             >
-              <ArrowUpRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+              <ArrowUpRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 Share
               </Text>
@@ -1786,7 +1787,7 @@ export default function NoteDetailScreen() {
               <StarIcon
                 size={IconSize.md}
                 color={isFavorite ? colors.accent : colors.textMuted}
-                weight={isFavorite ? 'fill' : 'light'}
+                weight={isFavorite ? IconWeight.on : IconWeight.base}
               />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -1805,7 +1806,7 @@ export default function NoteDetailScreen() {
               accessibilityLabel={currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'}
               accessibilityHint="Opens the folder picker for this note"
             >
-              <FolderSimpleIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+              <FolderSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {currentFolder ? `Folder: ${currentFolder.name}` : 'Move to folder'}
               </Text>
@@ -1823,7 +1824,7 @@ export default function NoteDetailScreen() {
               accessibilityLabel={deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note'}
               accessibilityHint={deleteConfirm ? 'Deletes this note. Tap outside the menu to cancel.' : 'Shows a confirmation before deleting'}
             >
-              <TrashIcon size={IconSize.md} color={colors.error} weight="light" />
+              <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
               <Text style={[styles.menuItemText, { color: colors.error }]}>
                 {deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note'}
               </Text>
@@ -1927,8 +1928,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerButton: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1938,8 +1939,8 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   actionButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing['2'],
@@ -1952,8 +1953,8 @@ const styles = StyleSheet.create({
   moreMenu: {
     position: 'absolute',
     width: 240,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Corner.menu,
+    borderWidth: Stroke.line,
     paddingVertical: Spacing['1.5'],
     zIndex: 1,
   },
@@ -1969,7 +1970,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   menuDivider: {
-    height: StyleSheet.hairlineWidth,
+    height: Stroke.hair,
     marginHorizontal: Spacing['4'],
     marginVertical: Spacing['1'],
   },
@@ -1985,7 +1986,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     marginBottom: Spacing['1'],
   },
@@ -2007,7 +2008,7 @@ const styles = StyleSheet.create({
     letterSpacing: Tracking.wide,
   },
   scriptureSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     marginBottom: Spacing['1'],
     gap: Spacing['2'],
@@ -2015,12 +2016,12 @@ const styles = StyleSheet.create({
   scriptureCard: {
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.chip,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Corner.row,
+    borderWidth: Stroke.hair,
   },
   titleInput: {
     ...Typography.displayLg,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['3'],
   },
@@ -2028,7 +2029,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 1.5,
     borderRadius: Radius.full,
-    marginHorizontal: Spacing['6'],
+    marginHorizontal: Page.gutter,
     marginBottom: Spacing['1'],
   },
   editorContainer: {
@@ -2040,7 +2041,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tagsSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     paddingBottom: Spacing['6'],
   },
@@ -2052,25 +2053,25 @@ const styles = StyleSheet.create({
   tagPill: {
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['1.5'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Corner.badgeLarge,
+    borderWidth: Stroke.line,
   },
   tagPillText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.xs,
   },
   toolbar: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
     paddingBottom: Platform.OS === 'ios' ? NOTEBOOK_TOOLBAR_BOTTOM_PADDING_IOS : 0,
   },
   formattingPanel: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
     paddingHorizontal: Spacing['3'],
     paddingTop: Spacing['2'],
     paddingBottom: Spacing['2'],
   },
   formattingHeadingRow: {
-    minHeight: 32,
+    minHeight: Size.small,
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
@@ -2099,7 +2100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['1'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.well,
     paddingHorizontal: Spacing['1'],
   },
   toolbarIconDisabled: {

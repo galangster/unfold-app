@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 import { VERSE_SELECTION } from '@/constants/palettes';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 
 export type BibleTextLine = {
   x: number;
@@ -61,7 +61,7 @@ export function getBibleHighlightStrokeStyle(
     top: Math.round(line.y + emBoxTop + fit.top * fontSize),
     width: line.width + HIGHLIGHT_STROKE_INSET * 2,
     height: Math.round(fit.height * fontSize),
-    borderRadius: Radius.bar,
+    borderRadius: Corner.track,
   };
 }
 

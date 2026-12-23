@@ -154,6 +154,14 @@ describe('onboarding step helpers', () => {
     expect(getInitialOnboardingStepId(allSteps, existingUser)).toBe('name');
   });
 
+  it('drops the reading and its celebration once the reader goes on without a first reading', () => {
+    const steps = ['devotionalSegue', 'readDevotional', 'celebration', 'commitment1'].map((id) => ({ id }));
+    const ids = (wentOnWithoutFirstReading: boolean) =>
+      getFilteredOnboardingSteps(steps, null, { wentOnWithoutFirstReading }).map((step) => step.id);
+    expect(ids(true)).toEqual(['devotionalSegue', 'commitment1']);
+    expect(ids(false)).toEqual(['devotionalSegue', 'readDevotional', 'celebration', 'commitment1']);
+  });
+
   it('preserves the first-time cinematic flow for brand-new users', () => {
     const filtered = getFilteredOnboardingSteps(allSteps, null);
 

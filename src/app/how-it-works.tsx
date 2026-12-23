@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
@@ -18,25 +19,23 @@ import Animated, {
   withRepeat,
   withDelay,
   withSequence,
-  FadeIn,
-  FadeOut,
   interpolate,
   runOnJS,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
 import { AlwaysDarkTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { useUnfoldStore, ACCENT_THEMES } from '@/lib/store';
+import { Touch } from '@/lib/haptics';
 
 // ─── Page data ───────────────────────────────────────────────────
 
@@ -189,7 +188,7 @@ function PencilWriting({ accent }: { accent: string }) {
       <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP * 2, height: 3, borderRadius: Radius.full, backgroundColor: accent }, line3Style]} />
       {/* Pencil icon — tip tracks end of current line */}
       <Animated.View style={[{ position: 'absolute' }, pencilStyle]}>
-        <PencilSimpleIcon size={ICON_SIZE} color={accent} weight="light" />
+        <PencilSimpleIcon size={ICON_SIZE} color={accent} weight={IconWeight.base} />
       </Animated.View>
     </View>
   );
@@ -204,7 +203,7 @@ function WeekCircleDay({ accent, delay, resetKey }: { accent: string; delay: num
     checkScale.value = 0;
     fill.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.drift }));
     checkScale.value = withDelay(delay + beat(1), withSequence(
-      withTiming(1, { duration: Duration.normal, easing: Ease.out }),
+      withTiming(1, Move.arrive),
     ));
   }, [resetKey]);
 
@@ -219,9 +218,9 @@ function WeekCircleDay({ accent, delay, resetKey }: { accent: string; delay: num
   }));
 
   return (
-    <Animated.View style={[{ width: 30, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: accent }, bgStyle]}>
+    <Animated.View style={[{ width: 30, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: Stroke.strong, borderColor: accent }, bgStyle]}>
       <Animated.View style={checkStyle}>
-        <CheckIcon size={IconSize.md} color={accent} weight="bold" />
+        <CheckIcon size={IconSize.md} color={accent} weight={IconWeight.small} />
       </Animated.View>
     </Animated.View>
   );
@@ -314,14 +313,14 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopLeftRadius: Radius.xs, borderBottomLeftRadius: Radius.xs,
-          borderWidth: 1.5, borderColor: accent,
+          borderTopLeftRadius: Corner.trackThick, borderBottomLeftRadius: Corner.trackThick,
+          borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'right center',
         }, leftCover]}>
           {/* Page inside left cover */}
           <Animated.View style={[{
             position: 'absolute', right: 3, top: 6, bottom: 6, left: 6,
-            backgroundColor: accent, borderRadius: Radius.bar,
+            backgroundColor: accent, borderRadius: Corner.track,
           }, pagesOpacity]}>
             {/* Text lines */}
             <Animated.View style={linesOpacity}>
@@ -345,14 +344,14 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopRightRadius: Radius.xs, borderBottomRightRadius: Radius.xs,
-          borderWidth: 1.5, borderColor: accent,
+          borderTopRightRadius: Corner.trackThick, borderBottomRightRadius: Corner.trackThick,
+          borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'left center',
         }, rightCover]}>
           {/* Page inside right cover */}
           <Animated.View style={[{
             position: 'absolute', left: 3, top: 6, bottom: 6, right: 6,
-            backgroundColor: accent, borderRadius: Radius.bar,
+            backgroundColor: accent, borderRadius: Corner.track,
           }, pagesOpacity]}>
             <Animated.View style={linesOpacity}>
               <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
@@ -590,7 +589,7 @@ function BeatingHeart({ accent }: { accent: string }) {
       />
       {/* Heart icon */}
       <Animated.View style={heartStyle}>
-        <HeartIcon size={IconSize['7xl']} color={accent} weight="fill" />
+        <HeartIcon size={IconSize['7xl']} color={accent} weight={IconWeight.on} />
       </Animated.View>
     </View>
   );
@@ -688,8 +687,8 @@ function InfinityIcon({ accent }: { accent: string }) {
           {/* Soft glow that follows the trace point */}
           <Animated.View style={[{
             position: 'absolute',
-            width: 32,
-            height: 32,
+            width: Size.small,
+            height: Size.small,
             borderRadius: Radius.full,
             backgroundColor: accent,
           }, glowStyle]} />
@@ -856,19 +855,19 @@ function HowItWorksPages() {
   const isLastPage = currentPage === FEATURE_PAGES.length - 1;
 
   const navigateToOnboarding = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     router.replace('/onboarding');
   }, [router]);
 
   // Last page uses the Continue button like all other pages (no auto-advance)
 
   const handleSkip = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.replace('/onboarding');
   }, [router]);
 
   const handleContinue = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (isLastPage) {
       navigateToOnboarding();
     } else {
@@ -878,12 +877,12 @@ function HowItWorksPages() {
 
   // Swipe left/right to navigate pages (gesture handler — no scroll API needed)
   const handleSwipeLeft = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.min(p + 1, FEATURE_PAGES.length - 1));
   }, []);
 
   const handleSwipeRight = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.max(p - 1, 0));
   }, []);
 
@@ -908,27 +907,27 @@ function HowItWorksPages() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
         {/* Header */}
-        <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }]}>
+        <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: Size.touch }]}>
           {currentPage > 0 ? (
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleSwipeRight}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+              style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
               accessibilityLabel="Go back"
               accessibilityRole="button"
             >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           ) : (
-            <View style={{ width: 40, height: 40 }} />
+            <View style={{ width: Size.medium, height: Size.medium }} />
           )}
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={handleSkip}
             accessibilityRole="button"
             accessibilityLabel="Skip introduction"
-            style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text key={`skip-font-${fontScale}`} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.textMuted }}>
               Skip
@@ -941,11 +940,11 @@ function HowItWorksPages() {
           <View style={{ flex: 1 }}>
             <Animated.View
               key={currentPage}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
+              exiting={reducedMotion ? undefined : Leave.quick()}
               style={StyleSheet.absoluteFill}
             >
-              <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }]}>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingVertical: Spacing['6'] }]}>
                 <View style={{ alignItems: 'center', gap: Spacing[9], alignSelf: 'stretch' }}>
                   <View>
                     <CardAnimation type={page.animation} accent={colors.accent} reducedMotion={reducedMotion} />
@@ -975,7 +974,7 @@ function HowItWorksPages() {
         </GestureDetector>
 
         {/* Bottom: page dots + continue button */}
-        <View style={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] }]}>
+        <View style={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingBottom: Spacing['6'] }]}>
           {/* Page dots */}
           <View
             accessible

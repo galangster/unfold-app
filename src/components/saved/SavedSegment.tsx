@@ -1,13 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -39,6 +38,7 @@ import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Chip } from '@/components/ui/Chip';
 import { Hold } from '@/constants/animations';
+import { Touch } from '@/lib/haptics';
 
 const UNDO_DURATION_MS = Hold.undo;
 
@@ -88,7 +88,7 @@ export function useSavedUndo() {
     if (timerRef.current) clearTimeout(timerRef.current);
     useUnfoldStore.setState((state) => undoSavedDeletions(state, actions));
     setActions([]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
   }, [actions]);
 
   return {
@@ -252,7 +252,7 @@ export function SavedFilters({ list }: { list: SavedList }) {
       total={total}
       counts={counts}
       onChange={(nextSource, nextType) => {
-        Haptics.selectionAsync();
+        Touch.select();
         setFilter(nextSource, nextType);
       }}
     />
@@ -305,7 +305,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
 
   const openSavedItem = useCallback(
     (item: SavedItem) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (item.source === 'devotional') {
         const h = item.raw as Highlight;
         router.push({
@@ -330,7 +330,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
 
   const openBookmark = useCallback(
     (item: SavedBookmarkItem) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       router.push({
         pathname: resolveStackRoute(hostTab, 'reading'),
         params: {
@@ -387,16 +387,16 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
 });
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: Spacing['6'] },
+  container: { paddingHorizontal: Page.gutter },
   // The row runs to both screen edges, and a chip fades as it leaves.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
-  chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
+  chipRow: { gap: Spacing['2'], paddingHorizontal: Page.gutter },
   hint: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
     textAlign: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['6'],
   },
   empty: { paddingVertical: Spacing[12] },

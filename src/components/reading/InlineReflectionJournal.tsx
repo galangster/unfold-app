@@ -1,22 +1,17 @@
 /** @jsxImportSource react */
+import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { AppState, View, TextInput, Keyboard, StyleSheet, TouchableOpacity } from 'react-native';
+import { AppState, View, TextInput, Keyboard, TouchableOpacity } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  LayoutAnimationConfig,
-  useReducedMotion,
-} from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
   flushUnfoldStorePersistAsync,
@@ -32,6 +27,7 @@ import {
 } from '@/lib/autosave-controller';
 import { reflectionCheckMode } from '@/lib/meaningful-motion';
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
+import { Touch } from '@/lib/haptics';
 
 type MeasurableTextInput = TextInput & {
   measureLayout?: (
@@ -548,7 +544,7 @@ export function InlineReflectionJournal({
 
   const handleQuestionTap = useCallback(
     (index: number) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (expandedIndex !== null) {
         autoSaveControllerRef.current?.flush();
       }
@@ -571,18 +567,18 @@ export function InlineReflectionJournal({
 
   const handlePreviousQuestion = useCallback(() => {
     if (expandedIndex === null || expandedIndex <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     expandQuestion(expandedIndex - 1);
   }, [expandQuestion, expandedIndex]);
 
   const handleNextQuestion = useCallback(() => {
     if (expandedIndex === null || expandedIndex >= questions.length - 1) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     expandQuestion(expandedIndex + 1);
   }, [expandQuestion, expandedIndex, questions.length]);
 
   const handleDoneEditing = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     cancelPendingFocus();
     focusedInputIndexRef.current = null;
     measurementRequestRef.current += 1;
@@ -762,7 +758,7 @@ export function InlineReflectionJournal({
       })}
 
       {single ? null : <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1) + stagger(questions.length, Delay.sm))}
+        entering={reducedMotion ? undefined : Arrive.soft(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
         <TouchableOpacity
@@ -771,7 +767,7 @@ export function InlineReflectionJournal({
           accessibilityRole="button"
           accessibilityLabel="Continue in Journal"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             onOpenFullJournal();
           }}
           style={{ alignSelf: 'flex-start' }}
@@ -779,7 +775,7 @@ export function InlineReflectionJournal({
           <View
             testID="reflection-journal-link-target"
             style={{
-              minHeight: 44,
+              minHeight: Size.touch,
               justifyContent: 'center',
             }}
           >
@@ -861,7 +857,7 @@ function ReflectionQuestionCard({
   const [isFocused, setIsFocused] = useState(false);
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(stagger(index, Delay.md))}
+      entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.md))}
       style={{ marginBottom: isExpanded ? Spacing['6'] : Spacing['4'] }}
     >
       {/* Question — tappable, unless it is the only one and always open */}
@@ -908,9 +904,9 @@ function ReflectionQuestionCard({
           {/* Expand affordance — matches journal.tsx's Go Deeper prompts */}
           <View style={{ position: 'absolute', top: Spacing['3'] + 3, right: 8 }}>
             {isExpanded ? (
-              <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
             ) : (
-              <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
             )}
           </View>
         </View>
@@ -919,7 +915,7 @@ function ReflectionQuestionCard({
       {/* Expanded: TextInput area. A held prior field stays mounted until Next is ready. */}
       {(isExpanded || isHeld) && (
         <Animated.View
-          entering={reducedMotion || isHeld ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion || isHeld ? undefined : Arrive.rise()}
           style={isExpanded ? {
             marginTop: Spacing['3'],
             paddingHorizontal: 0,
@@ -937,8 +933,8 @@ function ReflectionQuestionCard({
             testID={`reflection-input-${index}`}
             style={{
               backgroundColor: isFocused ? colors.inputBackgroundFocused : colors.inputBackground,
-              borderRadius: Radius.md,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderRadius: Corner.field,
+              borderWidth: Stroke.hair,
               borderColor: isFocused ? (colors.borderFocused ?? colors.accent) : colors.border,
               paddingVertical: Spacing['3'],
               paddingHorizontal: Spacing['4'],
@@ -984,7 +980,7 @@ function ReflectionQuestionCard({
             <View
               style={{
                 marginTop: Spacing['2'],
-                minHeight: 44,
+                minHeight: Size.touch,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -999,7 +995,7 @@ function ReflectionQuestionCard({
                   accessibilityLabel="Save failed. Tap to retry."
                   accessibilityLiveRegion="assertive"
                   style={{
-                    minHeight: 44,
+                    minHeight: Size.touch,
                     flexShrink: 1,
                     justifyContent: 'center',
                     paddingHorizontal: Spacing['2'],
@@ -1058,7 +1054,7 @@ function ReflectionQuestionCard({
                 onPress={() => onTap(isLastQuestion ? index : index + 1)}
                 activeOpacity={PressOpacity.default}
                 style={{
-                  minHeight: 44,
+                  minHeight: Size.touch,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1076,7 +1072,7 @@ function ReflectionQuestionCard({
                   {isLastQuestion ? 'Done' : 'Next question'}
                 </Text>
                 {isLastQuestion ? null : (
-                  <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight="light" />
+                  <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
                 )}
               </TouchableOpacity>}
             </View>
@@ -1094,7 +1090,7 @@ function ReflectionQuestionCard({
           accessibilityHint="Tap to edit your response"
         >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={{
               marginLeft: Spacing[12],
               marginTop: Spacing['1.5'],

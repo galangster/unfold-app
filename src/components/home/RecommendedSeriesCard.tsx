@@ -4,11 +4,11 @@
  * theme, a short series descriptor, and quick-start CTA.
  */
 
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -19,9 +19,8 @@ import { THEME_CATEGORIES, type ThemeCategory } from '@/constants/devotional-typ
 import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
@@ -35,6 +34,8 @@ import { cleanRecommendationReason } from '@/lib/recommendation-text';
 import type { NextPick } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Glow } from '@/constants/shadows';
+import { Tint } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 /** The fields the backend serves and a stored pick carries. */
 interface RecommendationFields {
@@ -134,7 +135,7 @@ function SeriesIdeas({ onStart }: { onStart: (fields: RecommendationFields) => v
             accessibilityLabel={`${theme.name}, ${IDEA_LENGTH} days. ${theme.description}`}
             accessibilityHint="Starts a new series on this theme"
           >
-            <View style={[styles.idea, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, 0.12) }]}>
+            <View style={[styles.idea, index > 0 && { borderTopWidth: Stroke.hair, borderTopColor: alpha(colors.text, Tint.firm) }]}>
               <View style={styles.ideaCopy}>
                 <Text style={[styles.ideaName, { color: colors.text }]}>{theme.name}</Text>
                 <Text style={[styles.ideaDescription, { color: colors.textMuted }]}>{theme.description}</Text>
@@ -253,7 +254,7 @@ export function RecommendedSeriesCard({
       return;
     }
     clearInitialGenerationRequestId();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     updateUser({
       selectedTheme: fields.theme as any,
       selectedType: fields.type as any,
@@ -287,9 +288,9 @@ export function RecommendedSeriesCard({
 
   if (loading) {
     return (
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
+      <Animated.View entering={entering(Arrive.soft())}>
         <GlassSurface
-          radius={Radius.xl}
+          radius={Corner.cardLead}
           style={[
             styles.card,
             styles.loadingCard,
@@ -307,8 +308,8 @@ export function RecommendedSeriesCard({
                   style={[
                     styles.loadingPill,
                     {
-                      backgroundColor: alpha(colors.accent, index === 0 ? 0.12 : 0.075),
-                      borderColor: alpha(colors.accent, index === 0 ? 0.2 : 0.12),
+                      backgroundColor: alpha(colors.accent, index === 0 ? Tint.firm : Tint.soft),
+                      borderColor: alpha(colors.accent, index === 0 ? Tint.line : Tint.firm),
                     },
                   ]}
                 />
@@ -342,9 +343,9 @@ export function RecommendedSeriesCard({
   const themeName = displayThemeName(recommendation!.themeName);
 
   return (
-    <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
+    <Animated.View entering={entering(Arrive.soft())}>
       <GlassSurface
-        radius={Radius.xl}
+        radius={Corner.cardLead}
         style={[
           styles.card,
           { shadowColor: colors.accent },
@@ -360,11 +361,11 @@ export function RecommendedSeriesCard({
           </Text>
 
           <View style={styles.metaRow}>
-            <View style={[styles.metaPill, { backgroundColor: alpha(colors.accent, 0.1), borderColor: alpha(colors.accent, 0.18) }]}>
+            <View style={[styles.metaPill, { backgroundColor: alpha(colors.accent, Tint.fill), borderColor: alpha(colors.accent, Tint.line) }]}>
               <Text style={[styles.metaText, { color: colors.accent }]}>{recommendation!.suggestedLength} days</Text>
             </View>
             {typeLabel != null && (
-              <View style={[styles.metaPill, { backgroundColor: alpha(colors.text, 0.045), borderColor: alpha(colors.text, 0.08) }]}>
+              <View style={[styles.metaPill, { backgroundColor: alpha(colors.text, Tint.whisper), borderColor: alpha(colors.text, Tint.soft) }]}>
                 <Text style={[styles.metaText, { color: colors.textMuted }]}>{typeLabel}</Text>
               </View>
             )}
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     width: 74,
     height: 28,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   loadingSpinner: {
     position: 'absolute',
@@ -456,7 +457,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['6'],
   },
   metaPill: {
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     borderRadius: Radius.full,
     paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['3'],
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
   },
   secondaryAction: {
     alignSelf: 'flex-start',
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
     marginTop: Spacing['1'],
     paddingHorizontal: Spacing['1'],

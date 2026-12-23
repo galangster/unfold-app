@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { BellIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 
 export type NotifyNoteColors = {
   textMuted: string;
@@ -36,7 +36,7 @@ export function NotifyNote({
     >
       <View style={styles.notifyNote}>
         <View style={styles.icon}>
-          {icon ?? <BellIcon size={IconSize.sm} color={colors.textMuted} weight="light" />}
+          {icon ?? <BellIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />}
         </View>
         <Text style={[styles.notifyNoteText, { color: colors.textMuted }]}>{text}</Text>
       </View>

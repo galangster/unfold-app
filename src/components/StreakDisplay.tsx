@@ -1,11 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import Animated, {
-  FadeIn,
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
@@ -16,12 +15,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, IconWeight } from '@/constants/spacing';
 import { Ease, Loop, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 const SIZES = {
   small: { flame: IconSize.md, number: FontSize.sm, freeze: IconSize.xs, label: FontSize.xs, padX: Spacing['1.5'], padY: Spacing['1'], freezePadX: Spacing['1.5'] },
@@ -71,7 +72,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
   }));
 
   const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (onPress) {
       onPress();
     } else {
@@ -90,18 +91,18 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         accessibilityHint="Opens streak settings"
       >
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.inputBackground,
             paddingHorizontal: config.padX,
             paddingVertical: config.padY,
-            borderRadius: Radius.xl,
+            borderRadius: Corner.cardLead,
             gap: Spacing['1.5'],
           }}
         >
-          <SunIcon size={config.flame} color={colors.textMuted} weight="light" />
+          <SunIcon size={config.flame} color={colors.textMuted} weight={IconWeight.base} />
           <Text
             style={{
               fontFamily: FontFamily.uiSemiBold,
@@ -136,11 +137,11 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
+          backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
           paddingLeft: config.padX,
           paddingRight: config.padX + Spacing['0.5'],
           paddingVertical: config.padY,
-          borderRadius: Radius.xl,
+          borderRadius: Corner.cardLead,
           gap: Spacing['1.5'],
         }}
       >
@@ -148,7 +149,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           <SunIcon
             size={config.flame}
             color={colors.accent}
-            weight={streak >= 7 ? "fill" : "light"}
+            weight={streak >= 7 ? IconWeight.on : IconWeight.base}
           />
         </Animated.View>
         <Text
@@ -180,11 +181,11 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             backgroundColor: colors.inputBackground,
             paddingHorizontal: config.freezePadX,
             paddingVertical: config.padY,
-            borderRadius: Radius.xl,
+            borderRadius: Corner.cardLead,
             gap: Spacing[1],
           }}
         >
-          <SnowflakeIcon size={config.freeze} color={colors.textSubtle} weight="light" />
+          <SnowflakeIcon size={config.freeze} color={colors.textSubtle} weight={IconWeight.base} />
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -8,7 +9,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   FadeInDown,
   useReducedMotion,
   useSharedValue,
@@ -16,12 +16,11 @@ import Animated, {
   withTiming,
   withSequence,
 } from 'react-native-reanimated';
-import { Duration, Ease, stagger } from '@/constants/animations';
+import { Duration, Ease, stagger, Move } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -36,6 +35,7 @@ import {
 } from '@/lib/devotional-day-access';
 import { dismissOr, tabRootFromSegments } from '@/lib/navigation';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { Touch } from '@/lib/haptics';
 
 // Generic fallback shown under any locked day that doesn't carry its own
 // unlock date (e.g. content still being written).
@@ -105,14 +105,14 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const handleSelectDay = (dayNumber: number) => {
     if (!canOpenDevotionalDay(devotional, dayNumber, calendarNow)) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
       setTappedLockedDay(dayNumber);
       setTapToken((n) => n + 1);
       if (tappedTimeoutRef.current) clearTimeout(tappedTimeoutRef.current);
       tappedTimeoutRef.current = setTimeout(() => setTappedLockedDay(null), TAP_EMPHASIS_MS + 400);
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     // Reuse the reader below the sheet instead of stacking a second reader.
     // The reader applies a route's day once, and a swipe does not change the
     // route, so each choice carries a new request: picking the day the route
@@ -144,7 +144,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
       {/* Header */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
         <View style={{ flex: 1 }}>
         <Text
           style={{
@@ -171,11 +171,11 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <PressScale
           activeOpacity={PressOpacity.default}
           onPress={() => dismissOr(router, tabRootFromSegments([hostTab]))}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           accessibilityRole="button"
           accessibilityLabel="Close day list"
         >
-          <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+          <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
         </PressScale>
       </Animated.View>
 
@@ -223,8 +223,8 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             accessibilityLabel={`Days ${listedDays + 1} to ${dayCount}. ${GENERIC_UNLOCK_LABEL}`}
             style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'] }}
           >
-            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Radius.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
-              <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
+            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Corner.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
+              <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted }}>
@@ -300,8 +300,8 @@ function DayRow({
       // emphasis briefly instead of animating opacity.
       return;
     }
-    pulse.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.normal, easing: Ease.out }));
-    captionEmphasis.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.slow, easing: Ease.out }));
+    pulse.value = withSequence(withTiming(0.45, Move.answer), withTiming(1, Move.arrive));
+    captionEmphasis.value = withSequence(withTiming(0.45, Move.answer), withTiming(1, Move.settle));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- retrigger on every tap via tapToken
   }, [tapToken]);
 
@@ -321,11 +321,11 @@ function DayRow({
             : isPressed
             ? colors.glassBackground
             : 'transparent',
-          borderRadius: Radius.card,
+          borderRadius: Corner.card,
           flexDirection: 'row',
           alignItems: 'center',
           marginBottom: Spacing['1.5'],
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: isActive ? colors.border : 'transparent',
         },
         pulseStyle,
@@ -344,7 +344,7 @@ function DayRow({
           style={{
             minWidth: 28,
             minHeight: 28,
-            borderRadius: Radius.card,
+            borderRadius: Corner.card,
             backgroundColor: isDayRead ? colors.text : colors.inputBackground,
             justifyContent: 'center',
             alignItems: 'center',
@@ -352,9 +352,9 @@ function DayRow({
           }}
         >
           {isLocked ? (
-            <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
+            <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
           ) : isDayRead ? (
-            <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
+            <CheckIcon size={IconSize.md} color={colors.background} weight={IconWeight.small} />
           ) : (
             <Text
               style={{

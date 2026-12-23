@@ -25,7 +25,7 @@ import {
   breathCueFromPhaseDelta,
   type BreathCue,
 } from '@/lib/meaningful-motion';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { PressOpacity, Spacing, Stroke } from '@/constants/spacing';
 
 const RING_OPACITIES = [0.5, 0.68, 0.86] as const;
 
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   },
   ring: {
     position: 'absolute',
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   cueBlock: {
     position: 'absolute',

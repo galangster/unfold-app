@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +33,7 @@ export function ScripturePracticeEntry({ reference, onBegin }: ScripturePractice
         shape="pill"
         haptic={false}
         fullWidth
-        icon={<BookOpenIcon weight="light" />}
+        icon={<BookOpenIcon weight={IconWeight.base} />}
         label="Begin with Scripture"
         accessibilityLabel={`Begin with Scripture. Read ${passage} first.`}
         onPress={onBegin}

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useMemo, useSta
 import type { RefObject } from 'react';
 import { AccessibilityInfo, View, StyleSheet, Dimensions, PixelRatio, Platform, Share } from 'react-native';
 import { WebView } from 'react-native-webview';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { FONT_SIZE_VALUES, FontSize, DevotionalDay, Highlight, HighlightColor, Bookmark, HIGHLIGHT_COLOR_LABELS, useUnfoldStore } from '@/lib/store';
@@ -36,8 +35,10 @@ import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { escapeHtml, renderDevotionalInline } from './devotional-text-html';
 import { Delay, EASE_OUT_CSS, Narrative, Duration } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { TAP_MAX_MS, TAP_SLOP_PX } from './useSelectionBarOutsideTap';
+import { Tint, Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 /** Paragraphs that come in one by one. */
 const READING_STAGGER = [1, 2, 3, 4, 5, 6];
@@ -2211,7 +2212,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       margin-top: ${Spacing['11']}px;
       background: var(--box-bg);
       border: 1px solid var(--box-border);
-      border-radius: ${Radius.lg}px;
+      border-radius: ${Corner.cardPanel}px;
       padding: ${Spacing['5']}px;
       position: relative;
     }
@@ -2290,7 +2291,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       border-radius: ${Radius['2xl']}px;
       background: var(--toolbar-bg);
       color: var(--toolbar-fg);
-      box-shadow: 0 4px 20px ${alpha(Fixed.black, 0.3)};
+      box-shadow: 0 4px 20px ${alpha(Fixed.black, Tint.ring)};
       font-family: ${uiFontStack};
       opacity: 0;
       visibility: hidden;
@@ -2368,7 +2369,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     .action-btn,
     .back-btn {
       gap: ${Spacing['1']}px;
-      border-radius: ${Radius.xl}px;
+      border-radius: ${Corner.iconButtonLarge}px;
     }
     .action-btn { min-width: 60px; }
     .back-btn { width: 44px; }
@@ -2408,7 +2409,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     .color-btn .dot {
       width: 28px;
       height: 28px;
-      border-radius: ${Radius.card}px;
+      border-radius: ${Corner.card}px;
       border: 2.5px solid transparent;
       transition: transform ${Duration.fast}ms ${EASE_OUT_CSS}, border-color ${Duration.fast}ms ${EASE_OUT_CSS}, box-shadow ${Duration.fast}ms ${EASE_OUT_CSS};
       pointer-events: none;
@@ -2416,8 +2417,8 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     .color-btn:active .dot,
     .color-btn.pressed .dot {
       transform: scale(0.96);
-      border-color: ${alpha(Fixed.white, 0.9)};
-      box-shadow: 0 0 0 2px ${alpha(Fixed.white, 0.3)};
+      border-color: ${alpha(Fixed.white, Veil.dense)};
+      box-shadow: 0 0 0 2px ${alpha(Fixed.white, Tint.ring)};
     }
 
     ${HIGHLIGHT_COLORS.map(({ key, color }) => `.color-btn.${key} .dot { background: ${color}; }`).join('\n    ')}
@@ -2436,7 +2437,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       transform: translate(-50%, -50%);
       font-size: ${TypeSize.xl}px;
       font-weight: 600;
-      color: ${alpha(Fixed.black, 0.75)};
+      color: ${alpha(Fixed.black, Veil.glass)};
       line-height: 1;
       pointer-events: none;
     }
@@ -2764,7 +2765,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
         });
         if (!exists) saveDayBookmark(kind, key, words);
         const message = exists ? BOOKMARK_EXISTS_MESSAGE : BOOKMARK_SAVED_MESSAGE;
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         AccessibilityInfo.announceForAccessibility(message);
         confirmSelectionAction(requestId, message);
       }
@@ -2865,9 +2866,9 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
         const message = parseSelectionAction(data);
         if (message) handleSelectionAction(message);
       } else if (data.type === 'HAPTIC_SELECTION') {
-        Haptics.selectionAsync();
+        Touch.select();
       } else if (data.type === 'HAPTIC_IMPACT') {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
       } else if (data.type === 'BOOKMARK') {
         // A box bookmark toggles: the store, not the page, says whether it is saved.
         const kind = bookmarkKindFromBoxType(data.contentType);
@@ -2877,7 +2878,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
         const existing = findBookmarkByIdentity(store.bookmarks, { devotionalId, dayNumber: resolvedDayNumber, kind, key: text });
         if (existing) store.removeBookmark(existing.id);
         else saveDayBookmark(kind, text, text);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
       }
     } catch (e) {
       logger.error('WebView message parse error:', e);

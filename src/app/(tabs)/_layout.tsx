@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { Arrive, Leave } from '@/lib/arrive';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
@@ -11,29 +12,23 @@ import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { foldsSideRail } from '@/lib/side-rail';
 import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  FadeInDown,
-  FadeOutDown,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
-import { Ease, Duration } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Move } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
+import { foldedTabRow, foldedTabStyle, isVisibleTabGroup, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
+import { Tint, Veil } from '@/constants/tint';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
 type TabBarProps = {
@@ -68,7 +63,7 @@ function NoteDraftDock() {
   useEffect(() => {
     dockTranslateY.value = reducedMotion
       ? dockOffset.translateY
-      : withTiming(dockOffset.translateY, { duration: Duration.fast, easing: Ease.out });
+      : withTiming(dockOffset.translateY, Move.leave);
   }, [dockOffset.translateY, dockTranslateY, reducedMotion]);
 
   const dockAnimatedStyle = useAnimatedStyle(() => ({
@@ -92,8 +87,8 @@ function NoteDraftDock() {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.rise()}
+      exiting={reducedMotion ? undefined : Leave.drop()}
       pointerEvents="box-none"
       style={[
         styles.draftDockWrap,
@@ -116,8 +111,8 @@ function NoteDraftDock() {
             elevated('lg', isDark),
         ]}
       >
-        <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, 0.1) }]}>
-          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight="light" />
+        <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
+          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
         </View>
         <View style={styles.draftDockCopy}>
           <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
@@ -151,7 +146,12 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
   const { from } = useGlobalSearchParams<{ from?: string }>();
-  const litTab = litTabGroup(state.routes[state.index]?.name ?? '', from ? FROM_TO_TAB[from] : undefined);
+  const focusedTab = state.routes[state.index]?.name ?? '';
+  const [lastVisibleTab, setLastVisibleTab] = useState<string>();
+  useEffect(() => {
+    if (isVisibleTabGroup(focusedTab)) setLastVisibleTab(focusedTab);
+  }, [focusedTab]);
+  const litTab = litTabGroup(focusedTab, from ? FROM_TO_TAB[from] : undefined, lastVisibleTab);
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
@@ -208,10 +208,10 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         // Was instant-hidden, now showing via slide → slide up from bottom
         translateY.value = 100;
         opacity.value = 1;
-        translateY.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+        translateY.value = withTiming(0, Move.arrive);
       } else {
         opacity.value = 1;
-        translateY.value = withTiming(tabBarHidden ? 100 : 0, { duration: Duration.normal, easing: Ease.out });
+        translateY.value = withTiming(tabBarHidden ? 100 : 0, Move.arrive);
       }
     }
     lastModeRef.current = tabBarHideMode;
@@ -271,7 +271,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       const iconProps = {
         size: 22,
         color: currentColor,
-        weight: (isLit ? 'fill' : 'light') as 'fill' | 'light',
+        weight: isLit ? IconWeight.on : IconWeight.base,
       };
 
       switch (route.name) {
@@ -375,8 +375,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           top: 0,
           left: 0,
           right: 0,
-          height: StyleSheet.hairlineWidth,
-          backgroundColor: alpha(colors.text, 0.10),
+          height: Stroke.hair,
+          backgroundColor: alpha(colors.text, Tint.fill),
         }}
       />
 
@@ -397,8 +397,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           backgroundColor: Platform.OS === 'ios'
             ? 'transparent'
             : isDark
-              ? alpha(colors.background, 0.95)
-              : alpha(colors.backgroundPure, 0.95),
+              ? alpha(colors.background, Veil.nearly)
+              : alpha(colors.backgroundPure, Veil.nearly),
         }}
       >
         {state.routes.map((route, index) => {
@@ -424,7 +424,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 ...foldedTabStyle(foldedRow, route.name),
                 alignItems: 'center',
                 justifyContent: 'center',
-                minHeight: 44,
+                minHeight: Size.touch,
                 paddingVertical: Spacing['0.5'],
               }}
             >
@@ -526,9 +526,9 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   draftDock: {
-    minHeight: 56,
-    borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: Size.action,
+    borderRadius: Corner.cardLead,
+    borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     flexDirection: 'row',
@@ -537,8 +537,8 @@ const styles = StyleSheet.create({
     // Shadow comes from elevated('lg', isDark) at the call site.
   },
   draftDockIcon: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,8 +1,8 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
@@ -13,13 +13,14 @@ import Animated, {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, Loop } from '@/constants/animations';
+import { Ease, Loop } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { TodayCompanionBubble } from '@/components/home/TodayCompanionBubble';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { ColorTheme } from '@/constants/colors';
+import { Tint } from '@/constants/tint';
 
 interface Props {
   colors: ColorTheme;
@@ -52,7 +53,7 @@ export function BridgeShimmer({ colors, active = true }: Props) {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.slow).easing(Ease.out))}
+      entering={entering(Arrive.page())}
       accessibilityRole="progressbar"
       accessibilityLabel={`${companionLabel} is gathering a thread for today`}
       accessibilityValue={{ text: 'Preparing' }}
@@ -60,8 +61,8 @@ export function BridgeShimmer({ colors, active = true }: Props) {
       <TodayCompanionBubble colors={colors} text={loadingText} active={active}>
         <Text style={[styles.title, { color: colors.text }]}>{loadingText}</Text>
         <Animated.View style={[styles.skeletonGroup, shimmerStyle]}>
-          <View style={[styles.skeletonLine, styles.skeletonLong, { backgroundColor: alpha(colors.text, 0.1) }]} />
-          <View style={[styles.skeletonLine, styles.skeletonShort, { backgroundColor: alpha(colors.text, 0.075) }]} />
+          <View style={[styles.skeletonLine, styles.skeletonLong, { backgroundColor: alpha(colors.text, Tint.fill) }]} />
+          <View style={[styles.skeletonLine, styles.skeletonShort, { backgroundColor: alpha(colors.text, Tint.soft) }]} />
         </Animated.View>
       </TodayCompanionBubble>
     </Animated.View>

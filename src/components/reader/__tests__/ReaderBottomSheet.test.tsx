@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { ReaderBottomSheet } from '../ReaderBottomSheet';
 
 const renderer = require('react-test-renderer');
@@ -132,10 +132,9 @@ describe('ReaderBottomSheet', () => {
 
   it('centers the surface inside asymmetric left and right safe areas', () => {
     const { tree } = renderSheet();
-    const surface = tree.root.findByProps({ testID: 'reader-bottom-sheet-surface' });
-    const style = Array.isArray(surface.props.style)
-      ? Object.assign({}, ...surface.props.style.filter((item: unknown) => item && typeof item === 'object'))
-      : surface.props.style;
+    const surface = tree.root
+      .findAll((node: any) => node.props.testID === 'reader-bottom-sheet-surface' && node.props.accessibilityViewIsModal)[0];
+    const style = StyleSheet.flatten(surface.props.style);
 
     expect(style.left).toBeGreaterThan(80);
     expect(style.width).toBe(520);

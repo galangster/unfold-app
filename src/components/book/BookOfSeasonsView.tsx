@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { firstReadingLabel } from '@/lib/bookshelf';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Size, Page } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
 import type { AdaptivePanes } from '@/lib/adaptive-layout';
@@ -60,6 +60,9 @@ export function BookOfSeasonsView({
   const chapters = model?.chapters ?? [];
   const theme = devotional.seriesArc?.overarchingTheme?.trim();
   const openBook = spread?.axis === 'row' ? spread : null;
+  // On a series' own page a new series comes last, so it never comes between
+  // the day to read and the days around it. Facing pages already keep them apart.
+  const actionAfterDays = showAllReadings && !openBook && seriesAction != null;
   const accessory = !showAllReadings && headerAccessory
     ? <View style={styles.accessoryRow}>{headerAccessory}</View>
     : null;
@@ -104,7 +107,7 @@ export function BookOfSeasonsView({
           />
         )
       ) : null)}
-      {seriesAction}
+      {actionAfterDays ? null : seriesAction}
     </View>
   );
   const contents = chapters.length > 0 && !showAllReadings ? <ChapterJourney
@@ -131,6 +134,7 @@ export function BookOfSeasonsView({
           <View testID="book-contents-page" style={openBook ? styles.page : undefined}>
             {openBook ? accessory : null}
             {contents}
+            {actionAfterDays ? <View style={styles.afterDays}>{seriesAction}</View> : null}
           </View>
         }
       />
@@ -140,11 +144,14 @@ export function BookOfSeasonsView({
 
 const styles = StyleSheet.create({
   page: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
+  },
+  afterDays: {
+    marginTop: Spacing['6'],
   },
   accessoryRow: {
     alignItems: 'flex-end',
-    minHeight: 44,
+    minHeight: Size.touch,
     marginBottom: Spacing['3'],
   },
   season: {

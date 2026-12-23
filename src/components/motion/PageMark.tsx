@@ -1,13 +1,9 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 const PAGE_SHEET = 'M5 4h13.2L23 8.8V32H5V4Z';
@@ -40,7 +36,7 @@ export function PageMark({
       return;
     }
     ink.value = 0;
-    ink.value = withTiming(0.22, { duration: Duration.normal, easing: Ease.out });
+    ink.value = withTiming(0.22, Move.arrive);
   }, [animate, filled, ink, reducedMotion]);
 
   const inkProps = useAnimatedProps(() => ({

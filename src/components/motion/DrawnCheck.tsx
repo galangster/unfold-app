@@ -1,14 +1,9 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-  cancelAnimation,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withTiming, cancelAnimation } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 const CHECK_PATH = 'M3.2 8.2 6.6 11.6 12.8 4.4';
@@ -58,7 +53,7 @@ export function DrawnCheck({
 
     history.current = playKey;
     offset.value = CHECK_LENGTH;
-    offset.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+    offset.value = withTiming(0, Move.arrive);
     return () => cancelAnimation(offset);
   }, [history, offset, playKey, reducedMotion, visible]);
 

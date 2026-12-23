@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 const read = (file: string) => readFileSync(join(__dirname, '../../components', file), 'utf8');
 const sheet = read('ui/Sheet.tsx');
+const frame = read('ui/SheetFrame.tsx');
 const motion = read('ui/useSheetMotion.ts');
 
 describe('Sheet honors reduced motion', () => {
@@ -14,7 +15,9 @@ describe('Sheet honors reduced motion', () => {
 
   it('snaps the panel and scrim instead of timing when reduced motion is on', () => {
     // The scrim has no timing of its own: it reads the panel's position, so it snaps with it.
-    expect(sheet).toContain('<SheetScrim motion={sheetMotion} />');
+    expect(sheet).toContain('motion={sheetMotion}');
+    expect(frame).toContain('<SheetScrim motion={motion} />');
+    expect(frame).toContain('animationType="none"');
     expect(motion).toContain('opacity: 1 - Math.min(1, Math.max(0, translateY.value / travel.value))');
     expect(motion).toContain('if (reducedMotion || enterFrom === 0)');
     expect(motion).toContain('translateY.value = travel.value;\n        after();');
@@ -25,7 +28,7 @@ describe('Sheet honors reduced motion', () => {
     '%s moves through the shared sheet motion',
     (file) => {
       expect(read(file)).toContain('useSheetMotion({ visible, reducedMotion })');
-      expect(read(file)).toContain('<SheetScrim motion={sheetMotion} />');
+      expect(read(file)).toMatch(/<SheetFrame\s+visible=\{visible\}\s+motion=\{sheetMotion\}/);
       expect(read(file)).not.toContain('Gesture.Pan()\n        .onUpdate((e) => {\n          if (e.translationY > 0)');
     },
   );

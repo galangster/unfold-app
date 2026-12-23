@@ -12,6 +12,7 @@ import Animated, {
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { Ease, Loop } from '@/constants/animations';
+import { Stroke } from '@/constants/spacing';
 
 const RINGS = [0, 1, 2] as const;
 
@@ -77,5 +78,5 @@ export function GenerationPulse({ color, size = 200, active = true }: {
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', borderWidth: 1.5 },
+  ring: { position: 'absolute', borderWidth: Stroke.strong },
 });
