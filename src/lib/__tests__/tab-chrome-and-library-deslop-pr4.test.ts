@@ -64,12 +64,12 @@ describe('PR4 chrome de-slop', () => {
   describe('#14b — tab labels never split mid-word under Dynamic Type', () => {
     const tabBar = readSource('app/(tabs)/_layout.tsx');
 
-    it('caps the label scale and truncates at a word boundary', () => {
-      expect(tabBar).toContain('const TAB_LABEL_MAX_SCALE = 1.2;');
+    it('caps the label scale to what fits and truncates at a word boundary', () => {
+      expect(tabBar).toContain('const labelMaxScale = tabLabelMaxScale(');
       // The single tab-label <Text> must be single-line + capped so "Companion"
       // truncates rather than hard-clipping to "Compani".
       expect(tabBar).toContain('numberOfLines={1}');
-      expect(tabBar).toContain('maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}');
+      expect(tabBar).toContain('maxFontSizeMultiplier={labelMaxScale}');
     });
   });
 });
