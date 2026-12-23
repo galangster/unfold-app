@@ -153,19 +153,24 @@ export function getContextualSituationChips({
   return DEFAULT_DISCOVERY_CHIPS;
 }
 
-/** Whether this kind of step ever uses the shared Continue bar. Others advance on their own. */
-export function canStepShowContinue(stepType?: string): boolean {
-  return !CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
+/** Choice steps that open with an answer already chosen, so there must be a way to accept it. */
+const PRECHOSEN_STEP_IDS: ReadonlySet<string> = new Set(['readingDuration', 'devotionalLength', 'reminderTime']);
+
+/** Whether this step ever uses the shared Continue bar. Others advance on their own. */
+export function canStepShowContinue(stepType?: string, stepId?: string): boolean {
+  return PRECHOSEN_STEP_IDS.has(stepId ?? '') || !CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
 }
 
 export function shouldShowOnboardingContinue({
   canProceed,
   stepType,
+  stepId,
 }: {
   canProceed: boolean;
   stepType?: string;
+  stepId?: string;
 }): boolean {
-  return canProceed && canStepShowContinue(stepType);
+  return canProceed && canStepShowContinue(stepType, stepId);
 }
 
 export function isFullScreenOnboardingStepType(stepType?: string): boolean {

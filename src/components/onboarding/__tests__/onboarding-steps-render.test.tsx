@@ -608,6 +608,16 @@ describe('optional first-run steps', () => {
     ['Skip', 'Skip for now', 'Continue'].filter((label) => textNodes(root, label).length > 0
       || root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length > 0);
 
+  it.each(['readingDuration', 'devotionalLength', 'reminderTime'])('lets the reader accept the answer %s opens with', async (id) => {
+    const root = await openAt(id);
+    const chosen = root.root.findAll((n: { props?: { accessibilityRole?: string; accessibilityState?: { selected?: boolean } } }) =>
+      n.props?.accessibilityRole === 'radio' && n.props.accessibilityState?.selected === true);
+    expect(chosen.length).toBeGreaterThan(0);
+    // The last question's button makes the series.
+    const label = id === 'reminderTime' ? 'Create' : 'Continue';
+    expect(root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length).toBeGreaterThan(0);
+  });
+
   it('has one way on, which becomes Continue once a person is added', async () => {
     const root = await openAt('keyPeople');
     expect(labels(root)).toEqual(['Skip for now']);

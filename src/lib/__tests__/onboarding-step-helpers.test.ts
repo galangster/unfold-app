@@ -230,6 +230,11 @@ describe('onboarding step helpers', () => {
     // The bar holds its space before the step can proceed, so nothing moves when it appears.
     expect(canStepShowContinue('multiline')).toBe(true);
     expect(canStepShowContinue('choice')).toBe(false);
+    // These open with an answer chosen, so it can be accepted without tapping it again.
+    expect(canStepShowContinue('choice', 'readingDuration')).toBe(true);
+    expect(canStepShowContinue('choice', 'devotionalLength')).toBe(true);
+    expect(canStepShowContinue('timeChoice', 'reminderTime')).toBe(true);
+    expect(canStepShowContinue('choice', 'bibleFrequency')).toBe(false);
 
     expect(isFullScreenOnboardingStepType('hook')).toBe(true);
     expect(isFullScreenOnboardingStepType('featureSummary')).toBe(true);
