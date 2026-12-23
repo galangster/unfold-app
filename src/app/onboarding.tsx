@@ -1300,6 +1300,7 @@ function OnboardingFlow() {
   const isLastStep = currentStepIndex === STEPS.length - 1;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
+    (step?.type === 'multiSelect' && (data[step.id as keyof OnboardingData] as string[] | undefined ?? []).length === 0) ||
     (step?.id === 'currentSituation' && !hasLifeContextAnswer(data.currentSituation)) ||
     (step?.type === 'keyPeople' && data.keyPeople.length === 0) ||
     (step?.type === 'upcomingEvent' && !data.upcomingEvent?.label?.trim() && !data.upcomingEvent?.date);
@@ -1378,11 +1379,9 @@ function OnboardingFlow() {
       return !!data.selectedStudySubject;
     }
 
-    // For multiSelect inputs — at least 1 pill selected
-    if (step.type === 'multiSelect') {
-      const arr = data[step.id as keyof OnboardingData];
-      return Array.isArray(arr) && arr.length > 0;
-    }
+    // For multiSelect inputs — none of the pills may fit, so an empty answer
+    // is an answer too (its button says "Skip for now").
+    if (step.type === 'multiSelect') return true;
 
     // For text/multiline inputs
     if (step.type === 'text' || step.type === 'multiline') {
@@ -2024,6 +2023,12 @@ function OnboardingFlow() {
   };
 
   // Render input based on step type
+  /** The reader's own first-run choices, by the names they were shown. */
+  const sharedAnswers = ALL_STEPS.flatMap((s) => {
+    if (s.type !== 'multiSelect') return [];
+    const chosen = data[s.id as keyof OnboardingData] as string[] | undefined;
+    return (s.options as { value: string; label: string }[]).filter((o) => chosen?.includes(o.value)).map((o) => o.label);
+  });
   const renderInput = () => {
     if (!step) return null;
 
@@ -3208,7 +3213,7 @@ function OnboardingFlow() {
                   <Text style={{
                     fontFamily: isActive ? FontFamily.uiMedium : FontFamily.ui,
                     fontSize: FontSize.sm,
-                    color: isActive ? colors.accent : colors.textMuted,
+                    color: isActive ? colors.accent : colors.text,
                   }}>
                     {keyPersonChipLabel(relationship, count)}
                   </Text>
@@ -3355,7 +3360,7 @@ function OnboardingFlow() {
                   <Text style={{
                     fontFamily: isSelected ? FontFamily.uiMedium : FontFamily.ui,
                     fontSize: FontSize.sm,
-                    color: isSelected ? colors.accent : colors.textMuted,
+                    color: isSelected ? colors.accent : colors.text,
                   }}>
                     {chip.label}
                   </Text>
@@ -3565,6 +3570,15 @@ function OnboardingFlow() {
           />
 
           <View style={{ gap: Spacing['8'] }}>
+            {/* Their own answers come first, so there is something real to say yes to */}
+            {sharedAnswers.length > 0 ? (
+              <Animated.View entering={FadeIn.duration(Narrative.reveal)}>
+                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted }}>
+                  {`You shared: ${sharedAnswers.join(', ')}.`}
+                </Text>
+              </Animated.View>
+            ) : null}
+
             {/* Opening reflection */}
             <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(1))}>
               <Text style={{
@@ -4136,57 +4150,18 @@ function OnboardingFlow() {
         <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
         </Text>
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
+        <Button
+          size="lg"
+          haptic="medium"
+          label="Yes, this feels right"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setData((prev) => ({ ...prev, mirrorBackCommitted: true }));
             // Advance immediately — the feature summary is a full-screen step
             // that replaces the entire view, so no need for input fade-out
             advanceToNextStep();
           }}
-        >
-          <View style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing[5],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-            shadowColor: colors.accent,
-            ...Glow.strong,
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.base,
-              color: colors.background,
-            }}>
-              Yes, this feels right
-            </Text>
-          </View>
-        </PressScale>
-
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setShowMirrorCorrection(true);
-          }}
-        >
-          <View style={{
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.sm,
-              color: colors.textMuted,
-            }}>
-              Let me adjust something
-            </Text>
-          </View>
-        </PressScale>
+        />
+        <Button variant="ghost" size="lg" label="Let me adjust something" onPress={() => setShowMirrorCorrection(true)} />
       </View>
     </Animated.View>
   );

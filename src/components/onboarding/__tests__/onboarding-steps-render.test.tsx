@@ -367,6 +367,12 @@ describe('mirror-back actions', () => {
 });
 
 describe('optional questions about the reader’s life', () => {
+  it.each(['growthGoals', 'obstacles'])('lets a reader pass %s when no choice fits', async (stepId) => {
+    const screen = await openAt(stepId);
+
+    expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
+  });
+
   it('offers Skip for now until something is written', async () => {
     const screen = await openAt('currentSituation');
 
