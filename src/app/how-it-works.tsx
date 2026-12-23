@@ -1115,7 +1115,9 @@ export default function HowItWorksScreen() {
   const page = FEATURE_PAGES[safePage];
 
   return (
-    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+    // This tour is dark in every theme, so it paints its own ground. Without it a
+    // light phone shows the near-white copy on cream.
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
         {/* Header */}
         <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }]}>
