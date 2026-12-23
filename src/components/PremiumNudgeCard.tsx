@@ -8,7 +8,7 @@
 
 import { useCallback, useState } from 'react';
 import type { ComponentType } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
@@ -29,6 +29,7 @@ import { Typography } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
 import { Glow } from '@/constants/shadows';
@@ -195,7 +196,7 @@ export function PremiumNudgeCard({
             {tone.footnote}
           </Text>
 
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             onPress={handleAction}
             accessibilityRole="button"
@@ -212,7 +213,7 @@ export function PremiumNudgeCard({
           >
             <Text style={[styles.ctaText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{cta}</Text>
             <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </Animated.View>
 

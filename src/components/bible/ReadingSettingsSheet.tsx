@@ -1,10 +1,11 @@
-import { TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
 import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
+import { PressScale } from '@/components/ui/PressScale';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -88,7 +89,7 @@ export function ReadingSettingsSheet({
               {LINE_HEIGHT_OPTIONS.map((option) => {
                 const selected = settings.lineHeightMultiplier === option.value;
                 return (
-                  <TouchableOpacity
+                  <PressScale
                     key={option.value}
                     style={[
                       styles.segmentButton,
@@ -106,7 +107,7 @@ export function ReadingSettingsSheet({
                     <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
                       {option.label}
                     </Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>
@@ -118,7 +119,7 @@ export function ReadingSettingsSheet({
               {TRANSLATION_OPTIONS.map((translation) => {
                 const selected = settings.translation === translation;
                 return (
-                  <TouchableOpacity
+                  <PressScale
                     key={translation}
                     style={[
                       styles.translationButton,
@@ -136,7 +137,7 @@ export function ReadingSettingsSheet({
                     <Text style={[styles.translationText, { color: selected ? colors.text : colors.textMuted }]}>
                       {translation}
                     </Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>

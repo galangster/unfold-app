@@ -81,6 +81,7 @@ import {
   VoiceSheetHeader,
   voiceSheetStyles,
 } from '@/components/voice/VoiceSheetParts';
+import { PressScale } from '@/components/ui/PressScale';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'microphone' | 'recording' | 'send';
@@ -778,7 +779,7 @@ export function VoiceCheckInSheet({
 
         <View style={voiceSheetStyles.reviewActions}>
           <VoiceDiscardButton onPress={() => void discard()} colors={colors} />
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             disabled={isBusy}
             accessibilityRole="button"
@@ -801,7 +802,7 @@ export function VoiceCheckInSheet({
               <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />
             )}
             <Text style={[styles.sendButtonText, { color: isSending ? colors.text : colors.background }]}>{isSending ? 'Saving…' : 'Send'}</Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </Animated.View>
     );

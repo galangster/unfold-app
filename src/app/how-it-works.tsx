@@ -1212,7 +1212,7 @@ export default function HowItWorksScreen() {
           </View>
 
           {/* Continue button */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             onPress={handleContinue}
             accessibilityRole="button"
@@ -1238,7 +1238,7 @@ export default function HowItWorksScreen() {
                 {isLastPage ? 'Get started' : 'Continue'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </SafeAreaView>
     </View>

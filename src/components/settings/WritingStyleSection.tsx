@@ -24,6 +24,7 @@ import {
   LifeStage,
 } from '@/lib/store';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { PressScale } from '@/components/ui/PressScale';
 
 const TONE_OPTIONS: { value: WritingTone; label: string; description: string }[] = [
   { value: 'warm', label: 'Like a friend', description: 'Gentle, encouraging, and personal' },
@@ -124,7 +125,7 @@ export function WritingStyleSection() {
             {TONE_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.tone === option.value;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -171,7 +172,7 @@ export function WritingStyleSection() {
                       <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </Animated.View>
@@ -224,7 +225,7 @@ export function WritingStyleSection() {
             {DEPTH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.depth === option.value;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -271,7 +272,7 @@ export function WritingStyleSection() {
                       <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </Animated.View>
@@ -324,7 +325,7 @@ export function WritingStyleSection() {
             {FAITH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.faithBackground === option.value;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -371,7 +372,7 @@ export function WritingStyleSection() {
                       <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </Animated.View>
@@ -422,7 +423,7 @@ export function WritingStyleSection() {
             {LIFE_STAGE_OPTIONS.map((option) => {
               const isSelected = (user?.writingStyle?.lifeStage ?? 'building') === option.value;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -470,7 +471,7 @@ export function WritingStyleSection() {
                       <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </Animated.View>

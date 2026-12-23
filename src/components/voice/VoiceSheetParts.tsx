@@ -21,6 +21,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -146,7 +147,7 @@ export function VoiceRecordingPanel({
           />
         ))}
       </View>
-      <TouchableOpacity
+      <PressScale
         activeOpacity={PressOpacity.default}
         disabled={isBusy}
         onPress={onStop}
@@ -157,7 +158,7 @@ export function VoiceRecordingPanel({
       >
         <StopCircleIcon size={IconSize.xl} color={colors.background} weight="fill" />
         <Text style={[voiceSheetStyles.stopButtonText, { color: colors.background }]}>Stop & review</Text>
-      </TouchableOpacity>
+      </PressScale>
     </>
   );
 }
@@ -215,7 +216,7 @@ export function VoicePlayback({
 
 export function VoiceDiscardButton({ onPress, colors }: { onPress: () => void; colors: ColorTheme }) {
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel="Discard recording"
@@ -225,7 +226,7 @@ export function VoiceDiscardButton({ onPress, colors }: { onPress: () => void; c
     >
       <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
       <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

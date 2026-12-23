@@ -226,7 +226,7 @@ export function ScriptureTapSheet({
 
   // Also offered when the passage itself can't be shown here.
   const readInBible = canNavigate ? (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handleReadInBible}
       accessibilityRole="button"
@@ -237,7 +237,7 @@ export function ScriptureTapSheet({
         Read in Bible
       </Text>
       <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
-    </TouchableOpacity>
+    </PressScale>
   ) : null;
 
   return (
@@ -301,7 +301,7 @@ export function ScriptureTapSheet({
 
                   {/* Bookmark */}
                   {verse && devotionalId && dayNumber && (
-                    <TouchableOpacity
+                    <PressScale
                       activeOpacity={PressOpacity.default}
                       onPress={handleBookmark}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -318,7 +318,7 @@ export function ScriptureTapSheet({
                       <Text style={[s.saveLabel, { color: alreadyBookmarked ? colors.accent : colors.textMuted }]}>
                         {alreadyBookmarked ? 'Saved' : 'Save'}
                       </Text>
-                    </TouchableOpacity>
+                    </PressScale>
                   )}
 
                   {/* Close */}
@@ -366,7 +366,7 @@ export function ScriptureTapSheet({
                 </View>
 
                 {/* Explain — explicit opt-in, no hidden AI call on sheet open */}
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleExplain}
                   style={[s.explainCta, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.16) }]}
@@ -379,7 +379,7 @@ export function ScriptureTapSheet({
                     <Text style={[s.explainCtaSubtext, { color: colors.textMuted }]}>Meaning, context, and a prompt for prayer</Text>
                   </View>
                   <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
-                </TouchableOpacity>
+                </PressScale>
 
                 {readInBible}
               </>

@@ -1595,7 +1595,7 @@ export default function BibleReaderScreen() {
                 </Text>
               </View>
             ) : canGoNext && (
-              <TouchableOpacity
+              <PressScale
                 accessibilityRole="button"
                 key={`next-chapter-${adaptiveLayout.fontScale}`}
                 onPress={() => navigateChapter(1)}
@@ -1620,7 +1620,7 @@ export default function BibleReaderScreen() {
                   </Text>
                 )}
                 <CaretRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />
-              </TouchableOpacity>
+              </PressScale>
             )}
           </Animated.View>
         )}

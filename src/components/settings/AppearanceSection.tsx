@@ -34,6 +34,7 @@ import {
   settingsPreferenceEquivalentColumnWidth,
   shouldStackSettingsPreferenceRow,
 } from './preference-row-layout';
+import { PressScale } from '@/components/ui/PressScale';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -156,7 +157,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
             const Icon = option.icon;
             const isSelected = (user?.themeMode ?? 'dark') === option.value;
             return (
-              <TouchableOpacity activeOpacity={PressOpacity.default}
+              <PressScale activeOpacity={PressOpacity.default}
                 key={option.value}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -197,7 +198,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                     {option.label}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </PressScale>
             );
           })}
         </PreferenceChipRow>

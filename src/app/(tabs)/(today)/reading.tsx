@@ -2401,7 +2401,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 >
                   Check your connection and try again.
                 </Text>
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2432,10 +2432,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   >
                     Try again
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               </>
             ) : null}
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2465,7 +2465,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               >
                 Go to Today
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           </View>
         </SafeAreaView>
       </View>
@@ -2747,7 +2747,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           {!isRetrying && (
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleContinueSeries}
                   disabled={isContinuationDisabled}
@@ -2769,7 +2769,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead, color: btnText }}>
                     {isContinuingSeries ? 'Continuing…' : 'Continue this series'}
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               )}
               {needsActiveLookup && activeLookup?.error && (
                 <Text accessibilityRole="alert" style={{ fontFamily: FontFamily.ui, color: colors.textMuted, textAlign: 'center' }}>
@@ -2781,7 +2781,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {continuationError}
                 </Text>
               )}
-              <TouchableOpacity activeOpacity={PressOpacity.default}
+              <PressScale activeOpacity={PressOpacity.default}
                 onPress={async () => {
                   if (isPausedSeriesDay) {
                     cancelContinuation();
@@ -2838,7 +2838,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 >
                   {primaryActionLabel}
                 </Text>
-              </TouchableOpacity>
+              </PressScale>
 
               {/* Generate button - secondary text-style escape hatch, only
                   offered once the primary check above has actually been
@@ -2875,7 +2875,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Go back to last renderable day before this one - same solid button style */}
               {fallbackDayNumber !== null && (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   onPress={() => {
                     cancelContinuation();
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2903,7 +2903,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   >
                     Go back to Day {fallbackDayNumber}
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               )}
             </View>
           )}
@@ -3080,7 +3080,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <DevotionalContent
                 day={currentDayData}
                 fontSize={fontSize}
-                titleSharedTransitionTag={`devotional-title-${currentDevotional.id}-${viewingDay}`}
                 isBookmarked={isCurrentDayBookmarked}
                 onToggleBookmark={handleToggleBookmark}
                 bookmarks={bookmarks}
@@ -3218,7 +3217,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     </Animated.View>
                   )}
 
-                  <TouchableOpacity
+                  <PressScale
                     activeOpacity={PressOpacity.default}
                     onPress={handleShare}
                     testID="reading-share-action"
@@ -3246,7 +3245,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     >
                       Share
                     </Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 </View>
 
                 {/* One quiet way on from a finished day: the return the
@@ -3318,7 +3317,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             </Text>
                           </View>
                         ) : isPremium ? (
-                          <TouchableOpacity activeOpacity={PressOpacity.default}
+                          <PressScale activeOpacity={PressOpacity.default}
                             accessibilityRole="button"
                             onPress={handleGenerateMore}
                             disabled={readBudgetBlocked}
@@ -3348,9 +3347,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             >
                               Prepare remaining readings
                             </Text>
-                          </TouchableOpacity>
+                          </PressScale>
                         ) : (
-                          <TouchableOpacity activeOpacity={PressOpacity.default}
+                          <PressScale activeOpacity={PressOpacity.default}
                             accessibilityRole="button"
                             onPress={() => {
                               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -3381,7 +3380,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             >
                               Continue with Premium
                             </Text>
-                          </TouchableOpacity>
+                          </PressScale>
                         )}
                       </View>
                   )}
@@ -3603,7 +3602,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       {/* Bookmark saved toast — entire toast is tappable */}
       {bookmarkToast && (
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.soft}
           onPress={() => {
             setBookmarkToast(false);
@@ -3627,7 +3626,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text style={styles.bookmarkToastText}>Saved to your library</Text>
             <Text style={[styles.bookmarkToastLink, { color: colors.accent }]}>View</Text>
           </Animated.View>
-        </TouchableOpacity>
+        </PressScale>
       )}
 
       {/* Study Method Info Sheet */}

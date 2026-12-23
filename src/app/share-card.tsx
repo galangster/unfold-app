@@ -513,7 +513,7 @@ export default function ShareCardScreen() {
       >
         <View style={s.actionsRow}>
           {/* Save */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={0.7}
             onPress={handleSave}
             disabled={isBusy}
@@ -529,10 +529,10 @@ export default function ShareCardScreen() {
                 <Text style={s.actionText}>{saved ? 'Saved!' : 'Save'}</Text>
               </>
             )}
-          </TouchableOpacity>
+          </PressScale>
 
           {/* Share */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={0.7}
             onPress={handleShare}
             disabled={isBusy}
@@ -548,7 +548,7 @@ export default function ShareCardScreen() {
                 <Text style={s.actionText}>Share</Text>
               </>
             )}
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </Animated.View>
     </View>

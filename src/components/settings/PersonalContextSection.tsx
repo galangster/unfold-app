@@ -23,6 +23,7 @@ import {
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -241,7 +242,7 @@ export function PersonalContextSection() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['3'] }}>
-              <TouchableOpacity
+              <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={handleCancel}
                 disabled={isSaving}
@@ -261,7 +262,7 @@ export function PersonalContextSection() {
                 <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>
                   Cancel
                 </Text>
-              </TouchableOpacity>
+              </PressScale>
               <Button
                 size="md"
                 haptic={false}

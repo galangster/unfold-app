@@ -34,6 +34,7 @@ import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import { Fixed } from '@/constants/colors';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
@@ -257,7 +258,7 @@ export function SupportSection() {
               {supportId ? shortenSupportId(supportId) : 'For help with your account'}
             </Text>
           </View>
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             onPress={handleCopySupportId}
             accessibilityRole="button"
@@ -278,7 +279,7 @@ export function SupportSection() {
           >
             <CopyIcon size={IconSize.md} color={colors.text} weight="light" />
             <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>Copy</Text>
-          </TouchableOpacity>
+          </PressScale>
           {supportIdCopied && (
             // The copy hook already says "Copied" to a screen reader.
             <Animated.View

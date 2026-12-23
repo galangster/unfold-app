@@ -54,7 +54,6 @@ export interface DisplayedScripture {
 interface DevotionalContentProps {
   day: DevotionalDay;
   fontSize: FontSize;
-  titleSharedTransitionTag?: string;
   isBookmarked?: boolean;
   onToggleBookmark?: (scripture: DisplayedScripture) => void;
   bookmarks?: Bookmark[];
@@ -138,7 +137,6 @@ function ReaderSectionHeader({ label, textColor, typography }: { label: string; 
 export function DevotionalContent({
   day,
   fontSize,
-  titleSharedTransitionTag,
   isBookmarked,
   onToggleBookmark,
   bookmarks,
@@ -396,7 +394,6 @@ export function DevotionalContent({
       {/* Day title — fontSize is dynamic so keep inline */}
       <Text
         accessibilityRole="header"
-        {...(titleSharedTransitionTag ? { sharedTransitionTag: titleSharedTransitionTag } : {})}
         style={[
           dcStyles.dayTitle,
           {
@@ -423,7 +420,7 @@ export function DevotionalContent({
 
       {/* Study method row — tappable to open method info sheet */}
       {day.studyMethod && BIBLE_STUDY_METHODS[day.studyMethod] && (
-        <TouchableOpacity
+        <PressScale
           style={[
             dcStyles.methodRow,
             {
@@ -440,7 +437,7 @@ export function DevotionalContent({
             {BIBLE_STUDY_METHODS[day.studyMethod].name}
           </Text>
           <CaretRightIcon size={IconSize.sm} color={isDark ? colors.text : colors.textMuted} weight="light" />
-        </TouchableOpacity>
+        </PressScale>
       )}
 
       {/* Scripture block */}
@@ -689,7 +686,7 @@ export function DevotionalContent({
                   label="I did it"
                   onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
                 />
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Not today"
@@ -700,7 +697,7 @@ export function DevotionalContent({
                   style={[dcStyles.actOutcomeButton, { borderColor: colors.border }]}
                 >
                   <Text style={[dcStyles.actOutcomeButtonText, { color: colors.textMuted }]}>Not today</Text>
-                </TouchableOpacity>
+                </PressScale>
               </View>
             )
           )}

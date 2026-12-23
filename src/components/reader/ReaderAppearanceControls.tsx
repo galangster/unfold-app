@@ -11,6 +11,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
+import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import {
   READING_FONTS,
@@ -87,7 +88,7 @@ export function ReaderAppearanceControls({
     selected: boolean;
     onPress: (value: T) => void;
   }) => (
-    <TouchableOpacity
+    <PressScale
       key={value}
       style={[
         styles.segmentButton,
@@ -102,7 +103,7 @@ export function ReaderAppearanceControls({
       <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 
   return (
@@ -202,7 +203,7 @@ export function ReaderAppearanceControls({
             const selected = readingFont === font.id;
             const locked = !isPremium && font.id !== FREE_READING_FONT_ID;
             return (
-              <TouchableOpacity
+              <PressScale
                 key={font.id}
                 style={[
                   styles.fontRow,
@@ -228,7 +229,7 @@ export function ReaderAppearanceControls({
                   <Text style={[styles.fontPreview, { color: colors.textMuted }]}>{font.preview}</Text>
                 </View>
                 {locked ? <LockSimpleIcon size={IconSize.md} color={colors.textSubtle} weight="regular" /> : null}
-              </TouchableOpacity>
+              </PressScale>
             );
           })}
         </View>

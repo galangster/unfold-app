@@ -20,6 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
 import { Duration } from '@/constants/animations';
@@ -104,7 +105,7 @@ function NoteDraftDock() {
         dockAnimatedStyle,
       ]}
     >
-      <TouchableOpacity
+      <PressScale
         onPress={handleRestore}
         activeOpacity={PressOpacity.soft}
         accessibilityRole="button"
@@ -131,7 +132,7 @@ function NoteDraftDock() {
           </Text>
         </View>
         <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   );
 }

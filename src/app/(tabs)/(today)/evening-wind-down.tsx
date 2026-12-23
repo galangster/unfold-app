@@ -381,7 +381,7 @@ export default function EveningWindDownScreen() {
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(600 + (examen?.movements.length ?? 5) * 150).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
-      <TouchableOpacity activeOpacity={PressOpacity.default}
+      <PressScale activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         onPress={handleShowCelebration}
       >
@@ -403,7 +403,7 @@ export default function EveningWindDownScreen() {
             Goodnight
           </Text>
         </View>
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   ) : null;
   // A tall window stacks only when there is an action to pin below the fold.
@@ -523,7 +523,7 @@ export default function EveningWindDownScreen() {
                     : "Tonight's reflection looks back on the day's reading.\nYou haven't finished"
                       + (currentDay?.title ? ' ' + currentDay.title : ' Day ' + eveningDayNumber) + ' yet.'}
                 </Text>
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -558,7 +558,7 @@ export default function EveningWindDownScreen() {
                       {readingActionLabel}
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </PressScale>
                 {readiness === 'unread' && (
                   <TouchableOpacity
                     activeOpacity={PressOpacity.default}
@@ -618,7 +618,7 @@ export default function EveningWindDownScreen() {
                 >
                   Couldn't prepare your prayer right now.{'\n'}Check your connection and try again.
                 </Text>
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -648,7 +648,7 @@ export default function EveningWindDownScreen() {
                   >
                     Try again
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               </Animated.View>
             ) : examen ? (
               <>

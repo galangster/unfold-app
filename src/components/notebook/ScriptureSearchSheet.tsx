@@ -378,7 +378,7 @@ export function ScriptureSearchSheet({
                       style={sheetStyles.pillScroll}
                     >
                       {existingRefs.map((ref, idx) => (
-                        <TouchableOpacity
+                        <PressScale
                           key={`${ref.reference}-${idx}`}
                           onPress={() => handlePillPress(ref)}
                           activeOpacity={PressOpacity.default}
@@ -395,7 +395,7 @@ export function ScriptureSearchSheet({
                           >
                             {ref.reference}
                           </Text>
-                        </TouchableOpacity>
+                        </PressScale>
                       ))}
                     </ScrollView>
                   </View>

@@ -12,7 +12,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   Alert,
   Keyboard,
@@ -46,6 +45,7 @@ import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -219,7 +219,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
             </ScrollView>
 
               <View style={styles.actionRow}>
-                <TouchableOpacity
+                <PressScale
                   accessibilityRole="button"
                   onPress={handleDelete}
                   style={[styles.actionButton, { borderColor: colors.border }]}
@@ -228,7 +228,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                 >
                   <TrashIcon size={IconSize.lg} color={colors.error} weight="regular" />
                   <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
-                </TouchableOpacity>
+                </PressScale>
 
                 {isEditing ? (
                   <Button
@@ -240,7 +240,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                     style={styles.saveButton}
                   />
                 ) : (
-                  <TouchableOpacity
+                  <PressScale
                     accessibilityRole="button"
                     onPress={() => setIsEditing(true)}
                     style={[styles.actionButton, { borderColor: colors.border }]}
@@ -250,7 +250,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                   >
                     <PencilSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
                     <Text style={[styles.actionText, { color: colors.text }]}>Edit</Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 )}
               </View>
           </Animated.View>

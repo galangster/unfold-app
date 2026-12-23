@@ -103,6 +103,7 @@ import { copyVariationFor } from '@/lib/copy-variation';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1212,7 +1213,7 @@ export default function GeneratingScreen() {
           </Text>
 
           {canRetry && (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <PressScale activeOpacity={PressOpacity.default}
               onPress={handleRetry}
               disabled={isGenerating}
               accessibilityState={{ disabled: isGenerating }}
@@ -1223,7 +1224,7 @@ export default function GeneratingScreen() {
               <Text style={[genStyles.retryButtonText, { color: colors.contrastText }]}>
                 Try again
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           )}
 
           {!isConnectionError && (
@@ -1441,7 +1442,7 @@ export default function GeneratingScreen() {
               entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(6)))}
               style={genStyles.waitingActions}
             >
-              <TouchableOpacity
+              <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={handleLeaveForHome}
                 accessibilityRole="button"
@@ -1457,7 +1458,7 @@ export default function GeneratingScreen() {
                 >
                   {resolveGeneratingGoHomeLabel(pendingJobId != null)}
                 </Text>
-              </TouchableOpacity>
+              </PressScale>
               <Text style={[genStyles.exitNote, { color: colors.textMuted }]}>
                 {pendingJobId
                   ? resolveAcceptedGenerationExitCopy(notifyPromise)
@@ -1477,7 +1478,7 @@ export default function GeneratingScreen() {
                     </Text>
                   </View>
                   <View style={genStyles.notificationChoices}>
-                    <TouchableOpacity
+                    <PressScale
                       activeOpacity={PressOpacity.default}
                       onPress={handleRequestNotifications}
                       accessibilityLabel="Notify me when ready"
@@ -1487,7 +1488,7 @@ export default function GeneratingScreen() {
                       <Text style={[genStyles.secondaryActionText, { color: colors.text }]}>
                         Notify me
                       </Text>
-                    </TouchableOpacity>
+                    </PressScale>
                     <TouchableOpacity
                       activeOpacity={PressOpacity.default}
                       onPress={handleDismissNotificationPrompt}
