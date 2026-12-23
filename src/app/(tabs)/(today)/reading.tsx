@@ -164,6 +164,7 @@ import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
 import { useSideRail } from '@/hooks/useSideRail';
+import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -174,6 +175,8 @@ const SECTION_TARGET_TOP_INSET = 24;
 const REFLECTION_TOOLBAR_CLEARANCE = 64;
 /** Height of the scroll progress line under the reader header. */
 const READING_PROGRESS_BAR_HEIGHT = 2;
+/** Scrolled this far, the day label above the title is off the page. */
+const RAIL_DAY_LABEL_SHOWS_AT = 48;
 
 function parsePositiveInteger(value?: string | string[]): number | null {
   if (!value) return null;
@@ -1505,10 +1508,48 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
     userScrollActiveRef.current = false;
   }, []);
+  // Reading on hides the tab bar and scrolling back shows it, as in the Bible.
+  // The side rail covers no text, so it stays.
+  const tabBarScrollY = useSharedValue(0);
+  const tabBarScrollHidden = useSharedValue(false);
+  const commitTabBarHidden = useCallback((hidden: boolean) => {
+    useUIState.getState().setTabBarHidden(hidden);
+  }, []);
+  // Beside the side rail the day label scrolls off with the page, so the rail names the day from there.
+  const [dayLabelGone, setDayLabelGone] = useState(false);
+  const dayLabelGoneShared = useSharedValue(false);
+  const hidesTabBarOnScroll = isReadingFocused && !sideRail;
+  useEffect(() => {
+    if (!hidesTabBarOnScroll) return;
+    return () => {
+      if (!tabBarScrollHidden.value) return;
+      tabBarScrollHidden.value = false;
+      commitTabBarHidden(false);
+    };
+  }, [commitTabBarHidden, hidesTabBarOnScroll, tabBarScrollHidden]);
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       const offsetY = event.contentOffset.y;
       latestReaderScrollY.value = offsetY;
+      if (hidesTabBarOnScroll) {
+        const hidden = nextTabBarHidden({
+          hidden: tabBarScrollHidden.value,
+          offsetY,
+          previousY: tabBarScrollY.value,
+          viewportHeight: event.layoutMeasurement.height,
+          contentHeight: event.contentSize.height,
+        });
+        if (hidden !== tabBarScrollHidden.value) {
+          tabBarScrollHidden.value = hidden;
+          runOnJS(commitTabBarHidden)(hidden);
+        }
+      }
+      tabBarScrollY.value = offsetY;
+      const labelGone = offsetY > RAIL_DAY_LABEL_SHOWS_AT;
+      if (labelGone !== dayLabelGoneShared.value) {
+        dayLabelGoneShared.value = labelGone;
+        runOnJS(setDayLabelGone)(labelGone);
+      }
       const scrollable = event.contentSize.height - event.layoutMeasurement.height;
       if (scrollable > 0) {
         scrollProgress.value = Math.min(1, Math.max(0, offsetY / scrollable));
@@ -2921,22 +2962,24 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     setShowReadingSettings(true);
   };
 
+  const openDayMenu = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({
+      pathname: resolveStackRoute(hostTab, 'day-menu'),
+      params: {
+        devotionalId: effectiveDevotionalId ?? '',
+        currentDay: viewingDay.toString(),
+        ...(params.from ? { from: params.from } : {}),
+        ...(params.readOnly ? { readOnly: params.readOnly } : {}),
+      },
+    });
+  };
+
   // Tappable, opens the day-menu sheet. It sits in the header, or at the top of the page beside the side rail.
   const dayIndicator = (
     <TouchableOpacity
       activeOpacity={PressOpacity.default}
-      onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        router.push({
-          pathname: resolveStackRoute(hostTab, 'day-menu'),
-          params: {
-            devotionalId: effectiveDevotionalId ?? '',
-            currentDay: viewingDay.toString(),
-            ...(params.from ? { from: params.from } : {}),
-            ...(params.readOnly ? { readOnly: params.readOnly } : {}),
-          },
-        });
-      }}
+      onPress={openDayMenu}
       accessibilityRole="button"
       accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
       accessibilityHint="Opens day selector menu"
@@ -3468,6 +3511,17 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           />
           {isAmbientAudioEnabled() ? <AmbientMusicEntry placement="rail" /> : null}
         </SideRailGroup>
+        {dayLabelGone ? (
+          <SideRailGroup quiet>
+            <SideRailButton
+              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
+              label={`Day ${viewingDay} of ${totalDays}`}
+              hint="Opens day selector menu"
+              testID="side-rail-day"
+              onPress={openDayMenu}
+            />
+          </SideRailGroup>
+        ) : null}
       </SideRailTools>
 
       {isReadingFocused && reflectionToolbar ? (

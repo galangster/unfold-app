@@ -81,12 +81,14 @@ interface Props {
   fontScale?: number;
   /** The active conversation. Each keeps its own unsent text. */
   conversationId: string | null;
+  /** The side rail stands at this bar's edge, so the field keeps clear of it. */
+  besideRail?: boolean;
 }
 
 // Memoized: the companion screen re-renders on every streaming token flush —
 // the input bar's props (stable callbacks + isStreaming/fontScale) only change
 // at stream or text-size boundaries, so the memo skips token-flush rerenders.
-export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId }: Props) {
+export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, besideRail = false }: Props) {
   const { colors, isDark } = useTheme();
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
@@ -205,7 +207,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
         backgroundColor: colors.backgroundElevated,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.border,
-        paddingHorizontal: Spacing['2'],
+        paddingHorizontal: besideRail ? Spacing['4'] : Spacing['2'],
         paddingVertical: Spacing['2'],
       }}
     >

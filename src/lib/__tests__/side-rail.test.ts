@@ -7,7 +7,7 @@ const window = (width: number, height: number, insets: Partial<Record<'insetLeft
 describe('resolveSideRail', () => {
   it('uses the strip beside a closed iPhone Duo, below the clock and centered on it', () => {
     const rail = window(466, 678, { insetRight: 84 });
-    expect(rail).toEqual({ top: 168, right: 14, bottom: 34, width: 68 });
+    expect(rail).toEqual({ top: 168, right: 12, bottom: 34, width: 72 });
     expect(rail!.right + rail!.width).toBeLessThanOrEqual(84);
   });
 

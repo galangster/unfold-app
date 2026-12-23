@@ -12,7 +12,8 @@ export const SIDE_RAIL_MIN_INSET = 72;
 export const SIDE_RAIL_MAX_WINDOW_WIDTH = 560;
 /** Camera, clock and status end about 157pt down (measured on a real Duo). */
 export const SIDE_RAIL_TOP = 168;
-export const SIDE_RAIL_WIDTH = 68;
+/** Fits "Companion" with air on both sides, and fills the strip up to the page. */
+export const SIDE_RAIL_WIDTH = 72;
 /** The clock is centered 48pt from the screen edge. The rail lines up with it. */
 export const SIDE_RAIL_CENTER_FROM_EDGE = 48;
 export const SIDE_RAIL_TAB_HEIGHT = 52;

@@ -55,7 +55,7 @@ import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { COMPANION_MESSAGE_MAX_CHARS, useCompanionChat, type SendOutcome } from '@/lib/use-companion-chat';
 import { conversationCrisis, namesCrisis } from '@/lib/crisis-words';
-import type { CompanionMessage } from '@/lib/companion-chat-store';
+import { useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 import {
   CompanionDrawer,
   useDrawerGesture,
@@ -87,7 +87,7 @@ import {
 import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
-import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 
 // ── Message item ───────────────────────────────────────────────────────────
 
@@ -263,7 +263,11 @@ export default function CompanionScreen() {
   // it does unpaired, and the overlay drawer stays away.
   const [dockedHistoryHidden, setDockedHistoryHidden] = useState(false);
   // What the docked first pane shows: the history or the day's reading.
-  const [firstPane, setFirstPane] = useState<FirstPane>('chats');
+  // With no chats yet, the reading fills the pane until the reader picks a tab.
+  const [chosenPane, setFirstPane] = useState<FirstPane | null>(null);
+  const hasChats = useCompanionChatStore((s) => (s.conversations ?? []).some((c) => (c.messages ?? []).length > 0));
+  const [startedWithoutChats] = useState(!hasChats);
+  const firstPane: FirstPane = chosenPane ?? (startedWithoutChats ? 'reading' : 'chats');
   // History search outlives one list: the docked list and the overlay drawer
   // are separate instances, and a fold swaps one for the other. A ref keeps
   // each keystroke from re-rendering this screen.
@@ -281,6 +285,7 @@ export default function CompanionScreen() {
 
   // Full tab bar height including safe area (home indicator)
   const tabBarHeight = useTabBarContentHeight() + insets.bottom;
+  const sideRail = useSideRail();
 
   // Keep a fixed suggestion band so its appearance does not shift the list.
   const statusSlotHeight = computeCompanionStatusSlotHeight(fontScale);
@@ -852,6 +857,7 @@ export default function CompanionScreen() {
         isStreaming={isStreaming}
         fontScale={fontScale}
         conversationId={activeConversationId}
+        besideRail={sideRail != null}
       />
       </View>
       </View>

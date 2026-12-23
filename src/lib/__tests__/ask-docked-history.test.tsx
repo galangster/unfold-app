@@ -5,6 +5,7 @@
  * The first pane can show the day's reading instead, and the history search
  * survives a fold.
  */
+import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
@@ -328,9 +329,28 @@ describe('Ask docked conversation history', () => {
     expect(searchField(tree).props.value).toBe('psalm');
   });
 
+  afterEach(() => {
+    useCompanionChatStore.setState({ conversations: [] });
+  });
+
+  it('opens on the day\'s reading while there are no chats to list', () => {
+    mockState.devotionals = [TODAY];
+    mockState.currentDevotionalId = 'psalms';
+    const tree = render(PAIRED);
+
+    expect(paneTab(tree, "Today's reading").props.accessibilityState).toEqual({ selected: true });
+    expect(hostCount(tree, 'companion-reading-page')).toBe(1);
+
+    act(() => {
+      paneTab(tree, 'Chats').props.onPress();
+    });
+    expect(hostCount(tree, 'docked-history')).toBe(1);
+  });
+
   it('shows the day\'s reading in the first pane from the switch', () => {
     mockState.devotionals = [TODAY];
     mockState.currentDevotionalId = 'psalms';
+    useCompanionChatStore.setState({ conversations: [{ id: 'chat', messages: [{}] }] } as never);
     const tree = render(PAIRED);
 
     expect(paneTab(tree, 'Chats').props.accessibilityState).toEqual({ selected: true });
