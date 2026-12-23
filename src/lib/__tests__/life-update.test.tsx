@@ -28,6 +28,7 @@ jest.mock('@/lib/store', () => ({
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { background: '#000', text: '#fff', textMuted: '#ccc' }, isDark: true }) }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').ScrollView }));
 jest.mock('@/components/ui', () => {
   const { createElement } = jest.requireActual('react');
   return { Button: (props: object) => createElement('Button', props) };

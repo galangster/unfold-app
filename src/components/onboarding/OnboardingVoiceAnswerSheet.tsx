@@ -33,6 +33,7 @@ import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
+import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -125,6 +126,7 @@ export function OnboardingVoiceAnswerSheet({
   const colors = previewColors ?? theme.colors;
   const isDark = previewIsDark ?? theme.isDark;
   const { reducedMotion } = useAccessibleAnimation();
+  const { scrollRef, contentRef, fieldRef, onScrollLayout } = useFieldAboveKeyboard(reducedMotion);
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -747,7 +749,7 @@ export function OnboardingVoiceAnswerSheet({
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         Edit anything that needs a correction. This is not added until you use it.
       </Text>
-      <View style={voiceSheetStyles.transcriptBlock}>
+      <View ref={fieldRef} style={voiceSheetStyles.transcriptBlock}>
         <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Answer</Text>
         <Input
           value={draft}
@@ -813,7 +815,7 @@ export function OnboardingVoiceAnswerSheet({
 
   return (
     <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
-      {modalContentVisible ? <GestureHandlerRootView collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={voiceSheetStyles.modalRoot}>
+      {modalContentVisible ? <GestureHandlerRootView collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
         <Animated.View
           pointerEvents="none"
           entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
@@ -826,8 +828,9 @@ export function OnboardingVoiceAnswerSheet({
           onPress={() => void closeSheet()}
           style={voiceSheetStyles.backdrop}
         />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }, sheetMotion.sheetMotionStyle]}>
+        {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
+          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion
               ? FadeIn.duration(Duration.fast).easing(Ease.out)
@@ -838,6 +841,7 @@ export function OnboardingVoiceAnswerSheet({
             accessibilityViewIsModal
             style={[
               voiceSheetStyles.sheet,
+              voiceSheetStyles.keyboardFit,
               {
                 width: '100%',
                 maxWidth: ADAPTIVE_SHEET_MEASURE,
@@ -860,6 +864,9 @@ export function OnboardingVoiceAnswerSheet({
             />
 
             <ScrollView
+              ref={scrollRef}
+              innerViewRef={contentRef}
+              onLayout={onScrollLayout}
               style={voiceSheetStyles.sheetScroll}
               contentContainerStyle={voiceSheetStyles.sheetScrollContent}
               showsVerticalScrollIndicator={false}

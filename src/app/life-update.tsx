@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -73,11 +74,11 @@ function LifeUpdateForm() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <View style={styles.screen}>
         <View style={styles.header}>
           <Button variant="ghost" label="Close" onPress={close} accessibilityLabel="Close life update" />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <KeyboardAwareScrollView bottomOffset={Spacing[6]} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <Text style={[styles.eyebrow, { color: colors.textMuted }]}>{newSeries ? 'Before your next series' : 'A moment for you'}</Text>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{saved ? 'Your update is saved.' : LIFE_CONTEXT_QUESTION}</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>
@@ -110,8 +111,8 @@ function LifeUpdateForm() {
               )}
             </>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
       <ExclusiveOfferSheet visible={showExclusiveOffer} onDismiss={dismissOffer} onPurchaseSuccess={handleOfferVerifiedExit} surface="churned_sheet" context="churned" />
     </SafeAreaView>
   );

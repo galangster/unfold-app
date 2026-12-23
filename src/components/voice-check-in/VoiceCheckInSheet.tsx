@@ -36,6 +36,7 @@ import {
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
 import { ProcessingBars } from '@/components/motion/ProcessingBars';
 import { alpha } from '@/components/ui';
+import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
@@ -112,6 +113,7 @@ export function VoiceCheckInSheet({
   const colors = previewColors ?? theme.colors;
   const isDark = previewIsDark ?? theme.isDark;
   const { reducedMotion } = useAccessibleAnimation();
+  const { scrollRef, contentRef, fieldRef, onScrollLayout } = useFieldAboveKeyboard(reducedMotion);
   const appForegrounded = useAppForegrounded();
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -745,7 +747,7 @@ export function VoiceCheckInSheet({
         />
 
         {demoMode && showTranscript ? (
-          <View style={voiceSheetStyles.transcriptBlock}>
+          <View ref={fieldRef} style={voiceSheetStyles.transcriptBlock}>
             <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'Transcript' : 'Optional note'}</Text>
             <Input
               value={transcript}
@@ -824,7 +826,7 @@ export function VoiceCheckInSheet({
           : 'Your transcript is saved. You can review, edit, or delete it below.'}
       </Text>
       {!demoMode && selectedCheckIn ? (
-        <View style={voiceSheetStyles.transcriptBlock}>
+        <View ref={fieldRef} style={voiceSheetStyles.transcriptBlock}>
           <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Transcript · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
           {isEditingTranscript ? (
             <Input
@@ -896,20 +898,22 @@ export function VoiceCheckInSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
-      <GestureHandlerRootView style={voiceSheetStyles.modalRoot}>
+      <GestureHandlerRootView style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
           onPress={() => void closeSheet()}
           style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }, sheetMotion.sheetMotionStyle]}>
+        {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
+          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
             accessibilityViewIsModal
             style={[
               voiceSheetStyles.sheet,
+              voiceSheetStyles.keyboardFit,
               {
                 width: '100%',
                 maxWidth: ADAPTIVE_SHEET_MEASURE,
@@ -932,6 +936,9 @@ export function VoiceCheckInSheet({
             />
 
             <ScrollView
+              ref={scrollRef}
+              innerViewRef={contentRef}
+              onLayout={onScrollLayout}
               style={voiceSheetStyles.sheetScroll}
               contentContainerStyle={voiceSheetStyles.sheetScrollContent}
               showsVerticalScrollIndicator={false}
