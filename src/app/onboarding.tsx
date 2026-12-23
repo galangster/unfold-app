@@ -403,7 +403,7 @@ const ALL_STEPS = [
     { value: 'rarely', label: 'Rarely' },
     { value: 'never', label: 'Never' },
   ]},
-  // CONFRONT: Shock stat — pure problem, 93%/11% gap
+  // CONFRONT: Shock stat — pure problem, 62%/31% gap
   { id: 'shockStat', question: '', subtext: '', type: 'shockStat' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // CONFRONT: Growth graph — the turn, hope arrives
   { id: 'growthGraph', question: '', subtext: '', type: 'growthGraph' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
@@ -901,7 +901,7 @@ function OnboardingFlow() {
       // Shock stat: particles slow to near-still immediately, drift stops
       chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Ease.out });
       chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Ease.out });
-      // When 11% reveals (~3000ms), freeze particles completely
+      // When 31% reveals (~3000ms), freeze particles completely
       setTimeout(() => {
         chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Ease.out });
       }, 3000);
@@ -2306,7 +2306,7 @@ function OnboardingFlow() {
                 marginTop: Spacing['3'],
               }}
             >
-              This is the first adaptive Bible app in the world. Unfold is the only one that grows with you.
+              The more you share and reflect, the more it grows with you.
             </AnimatedText>
 
             {/* Tap anywhere */}

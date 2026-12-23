@@ -44,7 +44,7 @@ function StatChar({ char, delay, fontSize, colors }: {
       letterSpacing: Tracking.display,
       // PP Editorial New digits reach 0.82em above the baseline. iOS keeps the
       // descender and cuts from the top when lineHeight is below the font's own
-      // (~1.4em), so 1.05 clipped the tops of "93%" / "11%". 1.25 matches the
+      // (~1.4em), so 1.05 clipped the tops of "62%" / "31%". 1.25 matches the
       // display hero in unfolded.tsx.
       lineHeight: fontSize * 1.25,
     }, style]}>
@@ -75,6 +75,11 @@ function TypewriterNumber({ text, startDelay, fontSize, colors }: {
   );
 }
 
+// Both figures come from one survey: Lifeway Research, State of Discipleship,
+// 2,130 U.S. Protestant churchgoers, March 19-26, 2025. 62% agree that after
+// several days without reading the Bible they desperately miss the time with
+// God; 31% read it every day.
+// https://research.lifeway.com/wp-content/uploads/2026/02/State-of-Discipleship-Protestant-Churchgoer-Engaging-the-Bible-Report.pdf
 interface ShockStatProps {
   colors: ColorTheme;
   onReady?: () => void;
@@ -87,11 +92,11 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
     // Haptic when stats land
     const timer1 = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    }, 800); // after 93% lands
+    }, 800); // after 62% lands
     const timer2 = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       onReady?.();
-    }, 4800); // after 11% + description lands (slower animations)
+    }, 4800); // after 31% + description lands (slower animations)
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
@@ -100,10 +105,10 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
 
   // Sequence:
   // t=0      Screen fades in (340ms)
-  // t=200    93% typewriter starts (3 chars + % = ~400ms)
-  // t=900    "of Christians..." fades in
-  // t=3000   11% typewriter starts (+1s extra pause after first stat)
-  // t=3600   "read the Bible daily." fades in
+  // t=200    62% typewriter starts (3 chars + % = ~400ms)
+  // t=900    "of churchgoers..." fades in
+  // t=3000   31% typewriter starts (+1s extra pause after first stat)
+  // t=3600   "read it every day." and the source fades in
   // t=4800   haptic + onReady
 
   return (
@@ -118,11 +123,11 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
           gap: Spacing['8'],
         }}
       >
-        {/* 93% — top-left, desire. The number types in one character at a
+        {/* 62% — top-left, desire. The number types in one character at a
             time, so each stat carries its whole sentence for VoiceOver. */}
-        <View accessible accessibilityLabel="93% of Christians want a deeper relationship with God.">
+        <View accessible accessibilityLabel="62% of churchgoers miss their time with God after a few days without the Bible.">
           <TypewriterNumber
-            text="93%"
+            text="62%"
             startDelay={200}
             fontSize={72}
             colors={colors}
@@ -138,14 +143,14 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
               maxWidth: 260,
             }}
           >
-            of Christians want a deeper{'\n'}relationship with God.
+            of churchgoers miss their time with God after a few days without the Bible.
           </AnimatedText>
         </View>
 
-        {/* 11% — bottom-right, reality (extra 1s pause after first stat) */}
-        <View accessible accessibilityLabel="11% read the Bible daily." style={{ alignItems: 'flex-end' }}>
+        {/* 31% — bottom-right, reality (extra 1s pause after first stat) */}
+        <View accessible accessibilityLabel="31% read it every day. U.S. Protestant churchgoers, Lifeway Research, 2025." style={{ alignItems: 'flex-end' }}>
           <TypewriterNumber
-            text="11%"
+            text="31%"
             startDelay={3000}
             fontSize={72}
             colors={colors}
@@ -162,7 +167,21 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
               maxWidth: 260,
             }}
           >
-            read the Bible daily.
+            read it every day.
+          </AnimatedText>
+          <AnimatedText
+            entering={reducedMotion ? undefined : FadeIn.delay(beat(18)).duration(Duration.slow).easing(Ease.out)}
+            style={{
+              fontFamily: FontFamily.body,
+              fontSize: FontSize.sm,
+              color: colors.textMuted,
+              lineHeight: Leading[22],
+              marginTop: Spacing['4'],
+              textAlign: 'right',
+              maxWidth: 260,
+            }}
+          >
+            U.S. Protestant churchgoers, Lifeway Research, 2025
           </AnimatedText>
         </View>
       </View>

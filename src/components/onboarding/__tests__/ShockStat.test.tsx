@@ -44,8 +44,8 @@ describe('ShockStat accessibility', () => {
       .map((node) => node.props.accessibilityLabel);
 
     expect(labels).toEqual([
-      '93% of Christians want a deeper relationship with God.',
-      '11% read the Bible daily.',
+      '62% of churchgoers miss their time with God after a few days without the Bible.',
+      '31% read it every day. U.S. Protestant churchgoers, Lifeway Research, 2025.',
     ]);
     act(() => tree.unmount());
   });
