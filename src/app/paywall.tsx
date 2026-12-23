@@ -1287,9 +1287,12 @@ export default function PaywallScreen() {
         {/* Error */}
         {subscribeError && !entitlementPendingMessage && !plansFailed ? (
           <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.error, textAlign: 'center' }}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.error, textAlign: 'center' }}>
               {subscribeError}
             </Text>
+            {/* This loads the prices again. After a failed purchase or restore the
+                prices are there, and the button for that action is the way to retry. */}
+            {offeringsReady ? null : (
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={PressOpacity.default}
@@ -1304,6 +1307,7 @@ export default function PaywallScreen() {
                 Tap to retry
               </Text>
             </TouchableOpacity>
+            )}
           </View>
         ) : null}
 
@@ -1399,7 +1403,7 @@ export default function PaywallScreen() {
                 marginTop: Spacing[4],
               }}
             >
-              Processing...
+              {restoreMutation.isPending ? 'Looking for your subscription' : 'Waiting for the App Store'}
             </Text>
           </View>
         </View>

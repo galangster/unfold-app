@@ -1220,6 +1220,7 @@ export default function GeneratingScreen() {
             )}
             <Button
               variant="ghost"
+              quiet
               label="Go home"
               onPress={handleGoHome}
               disabled={isGenerating}
