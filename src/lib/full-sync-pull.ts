@@ -10,6 +10,7 @@ import {
   parseLifecycleTimestamp,
 } from './devotional-lifecycle';
 import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
+import { clampCurrentDayToSeriesBoundary } from './devotional-series-boundary';
 import { isSeriesComplete } from './book-of-seasons';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
@@ -587,6 +588,28 @@ function mapDevotional(record: SyncPulledRecord, current?: Devotional): Devotion
   };
 }
 
+/**
+ * Progress only moves forward. A series row the server stamped after a day was
+ * finished here still holds the earlier day: taking it would send Today back
+ * to a finished reading that cannot be finished again.
+ */
+function forwardCurrentDay(local: Devotional, next: Devotional, pulledCurrentDay: unknown): number {
+  return clampCurrentDayToSeriesBoundary(
+    Math.max(local.currentDay || 1, asNumber(pulledCurrentDay) ?? 1),
+    next,
+  );
+}
+
+/**
+ * A finished day stays finished, whichever side holds the newer row. The server
+ * saves a read without moving the row's content clock, so the read can arrive
+ * on a row older than this device's copy.
+ */
+function keepFinishedDay(day: DevotionalDay, finished: DevotionalDay | undefined): DevotionalDay {
+  if (day.isRead || !finished?.isRead) return day;
+  return { ...day, isRead: true, readAt: finished.readAt, isRevealed: finished.isRevealed ?? day.isRevealed };
+}
+
 function mapDevotionalDay(record: SyncPulledRecord): DevotionalDay | null {
   const row = asRecord(record.data);
   const content = asRecord(row.content);
@@ -718,6 +741,14 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         devotionals = devotionals.filter((item) => item.id !== record.id);
         continue;
       }
+      if (current && !contentShouldApply) {
+        // Another device's progress can arrive under a clock older than this
+        // device's own copy of the row.
+        const currentDay = forwardCurrentDay(current, current, asRecord(record.data).currentDay);
+        if (currentDay > current.currentDay) {
+          devotionals = devotionals.map((item) => (item.id === record.id ? { ...item, currentDay } : item));
+        }
+      }
       if (!contentShouldApply && !lifecycleChanged) continue;
       if (contentShouldApply) {
         const mapped = mapDevotional(record, current);
@@ -731,6 +762,7 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         }
         const next = { ...mapped, ...mergedLifecycle };
         if (current) {
+          next.currentDay = forwardCurrentDay(current, next, mapped.currentDay);
           devotionals = devotionals.map((item) => (item.id === record.id ? next : item));
           continue;
         }
@@ -757,13 +789,20 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         const existing = devotional.days.find(
           (item) => item.id === record.id || (day ? item.id === day.id || item.dayNumber === day.dayNumber : false),
         );
-        if (!shouldApply(record, existing, 'devotional_days', pendingByRecord)) return devotional;
+        if (!shouldApply(record, existing, 'devotional_days', pendingByRecord)) {
+          // The content stays, but a day another device finished is finished.
+          if (record.deleted || !existing || existing.isRead || !day?.isRead) return devotional;
+          return {
+            ...devotional,
+            days: devotional.days.map((item) => (item === existing ? keepFinishedDay(existing, day) : item)),
+          };
+        }
         if (record.deleted) return { ...devotional, days: devotional.days.filter((item) => item.id !== record.id) };
         if (!day) return devotional;
         // The act answer is local-only, so a newer server row never carries it.
         const days = existing
           ? devotional.days.map((item) => (item.id === existing.id || item.dayNumber === day.dayNumber
-            ? { ...day, actOutcome: item.actOutcome ?? day.actOutcome }
+            ? { ...keepFinishedDay(day, item), actOutcome: item.actOutcome ?? day.actOutcome }
             : item))
           : [...devotional.days, day];
         return { ...devotional, days: days.sort((a, b) => a.dayNumber - b.dayNumber), updatedAt: record.updatedAt };
