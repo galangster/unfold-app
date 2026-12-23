@@ -202,12 +202,18 @@ export function FolderChips({
                 styles.pill,
                 styles.addPill,
                 {
-                  borderColor: colors.border,
+                  borderColor: colors.borderStrong,
                   borderStyle: 'dashed',
                 },
               ]}
             >
               <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
+              {/* With no folders yet, a bare plus doesn't say what it adds. */}
+              {folders.length === 0 && (
+                <Text style={[styles.pillText, { fontFamily: FontFamily.ui, color: colors.textMuted }]}>
+                  New folder
+                </Text>
+              )}
             </View>
           </PressScale>
         )}
@@ -386,7 +392,8 @@ const styles = StyleSheet.create({
   },
   addPill: {
     backgroundColor: 'transparent',
-    paddingHorizontal: Spacing['2.5'],
+    minWidth: Spacing[11],
+    paddingHorizontal: Spacing['3'],
   },
   breadcrumbRow: {
     flexDirection: 'row',
