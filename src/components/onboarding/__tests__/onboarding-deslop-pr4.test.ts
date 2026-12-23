@@ -54,7 +54,7 @@ describe('PR4 onboarding de-slop', () => {
       // Every selected option title resolves to colors.accent.
       expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : colors.text }]}>{label}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{type.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{subject.name}');
+      expect(readSource('src/components/onboarding/StudyBookList.tsx')).toContain('color: isSelected ? colors.accent : colors.text }}>{book.name}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{option.label}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}');
       // No selected option title is left on the neutral text color.
