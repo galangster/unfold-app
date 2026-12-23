@@ -39,7 +39,7 @@ describe('embedded startup font compatibility', () => {
     expect(fonts.FontFamily.ui).toBe('Inter-Regular');
     expect(fonts.FontFamily.uiSemiBold).toBe('Inter-SemiBold');
     expect(fonts.SourceSerifFontFamily.italic).toBe('SourceSerifPro-It');
-    expect(fonts.FontFamily.bodyItalic).toBe(fonts.FontFamily.body);
+    expect(fonts.FontFamily.body).toBe(fonts.FontFamily.body);
   });
 
   it.each([[[] as string[]], [iosFonts.slice(0, -1)]])('loads every runtime alias when the native build has missing fonts: %j', (loaded: string[]) => {

@@ -378,32 +378,25 @@ export function ExclusiveOfferSheet({
           />
 
           {/* No thanks dismiss */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="No thanks"
             onPress={handleDismiss}
             disabled={isPurchasing}
-            accessibilityRole="button"
-            accessibilityLabel="No thanks"
             style={styles.dismissButton}
-          >
-            <Text style={[styles.dismissText, { color: colors.textMuted }]}>
-              No thanks
-            </Text>
-          </TouchableOpacity>
+          />
 
           {/* Restore purchases */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="Restore purchases"
             onPress={handleRestore}
             disabled={isPurchasing}
-            accessibilityRole="button"
-            accessibilityLabel="Restore purchases"
-            style={styles.restoreButton}
-          >
-            <Text style={[styles.restoreText, { color: colors.textMuted }]}>
-              Restore purchases
-            </Text>
-          </TouchableOpacity>
+          />
 
           {/* Legal links */}
           <View style={styles.legalRow}>
@@ -475,7 +468,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['6'],
   },
   urgencyText: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     textAlign: 'center',
     marginTop: -Spacing['3'],
@@ -544,23 +537,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['4'],
   },
   dismissButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: Spacing['2'],
-  },
-  dismissText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-  },
-  restoreButton: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  restoreText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
   },
   legalRow: {
     flexDirection: 'row',

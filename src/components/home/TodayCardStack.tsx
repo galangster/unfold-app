@@ -147,7 +147,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
   const quoteStrokeKey: BibleHighlightColor = quoteColor && quoteColor in HIGHLIGHT_INK ? quoteColor : 'yellow';
   const quoteStroke = highlighterStrokeGradientFor(quoteStrokeKey, isDark);
   const quoteFontSize = FontSize.base;
-  const quoteStrokeFit = strokeFitFor(FontFamily.bodyItalic);
+  const quoteStrokeFit = strokeFitFor(FontFamily.body);
 
   const body = (
     <View style={styles.content}>
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[20],
   },
   bodyQuote: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     lineHeight: Leading[24],
     marginBottom: Spacing['1'],

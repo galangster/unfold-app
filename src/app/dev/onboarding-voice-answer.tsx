@@ -12,7 +12,7 @@ import { alpha } from '@/components/ui';
 import { DarkColors, createThemedColors } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
@@ -74,6 +74,7 @@ export default function OnboardingVoiceAnswerPreviewScreen() {
           </View>
 
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             onPress={() => router.push('/onboarding?startAt=aboutMe')}
             style={[styles.routeClose, { borderColor: colors.border }]}

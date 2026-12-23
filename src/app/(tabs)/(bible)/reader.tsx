@@ -1498,6 +1498,7 @@ export default function BibleReaderScreen() {
         <View style={styles.headerActions} testID="reader-header-trailing">
           {chapterNotebookNotes.length > 0 && (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               onPress={handleOpenChapterNotes}
               style={styles.headerButton}
               testID="reader-chapter-notes-badge"

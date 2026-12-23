@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   QA_METHOD_READINGS_EMPTY_COPY,
@@ -69,6 +69,7 @@ export function QaMethodReadingsScreen({
       >
         <View style={[styles.header, { paddingTop: Math.max(insets.top, Spacing['3']) }]}>
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={selected ? onBackToLibrary : onClose}
             accessibilityRole="button"
             accessibilityLabel={backLabel}
@@ -84,6 +85,7 @@ export function QaMethodReadingsScreen({
             {headerTitle}
           </Text>
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Close sample readings"
@@ -152,6 +154,7 @@ function LibraryBody({
       ) : (
         examples.map((example) => (
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             key={example.methodId}
             onPress={() => onSelectMethod(example.methodId)}
             accessibilityRole="button"
@@ -254,6 +257,7 @@ function PassageBlock({
         </Text>
       ) : null}
       <TouchableOpacity
+        activeOpacity={PressOpacity.default}
         onPress={onOpenBible}
         accessibilityRole="button"
         accessibilityLabel={`Read ${passage.reference} in Bible`}

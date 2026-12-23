@@ -33,7 +33,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -331,6 +331,7 @@ export function BookChapterNavigator({
       <View style={styles.suggestionsContainer}>
         {parsedRef && (
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             onPress={handleGoToRef}
             style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
@@ -348,6 +349,7 @@ export function BookChapterNavigator({
         {!parsedRef &&
           bookMatches.map((book) => (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               key={book.id}
               onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
@@ -362,6 +364,7 @@ export function BookChapterNavigator({
         {hasSearchResults &&
           searchResults.map((result) => (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               key={result.id}
               onPress={() => {
@@ -400,6 +403,7 @@ export function BookChapterNavigator({
           // book reads as the one accent moment; everything else is neutral text.
           return (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               key={book.id}
               onPress={() => handleBookSelect(book)}
               style={[
@@ -459,6 +463,7 @@ export function BookChapterNavigator({
             const isCurrent = currentBookId === selectedBook.id && currentChapter === ch;
             return (
               <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isCurrent }}
                 key={ch}
@@ -507,6 +512,7 @@ export function BookChapterNavigator({
         <View style={styles.chipGrid}>
           {verseNumbers.map((v) => (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               key={v}
               onPress={() => handleVerseSelect(v)}

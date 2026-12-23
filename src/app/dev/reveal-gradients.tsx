@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   eyebrow: { fontFamily: FontFamily.ui, fontSize: 11, letterSpacing: 1.6, marginBottom: 24 },
   title: { fontFamily: FontFamily.display, fontSize: 45, lineHeight: 53, letterSpacing: -0.4 },
-  subtitle: { fontFamily: FontFamily.bodyItalic, fontSize: 17, lineHeight: 24, marginTop: 24 },
+  subtitle: { fontFamily: FontFamily.body, fontSize: 17, lineHeight: 24, marginTop: 24 },
   begin: { minHeight: 54, marginHorizontal: 32, marginBottom: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   beginText: { fontFamily: FontFamily.uiMedium, fontSize: 15 },
 });

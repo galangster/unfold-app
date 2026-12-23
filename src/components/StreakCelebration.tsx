@@ -16,7 +16,7 @@ import { SunIcon, SparkleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize } from '@/constants/spacing';
-import { Hold, Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
+import { Hold, Duration, Ease, Narrative, Spring, beat, Delay } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
@@ -192,7 +192,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       const angle = angleStep * i + (i % 2 === 0 ? 0 : angleStep / 2);
       const distance = 50 + (i % 3) * 20;
       const size = i % 3 === 0 ? 20 : i % 3 === 1 ? 16 : 12;
-      const delay = 100 + i * 50;
+      const delay = Delay.sm + i * Delay.xs;
 
       particles.push(
         <SparkleParticle
@@ -250,7 +250,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
                 entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: FontSize.headline + (milestoneScale - 1) * FontSize.lg,
+                  fontSize: milestoneScale >= 1.2 ? FontSize.hero : FontSize.headline,
                   color: colors.accent,
                   marginTop: Spacing['4'],
                   textAlign: 'center',

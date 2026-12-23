@@ -16,12 +16,18 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Loop, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
+
+const SIZES = {
+  small: { flame: IconSize.md, number: FontSize.sm, freeze: IconSize.xs, label: FontSize.xs, padX: Spacing['1.5'], padY: Spacing['1'], freezePadX: Spacing['1.5'] },
+  medium: { flame: IconSize['2xl'], number: FontSize.lg, freeze: IconSize.md, label: FontSize.footnote, padX: Spacing['2.5'], padY: Spacing['1.5'], freezePadX: Spacing['2'] },
+  large: { flame: IconSize['4xl'], number: FontSize.headline, freeze: IconSize.xl, label: FontSize.xl, padX: Spacing['3.5'], padY: Spacing['2'], freezePadX: Spacing['3'] },
+} as const;
 
 interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
@@ -40,15 +46,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
   const streak = useUnfoldStore((s) => s.streakCurrent);
   const freezes = useUnfoldStore((s) => s.streakFreezes);
 
-  const sizeConfig = compact
-    ? { flame: 16, number: 14, freeze: 12, padding: Spacing['1.5'] }
-    : size === 'small'
-    ? { flame: 16, number: 14, freeze: 12, padding: Spacing['1.5'] }
-    : size === 'large'
-    ? { flame: 32, number: 28, freeze: 20, padding: Spacing['3.5'] }
-    : { flame: 24, number: 18, freeze: 16, padding: Spacing['2.5'] };
-
-  const config = sizeConfig;
+  const config = SIZES[compact ? 'small' : size];
 
   // Breathing glow for active streaks
   const flamePulse = useSharedValue(1);
@@ -97,8 +95,8 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.inputBackground,
-            paddingHorizontal: config.padding,
-            paddingVertical: config.padding * 0.6,
+            paddingHorizontal: config.padX,
+            paddingVertical: config.padY,
             borderRadius: Radius.xl,
             gap: Spacing['1.5'],
           }}
@@ -139,9 +137,9 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
-          paddingLeft: config.padding,
-          paddingRight: config.padding + Spacing['0.5'],
-          paddingVertical: config.padding * 0.6,
+          paddingLeft: config.padX,
+          paddingRight: config.padX + Spacing['0.5'],
+          paddingVertical: config.padY,
           borderRadius: Radius.xl,
           gap: Spacing['1.5'],
         }}
@@ -166,7 +164,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         <Text
           style={{
             fontFamily: FontFamily.ui,
-            fontSize: Math.max(FontSize.xs, config.number * 0.7),
+            fontSize: config.label,
             color: colors.textMuted,
           }}
         >
@@ -180,8 +178,8 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.inputBackground,
-            paddingHorizontal: config.padding * 0.8,
-            paddingVertical: config.padding * 0.6,
+            paddingHorizontal: config.freezePadX,
+            paddingVertical: config.padY,
             borderRadius: Radius.xl,
             gap: Spacing[1],
           }}
@@ -190,7 +188,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
-              fontSize: Math.max(FontSize.xs, config.number * 0.75),
+              fontSize: config.label,
               color: colors.textMuted,
             }}
           >

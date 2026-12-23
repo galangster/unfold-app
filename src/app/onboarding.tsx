@@ -41,7 +41,7 @@ import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative } from '@/constants/animations';
@@ -2239,7 +2239,7 @@ function OnboardingFlow() {
             <AnimatedText
               entering={FadeIn.delay(beat(16)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: FontFamily.body,
                 fontSize: FontSize.body,
                 color: colors.text,
                 lineHeight: Leading[28],
@@ -3339,7 +3339,7 @@ function OnboardingFlow() {
             {displayContent.workingRead && (
               <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(3))}>
                 <Text style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.base,
                   color: alpha(colors.text, 0.65),
                   lineHeight: Leading[24],
@@ -3364,7 +3364,7 @@ function OnboardingFlow() {
               }}
             >
               <Text style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: SourceSerifFontFamily.regular,
                 fontSize: FontSize.lg,
                 color: alpha(colors.text, 0.85),
                 lineHeight: Leading[30],
@@ -3609,7 +3609,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(2)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.text,
                   lineHeight: Leading[28],
@@ -3621,7 +3621,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(4)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.text,
                   lineHeight: Leading[28],
@@ -3633,7 +3633,7 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={FadeIn.delay(beat(5)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.textMuted,
                   lineHeight: Leading[28],
@@ -3650,7 +3650,7 @@ function OnboardingFlow() {
             >
               <Text
                 style={{
-                  fontFamily: FontFamily.displayItalic,
+                  fontFamily: FontFamily.display,
                   fontSize: FontSize.headline,
                   letterSpacing: Tracking.snug,
                   color: colors.text,
@@ -4187,7 +4187,7 @@ function OnboardingFlow() {
       {/* DEV: Floating step picker — jump to any onboarding screen */}
       {__DEV__ && (
         <>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
             onPress={() => setDevStepPickerVisible(!devStepPickerVisible)}
             style={{
               position: 'absolute',
@@ -4221,7 +4221,7 @@ function OnboardingFlow() {
                 overflow: 'hidden',
               }}
             >
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
                   paddingVertical: Spacing[2],
@@ -4244,7 +4244,7 @@ function OnboardingFlow() {
                 {ALL_STEPS.map((s) => {
                   const isFiltered = !STEPS.find((fs) => fs.id === s.id);
                   return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
                     key={s.id}
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);

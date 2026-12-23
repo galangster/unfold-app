@@ -32,6 +32,7 @@ import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHe
 import { shouldStackSettingsPreferenceRow } from './preference-row-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
+import { OptionRow } from '@/components/ui/OptionRow';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -208,8 +209,13 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
               {READING_FONTS.map((font, index) => {
                 const isSelected = (user?.readingFont ?? 'source-serif') === font.id;
                 return (
-                  <TouchableOpacity activeOpacity={PressOpacity.default}
+                  <OptionRow
                     key={font.id}
+                    label={font.name}
+                    labelStyle={{ fontFamily: font.regular, fontSize: FontSize.body }}
+                    description={font.preview}
+                    selected={isSelected}
+                    last={index === READING_FONTS.length - 1}
                     onPress={() => {
                       if (!isPremium) {
                         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -223,43 +229,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                       void loadReadingFont(font.id);
                       updateUser({ readingFont: font.id });
                     }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      paddingVertical: Spacing['3.5'],
-                      paddingHorizontal: Spacing['4'],
-                      borderBottomWidth: index < READING_FONTS.length - 1 ? 1 : 0,
-                      borderBottomColor: colors.border,
-                      backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{
-                          fontFamily: font.regular,
-                          fontSize: FontSize.body,
-                          color: colors.text,
-                          marginBottom: Spacing['0.5'],
-                        }}
-                      >
-                        {font.name}
-                      </Text>
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.xs,
-                          color: colors.textMuted,
-                        }}
-                      >
-                        {font.preview}
-                      </Text>
-                    </View>
-                    {isSelected && (
-                      <CheckIcon size={IconSize.lg} color={colors.accent} weight="bold" />
-                    )}
-                  </TouchableOpacity>
+                  />
                 );
               })}
             </SettingsReveal>

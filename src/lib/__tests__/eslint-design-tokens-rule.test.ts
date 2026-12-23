@@ -74,6 +74,17 @@ describe('unfold/design-tokens', () => {
     ['a spring with no settings', 'export const s = withSpring(1);'],
     ['a delay per list item, as a prop', 'export const s = <Row delay={i * 400} />;'],
     ['a line height in CSS text', 'export const s = `line-height: 24px;`;'],
+    ['a number kept in a table', 'const SIZES = { pad: 13 }; export const s = { padding: SIZES.pad };'],
+    ['a step worked out from a token', "const PAD = Spacing['2'] + 5; export const s = { padding: PAD };"],
+    ['a number that can change', 'let gap = 13; export const s = { gap };'],
+    ['a token times a number', "export const s = { padding: Spacing['2'] * 1.3 };"],
+    ['a sum written out', 'export const s = { borderRadius: 26 / 2 };'],
+    ['pixels in quotes', "export const s = { padding: '13px' };"],
+    ['a color name in backticks', 'export const s = { color: `tomato` };'],
+    ['an hsl color in backticks', 'export const s = { color: `hsl(20, 50%, 50%)` };'],
+    ['a color name in a gradient', "export const s = <Gradient colors={['tomato', colors.text]} />;"],
+    ['a named background', "export const s = { background: 'tomato' };"],
+    ['a press with no strength', 'export const s = <TouchableOpacity onPress={go} />;'],
     ['className', 'export const s = <View className="p-4" />;'],
   ])('rejects %s', (_name, code) => {
     expect(reports(code)).toEqual([RULE]);

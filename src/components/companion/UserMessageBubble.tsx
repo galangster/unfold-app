@@ -12,6 +12,7 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
@@ -31,10 +32,10 @@ const ENTERING = FadeInDown.duration(Duration.normal).easing(Ease.out);
 const USER_BUBBLE_TAIL_WIDTH = Spacing['2.5'];
 const USER_BUBBLE_TAIL_HEIGHT = 20;
 const USER_BUBBLE_RADIUS = {
-  topLeft: 20,
-  topRight: 20,
-  bottomRight: 8,
-  bottomLeft: 20,
+  topLeft: Radius.xl,
+  topRight: Radius.xl,
+  bottomRight: Radius.sm,
+  bottomLeft: Radius.xl,
 };
 
 /** From the row's right edge to the bubble's, past the tail. */

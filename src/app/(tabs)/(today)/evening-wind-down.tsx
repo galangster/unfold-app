@@ -31,6 +31,7 @@ import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
+import { useReadingFont } from '@/lib/useReadingFont';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveRitualCompletion } from '@/lib/ritual-session';
@@ -144,7 +145,7 @@ function MovementCard({
       </Text>
       <Text
         style={{
-          fontFamily: FontFamily.bodyItalic,
+          fontFamily: FontFamily.body,
           fontSize: FontSize.body,
           color: textColor,
           lineHeight: Leading[28],
@@ -162,6 +163,7 @@ export default function EveningWindDownScreen() {
   // Forward navigation only. The exit is useGuardedBack's; see exitWindDown.
   const router = useRouter();
   const { colors } = useTheme();
+  const readingFont = useReadingFont();
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
   const clusterFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
@@ -447,7 +449,7 @@ export default function EveningWindDownScreen() {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: FontFamily.body,
                 fontSize: FontSize.subhead, lineHeight: Leading[22],
                 color: colors.textMuted,
                 textAlign: 'center',
@@ -534,7 +536,7 @@ export default function EveningWindDownScreen() {
                 <ActivityIndicator size="small" color={colors.accent} />
                 <Text
                   style={{
-                    fontFamily: FontFamily.bodyItalic,
+                    fontFamily: FontFamily.body,
                     fontSize: FontSize.sm, lineHeight: Leading[20],
                     color: colors.textMuted,
                     marginTop: Spacing['4'],
@@ -606,7 +608,7 @@ export default function EveningWindDownScreen() {
                     <Text
                       testID="evening-wind-down-closing-line"
                       style={{
-                        fontFamily: FontFamily.bodyItalic,
+                        fontFamily: FontFamily.body,
                         fontSize: FontSize.footnote,
                         color: colors.textMuted,
                       }}
@@ -620,7 +622,7 @@ export default function EveningWindDownScreen() {
               <View style={{ alignItems: 'center', paddingTop: Spacing[10], paddingBottom: Spacing[5] }}>
                 <Text
                   style={{
-                    fontFamily: FontFamily.bodyItalic,
+                    fontFamily: FontFamily.body,
                     fontSize: FontSize.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
@@ -665,7 +667,7 @@ export default function EveningWindDownScreen() {
                     <ActivityIndicator size="small" color={colors.accent} />
                     <Text
                       style={{
-                        fontFamily: FontFamily.bodyItalic,
+                        fontFamily: FontFamily.body,
                         fontSize: FontSize.sm,
                         color: colors.textMuted,
                         marginTop: Spacing['3'],
@@ -677,7 +679,7 @@ export default function EveningWindDownScreen() {
                 ) : scriptureText ? (
                   <Text
                     style={{
-                      fontFamily: FontFamily.bodyItalic,
+                      fontFamily: readingFont.body,
                       fontSize: FontSize.xl,
                       color: colors.text,
                       lineHeight: Leading[30],

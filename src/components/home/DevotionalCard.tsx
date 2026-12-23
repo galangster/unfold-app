@@ -419,16 +419,14 @@ function FirstSeriesFailedState({
           accessibilityLabel="Try again"
         />
 
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Not now"
           onPress={state.onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Not now"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={styles.failedDismiss}
-        >
-          <Text style={[styles.failedDismissText, { color: colors.textMuted }]}>Not now</Text>
-        </TouchableOpacity>
+        />
       </View>
     </Animated.View>
   );
@@ -1464,7 +1462,7 @@ const styles = StyleSheet.create({
     letterSpacing: Tracking.snug,
   },
   heroQuoteText: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
     lineHeight: Leading[28],
   },
@@ -1591,7 +1589,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   emptySubtitle: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.lg,
     textAlign: 'center',
     lineHeight: Leading[30],
@@ -1633,13 +1631,9 @@ const styles = StyleSheet.create({
   },
   failedDismiss: {
     alignSelf: 'flex-start',
-    marginTop: Spacing['4'],
-    paddingVertical: Spacing['1'],
-  },
-  failedDismissText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    marginTop: Spacing['2'],
+    // The words line up with the text above, not the button's edge.
+    marginLeft: -Spacing['4'],
   },
   premiumPausedProgress: {
     ...Typography.cardMeta,

@@ -83,7 +83,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Text
               modifiers={[
                 font({ family: F.ui, size: 11 }),
-                foregroundStyle('rgba(245,240,235,0.5)'),
+                foregroundStyle('rgba(245,240,235,0.6)'),
               ]}
             >
               Day {day} of {total}
@@ -118,7 +118,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 11 }),
-              foregroundStyle('rgba(245,240,235,0.5)'),
+              foregroundStyle('rgba(245,240,235,0.6)'),
             ]}
           >
             {progressPercent}%
@@ -210,7 +210,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle('rgba(245,240,235,0.5)'),
+            foregroundStyle('rgba(245,240,235,0.6)'),
           ]}
         >
           of {totalMin}m
@@ -224,7 +224,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle('rgba(245,240,235,0.5)'),
+            foregroundStyle('rgba(245,240,235,0.6)'),
           ]}
         >
           {title} — Day {day} of {total}

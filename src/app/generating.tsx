@@ -1284,7 +1284,7 @@ export default function GeneratingScreen() {
             <AnimatedText
               entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(5)))}
               style={{
-                fontFamily: FontFamily.bodyItalic,
+                fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
                 color: colors.textMuted,
                 textAlign: 'left',
@@ -1339,7 +1339,7 @@ export default function GeneratingScreen() {
                 key="reconnecting"
                 entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
                   color: colors.text,
                   textAlign: 'center',
@@ -1353,7 +1353,7 @@ export default function GeneratingScreen() {
                 entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
                 accessibilityLiveRegion="polite"
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body, lineHeight: Leading[28],
                   color: colors.text,
                   textAlign: 'center',
@@ -1367,7 +1367,7 @@ export default function GeneratingScreen() {
                 entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
                 exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.body, lineHeight: Leading[28],
                   color: colors.text,
                   textAlign: 'center',
@@ -1640,7 +1640,7 @@ export default function GeneratingScreen() {
                   </Text>
                   <Text
                     style={{
-                      fontFamily: FontFamily.bodyItalic,
+                      fontFamily: FontFamily.body,
                       fontSize: FontSize.sm,
                       color: colors.textMuted,
                       lineHeight: Leading[22],
@@ -1655,7 +1655,7 @@ export default function GeneratingScreen() {
               <AnimatedText
                 entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(2)))}
                 style={{
-                  fontFamily: FontFamily.bodyItalic,
+                  fontFamily: FontFamily.body,
                   fontSize: FontSize.footnote,
                   color: colors.textMuted,
                   textAlign: 'center',

@@ -161,8 +161,8 @@ const FloatingEmber = React.memo(function FloatingEmber({ index, color }: { inde
   const startX = (index * 47 + 13) % windowWidth;
   const startY = windowHeight * 0.4 + ((index * 73) % (windowHeight * 0.5));
   const riseDistance = windowHeight * 0.6;
-  const driftDuration = 3500 + (index % 5) * 1200;
-  const riseDuration = 5000 + (index % 4) * 2000;
+  const driftDuration = Loop.orbit + (index % 5) * Narrative.sweep;
+  const riseDuration = Narrative.trace + (index % 4) * Narrative.sweep;
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -1313,7 +1313,7 @@ const s = StyleSheet.create({
     color: DarkColors.textMuted,
   },
   hookTitle: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize['7xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
@@ -1341,7 +1341,7 @@ const s = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   hookTeaser: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     color: DarkColors.textMuted,
     textAlign: 'center',
@@ -1372,7 +1372,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   heroUnit: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.lg,
     color: DarkColors.textMuted,
     textAlign: 'center',
@@ -1421,7 +1421,7 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
   },
   quote: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     color: DarkColors.textMuted,
     textAlign: 'center',
@@ -1438,7 +1438,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   archetypeName: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize['6xl'],
     color: DarkColors.accent,
     letterSpacing: Tracking.display,
@@ -1475,7 +1475,7 @@ const s = StyleSheet.create({
     borderColor: alpha(DarkColors.accent, 0.15),
   },
   narrativeText: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.footnote,
     color: DarkColors.textMuted,
     textAlign: 'center',
@@ -1628,7 +1628,7 @@ const s = StyleSheet.create({
     lineHeight: Leading[56],
   },
   closingName: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
     color: DarkColors.accent,
     marginBottom: Spacing['1'],
@@ -1673,7 +1673,7 @@ const s = StyleSheet.create({
     marginBottom: Spacing['3'],
   },
   shareCardTitle: {
-    fontFamily: FontFamily.displayItalic,
+    fontFamily: FontFamily.display,
     fontSize: FontSize['6xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
@@ -1714,7 +1714,7 @@ const s = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   shareCardArchetype: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     color: DarkColors.textMuted,
     textAlign: 'center',

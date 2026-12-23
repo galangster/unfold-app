@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { QA_TRIAL_LENGTH_OPTIONS, simulateTrialPurchase } from '@/lib/qa-simulated-trial';
@@ -53,7 +53,7 @@ export function QaToolsSection() {
         { state: 'today-day3', label: 'Seed reader series completion' },
         { state: 'series-complete', label: 'Seed feedback invitation' },
       ] as const).map(({ state, label }) => (
-        <TouchableOpacity key={state} accessibilityRole="button" style={QA_ROW_STYLE}
+        <TouchableOpacity activeOpacity={PressOpacity.default} key={state} accessibilityRole="button" style={QA_ROW_STYLE}
           accessibilityLabel={label}
           onPress={() => {
             try {

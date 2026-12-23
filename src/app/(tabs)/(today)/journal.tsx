@@ -1349,16 +1349,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   </View>
                   {/* Action buttons below input */}
                   <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing[4], marginTop: Spacing['2.5'] }}>
-                    <TouchableOpacity
-                      accessibilityRole="button"
+                    <Button
+                      variant="ghost"
+                      quiet
+                      haptic={false}
+                      label="Cancel"
                       onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
-                      activeOpacity={PressOpacity.default}
-                      hitSlop={8}
-                    >
-                      <Text style={[jStyles.prayerCancelText, { color: colors.textMuted }]}>
-                        Cancel
-                      </Text>
-                    </TouchableOpacity>
+                    />
                     <Button label="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                   </View>
                 </Animated.View>
@@ -1492,7 +1489,7 @@ const jStyles = StyleSheet.create({
   },
   questionText: {
     flex: 1,
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
     lineHeight: Leading[24],
   },
@@ -1604,10 +1601,6 @@ const jStyles = StyleSheet.create({
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
     padding: 0,
-  },
-  prayerCancelText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
   },
   addPrayerButton: {
     flexDirection: 'row',
