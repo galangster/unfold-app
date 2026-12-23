@@ -66,6 +66,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
           <TouchableOpacity
             key={term}
             onPress={() => onSuggest(term)}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`Search for ${term}`}

@@ -962,6 +962,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               <TouchableOpacity
                 key={mode}
                 onPress={() => handleModeSwitch(mode)}
+                hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: activeMode === mode }}
                 activeOpacity={PressOpacity.default}

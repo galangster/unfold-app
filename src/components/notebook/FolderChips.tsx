@@ -195,6 +195,7 @@ export function FolderChips({
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Create new folder"
+            hitSlop={{ left: 4, right: 4 }}
           >
             <View
               style={[
