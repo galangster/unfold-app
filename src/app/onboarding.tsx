@@ -2189,7 +2189,7 @@ function OnboardingFlow() {
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: Spacing['6'],
-            paddingTop: Spacing['4'],
+            paddingTop: Spacing['10'],
             paddingBottom: Spacing['8'],
           }}
           showsVerticalScrollIndicator={false}
@@ -3369,7 +3369,7 @@ function OnboardingFlow() {
               <Text style={{
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.lg,
-                color: alpha(colors.text, 0.85),
+                color: colors.text,
                 lineHeight: Leading[30],
               }}>
                 "{stripOuterQuotes(displayContent.verse)}"
