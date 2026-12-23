@@ -768,6 +768,8 @@ const dcStyles = StyleSheet.create({
     marginTop: Spacing[5],
   },
   actOutcomeButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing[5],
     borderRadius: Radius.full,
@@ -821,6 +823,7 @@ const dcStyles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   methodRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

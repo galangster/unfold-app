@@ -363,7 +363,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
               setShowSearch(!showSearch);
               if (showSearch) setSearchQuery('');
             }}
-            style={{ padding: Spacing['2'] }}
+            // A 20-point icon in a 44-point touch area.
+            style={{ padding: Spacing['3'] }}
             accessibilityLabel={showSearch ? 'Close search' : 'Search library'}
             accessibilityRole="button"
           >

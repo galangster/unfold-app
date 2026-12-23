@@ -2068,6 +2068,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2.5'],
   },
   noteCancelButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['2'],
   },

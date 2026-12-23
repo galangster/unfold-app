@@ -297,6 +297,7 @@ export function AudioPlayerSheet() {
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleCycleSpeed}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
             style={[
               styles.speedPill,
               { backgroundColor: alpha(colors.text, 0.08) },

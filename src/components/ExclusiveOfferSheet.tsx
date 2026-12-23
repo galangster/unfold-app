@@ -548,6 +548,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   restoreButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: Spacing['2'],
   },
