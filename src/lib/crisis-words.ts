@@ -73,9 +73,12 @@ const NEAR_MISSES = [
   /(?<!\b(?:my|our|his|her|their) (?:\w+ ){0,2})\b(?:samson|king saul|judas|ahithophel|zimri) (?:killed|hanged|hung) himself\b/gi,
   /(?<!\b(?:my|our|his|her|their) (?:\w+ ){0,2})\b(?:elijah|jonah|moses) (?:wanted|asked|prayed) to die (?:under|beneath|in the (?:desert|wilderness))\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
   /\b(?:nobody|no one) wants to die\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
+  // The gospel itself: "Jesus wanted to die for me".
+  /\b(?:jesus|christ|god) want(?:s|ed) to die for (?:me|us|you|sinners|(?:someone|people) like (?:me|us)|(?:my|our|your) sins?|the (?:world|lost)|his people)\b/gi,
 ];
 
-const NOT_A_WISH = String.raw`(?! (?:of (?:embarrassment|laughter|laughing|boredom)|for (?:christ|jesus|god|him|my faith|the (?:gospel|lord))|laughing)\b)`;
+// "For God." closes the thought; "for God knows how long" does not.
+const NOT_A_WISH = String.raw`(?! (?:of (?:embarrassment|laughter|laughing|boredom)|laughing)\b| for (?:christ|jesus|god|my faith|the (?:gospel|lord))(?=\s*(?:[.,;!?\n]|$)))`;
 // Romans 6: "dead to sin", "die to the world".
 const NOT_TO_SELF = String.raw`(?! to (?:self|sin|myself|pride|the (?:world|flesh|law)|(?:the|my) old (?:self|man|nature|life|ways|sins?)|my (?:flesh|sins?|pride|self))\b)`;
 // These open an accident or a tired morning only when they close the text or the
