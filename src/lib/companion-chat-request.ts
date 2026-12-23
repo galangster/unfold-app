@@ -1,6 +1,11 @@
 import type { CompanionMessage } from './companion-chat-store';
 
-export const COMPANION_REQUEST_HISTORY_LIMIT = 10;
+/**
+ * Messages sent with each turn, the current one included. This is all the
+ * companion knows of the chat, so anything earlier is forgotten. 20 is the most
+ * the server accepts; it refuses a longer request.
+ */
+export const COMPANION_REQUEST_HISTORY_LIMIT = 20;
 
 /**
  * Model request history for one turn. Scoped to a single conversation.
