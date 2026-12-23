@@ -54,6 +54,7 @@ import { Typography } from '@/constants/typography';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
 import { progressFillMotion, shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
+import { useSideRail } from '@/hooks/useSideRail';
 import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
 import { dayFraming, weekProgressLabel, type DayFraming } from '@/lib/series-weeks';
 import { Glow } from '@/constants/shadows';
@@ -1178,6 +1179,9 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 
 // ─── DevotionalCard (root) ──────────────────────────────────────
 
+/** A reading still being written fills this much beside the rail. */
+const RAIL_HERO_MIN_HEIGHT = 300;
+
 export function DevotionalCard({
   state,
   scrollY,
@@ -1234,7 +1238,11 @@ export function DevotionalCard({
   }
   const announceReady = readiness.announce;
   const reservesReadySpace = cardState.type === 'preparing' || cardState.type === 'unread' || cardState.type === 'reveal-ready';
-  const heroMinHeight = width < 370 || fontScale >= 1.32 ? 360 : width < 400 || fontScale >= 1.18 ? 380 : 416;
+  // The reserve keeps the page still when a reading becomes ready. The iPhone Duo's
+  // front screen is short, so beside the side rail it holds only what that needs.
+  const besideRail = useSideRail() !== null;
+  const heroMinHeight = besideRail ? RAIL_HERO_MIN_HEIGHT
+    : width < 370 || fontScale >= 1.32 ? 360 : width < 400 || fontScale >= 1.18 ? 380 : 416;
 
   // Subtle parallax when scrollY is provided
   const parallaxStyle = useAnimatedStyle(() => {
@@ -1286,7 +1294,7 @@ export function DevotionalCard({
         <RevealReadyState
           state={cardState}
           ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight}
+          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
           width={width}
         />
@@ -1297,7 +1305,7 @@ export function DevotionalCard({
         <MainCard
           state={cardState}
           ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight}
+          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
           motionActive={motionActive}
           seriesKey={seriesKey}

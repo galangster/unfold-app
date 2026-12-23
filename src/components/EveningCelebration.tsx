@@ -38,6 +38,7 @@ import Animated, {
   Easing,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
@@ -215,6 +216,10 @@ export function EveningCelebration({
     };
   }, [visible, reducedMotion, skyIntro, skyPhase]);
 
+  // The sky fills the window. The words stay out of a side strip.
+  const { left, right } = useSafeAreaInsets();
+  const sideInsets = { left, right };
+
   // Text animation values
   const overlayOpacity = useSharedValue(0);
   const textOpacity = useSharedValue(0);
@@ -320,7 +325,7 @@ export function EveningCelebration({
           ))}
 
           {/* Single message line — centered */}
-          <View style={styles.textContainer}>
+          <View style={[styles.textContainer, sideInsets]}>
             <Animated.View style={textStyle}>
               <Text style={[styles.messageText, { color: messageColor }]}>
                 {message}
@@ -329,7 +334,7 @@ export function EveningCelebration({
           </View>
 
           {/* Dismiss hint */}
-          <Animated.View style={[styles.hintContainer, hintStyle]}>
+          <Animated.View style={[styles.hintContainer, sideInsets, hintStyle]}>
             <Text style={[styles.hintText, { color: hintColor }]}>
               Tap anywhere to continue
             </Text>
@@ -356,7 +361,7 @@ const styles = StyleSheet.create({
   hintContainer: {
     position: 'absolute',
     bottom: 80,
-    alignSelf: 'center',
+    alignItems: 'center',
   },
   hintText: {
     fontFamily: FontFamily.ui,

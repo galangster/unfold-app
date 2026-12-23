@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
@@ -68,7 +68,9 @@ export function SeriesBookShareSheet({ book, onClose }: { book: Book; onClose: (
 
 function ShareContent({ book, onClose, busy, background, onBackgroundChange }: { book: Book; onClose: () => void; busy: RefObject<boolean>; background: Background; onBackgroundChange: (background: Background) => void }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const width = windowWidth - left - right;
   const [viewportHeight, setViewportHeight] = useState(0);
   const [backgroundPickerHeight, setBackgroundPickerHeight] = useState(0);
   const contentWidth = Math.min(width - 48, 400);

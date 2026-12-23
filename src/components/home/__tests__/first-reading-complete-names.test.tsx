@@ -126,6 +126,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 
 jest.mock('@/hooks/useAccessibility', () => ({

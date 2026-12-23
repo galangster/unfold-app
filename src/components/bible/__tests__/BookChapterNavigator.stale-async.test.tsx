@@ -3,7 +3,7 @@
  * lookups in any order; only the latest tap may open the verse grid.
  */
 import renderer, { act } from 'react-test-renderer';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { BookChapterNavigator } from '../BookChapterNavigator';
 
 const mockGetChapterVerseCount = jest.fn();
@@ -21,8 +21,9 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
 }));
 
+let mockInsetRight = 0;
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: mockInsetRight }),
 }));
 
 jest.mock('@/lib/theme', () => ({
@@ -46,6 +47,22 @@ function countVerseButtons(root: renderer.ReactTestInstance) {
     (node) => node.type === TouchableOpacity && /^Verse \d+/.test(String(node.props.accessibilityLabel ?? '')),
   ).length;
 }
+
+describe('BookChapterNavigator beside the iPhone Duo side strip', () => {
+  afterEach(() => { mockInsetRight = 0; });
+
+  it('keeps the books and the close button out of the strip', () => {
+    mockInsetRight = 84;
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <BookChapterNavigator visible currentBookId={19} currentChapter={23} translation="BSB" onSelect={jest.fn()} onClose={jest.fn()} />,
+      );
+    });
+    const layer = tree.root.findAll(node => typeof node.type === 'string' && node.props.testID === 'bible-navigator')[0];
+    expect(StyleSheet.flatten(layer.props.style)).toMatchObject({ paddingLeft: 16, paddingRight: 100 });
+  });
+});
 
 describe('BookChapterNavigator chapter selection (Greptile A7)', () => {
   beforeEach(() => {
