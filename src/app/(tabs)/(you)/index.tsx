@@ -16,6 +16,7 @@ import {
   CaretRightIcon,
   CrownIcon,
   SparkleIcon,
+  SunIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -23,6 +24,7 @@ import { Shadow, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
+import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
@@ -105,6 +107,11 @@ export default function YouScreen() {
       route: '/(tabs)/(you)/my-content',
     },
   ];
+
+  const storySoFar = recapOffer(devotionals);
+  if (storySoFar) {
+    menuItems.push({ icon: SunIcon, label: 'Your story', subtitle: storySoFar, route: '/unfolded' });
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">

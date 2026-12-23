@@ -181,7 +181,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
 
 /** File routes that exist but must never be opened from outside the app. */
 export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
-  '/unfolded', // hidden year-in-review recap; its only in-app entry is dead code
+  '/unfolded', // the recap; opened from You once there are days to look back on
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   '/qa-method-readings', // QA sample library; in-app only behind the practice gate
