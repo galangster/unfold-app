@@ -55,6 +55,7 @@ import {
   TrashIcon,
   CaretRightIcon,
   CaretLeftIcon,
+  XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -271,9 +272,20 @@ export function MoveFolderSheet({
 
             <View style={styles.content}>
               {/* Header */}
-              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-                {title}
-              </Text>
+              <View style={styles.headerRow}>
+                <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+                  {title}
+                </Text>
+                <PressScale
+                  activeOpacity={PressOpacity.default}
+                  onPress={dismissSheet}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  style={styles.closeButton}
+                >
+                  <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                </PressScale>
+              </View>
 
               {/* Breadcrumb navigation when drilled into a subfolder */}
               {sheetBreadcrumbs.length > 0 && (
@@ -695,8 +707,21 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.sheetTitle,
+    flex: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: Spacing['6'],
-    marginBottom: Spacing['4'],
+    marginBottom: Spacing['2'],
+  },
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
   list: {
     flexGrow: 0,

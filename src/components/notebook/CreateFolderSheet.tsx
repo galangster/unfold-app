@@ -41,7 +41,7 @@ import {
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
-import { CheckIcon, FolderSimplePlusIcon } from '@/components/icons';
+import { CheckIcon, FolderSimplePlusIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
@@ -51,6 +51,7 @@ import { DarkColors } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Button } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
@@ -243,6 +244,15 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                       </Text>
                     )}
                   </View>
+                  <PressScale
+                    activeOpacity={PressOpacity.default}
+                    onPress={dismissSheet}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    style={styles.closeButton}
+                  >
+                    <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                  </PressScale>
                 </View>
 
                 {/* Folder name input */}
@@ -349,11 +359,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    marginBottom: Spacing['5'],
+    marginBottom: Spacing['3'],
   },
   title: {
     ...Typography.sheetTitle,
     flexShrink: 1,
+  },
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
   nameField: { marginBottom: Spacing[4] },
   colorSection: {
