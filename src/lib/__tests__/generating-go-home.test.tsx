@@ -698,7 +698,7 @@ describe('Go home after the server ruled on the first series', () => {
 
   function showsError(tree: Tree): boolean {
     const json = JSON.stringify(tree.toJSON());
-    return json.includes('Something went') || json.includes('Lost connection');
+    return json.includes('Your series isn’t ready') || json.includes('Lost connection');
   }
 
   // Polls run on timers; walk them until the screen shows its error state.
@@ -1038,7 +1038,7 @@ describe('H10 generating auto-trial handoff', () => {
       params: { startAt: 'themeType', flow: 'newSeries' },
     });
     expect(tree.root.findAll((n) => (
-      typeof n.props?.children === 'string' && n.props.children.includes('Something went')
+      typeof n.props?.children === 'string' && n.props.children.includes('Your series isn’t ready')
     ))).toHaveLength(0);
   });
 

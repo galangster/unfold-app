@@ -1204,7 +1204,7 @@ export default function GeneratingScreen() {
           </View>
 
           <Text style={[genStyles.errorTitle, { color: colors.text }]}>
-            {isConnectionError ? 'Lost\u00A0connection' : 'Something went\u00A0wrong'}
+            {isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
           </Text>
           <Text style={[genStyles.errorMessage, { color: colors.textMuted }]}>
             {displayError}
