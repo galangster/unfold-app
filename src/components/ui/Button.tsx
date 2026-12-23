@@ -1,6 +1,6 @@
 /**
  * Unfold Design System — Button
- * Standardized button component with 5 variants and 4 sizes.
+ * Standardized button component with 6 variants and 4 sizes.
  * Uses design tokens internally. Theme-aware (dark/light/accent).
  */
 
@@ -20,13 +20,13 @@ import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
-import { renderIcon, DISABLED_OPACITY } from './utils';
+import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'icon';
+type ButtonVariant = 'primary' | 'soft' | 'secondary' | 'ghost' | 'destructive' | 'icon';
 type ButtonSize = 'hero' | 'lg' | 'md' | 'sm';
 
 interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
@@ -98,7 +98,7 @@ export function Button({
   loading = false,
   fullWidth = false,
   haptic = true,
-  shape = 'rounded',
+  shape = variant === 'soft' ? 'pill' : 'rounded',
   loadingLabel,
   destructiveStyle = 'filled',
   disabled = false,
@@ -125,6 +125,13 @@ export function Button({
           backgroundColor: colors.accent,
           borderWidth: 0,
           borderColor: 'transparent',
+        };
+      case 'soft':
+        // The quiet main action on a page that is mostly words, such as Today.
+        return {
+          backgroundColor: alpha(colors.accent, 0.1),
+          borderWidth: 1,
+          borderColor: alpha(colors.accent, 0.28),
         };
       case 'secondary':
         return {
@@ -170,6 +177,7 @@ export function Button({
     switch (variant) {
       case 'primary':
         return accentFillInk(colors.accent, colors.contrastText ?? colors.background);
+      case 'soft':
       case 'secondary':
         return colors.text;
       case 'ghost':
@@ -205,7 +213,10 @@ export function Button({
 
   // --- Icon sizing -------------------------------------------------------
 
-  const iconElement = renderIcon(icon, { size: sizeConfig.iconSize, color: textColor });
+  const iconElement = renderIcon(icon, {
+    size: variant === 'soft' ? IconSize.sm : sizeConfig.iconSize,
+    color: variant === 'soft' ? colors.accent : textColor,
+  });
 
   // --- Render ------------------------------------------------------------
 

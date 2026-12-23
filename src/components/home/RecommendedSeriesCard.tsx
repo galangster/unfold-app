@@ -13,6 +13,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
+import { ArrowRightIcon } from '@/components/icons';
+import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
@@ -321,25 +323,20 @@ export function RecommendedSeriesCard({
             )}
           </View>
 
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="soft"
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={actionLabel}
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
             onPress={handleStartStudy}
-            accessibilityRole="button"
             accessibilityLabel={`${actionLabel}: ${themeName}`}
             accessibilityHint={opensPremium
               ? 'Shows Premium options for this recommended devotional series'
               : 'Starts generation for this recommended devotional series'}
-            style={[
-              styles.primaryAction,
-              {
-                backgroundColor: alpha(colors.accent, 0.1),
-                borderColor: alpha(colors.accent, 0.3),
-              },
-            ]}
-          >
-            <Text style={[styles.primaryText, { color: colors.text }]}>{actionLabel}</Text>
-            <Text style={[styles.primaryArrow, { color: colors.accent }]}>→</Text>
-          </TouchableOpacity>
+          />
 
           {otherAction}
         </View>
@@ -422,30 +419,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.micro,
     lineHeight: Leading[16],
     letterSpacing: Tracking.wider,
-  },
-  primaryAction: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    minHeight: 48,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  primaryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[20],
-    letterSpacing: Tracking.wide,
-  },
-  primaryArrow: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.body,
-    lineHeight: Leading[20],
-    marginTop: -Spacing.px,
   },
   secondaryAction: {
     alignSelf: 'flex-start',
