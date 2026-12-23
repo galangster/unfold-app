@@ -11,18 +11,29 @@ describe('sheets slide away when they close', () => {
   // A sheet inside a Modal vanishes the moment its parent hides it, and an
   // `exiting` animation never gets to run. So a sheet slides out first and
   // calls `onClose` after.
-  const moving = sheets.filter(({ source }) => source.includes('<SheetScrim') && source.includes('slideOut('));
+  const moving = sheets.filter(({ source }) => /<Sheet(Scrim|Frame)\b/.test(source) && source.includes('slideOut('));
 
   it('finds the sheets', () => {
     expect(moving.length).toBeGreaterThanOrEqual(8);
   });
 
   it.each(moving.map(({ file, source }) => [file, source]))('%s', (_file, source) => {
-    for (const prop of ['onPress', 'onRequestClose', 'onAccessibilityEscape']) {
+    for (const prop of ['onPress', 'onRequestClose', 'onAccessibilityEscape', 'onDismiss', 'onBackdropPress']) {
       expect(source).not.toContain(`${prop}={onClose}`);
     }
     expect(source).not.toContain('SlideOutDown');
-    expect(source).toContain('.onSheetLayout}');
+    // The shared frame measures the surface; a sheet that draws its own must do it.
+    if (!source.includes('<SheetFrame')) expect(source).toContain('.onSheetLayout}');
+  });
+
+  it('builds every sheet on the shared frame, apart from three with a reason', () => {
+    // CheckInSheet: a fixed height, and Android's keyboard shrinks it.
+    // The voice sheets: they play their own entrance and wait for a recording to stop.
+    const own = sheets
+      .filter(({ file, source }) => source.includes('<SheetScrim') && !file.endsWith('SheetFrame.tsx'))
+      .map(({ file }) => file.split('/').pop())
+      .sort();
+    expect(own).toEqual(['CheckInSheet.tsx', 'OnboardingVoiceAnswerSheet.tsx', 'VoiceCheckInSheet.tsx']);
   });
 
   it('gives buttons inside the shared Sheet the same way out', () => {

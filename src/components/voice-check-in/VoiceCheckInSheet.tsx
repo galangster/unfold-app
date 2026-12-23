@@ -69,9 +69,9 @@ import {
 } from '@/lib/voice-check-ins';
 import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
 import { Ease, Duration } from '@/constants/animations';
-import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { SHEET_RETURN } from '@/components/ui/sheet-motion';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import {
@@ -903,11 +903,12 @@ export function VoiceCheckInSheet({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
       <GestureHandlerRootView style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
+        <SheetScrim motion={sheetMotion} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
           onPress={() => void closeSheet()}
-          style={[voiceSheetStyles.backdrop, { backgroundColor: Fixed.scrim }]}
+          style={voiceSheetStyles.backdrop}
         />
         {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
@@ -916,6 +917,7 @@ export function VoiceCheckInSheet({
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               voiceSheetStyles.sheet,
               voiceSheetStyles.keyboardFit,
