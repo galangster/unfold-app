@@ -7,6 +7,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
+import { useReadingFont } from '@/lib/useReadingFont';
 import { highlightSwatch } from '@/lib/highlight-palette';
 import type { SavedItem } from '@/lib/saved-highlights';
 import type { SavedBookmarkItem } from '@/lib/saved-items';
@@ -28,8 +29,12 @@ export function bookmarkAccessibilityLabel(item: SavedBookmarkItem): string {
   return `Bookmark, ${item.label}, ${item.reference}: ${item.quote}`;
 }
 
-/** The words that were saved. A highlight keeps its color behind them. */
+/**
+ * The words that were saved, in the reading font they were read in, so they
+ * stand apart from the reader's own note. A highlight keeps its color behind them.
+ */
 function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: string; colors: ThemeColors; numberOfLines?: number }) {
+  const readingFont = useReadingFont();
   return (
     <View
       style={tint ? {
@@ -40,7 +45,7 @@ function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: s
       } : undefined}
     >
       <Text
-        style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, color: colors.text, lineHeight: Leading[24] }}
+        style={{ fontFamily: readingFont.body, fontSize: FontSize.base, color: colors.text, lineHeight: Leading[24] }}
         numberOfLines={numberOfLines}
       >
         "{text}"

@@ -38,6 +38,7 @@ jest.mock('@/lib/theme', () => ({
     isDark: false,
   }),
 }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReadingFont' }) }));
 jest.mock('@/lib/store', () => {
   const useUnfoldStore = (selector: (state: unknown) => unknown) => selector({
     highlights: [],
@@ -103,7 +104,9 @@ it.each([
   const view = render(<SavedRow item={item} colors={colors} isDark={false} onPress={jest.fn()} />);
   const words = JSON.stringify(view.toJSON());
 
-  expect(view.getByText('"Wait for the Lord."')).toBeTruthy();
+  // Saved words keep the font they were read in; the reader's own note does not.
+  expect(view.getByText('"Wait for the Lord."')).toHaveStyle({ fontFamily: 'ReadingFont' });
+  if (note) expect(view.getByText(note)).not.toHaveStyle({ fontFamily: 'ReadingFont' });
   expect(words.indexOf(origin)).toBeGreaterThan(words.indexOf('Wait for the Lord.'));
 });
 
