@@ -111,6 +111,21 @@ const ANOTHER_PERSON = new RegExp([
 /** Curly and other apostrophes the keyboard can type for "don't". */
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
 
+/**
+ * Pasted text can hold invisible characters, unusual spaces and double spaces
+ * inside a phrase. The server removes the same ones before its check
+ * (`stripInvisibles` in its `src/lib/sanitize.ts`).
+ */
+function plainSpacing(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[\u2028\u2029]/g, '\n')
+    .replace(/[\u200B\u200C\u200E\u200F\u202A-\u202E\uFEFF]/g, '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .replace(/[ \t]+/g, ' ');
+}
+
 /** The text forms to search, and each spelled-out run as letters alone. */
 type Normalized = { forms: string[]; spelledRuns: string[] };
 
@@ -161,7 +176,7 @@ export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false };
 
 export function crisisMentions(text: string): CrisisMentions {
   if (!text) return NO_CRISIS;
-  const lower = text.replace(APOSTROPHES, "'").toLowerCase();
+  const lower = plainSpacing(text).replace(APOSTROPHES, "'").toLowerCase();
   // Only the self-harm words have near misses, such as "die to self".
   const checked = NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
   return {

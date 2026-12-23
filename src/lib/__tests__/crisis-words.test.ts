@@ -34,6 +34,15 @@ describe('crisisMentions', () => {
     expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: true });
   });
 
+  it.each([
+    ['zero-width characters', 'I want to\u200b di\u200be', 'he hi\u200bts me'],
+    ['double spaces', 'I keep wanting to  die', 'he  hits  me'],
+    ['non-breaking spaces', 'I\u00a0want\u00a0to\u00a0die', 'he\u00a0hits\u00a0me'],
+  ])('reads through %s', (_name, selfHarm, abuse) => {
+    expect(crisisMentions(selfHarm).selfHarm).toBe(true);
+    expect(crisisMentions(abuse).abuse).toBe(true);
+  });
+
   it('reports both kinds together', () => {
     expect(crisisMentions('He hurts me and I feel suicidal')).toEqual({ selfHarm: true, abuse: true });
   });
