@@ -16,6 +16,8 @@ interface UndoToastProps {
   onUndo: () => void;
   onDismiss: () => void;
   duration?: number;
+  /** Takes its own place in the layout instead of floating over what is there. */
+  inline?: boolean;
 }
 
 export function UndoToast({
@@ -24,6 +26,7 @@ export function UndoToast({
   onUndo,
   onDismiss,
   duration = 3000,
+  inline = false,
 }: UndoToastProps) {
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -38,6 +41,7 @@ export function UndoToast({
       exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
       style={[
         styles.container,
+        inline ? styles.inline : styles.floating,
         {
           backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
           borderWidth: isDark ? 0 : StyleSheet.hairlineWidth,
@@ -66,18 +70,24 @@ export function UndoToast({
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    bottom: 100,
-    left: 24,
-    right: 24,
     borderRadius: Radius.card,
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing[5],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  floating: {
+    position: 'absolute',
+    bottom: 100,
+    left: 24,
+    right: 24,
     ...Shadow.lg,
     zIndex: 200,
+  },
+  inline: {
+    marginHorizontal: Spacing['4'],
+    marginVertical: Spacing['3'],
   },
   message: {
     fontFamily: FontFamily.ui,
