@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -11,12 +12,15 @@ interface SegmentButtonProps {
   selected: boolean;
   onPress: () => void;
   accessibilityLabel: string;
+  accessibilityHint?: string;
+  /** A small mark after the label, such as a lock. */
+  icon?: ReactNode;
   /** How it shares the row, such as `{ flex: 1 }`. */
   style?: StyleProp<ViewStyle>;
 }
 
 /** One of a few settings side by side, such as light, dark and system. */
-export function SegmentButton({ label, selected, onPress, accessibilityLabel, style }: SegmentButtonProps) {
+export function SegmentButton({ label, selected, onPress, accessibilityLabel, accessibilityHint, icon, style }: SegmentButtonProps) {
   const { colors } = useTheme();
   return (
     <PressScale
@@ -24,6 +28,7 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ selected }}
       style={[
         styles.button,
@@ -36,6 +41,7 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
     >
       {/* Choices share one row, so they stop growing before they touch. */}
       <Text maxFontSizeMultiplier={1.4} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
+      {icon}
     </PressScale>
   );
 }
@@ -43,6 +49,8 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
 const styles = StyleSheet.create({
   button: {
     minHeight: 44,
+    flexDirection: 'row',
+    gap: Spacing['1'],
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,

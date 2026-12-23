@@ -43,7 +43,7 @@ export function DevotionalReaderPreferencesSheet({
       title="Appearance"
       onClose={onClose}
       bottomInset={bottomInset}
-      maxHeightRatio={0.68}
+      maxHeightRatio={0.52}
       testID="devotional-reader-preferences-sheet"
       accessibilityLabel="Devotional reader preferences"
     >
@@ -63,6 +63,7 @@ export function DevotionalReaderPreferencesSheet({
           onLockedFontPress={onLockedFontPress}
         />
 
+        <View>
         <ReaderLibraryRow
           label="Saved highlights & notes"
           count={savedHighlights.count.devotional}
@@ -85,6 +86,7 @@ export function DevotionalReaderPreferencesSheet({
           }}
           accessibilityLabel="Open all settings"
         />
+        </View>
       </View>
     </ReaderBottomSheet>
   );
