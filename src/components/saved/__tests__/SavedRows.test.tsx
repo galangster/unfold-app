@@ -1,8 +1,9 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { BookmarkRow } from '../SavedRows';
+import { BookmarkRow, SavedRow } from '../SavedRows';
 import { SavedSegment } from '../SavedSegment';
+import type { SavedItem } from '@/lib/saved-highlights';
 import { toBookmarkSavedItem } from '@/lib/saved-items';
 import type { Bookmark } from '@/lib/store';
 
@@ -89,9 +90,21 @@ it('renders a Scripture bookmark with its reference and displayed passage text',
   const item = toBookmarkSavedItem(bookmark);
   const view = render(<BookmarkRow item={item} colors={colors} onPress={jest.fn()} />);
 
-  expect(view.getByText('· Isaiah 40:31')).toBeTruthy();
+  expect(view.getByText('Bookmark · Held in Grace · Isaiah 40:31')).toBeTruthy();
   expect(view.getByText('"Those who wait upon the LORD will renew their strength."')).toBeTruthy();
   expect(view.queryByText(/stale day quotable line/i)).toBeNull();
+});
+
+it.each([
+  ['highlight', undefined, 'Highlight · Psalm 27:14 (BSB)'],
+  ['note', 'Read this on hard mornings.', 'Note · Psalm 27:14 (BSB)'],
+] as const)('says what a %s is and where it came from after the words', (kind, note, origin) => {
+  const item = { id: 'a', source: 'bible', kind, text: 'Wait for the Lord.', note, hasNote: !!note, color: 'yellow', createdAt: '', contextLabel: 'Psalm 27:14 (BSB)' } as unknown as SavedItem;
+  const view = render(<SavedRow item={item} colors={colors} isDark={false} onPress={jest.fn()} />);
+  const words = JSON.stringify(view.toJSON());
+
+  expect(view.getByText('"Wait for the Lord."')).toBeTruthy();
+  expect(words.indexOf(origin)).toBeGreaterThan(words.indexOf('Wait for the Lord.'));
 });
 
 it.each([
