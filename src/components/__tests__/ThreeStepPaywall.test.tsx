@@ -944,6 +944,28 @@ describe('ThreeStepPaywall testimonial layout changes', () => {
   });
 });
 
+describe('the reader quotes with VoiceOver', () => {
+  it('reads one quote at a time and says the next one when it comes forward', async () => {
+    const announce = jest
+      .spyOn(jest.requireActual('react-native').AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+    const tree = await render(baseProps());
+    await pressPrimaryCTA(tree);
+    const stack = () => findByTestId(tree, 'paywall-review-stack')[0].props;
+
+    expect(stack().accessibilityLabel).toMatch(/^Sarah M\., Nashville, TN\. /);
+    expect(stack().accessibilityLabel).not.toContain('Marcus');
+    expect(stack().accessibilityValue).toEqual({ text: '1 of 3' });
+
+    await act(async () => { stack().onPress(); });
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce.mock.calls[0][0]).toMatch(/^Marcus, Denver, CO\. /);
+
+    announce.mockRestore();
+    await act(async () => tree.unmount());
+  });
+});
+
 describe('F4 ThreeStepPaywall verified exits', () => {
   beforeEach(() => {
     jest.clearAllMocks();
