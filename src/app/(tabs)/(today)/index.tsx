@@ -2053,7 +2053,7 @@ export default function HomeScreen() {
               userName={user?.name}
               now={clockNow}
               avatarTestID="home-avatar-button"
-              onAvatarPress={() => router.push('/(tabs)/(you)')}
+              onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
               headerActions={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
             />
           </HeroGround>

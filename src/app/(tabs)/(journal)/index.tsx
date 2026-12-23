@@ -1641,7 +1641,7 @@ export default function JournalHubScreen() {
                   )}
                 </PressScale>
               )}
-              <ProfileEntryButton testID="journal-profile-button" />
+              <ProfileEntryButton from="journal" testID="journal-profile-button" />
             </View>
           </Animated.View>
 

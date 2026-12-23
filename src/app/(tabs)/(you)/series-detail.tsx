@@ -84,7 +84,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   if (!devotional) return <View style={{ flex: 1, backgroundColor: colors.background }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
-        {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
+        {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton from="study" testID="study-profile-button" /></View>
           : <PressScale accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={[styles.backButton, styles.backAlone]}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></PressScale>}
         {chrome !== 'tabRoot' ? <MissingContent
           title="This series isn’t here"
@@ -126,7 +126,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
-            headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton testID="study-profile-button" /> : undefined} />
+            headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton from="study" testID="study-profile-button" /> : undefined} />
           {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: alpha(cover.gold, 0.4), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
             <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.lg, color: colors.textMuted }}>Unfold</Text>
           </View>}
