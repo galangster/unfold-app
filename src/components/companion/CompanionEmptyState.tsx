@@ -1,10 +1,11 @@
 /**
  * CompanionEmptyState — greeting and 4 starter cards.
- * Staggered fade-in animation per Storyboard A.
+ * The greeting and cards fade in together, one short step apart.
  */
 import { useEffect, useMemo } from 'react';
-import { ScrollView, View, TouchableOpacity } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -15,21 +16,21 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   BookOpenTextIcon,
+  ClockCounterClockwiseIcon,
+  CrossIcon,
+  HandsPrayingIcon,
   HeartIcon,
-  BookIcon,
   LightbulbIcon,
   MagnifyingGlassIcon,
-  CrossIcon,
-  ClockCounterClockwiseIcon,
-  HandsPrayingIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Stagger } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
+import { companionStarters, type StarterKind } from '@/lib/companion-starters';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -41,10 +42,18 @@ interface Props {
   todayTheme?: string | null;
 }
 
-interface StarterCard {
-  icon: React.ComponentType<any>;
-  text: string;
-}
+const STARTER_ICONS: Record<StarterKind, React.ComponentType<any>> = {
+  reading: BookOpenTextIcon,
+  week: ClockCounterClockwiseIcon,
+  prayers: HandsPrayingIcon,
+  hard: HeartIcon,
+  pray: LightbulbIcon,
+  passage: MagnifyingGlassIcon,
+  question: CrossIcon,
+};
+
+/** Cards follow the greeting closely: a reader who came to ask can start. */
+const FIRST_CARD_DELAY_MS = 60;
 
 function FadeSlideIn({
   delay,
@@ -92,34 +101,17 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
     [userName, greetingDay],
   );
 
-  const hasHistory = useUnfoldStore((s) => (s.devotionals?.length ?? 0) > 0);
-
-  const cards: StarterCard[] = useMemo(() => {
-    if (todayTheme && hasHistory) {
-      // Returning user with active devotional — show memory-aware chips
-      return [
-        { icon: BookOpenTextIcon, text: `Walk me through today’s reading` },
-        { icon: ClockCounterClockwiseIcon, text: 'What have I been learning this week?' },
-        { icon: HandsPrayingIcon, text: 'How are my prayer requests going?' },
-        { icon: LightbulbIcon, text: 'Help me put my prayer into words' },
-      ];
-    }
-    if (todayTheme) {
-      // Active devotional but no history yet
-      return [
-        { icon: BookOpenTextIcon, text: `Walk me through today’s reading` },
-        { icon: HeartIcon, text: 'I need encouragement right now' },
-        { icon: BookIcon, text: 'Help me understand a verse' },
-        { icon: LightbulbIcon, text: 'Help me put my prayer into words' },
-      ];
-    }
-    return [
-      { icon: MagnifyingGlassIcon, text: 'Help me understand a passage' },
-      { icon: HeartIcon, text: "I’m going through something hard" },
-      { icon: CrossIcon, text: 'I have a question about my faith' },
-      { icon: LightbulbIcon, text: 'Help me put my prayer into words' },
-    ];
-  }, [todayTheme, hasHistory]);
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const journalEntries = useUnfoldStore((s) => s.journalEntries);
+  const starters = useMemo(
+    () => companionStarters({
+      readingTitle: todayTheme,
+      devotionals: devotionals ?? [],
+      journalEntries: journalEntries ?? [],
+      now: calendarNow.getTime(),
+    }),
+    [todayTheme, devotionals, journalEntries, calendarNow],
+  );
 
   return (
     <Animated.View
@@ -140,8 +132,9 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
         keyboardDismissMode="on-drag"
       >
         {/* Greeting */}
-        <FadeSlideIn delay={200} translateY={8}>
+        <FadeSlideIn delay={0} translateY={8}>
           <Text
+            accessibilityRole="header"
             style={{
               fontFamily: FontFamily.display,
               fontSize: FontSize.title,
@@ -157,13 +150,16 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
 
         {/* Starter cards */}
         <View style={{ marginTop: Spacing['8'], gap: Spacing['2.5'] }}>
-          {cards.map((card, i) => {
-            const Icon = card.icon;
+          {starters.map((starter, i) => {
+            const Icon = STARTER_ICONS[starter.kind];
             return (
-              <FadeSlideIn key={card.text} delay={500 + i * 80}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
-                  onPress={() => onSelectStarter(card.text)}
+              <FadeSlideIn key={starter.kind} delay={FIRST_CARD_DELAY_MS + i * Stagger.fast}>
+                <PressScale
+                  activeOpacity={PressOpacity.soft}
+                  onPress={() => onSelectStarter(starter.text)}
+                  accessibilityRole="button"
+                  accessibilityLabel={starter.text}
+                  accessibilityHint="Sends this to your companion"
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -185,14 +181,15 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                   <Text
                     style={{
                       fontFamily: FontFamily.body,
-                      fontSize: FontSize.sm,
+                      fontSize: FontSize.subhead,
+                      lineHeight: Leading[22],
                       color: colors.text,
                       flex: 1,
                     }}
                   >
-                    {card.text}
+                    {starter.text}
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               </FadeSlideIn>
             );
           })}

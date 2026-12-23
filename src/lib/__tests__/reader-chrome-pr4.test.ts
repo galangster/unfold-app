@@ -71,8 +71,8 @@ describe('Companion suggestion-chip edge fade (#13)', () => {
     expect(source).toContain("colors={['transparent', Fixed.black, Fixed.black, 'transparent']}");
   });
 
-  it('keeps the leading band tight to preserve the 56pt companion-text alignment', () => {
-    // Shared COMPANION_TEXT_INDENT constant (== 56) replaces the repeated magic number.
+  it('keeps the leading band tight to preserve the companion-text alignment', () => {
+    // Shared with the replies above, so chips start where the text does.
     expect(source).toContain('paddingLeft: COMPANION_TEXT_INDENT');
     expect(source).toContain('const CHIP_LEADING_FADE = 0.02;');
     expect(source).toContain('const CHIP_TRAILING_FADE = 0.09;');

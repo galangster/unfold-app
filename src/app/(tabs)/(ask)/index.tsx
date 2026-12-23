@@ -290,8 +290,6 @@ export default function CompanionScreen() {
     startNewConversation,
   } = useCompanionChat();
 
-  // Today's devotional theme, for the empty state's memory-aware starter
-  // chips — same lookup today/index.tsx uses for its own "todayTheme".
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const companionPersonality = useUnfoldStore((s) => resolveCompanionPersonality(s.user?.companionPersonality));
   const devotionals = useUnfoldStore((s) => s.devotionals);
@@ -299,10 +297,6 @@ export default function CompanionScreen() {
     () => getCurrentDevotional(devotionals, currentDevotionalId),
     [devotionals, currentDevotionalId]
   );
-  const todayTheme = useMemo(() => {
-    if (!currentDevotional) return undefined;
-    return currentDevotional.days?.find((d) => d.dayNumber === currentDevotional.currentDay)?.title;
-  }, [currentDevotional]);
   // The day the reading page shows beside the conversation, when one is ready:
   // the day the reader opens today. Finishing today's reading already moves
   // currentDay to tomorrow, so it is not that day.
@@ -313,6 +307,9 @@ export default function CompanionScreen() {
     const renderable = selectRenderableDevotionalDay(currentDevotional, todayDayNumber);
     return renderable.status === 'ready' ? renderable.day : undefined;
   }, [currentDevotional, calendarNow]);
+
+  // Named in the first starter. Only a day the reader can open today counts.
+  const todayTheme = readingDay?.title;
 
   React.useEffect(() => {
     if (isStreaming && Platform.OS === 'ios') {
