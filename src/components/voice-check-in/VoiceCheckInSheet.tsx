@@ -16,7 +16,8 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, withSpring } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import {
   requestRecordingPermissionsAsync,
@@ -67,6 +68,8 @@ import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voic
 import { Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { SHEET_RETURN } from '@/components/ui/sheet-motion';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import {
   VoiceDiscardButton,
@@ -648,6 +651,20 @@ export function VoiceCheckInSheet({
     isClosingRef.current = false;
   }, [demoMode, isBusy, isPlaying, onClose, phase, player, releaseReviewLease, stopRecording]);
 
+  // FadeInDown plays the entrance, so the drag starts from rest.
+  const sheetMotion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
+  const { slideOut, translateY } = sheetMotion;
+  const handleDragDismiss = useCallback(() => {
+    // Closing waits while the check-in saves, so the sheet stays too.
+    if (isBusy) {
+      translateY.value = reducedMotion ? 0 : withSpring(0, SHEET_RETURN);
+      return;
+    }
+    slideOut(() => {});
+    void closeSheet();
+  }, [closeSheet, isBusy, reducedMotion, slideOut, translateY]);
+  const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss, { verticalOnly: true });
+
   const renderIdle = () => (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
@@ -668,7 +685,7 @@ export function VoiceCheckInSheet({
       />
       {!demoMode && savedCheckIns.length > 0 ? (
         <View style={styles.historyBlock}>
-          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>RECENT CHECK-INS</Text>
+          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Recent check-ins</Text>
           {savedCheckIns.slice(0, historyExpanded ? 25 : 3).map((item) => (
             <TouchableOpacity
               key={item.id}
@@ -729,7 +746,7 @@ export function VoiceCheckInSheet({
 
         {demoMode && showTranscript ? (
           <View style={voiceSheetStyles.transcriptBlock}>
-            <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'TRANSCRIPT' : 'OPTIONAL NOTE'}</Text>
+            <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'Transcript' : 'Optional note'}</Text>
             <Input
               value={transcript}
               onChangeText={setTranscript}
@@ -808,7 +825,7 @@ export function VoiceCheckInSheet({
       </Text>
       {!demoMode && selectedCheckIn ? (
         <View style={voiceSheetStyles.transcriptBlock}>
-          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>TRANSCRIPT · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
+          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Transcript · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
           {isEditingTranscript ? (
             <Input
               value={transcript}
@@ -879,7 +896,7 @@ export function VoiceCheckInSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
-      <View style={voiceSheetStyles.modalRoot}>
+      <GestureHandlerRootView style={voiceSheetStyles.modalRoot}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
@@ -887,7 +904,7 @@ export function VoiceCheckInSheet({
           style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-          <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
+          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
             accessibilityViewIsModal
@@ -905,7 +922,8 @@ export function VoiceCheckInSheet({
             ]}
           >
             <VoiceSheetHeader
-              title="VOICE CHECK-IN"
+              dragGesture={dragGesture}
+              title="Voice check-in"
               demoMode={demoMode}
               closeLabel="Close voice check-in"
               closeHint="Keeps the current draft available while this screen stays open"
@@ -931,9 +949,9 @@ export function VoiceCheckInSheet({
               </Text>
             </ScrollView>
           </Animated.View>
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

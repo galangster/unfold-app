@@ -29,6 +29,7 @@ import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Duration } from '@/constants/animations';
+import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
@@ -445,8 +446,8 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05) }]} />
 
                 {/* What to Expect */}
-                <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
-                  WHAT TO EXPECT
+                <Text style={[smStyles.sectionLabel, { color: colors.text }]}>
+                  What to expect
                 </Text>
 
                 <View style={smStyles.bulletList}>
@@ -474,8 +475,8 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                       style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05), marginTop: Spacing[5] }]}
                     />
 
-                    <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
-                      HOW THIS METHOD WORKS
+                    <Text style={[smStyles.sectionLabel, { color: colors.text }]}>
+                      How this method works
                     </Text>
 
                     {guide.summary ? (
@@ -589,9 +590,7 @@ const smStyles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   sectionLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    letterSpacing: Tracking.label,
+    ...Typography.sectionHeader,
     marginBottom: Spacing['3.5'],
   },
   bulletList: {
