@@ -1247,7 +1247,7 @@ export default function UnfoldedScreen() {
         )}
         {screenReaderOn && (
           <View style={s.pageButtons}>
-            <TouchableOpacity
+            <PressScale
               onPress={goPrev}
               disabled={currentCard === 0}
               style={[s.pageButton, currentCard === 0 && s.pageButtonOff]}
@@ -1257,9 +1257,9 @@ export default function UnfoldedScreen() {
               accessibilityState={{ disabled: currentCard === 0 }}
             >
               <Text style={s.pageButtonText}>Previous</Text>
-            </TouchableOpacity>
+            </PressScale>
             <Text style={s.pageCount}>{`Page ${currentCard + 1} of ${pages.length}`}</Text>
-            <TouchableOpacity
+            <PressScale
               onPress={goNext}
               disabled={isLastPage}
               style={[s.pageButton, isLastPage && s.pageButtonOff]}
@@ -1269,7 +1269,7 @@ export default function UnfoldedScreen() {
               accessibilityState={{ disabled: isLastPage }}
             >
               <Text style={s.pageButtonText}>Next</Text>
-            </TouchableOpacity>
+            </PressScale>
           </View>
         )}
       </View>
