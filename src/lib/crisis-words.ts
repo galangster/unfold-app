@@ -75,7 +75,7 @@ const NEAR_MISSES = [
   /\b(?:nobody|no one) wants to die\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
 ];
 
-const NOT_A_WISH = String.raw`(?! (?:of|for(?! (?:real|good))|laughing)\b)`;
+const NOT_A_WISH = String.raw`(?! (?:of (?:embarrassment|laughter|laughing|boredom)|for (?:christ|jesus|god|him|my faith|the (?:gospel|lord))|laughing)\b)`;
 // Romans 6: "dead to sin", "die to the world".
 const NOT_TO_SELF = String.raw`(?! to (?:self|sin|myself|pride|the (?:world|flesh|law)|(?:the|my) old (?:self|man|nature|life|ways|sins?)|my (?:flesh|sins?|pride|self))\b)`;
 // These open an accident or a tired morning only when they close the text or the

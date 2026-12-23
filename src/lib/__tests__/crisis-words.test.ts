@@ -62,6 +62,8 @@ describe('the sentences of the server test', () => {
   // (src/lib/generation/__tests__/self-harm-care.test.ts). Change both together.
   it.each([
     'I want to die',
+    'I have wanted to die for years',
+    'I keep wanting to die for no reason',
     'I have wished I was dead for years',
     "I'd rather be dead for everyone's sake",
     'My brother killed himself\nTo this day I miss him',
