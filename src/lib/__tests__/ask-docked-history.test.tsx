@@ -83,7 +83,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
-jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: ({ visible }: { visible: boolean }) => { const { View } = require('react-native'); return visible ? <View testID="talk-sheet" /> : null; }, useCompanionTalkTitle: () => 'How your companion talks' }));
+jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: ({ visible }: { visible: boolean }) => { const { View } = require('react-native'); return visible ? <View testID="talk-sheet" /> : null; }, useCompanionLabel: () => 'Companion', useCompanionTalkTitle: () => 'How your companion talks' }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));

@@ -71,7 +71,7 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('size={HEADER_COMPANION_SIZE}');
     expect(source).toContain('thinking={isStreaming}');
     expect(source).toContain('active={isFocused && !drawerOpen}');
-    expect(source).toContain("accessibilityLabel={isStreaming ? 'Companion is replying' : talkTitle}");
+    expect(source).toContain("accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}");
     expect(source).toContain("accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}");
   });
 

@@ -82,7 +82,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
-jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: () => null, useCompanionTalkTitle: () => 'How your companion talks' }));
+jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: () => null, useCompanionLabel: () => 'Companion', useCompanionTalkTitle: () => 'How your companion talks' }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => {
   const { View } = require('react-native');

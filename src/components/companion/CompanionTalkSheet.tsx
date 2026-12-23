@@ -11,13 +11,18 @@ import { Sheet } from '@/components/ui/Sheet';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
-import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { resolveCompanionDisplayName, resolveCompanionLabel } from '@/lib/support-clarity';
 import { useTheme } from '@/lib/theme';
 
 /** "How Theo talks", or "How your companion talks" when it has no name. */
 export function useCompanionTalkTitle(): string {
   const name = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName));
   return `How ${name ?? 'your companion'} talks`;
+}
+
+/** The companion's name, or "Companion", for sentences about it. */
+export function useCompanionLabel(): string {
+  return useUnfoldStore((state) => resolveCompanionLabel(state.user?.companionName, state.companionName));
 }
 
 interface CompanionTalkSheetProps {

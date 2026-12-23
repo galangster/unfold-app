@@ -72,7 +72,7 @@ import { CompanionActions } from '@/components/companion/CompanionActions';
 import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
 import { ScrollToLatestButton } from '@/components/companion/ScrollToLatestButton';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
-import { CompanionTalkSheet, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
+import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
@@ -310,6 +310,7 @@ export default function CompanionScreen() {
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const companionPersonality = useUnfoldStore((s) => resolveCompanionPersonality(s.user?.companionPersonality));
   const talkTitle = useCompanionTalkTitle();
+  const companionLabel = useCompanionLabel();
   const [talkOpen, setTalkOpen] = useState(false);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotional = useMemo(
@@ -332,9 +333,9 @@ export default function CompanionScreen() {
 
   React.useEffect(() => {
     if (isStreaming && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility('Companion is replying');
+      AccessibilityInfo.announceForAccessibility(`${companionLabel} is replying`);
     }
-  }, [isStreaming]);
+  }, [isStreaming, companionLabel]);
 
   // P1: the free-quota counter resets at midnight and can be spent from other
   // surfaces — re-read it whenever the screen regains focus.
@@ -713,7 +714,7 @@ export default function CompanionScreen() {
           }}
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
-          accessibilityLabel={isStreaming ? 'Companion is replying' : talkTitle}
+          accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}
           accessibilityHint="Opens the ways your companion can talk"
           // Only while replying, or every finished reply would read out the
           // button's own name.
