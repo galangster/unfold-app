@@ -55,6 +55,8 @@ const styles = StyleSheet.create({
   listMarker: {
     ...Typography.bodyRelaxed,
     minWidth: Spacing['6'],
+    // "10." and larger text sizes outgrow the column; keep them off the words.
+    paddingRight: Spacing['1.5'],
     fontVariant: ['tabular-nums'],
   },
   listContent: { flex: 1 },

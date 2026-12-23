@@ -10,6 +10,7 @@
  */
 import { memo, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
+  AccessibilityInfo,
   View,
   TextInput,
   TouchableOpacity,
@@ -47,12 +48,12 @@ const VOICE_NOTICES: Record<VoiceNotice, string> = {
 };
 
 const styles = StyleSheet.create({
-  voiceNotice: {
+  notice: {
     alignItems: 'center',
     marginBottom: Spacing['2'],
     paddingHorizontal: Spacing['2'],
   },
-  voiceNoticeText: {
+  noticeText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     textAlign: 'center',
@@ -127,10 +128,17 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   const showCharacterCounter = messageLength > COMPANION_MESSAGE_COUNTER_THRESHOLD;
   const isOverMessageLimit = messageLength > COMPANION_MESSAGE_MAX_CHARS;
 
+  const over = messageLength - COMPANION_MESSAGE_MAX_CHARS;
+  const tooLong = isOverMessageLimit
+    ? `Too long to send. Shorten it by ${over.toLocaleString()} ${over === 1 ? 'character' : 'characters'}.`
+    : null;
+
   const handleSend = useCallback(() => {
     if (!canSend) return;
 
     const trimmed = text.trim();
+    // The line above the field already says so; a tap says it aloud as well.
+    if (tooLong) AccessibilityInfo.announceForAccessibility(tooLong);
     // Take the draft out first: sending with no conversation creates one, and
     // the store hands it whatever unsent text is still waiting.
     const putDraftBack = holdCompanionDraftForSend(draftKey);
@@ -142,7 +150,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     setText('');
-  }, [canSend, text, onSend, setText, draftKey]);
+  }, [canSend, text, tooLong, onSend, setText, draftKey]);
 
   const handleStop = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -204,11 +212,11 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
 
       {/* A recording that added nothing says why instead of silently closing */}
       {voiceNotice && !isVoiceMode && (
-        <View style={styles.voiceNotice}>
+        <View style={styles.notice}>
           <Text
             key={`voice-notice-font-scale-${fontScale}`}
             accessibilityRole="alert"
-            style={[styles.voiceNoticeText, { color: colors.textMuted }]}
+            style={[styles.noticeText, { color: colors.textMuted }]}
           >
             {VOICE_NOTICES[voiceNotice]}
           </Text>
@@ -222,6 +230,13 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           )}
         </View>
       )}
+      {tooLong && (
+        <View style={styles.notice}>
+          <Text key={`too-long-font-scale-${fontScale}`} style={[styles.noticeText, { color: colors.error }]}>
+            {tooLong}
+          </Text>
+        </View>
+      )}
       <View
         style={{
           flexDirection: 'row',
@@ -229,7 +244,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           backgroundColor: colors.inputBackground,
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: Radius.full,
+          // A pill at one line. Fixed, so taller text stays inside the corners.
+          borderRadius: Radius['2xl'],
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['0.5'],
           minHeight: 44,
