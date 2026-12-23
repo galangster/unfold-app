@@ -86,7 +86,6 @@ import {
   getCompanionDailyUsage,
   FREE_COMPANION_DAILY_LIMIT,
 } from '@/lib/premium-gating';
-import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { usePassageAskedAbout } from '@/lib/ask-companion';
 import { companionDayLabel } from '@/lib/companion-day-label';

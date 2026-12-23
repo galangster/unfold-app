@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   AppState,
   Linking,
   Keyboard,
@@ -615,6 +616,13 @@ export function VoiceCheckInSheet({
     }
   }, [selectedCheckIn]);
 
+  const confirmRemoveSavedCheckIn = useCallback(() => {
+    Alert.alert('Delete this check-in?', 'Your companion and future readings will stop using it. This can’t be undone.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void removeSavedCheckIn() },
+    ]);
+  }, [removeSavedCheckIn]);
+
   const retryAfterError = useCallback(() => {
     if (selectedCheckIn) {
       setPhase('saved');
@@ -849,7 +857,7 @@ export function VoiceCheckInSheet({
               icon={<TrashIcon />}
               style={styles.savedAction}
               disabled={isBusy}
-              onPress={() => void removeSavedCheckIn()}
+              onPress={confirmRemoveSavedCheckIn}
               accessibilityLabel="Delete saved voice check-in"
               accessibilityHint="Deletes this transcript from future context"
             />

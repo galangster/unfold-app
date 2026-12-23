@@ -14,11 +14,13 @@ import { LIFE_CONTEXT_MAX_LENGTH } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { Spacing } from '@/constants/spacing';
 
-export function LifeContextInput({ value, onChangeText, colors, isDark }: {
+export function LifeContextInput({ value, onChangeText, colors, isDark, compact = false }: {
   value: string;
   onChangeText: (text: string) => void;
   colors: ColorTheme;
   isDark: boolean;
+  /** A smaller companion, so the text field shows on a short screen. */
+  compact?: boolean;
 }) {
   const [recording, setRecording] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -29,8 +31,8 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
 
   return (
     <View style={styles.container}>
-      <View style={styles.companion} accessible={false} importantForAccessibility="no-hide-descendants">
-        <CompanionAvatar size={120} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
+      <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
+        <CompanionAvatar size={compact ? 64 : 120} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
       </View>
       <VoiceAnswerButton
         colors={colors}
@@ -87,6 +89,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
 const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
   companion: { height: 126, alignItems: 'center', justifyContent: 'center' },
+  companionCompact: { height: 68 },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing[2] },
   input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[28] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
