@@ -16,7 +16,7 @@ import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
-import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
+import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
   buildPersonalDataSyncChange,
@@ -1066,6 +1066,13 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
   const session = captureSyncSession();
   assertSyncSessionCurrent(session, 'sync pull');
   const lastPulledAt = options.full ? null : syncGet(LAST_PULLED_AT_KEY);
+  // A lost library leaves its unsent changes behind. The server's row of a
+  // series with one is held back as older, and with no copy here the series
+  // would be skipped and the position saved past it. So those go out first.
+  if (!lastPulledAt && useUnfoldStore.getState().devotionals.length === 0 && peekSyncOutbox().length > 0) {
+    await drainSyncOutbox();
+    assertSyncSessionCurrent(session, 'sync pull');
+  }
   const headers = await getAuthHeaders();
   assertSyncSessionCurrent(session, 'sync pull');
 

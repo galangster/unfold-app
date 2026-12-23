@@ -113,7 +113,7 @@ describe('a saved library that cannot be read', () => {
     expect(mockDisk.get(POSITION)).toBe('2026-12-01T00:00:00.000Z');
   });
 
-  it('uses a good library whose first read failed, and keeps its place', async () => {
+  it('uses a good library whose first read failed', async () => {
     mockFailedReads = 1;
     const library = savedLibrary({ devotionals: [], currentDevotionalId: null });
     const store = await launchWith(library);
@@ -121,7 +121,12 @@ describe('a saved library that cannot be read', () => {
     expect(store.persist.hasHydrated()).toBe(true);
     expect(mockDisk.get(LIBRARY)).toBe(library);
     expect(mockDisk.has('unfold-storage-damaged')).toBe(false);
-    expect(mockDisk.has(POSITION)).toBe(true);
+  });
+
+  it('clears the sync position before a sync can start, on the first failure', () => {
+    void launchWith('{"state":');
+
+    expect(mockDisk.has(POSITION)).toBe(false);
   });
 
   it('leaves the library in place when it cannot be read at all', async () => {

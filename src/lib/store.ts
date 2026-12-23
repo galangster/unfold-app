@@ -2702,6 +2702,9 @@ export const useUnfoldStore = create<UnfoldState>()(
             // A step below that fails after the read leaves a good library: keep it.
             if (!wasRead && failedLibraryLoads < 2) {
               failedLibraryLoads += 1;
+              // Before any sync can start: one that read the old position would
+              // save it again and skip everything set aside below.
+              askForEverythingOnNextSync();
               if (failedLibraryLoads === 2) {
                 try {
                   setDamagedLibraryAside(UNFOLD_STORE_NAME);
