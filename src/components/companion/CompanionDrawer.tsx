@@ -26,7 +26,9 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
+import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
+import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
 import Animated, {
   useAnimatedStyle,
   withSpring,
@@ -417,6 +419,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const reducedMotion = useReducedMotion();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(() => Keyboard.metrics()?.height ?? 0);
 
   useEffect(() => {
@@ -728,7 +731,24 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             keyboardDismissMode="none"
           />
         )}
+
+        {/* Out of the way of the search while the keyboard is up. */}
+        {keyboardInset > 0 ? null : (
+          <PressScale
+            testID="companion-help-row"
+            onPress={() => setHelpOpen(true)}
+            activeOpacity={PressOpacity.default}
+            style={[styles.helpRow, { borderTopColor: colors.border }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.helpLabel, { color: colors.textMuted }]}>
+              Crisis help and about your companion
+            </Text>
+          </PressScale>
+        )}
       </View>
+
+      <CompanionHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <ConversationActionPanel
         conversation={activeActionConversation}
@@ -854,6 +874,16 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: Spacing['4'],
+  },
+  helpRow: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing['4'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  helpLabel: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.sm,
   },
   sectionHeader: {
     fontFamily: FontFamily.uiSemiBold,

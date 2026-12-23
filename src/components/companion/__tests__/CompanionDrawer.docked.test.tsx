@@ -1,6 +1,6 @@
 /* eslint-disable import/first */
 import React from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, Linking } from 'react-native';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -29,7 +29,11 @@ jest.mock('@/components/icons', () => ({
   PlusCircle: () => null,
   XIcon: () => null,
 }));
-jest.mock('@/components/ui/Sheet', () => ({ Sheet: () => null }));
+jest.mock('@/components/ui/Sheet', () => ({
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+}));
+jest.mock('@/components/ui/PressScale', () => ({ PressScale: require('react-native').TouchableOpacity }));
+jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -151,6 +155,26 @@ describe('CompanionDrawer docked mode', () => {
     expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(1);
     expect(hasControl(tree, 'Close history')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true).length).toBeGreaterThan(0);
+  });
+
+  it.each([{ docked: true }, { isOpen: true }])('opens the crisis lines and AI notice from the history (%p)', (props) => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    openURL.mockClear();
+    const { tree } = renderDrawer(props);
+    const press = (key: string, value: string) =>
+      act(() => {
+        tree.root.findAll((node: any) => node.props[key] === value && node.props.onPress)[0].props.onPress();
+      });
+    expect(byTestId(tree, 'companion-help-sheet')).toHaveLength(0);
+
+    press('testID', 'companion-help-row');
+    expect(byTestId(tree, 'companion-help-sheet')).toHaveLength(1);
+    expect(JSON.stringify(tree.toJSON())).toContain('Your companion is AI, not a person.');
+
+    press('label', 'Call or text 988');
+    press('label', 'Text HOME to 741741');
+    press('label', 'Call 1-800-799-7233');
+    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233']);
   });
 
   it('does not listen for the keyboard while docked', () => {
