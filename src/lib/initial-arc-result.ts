@@ -9,7 +9,7 @@ import { abandonAutoTrialIntentForDeletedSeries, readAutoTrialIntent, settleLand
 import { isOnboardingFirstReading, isOnboardingSampleDevotionalId } from '@/lib/auto-trial-series';
 import { isSeriesComplete } from '@/lib/book-of-seasons';
 import { isDevotionalArchived } from '@/lib/devotional-lifecycle';
-import { isStrictActiveSeriesWinner } from '@/lib/devotional-active-selection';
+import { activeSeriesRank, isStrictActiveSeriesWinner } from '@/lib/devotional-active-selection';
 import { clearInflightGenerationJob, readInflightGenerationJob, requestAnsweredByInflightJob } from '@/lib/inflight-generation-job';
 import { clearInitialGenerationRequestId, readInitialGenerationRequestId } from '@/lib/initial-generation-request';
 import { extractBookFromReference } from '@/lib/devotional-service';
@@ -17,7 +17,7 @@ import type { InflightInitialArcWatchOutcome } from '@/lib/inflight-initial-arc-
 import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
 import { wasSeriesDeleted } from '@/lib/deleted-series';
-import { bindReplacementSeries, clearReplacedSeries, readBoundReplacementSeries, readReplacedSeries, readReplacedSeriesChosenAt, readReplacedSeriesState } from '@/lib/series-replacement';
+import { bindReplacementSeries, clearReplacedSeries, isSeriesReplacementPending, readBoundReplacementSeries, readReplacedSeries, readReplacedSeriesChosenAt, readReplacedSeriesState } from '@/lib/series-replacement';
 import {
   assertSyncSessionCurrent,
   isGenerationSessionInvalidatedError,
@@ -45,6 +45,8 @@ interface InitialArcResultContext {
    * new series" choice is waiting for this series.
    */
   answersCurrentRequest?: boolean;
+  /** When the reader asked for this series. Without it, the job's record says. */
+  requestedAt?: number;
 }
 
 interface AppliedInitialArcResult {
@@ -129,15 +131,83 @@ function fillMissingReaderContext(devotionalId: string, context: ReaderContext):
  * about either series stands over an old result: the replaced series resumed
  * or paused after the reader chose to replace it (its lifecycle clock moved
  * since the choice), or the replacement already paused, as another device
- * can do before this result lands here.
+ * can do before this result lands here, unless the server writes a third
+ * series by then.
  */
 function replacementStillEnds(replacedId: string, replacementId: string): boolean {
   const { devotionals } = useUnfoldStore.getState();
   const replacement = devotionals.find((d) => d.id === replacementId);
-  if (replacement && isDevotionalArchived(replacement)) return false;
   const replaced = devotionals.find((d) => d.id === replacedId);
   const seenStateAt = readReplacedSeriesState();
+  // Another device paused the replacement for a series of its own: the
+  // server writes that one now, so the replaced series would wait for a day
+  // that never comes.
+  if (replacement && isDevotionalArchived(replacement)) {
+    return seenStateAt !== null && (replaced?.archivedStateAt ?? '') === seenStateAt
+      && devotionals.some((d) => d.id !== replacedId && isStrictActiveSeriesWinner(d.id, devotionals));
+  }
   return !replaced || seenStateAt === null || (replaced.archivedStateAt ?? '') === seenStateAt;
+}
+
+/**
+ * The server writes the newest live series, the one that just landed, even
+ * when Today shows another. The later choice wins: a series started or
+ * continued after the reader asked for the new one keeps Today, and the new
+ * one waits in the library. Otherwise the new one takes Today. Either way the
+ * other is paused, so Today never waits on a series nobody writes.
+ *
+ * Judged by when the reader asked, not by the landed row's date: a result
+ * carries the series' first day (noon), not when the server saved it.
+ */
+function settleTodayWithLanded(landedId: string, todayId: string | null, requestedAt: number): void {
+  const { devotionals, archiveReplacedDevotional } = useUnfoldStore.getState();
+  const landed = devotionals.find((d) => d.id === landedId);
+  const today = devotionals.find((d) => d.id === todayId);
+  if (!landed || isDevotionalArchived(landed)) return;
+  if (!today || today.id === landedId || holdsNoChosenSeries(today) || isSeriesComplete(today)) return;
+  const others = devotionals.filter((d) => d.id !== landedId);
+  if (!isStrictActiveSeriesWinner(today.id, others)) return;
+  const newTakesToday = activeSeriesRank(today) <= requestedAt;
+  if (newTakesToday) archiveReplacedDevotional(today.id, landedId, new Date(requestedAt).toISOString());
+  else archiveReplacedDevotional(landedId, today.id);
+  useUnfoldStore.getState().setCurrentDevotional(newTakesToday ? landedId : today.id);
+}
+
+/**
+ * When the reader asked for the series the waiting screen lands, from the
+ * job's own record. The screen can reopen by itself after an app kill, so
+ * being on it is no newer choice. A dismissed request leaves the job as the
+ * latest ask; a newer request does not.
+ */
+function recordedAskTime(devotionalId: string): number | undefined {
+  const job = readInflightGenerationJob();
+  if (!job?.requestId || job.superseded || job.devotionalId !== devotionalId) return undefined;
+  const storedRequestId = readInitialGenerationRequestId();
+  return !storedRequestId || storedRequestId === job.requestId ? job.submittedAt : undefined;
+}
+
+/**
+ * A new series that sync brought and no job result will land: the reader
+ * dismissed a submission whose answer was lost, and the server had it after
+ * all. The server writes that series from now on, so it replaces the one the
+ * reader chose to end, as its result would have.
+ */
+export function landReplacementFoundByPull(): void {
+  const replacedId = readReplacedSeries();
+  const chosenAt = readReplacedSeriesChosenAt();
+  if (!replacedId || !chosenAt || isSeriesReplacementPending()) return;
+  const { currentDevotionalId, devotionals, archiveReplacedDevotional } = useUnfoldStore.getState();
+  if (currentDevotionalId !== replacedId) return;
+  const found = devotionals.find((d) => d.id !== replacedId
+    && !d.archivedStateAt
+    && !isSeriesComplete(d)
+    && Date.parse(d.createdAt) > Date.parse(chosenAt)
+    && isStrictActiveSeriesWinner(d.id, devotionals));
+  if (!found || !replacementStillEnds(replacedId, found.id)) return;
+  archiveReplacedDevotional(replacedId, found.id, chosenAt);
+  // On disk first: a kill in between would leave the old series on Today with no record of the choice.
+  writeLandedSeriesToDisk();
+  clearReplacedSeries();
 }
 
 /**
@@ -164,7 +234,7 @@ function writeLandedSeriesToDisk(): void {
  */
 export function applyInitialArcResult(
   result: InitialArcResult,
-  { user, devotionalLength, session, answersCurrentRequest = false }: InitialArcResultContext,
+  { user, devotionalLength, session, answersCurrentRequest = false, requestedAt }: InitialArcResultContext,
 ): AppliedInitialArcResult {
   assertSyncSessionCurrent(session, 'apply initial arc');
   const devotionalId = requireCanonicalDevotionalId(result.devotionalId);
@@ -186,8 +256,16 @@ export function applyInitialArcResult(
     // still wins on the server. The archive clock still moves past the one
     // the reader saw, which can run ahead of this phone.
     const endedAt = readReplacedSeriesChosenAt() ?? new Date().toISOString();
-    useUnfoldStore.getState().archiveReplacedDevotional(replacedId, devotionalId, endedAt);
+    // Paused elsewhere, the new series gives Today to the one the server writes instead.
+    const { devotionals, archiveReplacedDevotional } = useUnfoldStore.getState();
+    const landed = devotionals.find((d) => d.id === devotionalId);
+    const nextId = landed && isDevotionalArchived(landed)
+      ? devotionals.find((d) => isStrictActiveSeriesWinner(d.id, devotionals))?.id
+      : devotionalId;
+    archiveReplacedDevotional(replacedId, nextId ?? devotionalId, endedAt);
   }
+  const askedAt = requestedAt ?? recordedAskTime(devotionalId);
+  const todayId = useUnfoldStore.getState().currentDevotionalId;
 
   const store = useUnfoldStore.getState();
 
@@ -257,6 +335,9 @@ export function applyInitialArcResult(
   }
 
   const intent = readAutoTrialIntent();
+  // A trial starts itself, so its landing is no choice of the reader's.
+  if (askedAt !== undefined && intent?.devotionalId !== devotionalId) settleTodayWithLanded(devotionalId, todayId, askedAt);
+
   if (intent && intent.devotionalId === devotionalId) {
     settleLandedAutoTrialSeries(intent, devotionalId, { mayTakeToday: !heldFromToday });
   }
@@ -308,6 +389,9 @@ export function settleInflightInitialArcWatch(
     : null;
 
   if (outcome.kind === 'complete') {
+    // While a newer request is out, this older job is not the reader's latest ask.
+    const storedRequestId = readInitialGenerationRequestId();
+    const isLatestAsk = inflight?.jobId === jobId && (!storedRequestId || storedRequestId === answered);
     try {
       const user = store.user;
       const applied = applyInitialArcResult(outcome.result, {
@@ -315,6 +399,7 @@ export function settleInflightInitialArcWatch(
         devotionalLength: user?.devotionalLength ?? 7,
         session,
         answersCurrentRequest: answered !== null && answered === readInitialGenerationRequestId(),
+        requestedAt: isLatestAsk ? inflight.submittedAt : undefined,
       });
       void logBugEvent('generation', 'server-generation-complete', {
         devotionalId: applied.devotionalId,
