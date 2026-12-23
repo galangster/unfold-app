@@ -27,6 +27,8 @@ type OnboardingSelectionContext = {
   selectedMainOption?: 'theme' | 'type' | 'guided';
   selectedType?: string;
   autoTrialActive?: boolean;
+  /** The first reading could not be had and the reader chose to go on. */
+  wentOnWithoutFirstReading?: boolean;
 };
 
 const TYPES_WITH_SUBJECT_SELECTION = new Set(['book_study', 'character_study']);
@@ -219,6 +221,10 @@ export function getFilteredOnboardingSteps<T extends OnboardingStepLike>(
       ) {
         return false;
       }
+    }
+
+    if (selectionContext?.wentOnWithoutFirstReading && (step.id === 'readDevotional' || step.id === 'celebration')) {
+      return false;
     }
 
     if (existingUser?.hasCompletedOnboarding && RETURNING_USER_ONLY_SKIPS.has(step.id)) {

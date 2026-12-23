@@ -61,6 +61,8 @@ interface Props {
   submitFallback?: () => Promise<OnboardingSubmitResult>;
   onDevotionalReady: (result: OnboardingGenerationResult) => void;
   onContinue: () => void;
+  /** Goes on with setup when the reading can't be had. Offered only once something has gone wrong. */
+  onContinueWithout: () => void;
 }
 
 type GenerationIssueKind = 'submit' | 'poll' | 'failed' | 'timeout' | 'invalid';
@@ -410,6 +412,7 @@ export function DevotionalSegue({
   submitFallback,
   onDevotionalReady,
   onContinue,
+  onContinueWithout,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
@@ -503,7 +506,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again. We won’t leave you stuck here.',
+        message: 'Check your connection and try again, or go on without it for now.',
         actionLabel: 'Try again',
         canRetry: false,
       });
@@ -571,7 +574,7 @@ export function DevotionalSegue({
       setGenerationIssue({
         kind: 'submit',
         title: 'We couldn’t start your devotional yet.',
-        message: 'Check your connection and try again. We won’t leave you stuck here.',
+        message: 'Check your connection and try again, or go on without it for now.',
         actionLabel: 'Try again',
         canRetry: true,
       });
@@ -585,7 +588,7 @@ export function DevotionalSegue({
         setGenerationIssue({
           kind: 'submit',
           title: 'We couldn’t start your devotional yet.',
-          message: 'Check your connection and try again. We won’t leave you stuck here.',
+          message: 'Check your connection and try again, or go on without it for now.',
           actionLabel: 'Try again',
           canRetry: false,
         });
@@ -884,18 +887,28 @@ export function DevotionalSegue({
       <View style={styles.flex1} />
 
       {/* Recovery Button — only if preparation failed or timed out */}
-      {generationIssue && generationIssue.canRetry && (
+      {generationIssue && (
         <Animated.View
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
-          style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
+          style={{ gap: Spacing['2'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
+          {generationIssue.canRetry ? (
+            <Button
+              size="lg"
+              haptic={false}
+              label={generationIssue.actionLabel}
+              loading={isRetrying}
+              loadingLabel="Trying again…"
+              onPress={handleRetry}
+            />
+          ) : null}
+          {/* A reading that can't be had must not keep the reader out of the app. */}
           <Button
             size="lg"
-            haptic={false}
-            label={generationIssue.actionLabel}
-            loading={isRetrying}
-            loadingLabel="Trying again…"
-            onPress={handleRetry}
+            variant={generationIssue.canRetry ? 'ghost' : 'primary'}
+            quiet={generationIssue.canRetry}
+            label="Continue without it"
+            onPress={onContinueWithout}
           />
         </Animated.View>
       )}
