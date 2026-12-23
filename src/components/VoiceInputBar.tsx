@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Alert, Linking, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
@@ -160,6 +160,14 @@ interface VoiceInputBarProps {
 }
 
 // ── Component ────────────────────────────────────────────
+/** iOS asks for the microphone once. After a no, only Settings can turn it on. */
+function sayMicrophoneIsOff() {
+  Alert.alert('Microphone access is off', 'Turn on Microphone and Speech Recognition for Unfold in Settings, or type instead.', [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+  ]);
+}
+
 export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
@@ -329,7 +337,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     if (!mountedRef.current || generation !== startGenerationRef.current) return;
     if (!granted) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      onPermissionDenied?.();
+      if (onPermissionDenied) onPermissionDenied();
+      else sayMicrophoneIsOff();
       return;
     }
 

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   AppState,
+  Linking,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -83,7 +84,7 @@ export type OnboardingVoiceAnswerPhase =
   | 'transcript'
   | 'error';
 
-type OnboardingVoiceErrorKind = 'microphone' | 'recording' | 'transcribe';
+type OnboardingVoiceErrorKind = 'permission' | 'microphone' | 'recording' | 'transcribe';
 
 export interface OnboardingVoiceAnswerSheetProps {
   visible: boolean;
@@ -406,8 +407,8 @@ export function OnboardingVoiceAnswerSheet({
       const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) {
         if (!mountedRef.current || generation !== generationRef.current || !visibleRef.current) return;
-        setErrorKind('microphone');
-        setErrorMessage('Microphone access is off. You can still type your answer.');
+        setErrorKind('permission');
+        setErrorMessage('Turn on the microphone for Unfold in Settings, or close this and type your answer.');
         setPhase('error');
         return;
       }
@@ -798,7 +799,9 @@ export function OnboardingVoiceAnswerSheet({
   const renderError = () => (
     <View style={voiceSheetStyles.stateContent}>
       <VoiceErrorPanel
-        title={errorKind === 'microphone'
+        title={errorKind === 'permission'
+          ? 'Microphone access is off'
+          : errorKind === 'microphone'
           ? 'Microphone unavailable'
           : errorKind === 'recording'
             ? 'Recording interrupted'
@@ -807,6 +810,7 @@ export function OnboardingVoiceAnswerSheet({
         canReview={recordedDurationMs > 0 || Boolean(audioUri)}
         retryAccessibilityLabel={recordedDurationMs > 0 || audioUri ? 'Review recording and retry' : 'Return to voice answer'}
         onRetry={retryAfterError}
+        onOpenSettings={errorKind === 'permission' ? () => void Linking.openSettings() : undefined}
         onDiscard={() => void discard()}
         colors={colors}
       />

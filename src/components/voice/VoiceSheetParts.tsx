@@ -237,6 +237,7 @@ export function VoiceErrorPanel({
   retryAccessibilityLabel,
   onRetry,
   onDiscard,
+  onOpenSettings,
   colors,
 }: {
   title: string;
@@ -245,6 +246,8 @@ export function VoiceErrorPanel({
   retryAccessibilityLabel: string;
   onRetry: () => void;
   onDiscard: () => void;
+  /** Given when only Settings can fix it: iOS asks for the microphone once, so trying again fails the same way. */
+  onOpenSettings?: () => void;
   colors: ColorTheme;
 }) {
   return (
@@ -256,26 +259,40 @@ export function VoiceErrorPanel({
         {title}
       </Text>
       <Text accessibilityRole="alert" style={[voiceSheetStyles.body, { color: colors.textMuted }]}>{message}</Text>
+      {onOpenSettings ? (
+        <Button
+          size="lg"
+          shape="pill"
+          fullWidth
+          label="Open Settings"
+          onPress={onOpenSettings}
+          style={voiceSheetStyles.primaryButton}
+        />
+      ) : null}
       <Button
         size="lg"
         shape="pill"
+        variant={onOpenSettings ? 'ghost' : 'primary'}
         haptic={false}
         fullWidth
         icon={<ArrowCounterClockwiseIcon weight="bold" />}
         label={canReview ? 'Review & retry' : 'Try again'}
         accessibilityLabel={retryAccessibilityLabel}
         onPress={onRetry}
-        style={voiceSheetStyles.primaryButton}
+        style={onOpenSettings ? undefined : voiceSheetStyles.primaryButton}
       />
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
-        accessibilityLabel="Discard failed recording"
-        onPress={onDiscard}
-        style={voiceSheetStyles.textButton}
-      >
-        <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.textMuted }]}>Discard recording</Text>
-      </TouchableOpacity>
+      {/* Nothing was recorded without the microphone, so there is nothing to discard. */}
+      {onOpenSettings ? null : (
+        <TouchableOpacity
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel="Discard failed recording"
+          onPress={onDiscard}
+          style={voiceSheetStyles.textButton}
+        >
+          <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.textMuted }]}>Discard recording</Text>
+        </TouchableOpacity>
+      )}
     </>
   );
 }
