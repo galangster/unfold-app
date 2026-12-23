@@ -682,10 +682,11 @@ export function InlineReflectionJournal({
         >
           <Text
             testID="reflection-heading"
+            accessibilityRole="header"
             style={{
               fontFamily: FontFamily.display,
-              fontSize: FontSizeTokens['2xl'],
-              lineHeight: Leading[30],
+              fontSize: typography.headingFontSize,
+              lineHeight: typography.headingLineHeight,
               color: colors.text,
               textAlign: 'left',
             }}

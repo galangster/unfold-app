@@ -20,6 +20,14 @@ describe('getReflectionTypography', () => {
     expect(getReflectionTypography('medium').questionFontSize).toBeLessThan(19);
     expect(getReflectionTypography('large').questionFontSize).toBeLessThan(22);
   });
+
+  it.each(['small', 'medium', 'large', 'xlarge', 'xxlarge'] as const)(
+    'keeps the section heading larger than the text under it at %s',
+    (size) => {
+      const { headingFontSize, questionFontSize } = getReflectionTypography(size);
+      expect(headingFontSize).toBeGreaterThan(questionFontSize + 3);
+    },
+  );
 });
 
 describe('reflectionBodyPx', () => {

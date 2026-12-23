@@ -294,7 +294,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                       <Text
                         style={{
                           fontFamily: FontFamily.ui,
-                          fontSize: FontSize.micro,
+                          fontSize: FontSize.xs,
                           color: isSelected ? colors.text : (isLocked ? colors.textMuted : colors.textMuted),
                           marginTop: Spacing['1.5'],
                         }}

@@ -3,6 +3,8 @@ import { FONT_SIZE_VALUES, type FontSize } from './reading-size';
 export type ReflectionFontSize = FontSize;
 
 export type ReflectionTypography = {
+  headingFontSize: number;
+  headingLineHeight: number;
   questionFontSize: number;
   questionLineHeight: number;
   responseFontSize: number;
@@ -24,7 +26,11 @@ export function getReflectionTypography(fontSize: ReflectionFontSize): Reflectio
   const body = reflectionBodyPx(fontSize);
   const preview = Math.max(12, body - 2);
 
+  const heading = FONT_SIZE_VALUES[fontSize].heading;
+
   return {
+    headingFontSize: heading,
+    headingLineHeight: Math.round(heading * 1.25),
     questionFontSize: body,
     questionLineHeight: Math.round(body * 1.65),
     responseFontSize: body,

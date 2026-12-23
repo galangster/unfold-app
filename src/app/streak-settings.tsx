@@ -436,7 +436,7 @@ const ssStyles = StyleSheet.create({
   },
   progressLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
   },
   legendarySection: {
     marginTop: Spacing['4'],
@@ -464,12 +464,12 @@ const ssStyles = StyleSheet.create({
     paddingVertical: Spacing['2.5'],
   },
   tierRoadmapName: {
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     marginTop: Spacing[1],
   },
   tierRoadmapRange: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     marginTop: Spacing.px,
   },
   sectionTitle: {
