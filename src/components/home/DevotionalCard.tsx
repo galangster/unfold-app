@@ -33,7 +33,6 @@ import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
-import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GLASS, HERO_GROUND } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RecommendedSeriesCard } from './RecommendedSeriesCard';
@@ -565,22 +564,18 @@ function RevealReadyState({
               {statusLabel} · {framing.label}
             </Text>
           </HeroGround>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <Button
+            size="lg"
+            shape="pill"
+            fullWidth
+            haptic={false}
+            label="Reveal your devotional"
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
             onPress={state.onReveal}
-            accessibilityRole="button"
             accessibilityLabel={`Reveal ${state.seriesTitle}, ${framing.inWeek ? framing.spoken : `day ${state.dayNumber}`}`}
             accessibilityHint="Opens the reveal screen for this devotional reading"
-          >
-            <GlassSurface radius={Radius.full} style={[styles.heroActions, { borderColor: alpha(colors.accent, 0.24) }]}>
-              <View style={styles.heroActionContent}>
-                <Text style={[styles.heroActionText, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  Reveal your devotional
-                </Text>
-                <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
-              </View>
-            </GlassSurface>
-          </TouchableOpacity>
+          />
         </View>
       </View>
     </Animated.View>
@@ -1095,6 +1090,20 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   screenFocused={screenFocused}
                 />
               </View>
+            ) : !hasCompletedToday && !isTomorrowLocked ? (
+              // The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet.
+              <Button
+                size="lg"
+                shape="pill"
+                fullWidth
+                haptic={false}
+                label={ctaText}
+                icon={<ArrowRightIcon />}
+                iconPosition="right"
+                onPress={onPress}
+                testID="home-devotional-cta"
+                accessibilityLabel={accessibilityLabel}
+              />
             ) : (
             <TouchableOpacity
               activeOpacity={PressOpacity.default}

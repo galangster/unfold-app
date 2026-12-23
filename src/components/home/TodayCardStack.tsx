@@ -212,7 +212,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
             return (
               <Button
                 key={`${action.label}-${index}`}
-                variant={isPrimary ? 'soft' : 'secondary'}
+                variant={isPrimary ? 'soft' : 'ghost'}
                 shape="pill"
                 haptic={false}
                 label={action.label}
