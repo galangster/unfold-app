@@ -129,6 +129,7 @@ function escapeRegex(str: string): string {
  * (\d{1,3})           — Chapter number (1-3 digits)
  * Then one of:
  *   :verse[-verse][, verse[-verse]]*  — verse citation (e.g. "John 3:16-17")
+ *   :verse-chapter:verse              — across chapters (e.g. "Isaiah 52:13-53:12")
  *   [-–—]chapter                      — chapter range (e.g. "Acts 5-7")
  *   (omitted)                         — chapter-only (e.g. "Psalm 23")
  *
@@ -147,7 +148,7 @@ function buildScriptureRegex(): RegExp {
     `\\d{1,3}` +                          // Chapter number
     `(?:` +                               // Optional verse or chapter-range
       `:\\d{1,3}` +                       // :verse
-      `(?:\\s*[-–—]\\s*\\d{1,3})?` +      // Optional range end
+      `(?:\\s*[-–—]\\s*\\d{1,3}(?::\\d{1,3})?)?` + // Optional range end, maybe in a later chapter
       `(?:,\\s*\\d{1,3}` +               // Optional additional verse
         `(?:\\s*[-–—]\\s*\\d{1,3})?` +    // Optional range on additional verse
       `)*` +                              // Zero or more additional verses

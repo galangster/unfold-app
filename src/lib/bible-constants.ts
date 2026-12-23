@@ -391,6 +391,49 @@ export function referenceToRoute(reference: string): ParsedReference | null {
   return result;
 }
 
+/** One run of verses, or a chapter, inside a citation. */
+export interface CitationSpan extends ParsedReference {
+  /** The span starts at `verse` and runs to the end of its chapter. */
+  toChapterEnd?: boolean;
+}
+
+/** A citation that runs over more chapters than this is for the Bible, not a sheet. */
+export const MAX_SHEET_CHAPTERS = 3;
+
+/**
+ * Splits a citation into parts that each sit in one chapter. Takes everything
+ * `referenceToRoute` does, and also verse lists ("Matthew 5:3, 5"), ranges
+ * across chapters ("Isaiah 52:13-53:12") and chapter ranges ("Psalms 42-43").
+ */
+export function parseCitationSpans(reference: string): CitationSpan[] | null {
+  const single = referenceToRoute(reference);
+  if (single) return [single];
+
+  const trimmed = reference.trim();
+  const range = trimmed.match(/^(.+?\s)(\d{1,3})(?::(\d{1,3}))?\s*[-–—]\s*(\d{1,3})(?::(\d{1,3}))?$/);
+  // "5:3-7" is one chapter, and "5-7:3" is not a citation.
+  if (range && Boolean(range[3]) === Boolean(range[5])) {
+    const [, book, firstChapter, firstVerse, lastChapter, lastVerse] = range;
+    const first = Number(firstChapter);
+    const last = Number(lastChapter);
+    if (last <= first) return null;
+    const spans: CitationSpan[] = [];
+    for (let chapter = first; chapter <= last; chapter += 1) {
+      const start = chapter === first && firstVerse ? `:${firstVerse}` : '';
+      const end = chapter === last && lastVerse ? `:1-${lastVerse}` : '';
+      const span = referenceToRoute(`${book}${chapter}${start}${end}`);
+      if (!span) return null;
+      spans.push(start ? { ...span, toChapterEnd: true } : span);
+    }
+    return spans;
+  }
+
+  const list = trimmed.match(/^(.+?\s\d{1,3}:)(\d[\d\s,–—-]*)$/);
+  if (!list) return null;
+  const spans = list[2].split(',').map((verses) => referenceToRoute(`${list[1]}${verses.trim()}`));
+  return spans.every((span): span is ParsedReference => span !== null) ? spans : null;
+}
+
 /**
  * Book name for citations. The book is "Psalms"; a citation of one psalm is
  * "Psalm 46:10".

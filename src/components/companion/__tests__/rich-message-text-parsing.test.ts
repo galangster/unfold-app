@@ -64,6 +64,21 @@ describe('parseSegments — emphasis markers around verse references', () => {
     ]);
   });
 
+  const shown = (text: string) => parseSegments(text)
+    .map((seg) => (seg.type === 'verse' ? `<${seg.reference}>` : seg.content)).join('');
+
+  it.each([
+    ['[Psalm 13:1-2; Psalm 22:1]', '<Psalm 13:1-2>; <Psalm 22:1>'],
+    ['[see Psalm 13:1]', 'see <Psalm 13:1>'],
+    ['[Isaiah 40:31 (NIV)]', '<Isaiah 40:31> (NIV)'],
+    ['[Matthew 5:3, 5]', '<Matthew 5:3, 5>'],
+    ['[Isaiah 52:13-53:12]', '<Isaiah 52:13-53:12>'],
+    ['[Rom 8:28]', '<Rom 8:28>'],
+    ['[a friend]', '[a friend]'],
+  ])('shows %s as pills that can each open', (text, expected) => {
+    expect(shown(text)).toBe(expected);
+  });
+
   it('still chips a citation when emphasis splits the book from the chapter', () => {
     const segments = parseSegments('**Read Acts** 5:27-32 tonight.');
     expect(segments).toEqual([

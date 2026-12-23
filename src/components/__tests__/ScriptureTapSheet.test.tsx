@@ -18,7 +18,7 @@ const mockRouterPush = jest.fn();
 
 jest.mock('@/lib/bible-api', () => ({
   fetchVerse: (...args: unknown[]) => mockFetchVerse(...args),
-  fetchVerseLocal: (...args: unknown[]) => mockFetchVerseLocal(...args),
+  fetchCitationLocal: (...args: unknown[]) => mockFetchVerseLocal(...args),
   fetchCommentary: (...args: unknown[]) => mockFetchCommentary(...args),
 }));
 
@@ -131,15 +131,6 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn(),
-}));
-
-jest.mock('@/lib/bible-constants', () => ({
-  BIBLE_BOOKS: [{ id: 43, name: 'John' }],
-  referenceToRoute: (reference: string) => {
-    const match = reference.match(/^John\s+(\d+)(?::(\d+))?/);
-    if (!match) return null;
-    return { bookId: 43, chapter: parseInt(match[1], 10), verse: match[2] ? parseInt(match[2], 10) : undefined };
-  },
 }));
 
 const verseResult = {
@@ -333,6 +324,31 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(mockFetchVerseLocal).toHaveBeenCalledTimes(2);
     expect(retry()).toHaveLength(0);
     expect(JSON.stringify(tree.toJSON())).toContain('How long, O LORD?');
+    act(() => tree.unmount());
+  });
+
+  it('sends a passage of many chapters to the Bible instead of loading it', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Genesis 37-50" onClose={jest.fn()} />);
+    });
+    expect(mockFetchVerseLocal).not.toHaveBeenCalled();
+    expect(mockFetchVerse).not.toHaveBeenCalled();
+    expect(textContent(tree)).toContain('This is a longer passage.');
+    expect(textContent(tree)).not.toContain('Check your connection');
+    expect(textContent(tree)).toContain('Read in Bible');
+    act(() => tree.unmount());
+  });
+
+  it('still offers the Bible when the passage fails to load', async () => {
+    mockFetchVerseLocal.mockResolvedValueOnce(null);
+    mockFetchVerse.mockResolvedValueOnce(null);
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Matthew 5:3, 5" onClose={jest.fn()} />);
+    });
+    expect(textContent(tree)).toContain('Check your connection');
+    expect(textContent(tree)).toContain('Read in Bible');
     act(() => tree.unmount());
   });
 
