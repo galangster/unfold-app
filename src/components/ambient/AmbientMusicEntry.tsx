@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { ClockIcon, MusicNotesIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
@@ -9,7 +9,8 @@ import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressScale } from '@/components/ui/PressScale';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 
 export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header' }: {
   /** `header` steps aside where the side rail holds the entry. `floating` never does. */
@@ -46,21 +47,23 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
 
   return (
     <View style={inRail ? styles.railActions : styles.headerActions}>
-      <Pressable
+      <PressScale
+        activeOpacity={PressOpacity.default}
         ref={musicRef}
         testID="ambient-sound-open"
         onPress={() => openSheet('sounds', musicRef)}
         accessibilityRole="button"
         accessibilityLabel={playing ? 'Music playing. Change music' : 'Open music'}
-        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        style={styles.iconButton}
       >
         <MusicNotesIcon
           size={IconSize.xl}
           color={playing ? colors.accent : colors.text}
           weight={playing ? 'fill' : 'light'}
         />
-      </Pressable>
-      <Pressable
+      </PressScale>
+      <PressScale
+        activeOpacity={PressOpacity.default}
         ref={timerRef}
         testID="ambient-timer-open"
         onPress={() => openSheet('timer', timerRef)}
@@ -70,7 +73,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
             ? `${formatAmbientRemaining(remainingSeconds)} remaining. Change timer`
             : 'Set a timer'
         }
-        style={({ pressed }) => [styles.timerButton, inRail && styles.railTimer, pressed && styles.pressed]}
+        style={[styles.timerButton, inRail && styles.railTimer]}
       >
         <ClockIcon
           size={IconSize.lg}
@@ -93,7 +96,7 @@ export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header
             ) : null}
           </View>
         ) : null}
-      </Pressable>
+      </PressScale>
     </View>
   );
 }
@@ -121,5 +124,4 @@ const styles = StyleSheet.create({
   timerLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   countdownReserve: { color: 'transparent' },
   countdownValue: { position: 'absolute', left: 0, right: 0 },
-  pressed: { opacity: 0.65 },
 });
