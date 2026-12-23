@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease, Delay } from '@/constants/animations';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { format } from 'date-fns';
 import {
@@ -19,7 +18,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
 import { accentFillInk } from '@/constants/contrast';
@@ -32,6 +31,8 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { getReadingWeek, hasReadDevotionalToday, hasReadTodayGlobal, type ReadingWeekDay } from '@/lib/home-devotional-state';
 import { STREAK_STARTS_TOMORROW_COPY } from '@/lib/streak-helpers';
 import { Fixed } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // --- Streak Society Tiers ---
 
@@ -142,7 +143,7 @@ function FactRow({ label, detail, value, divided }: { label: string; detail?: st
     <View
       accessible
       accessibilityLabel={[label, value, detail].filter(Boolean).join('. ')}
-      style={[ssStyles.factRow, divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+      style={[ssStyles.factRow, divided && { borderTopWidth: Stroke.hair, borderTopColor: colors.border }]}
     >
       <View style={ssStyles.flex1}>
         <Text style={[ssStyles.factLabel, { color: colors.text }]}>{label}</Text>
@@ -174,7 +175,7 @@ function WeekRow({ week }: { week: ReadingWeekDay[] }) {
               { backgroundColor: day.read ? colors.accent : 'transparent', borderColor: day.read || day.isToday ? colors.accent : colors.border },
             ]}
           >
-            {day.read ? <CheckIcon size={IconSize.xs} color={accentFillInk(colors.accent, colors.background)} weight="bold" /> : null}
+            {day.read ? <CheckIcon size={IconSize.xs} color={accentFillInk(colors.accent, colors.background)} weight={IconWeight.small} /> : null}
           </View>
           <Text
             maxFontSizeMultiplier={WEEK_LABEL_MAX_SCALE}
@@ -214,12 +215,12 @@ export default function StreakSettingsScreen() {
   const toggleWeekendAmnesty = useUnfoldStore((s) => s.toggleWeekendAmnesty);
 
   const handleBack = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     guardedBack();
   };
 
   const handleToggleAmnesty = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     toggleWeekendAmnesty();
   };
 
@@ -243,10 +244,10 @@ export default function StreakSettingsScreen() {
         {streak === 0 ? (
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-            style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
+            style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
           >
-            <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
-              <TierIcon tier={currentTier} size={IconSize['2xl']} color={tierColor} weight="light" />
+            <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, Tint.fill) : alpha(colors.accent, Tint.soft) }]}>
+              <TierIcon tier={currentTier} size={IconSize['2xl']} color={tierColor} weight={IconWeight.base} />
             </View>
             <Text style={[ssStyles.inviteTitle, { color: colors.text }]}>
               {hasReadToday ? STREAK_STARTS_TOMORROW_COPY : longestStreak > 0 ? 'Start again with one reading.' : 'It starts with one reading.'}
@@ -270,7 +271,7 @@ export default function StreakSettingsScreen() {
             {/* Streak Society Tier Card */}
             <Animated.View
               entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-              style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
+              style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
             >
               {/* The day count leads; the level sits under it. */}
               <View style={ssStyles.tierTopRow}>
@@ -282,12 +283,12 @@ export default function StreakSettingsScreen() {
                   <Text style={[ssStyles.streakCount, { color: colors.text }]}>{days(streak)}</Text>
                   <Text style={[ssStyles.streakLevel, { color: tierColor }]}>{currentTier.name}</Text>
                 </View>
-                <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
+                <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, Tint.fill) : alpha(colors.accent, Tint.soft) }]}>
                   <TierIcon
                     tier={currentTier}
                     size={IconSize['2xl']}
                     color={tierColor}
-                    weight={streak >= 7 ? 'fill' : 'light'}
+                    weight={streak >= 7 ? IconWeight.on : IconWeight.base}
                   />
                 </View>
               </View>
@@ -298,7 +299,7 @@ export default function StreakSettingsScreen() {
               {/* Progress bar to next tier */}
               {nextTier ? (
                 <View style={ssStyles.progressSection}>
-                  <View style={[ssStyles.progressTrack, { backgroundColor: isDark ? alpha(colors.text, 0.08) : alpha(colors.text, 0.06) }]}>
+                  <View style={[ssStyles.progressTrack, { backgroundColor: isDark ? alpha(colors.text, Tint.soft) : alpha(colors.text, Tint.faint) }]}>
                     <View
                       style={[ssStyles.progressFill, { width: `${Math.max(tierProgress * 100, 2)}%`, backgroundColor: tierColor }]}
                     />
@@ -337,11 +338,11 @@ export default function StreakSettingsScreen() {
                       ssStyles.tierRoadmapItem,
                       {
                         backgroundColor: isActive
-                          ? (isDark ? alpha(colors.accent, 0.06) : alpha(colors.accent, 0.03))
+                          ? (isDark ? alpha(colors.accent, Tint.faint) : alpha(colors.accent, Tint.whisper))
                           : 'transparent',
-                        borderWidth: isActive ? 1 : 0,
+                        borderWidth: isActive ? Stroke.line : 0,
                         borderColor: isActive
-                          ? (isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12))
+                          ? (isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm))
                           : 'transparent',
                       },
                     ]}
@@ -350,7 +351,7 @@ export default function StreakSettingsScreen() {
                       tier={tier}
                       size={IconSize.lg}
                       color={iconColor}
-                      weight={isActive || isPast ? 'fill' : 'light'}
+                      weight={isActive || isPast ? IconWeight.on : IconWeight.base}
                     />
                     <Text
                       numberOfLines={1}
@@ -437,7 +438,7 @@ const ssStyles = StyleSheet.create({
   },
   tierCard: {
     borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     padding: Spacing['6'],
     marginBottom: Spacing['6'],
     overflow: 'hidden',
@@ -469,7 +470,7 @@ const ssStyles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: Radius.full,
-    borderWidth: 1.5,
+    borderWidth: Stroke.strong,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -21,18 +21,19 @@ import Animated, {
 } from 'react-native-reanimated';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { Fixed } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 const CHIP_HIT_SLOP = { top: Spacing['1'], bottom: Spacing['1'] };
 
@@ -92,13 +93,13 @@ function AnimatedChip({
         // the tap area reaches the 44-point minimum.
         hitSlop={CHIP_HIT_SLOP}
         onPress={() => {
-          Haptics.selectionAsync();
+          Touch.select();
           onPress();
         }}
         style={{
           backgroundColor: colors.inputBackground,
-          borderWidth: 1,
-          borderColor: alpha(accentColor, 0.20),
+          borderWidth: Stroke.line,
+          borderColor: alpha(accentColor, Tint.line),
           borderRadius: Radius.xl,
           paddingHorizontal: Spacing['3.5'],
           paddingVertical: Spacing['2'],

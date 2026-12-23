@@ -4,6 +4,8 @@
  * Matches Tailwind naming convention.
  */
 
+import { StyleSheet } from 'react-native';
+
 export const Spacing = {
   '0': 0,
   px: 1,
@@ -47,6 +49,35 @@ export const IconSize = {
   '5xl': 40,
   '6xl': 48,
   '7xl': 64,
+} as const;
+
+/** Icon line weight, by job. */
+export const IconWeight = {
+  /** Most icons. */
+  base: 'light',
+  /** An icon that stands alone or carries a control. */
+  firm: 'regular',
+  /** Small marks, such as a check or an arrow, which the thin line would lose. */
+  small: 'bold',
+  /** On, saved or current. */
+  on: 'fill',
+} as const;
+
+/** Line thickness in pt. */
+export const Stroke = {
+  /** The thinnest line the screen can draw: dividers. */
+  hair: StyleSheet.hairlineWidth,
+  /** Cards, fields and buttons. */
+  line: 1,
+  /** Something chosen or focused. */
+  strong: 1.5,
+  ring: 2,
+} as const;
+
+/** Fixed sizes of controls in pt. */
+export const Size = {
+  /** The smallest area a finger can hit. Never lower it. */
+  touch: 44,
 } as const;
 
 /** Room under a writing surface so the last line clears the keyboard. */

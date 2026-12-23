@@ -26,7 +26,6 @@ import Animated, {
   interpolateColor,
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import * as Haptics from 'expo-haptics';
 import {
   XIcon,
   CheckIcon,
@@ -40,7 +39,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease, Spring, stagger } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
@@ -85,6 +84,8 @@ import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
   {
@@ -143,7 +144,7 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
     width: 20,
     height: 20,
     borderRadius: Radius.full,
-    borderWidth: fillProgress.value > 0.5 ? 0 : 1.5,
+    borderWidth: fillProgress.value > 0.5 ? 0 : Stroke.strong,
     borderColor: hintColor,
     backgroundColor: interpolateColor(fillProgress.value, [0, 1], ['transparent', accentColor]),
     alignItems: 'center' as const,
@@ -158,7 +159,7 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
   return (
     <Animated.View style={circleStyle}>
       <Animated.View style={checkStyle}>
-        <CheckIcon size={IconSize.xs} color={checkColor} weight="bold" />
+        <CheckIcon size={IconSize.xs} color={checkColor} weight={IconWeight.small} />
       </Animated.View>
     </Animated.View>
   );
@@ -536,7 +537,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
   const handleDone = () => {
     if (!gate()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (activeMode === 'freewrite') {
       // Flush any pending debounced save; fall back to an unconditional save
       // (pre-existing behavior) when nothing is pending.
@@ -553,7 +554,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   };
 
   const handleSkip = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     closeJournal();
   };
 
@@ -561,7 +562,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const handleModeSwitch = useCallback((mode: JournalMode) => {
     if (mode === activeMode) return;
     if (!gate()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setActiveMode(mode);
     Keyboard.dismiss();
 
@@ -624,7 +625,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   flushSoapSavesRef.current = flushSoapSaves;
 
   const handleSoapSectionTap = useCallback((field: keyof SoapResponses) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (expandedSoapSection === field) {
       Keyboard.dismiss();
       setExpandedSoapSection(null);
@@ -641,7 +642,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const handleAddPrayer = useCallback(() => {
     if (!newPrayerText.trim()) return;
     if (!gate()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     const entryId = ensureEntry();
     if (entryId) {
@@ -680,9 +681,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     const prayer = existingEntry?.prayerRequests?.find((p) => p.id === prayerId);
     const willBeAnswered = !prayer?.isAnswered;
     if (willBeAnswered) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
     }
     togglePrayerAnswered(entryId, prayerId);
   }, [togglePrayerAnswered, ensureEntry, existingEntry, gate]);
@@ -719,7 +720,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
   const handleToggleQuestion = useCallback(
     (index: number) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (expandedQuestionIndex === index) {
         Keyboard.dismiss();
         setExpandedQuestionIndex(null);
@@ -766,7 +767,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     if (!gate()) return;
 
     if (!isPremium) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
       setShowPremiumSheet(true);
       return;
     }
@@ -776,7 +777,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     const online = await isOnline();
     if (!online) {
       setDeeperError(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
       return;
     }
 
@@ -786,7 +787,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       if (!rateCheck.allowed) {
         logger.warn('[Go Deeper] Rate limit reached');
         setDeeperError(true);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        Touch.error();
         return;
       }
     } catch (rateLimitError) {
@@ -794,7 +795,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       logger.warn('[Go Deeper] Rate limit check failed, proceeding:', rateLimitError);
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     Keyboard.dismiss();
     setLoadingDeeper(true);
     setDeeperError(false);
@@ -876,14 +877,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           setDeeperQuestions(savedEntryIdRef.current, prompts);
         }
 
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Touch.success();
       } else {
         throw new Error('Invalid response format');
       }
     } catch (error) {
       logger.error('Go Deeper error:', error);
       setDeeperError(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     } finally {
       setLoadingDeeper(false);
     }
@@ -924,7 +925,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     <TouchableOpacity
       activeOpacity={PressOpacity.default}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         router.push({
           pathname: resolveStackRoute(hostTab, 'reading'),
           params: {
@@ -940,7 +941,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       <Text style={[jStyles.scriptureAnchorText, { color: colors.textMuted }]}>
         {[currentDay.title, currentDay.scriptureReference].filter(Boolean).join(' · ')}
       </Text>
-      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
+      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />
     </TouchableOpacity>
   ) : null;
 
@@ -969,7 +970,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               accessibilityLabel="Close journal"
               style={jStyles.headerButton}
             >
-              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
 
             {/* In the header, so the keyboard and the tab bar never cover it. */}
@@ -1107,11 +1108,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           >
                             <View style={jStyles.questionIconWrapper}>
                               {isAnswered ? (
-                                <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" />
+                                <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
                               ) : isExpanded ? (
-                                <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+                                <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
                               ) : (
-                                <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+                                <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
                               )}
                             </View>
                             <Text style={[jStyles.questionText, { color: colors.text }]}>
@@ -1200,14 +1201,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           jStyles.soapSectionButton,
                           {
                             backgroundColor: isExpanded
-                              ? alpha(colors.accent, 0.04)
+                              ? alpha(colors.accent, Tint.whisper)
                               : hasContent
-                              ? alpha(colors.accent, 0.02)
+                              ? alpha(colors.accent, Tint.whisper)
                               : 'transparent',
                             borderColor: isExpanded
-                              ? alpha(colors.accent, 0.19)
+                              ? alpha(colors.accent, Tint.line)
                               : hasContent
-                              ? alpha(colors.accent, 0.08)
+                              ? alpha(colors.accent, Tint.soft)
                               : colors.border,
                           },
                         ]}
@@ -1224,7 +1225,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         </Text>
 
                         {hasContent && !isExpanded && (
-                          <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" />
+                          <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
                         )}
                       </TouchableOpacity>
 
@@ -1234,7 +1235,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
                           style={jStyles.soapExpandedWrapper}
                         >
-                          <View style={[jStyles.soapInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.19) }]}>
+                          <View style={[jStyles.soapInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
                             <TextInput
                               ref={(ref) => { soapInputRefs.current.set(section.key, ref); }}
                               value={soapValues[section.key]}
@@ -1298,8 +1299,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     style={[
                       jStyles.prayerItemButton,
                       {
-                        backgroundColor: prayer.isAnswered ? alpha(colors.accent, 0.05) : 'transparent',
-                        borderColor: prayer.isAnswered ? alpha(colors.accent, 0.19) : colors.border,
+                        backgroundColor: prayer.isAnswered ? alpha(colors.accent, Tint.whisper) : 'transparent',
+                        borderColor: prayer.isAnswered ? alpha(colors.accent, Tint.line) : colors.border,
                       },
                     ]}
                   >
@@ -1327,7 +1328,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               {/* Add prayer input */}
               {showPrayerInput ? (
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={jStyles.prayerInputMargin}>
-                  <View style={[jStyles.prayerInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.19) }]}>
+                  <View style={[jStyles.prayerInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
                     <TextInput
                       ref={prayerInputRef}
                       value={newPrayerText}
@@ -1364,13 +1365,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   accessibilityRole="button"
                   onPress={() => {
                     if (!gate()) return;
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    Touch.tap();
                     setShowPrayerInput(true);
                   }}
                   activeOpacity={PressOpacity.default}
                   style={jStyles.addPrayerButton}
                 >
-                  <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
+                  <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
                   <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
                     Add a prayer request
                   </Text>
@@ -1414,7 +1415,7 @@ const jStyles = StyleSheet.create({
   headerButton: {
     padding: Spacing['2'],
   },
-  doneButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
+  doneButton: { minHeight: Size.touch, minWidth: Size.touch, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
   saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
   modeSelector: { marginHorizontal: Spacing['6'], marginBottom: Spacing['2'] },
@@ -1429,7 +1430,7 @@ const jStyles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: Spacing['1'],
-    minHeight: 44,
+    minHeight: Size.touch,
     marginBottom: Spacing['2'],
   },
   scriptureAnchorText: {
@@ -1499,7 +1500,7 @@ const jStyles = StyleSheet.create({
   },
   questionInputCard: {
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     padding: Spacing['3.5'],
   },
   questionTextInput: {
@@ -1524,7 +1525,7 @@ const jStyles = StyleSheet.create({
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3.5'],
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   soapLetterBadge: {
     minWidth: 28,
@@ -1549,7 +1550,7 @@ const jStyles = StyleSheet.create({
   },
   soapInputCard: {
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     padding: Spacing['3.5'],
   },
   soapTextInput: {
@@ -1577,7 +1578,7 @@ const jStyles = StyleSheet.create({
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
     borderRadius: Radius.chip,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
   prayerText: {
@@ -1591,12 +1592,12 @@ const jStyles = StyleSheet.create({
   },
   prayerInputCard: {
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     padding: Spacing['3'],
   },
   prayerTextInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: Size.touch,
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
@@ -1606,7 +1607,7 @@ const jStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    minHeight: 44,
+    minHeight: Size.touch,
     gap: Spacing['1.5'],
     marginTop: Spacing['1'],
   },

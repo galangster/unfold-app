@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -11,9 +10,11 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export type SideRailTab = {
   key: string;
@@ -136,7 +137,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 setMenuOpen((open) => !open);
               }}
               testID="side-rail-menu"
@@ -149,8 +150,8 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               style={styles.tab}
             >
               {showMenu
-                ? <XIcon size={IconSize.xl} color={colors.text} weight="light" />
-                : <ListIcon size={IconSize.xl} color={colors.text} weight="light" />}
+                ? <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                : <ListIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
               <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
             </PressScale>
           </Animated.View>
@@ -170,7 +171,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   accessibilityHint={`Switches to the ${tab.label} tab`}
                   accessibilityShowsLargeContentViewer
                   accessibilityLargeContentTitle={tab.label}
-                  style={[styles.tab, tab.selected && { backgroundColor: alpha(colors.accent, 0.12) }]}
+                  style={[styles.tab, tab.selected && { backgroundColor: alpha(colors.accent, Tint.firm) }]}
                 >
                   {tab.renderIcon()}
                   <Text

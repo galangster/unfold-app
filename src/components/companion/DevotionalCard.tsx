@@ -14,6 +14,8 @@ import { PressOpacity, Spacing } from "@/constants/spacing";
 import { FontFamily, FontSize } from "@/constants/fonts";
 import type { DeepLinkData } from "@/lib/parse-deep-links";
 import { smartQuotes } from '@/lib/smart-quotes';
+import { Tint } from '@/constants/tint';
+import { Size, Stroke } from '@/constants/spacing';
 
 interface Props {
   data: DeepLinkData;
@@ -51,14 +53,14 @@ export function DevotionalCard({ data }: Props) {
       accessibilityRole="button"
       accessibilityLabel={`Open Day ${data.dayNumber} ${data.type === "journal" ? "journal entry" : "reading"}, ${data.preview.title}`}
       style={{
-        backgroundColor: alpha(colors.accent, 0.06),
+        backgroundColor: alpha(colors.accent, Tint.faint),
         borderRadius: Radius.md,
         paddingHorizontal: Spacing['3'],
         paddingVertical: Spacing['2'],
         marginTop: Spacing['3'],
-        minHeight: Spacing['11'],
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: alpha(colors.accent, 0.22),
+        minHeight: Size.touch,
+        borderWidth: Stroke.hair,
+        borderColor: alpha(colors.accent, Tint.lineStrong),
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing['1.5'] }}>

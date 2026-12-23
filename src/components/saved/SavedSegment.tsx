@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
@@ -39,6 +38,7 @@ import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Chip } from '@/components/ui/Chip';
 import { Hold } from '@/constants/animations';
+import { Touch } from '@/lib/haptics';
 
 const UNDO_DURATION_MS = Hold.undo;
 
@@ -88,7 +88,7 @@ export function useSavedUndo() {
     if (timerRef.current) clearTimeout(timerRef.current);
     useUnfoldStore.setState((state) => undoSavedDeletions(state, actions));
     setActions([]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
   }, [actions]);
 
   return {
@@ -252,7 +252,7 @@ export function SavedFilters({ list }: { list: SavedList }) {
       total={total}
       counts={counts}
       onChange={(nextSource, nextType) => {
-        Haptics.selectionAsync();
+        Touch.select();
         setFilter(nextSource, nextType);
       }}
     />
@@ -305,7 +305,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
 
   const openSavedItem = useCallback(
     (item: SavedItem) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (item.source === 'devotional') {
         const h = item.raw as Highlight;
         router.push({
@@ -330,7 +330,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
 
   const openBookmark = useCallback(
     (item: SavedBookmarkItem) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       router.push({
         pathname: resolveStackRoute(hostTab, 'reading'),
         params: {

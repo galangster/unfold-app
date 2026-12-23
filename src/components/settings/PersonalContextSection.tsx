@@ -2,10 +2,9 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
@@ -23,6 +22,7 @@ import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Touch } from '@/lib/haptics';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -49,7 +49,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
 
   const openEditor = useCallback(() => {
     if (isSaving) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setDraft(createPersonalContextDraft(user, storeCompanionName));
     setSyncNotice(null);
     setExpanded(true);
@@ -57,7 +57,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
 
   const handleSave = useCallback(async () => {
     if (!user || isSaving) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setIsSaving(true);
     const result = await savePersonalContextDraft({
       draft,
@@ -77,7 +77,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
   // at the top closes the editor too, and one stray tap there used to drop it all.
   const handleCancel = useCallback(() => {
     if (isSaving) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const close = () => {
       setDraft(createPersonalContextDraft(user, storeCompanionName));
       setExpanded(false);
@@ -130,7 +130,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
             flexDirection: 'row',
             alignItems: 'center',
             padding: Spacing['4'],
-            borderBottomWidth: expanded || children ? 1 : 0,
+            borderBottomWidth: expanded || children ? Stroke.line : 0,
             borderBottomColor: colors.border,
           }}
         >
@@ -178,13 +178,13 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
           <CaretDownIcon
             size={IconSize.md}
             color={colors.textMuted}
-            weight="light"
+            weight={IconWeight.base}
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
           />
         </TouchableOpacity>
 
         {expanded ? (
-          <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? 1 : 0, borderBottomColor: colors.border }}>
+          <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? Stroke.line : 0, borderBottomColor: colors.border }}>
             <View>
               <Text
                 style={{

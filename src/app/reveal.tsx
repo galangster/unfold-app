@@ -18,7 +18,6 @@ import Animated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { CaretUp } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -47,7 +46,8 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
 import { Duration, Ease, Loop, Narrative, Spring, beat, Delay } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { Touch } from '@/lib/haptics';
 
 // Gesture thresholds
 const APPROACH_THRESHOLD = -40;
@@ -303,7 +303,7 @@ export default function RevealScreen() {
       return;
     }
     hasNavigated.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     // Mark this day as revealed — teaser card won't show again
     markDayAsRevealed(revealTarget.devotionalId, revealTarget.dayNumber);
     const { currentDevotionalId, devotionals: latestDevotionals } = useUnfoldStore.getState();
@@ -366,11 +366,11 @@ export default function RevealScreen() {
   }, [revealTarget, router, markDayAsRevealed, setCurrentDevotional, setResumeContext]);
 
   const fireApproachHaptic = useCallback(() => {
-    Haptics.selectionAsync();
+    Touch.select();
   }, []);
 
   const fireCommitHaptic = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
   }, []);
 
   const createPanGesture = useCallback(
@@ -436,7 +436,7 @@ export default function RevealScreen() {
   // lifts, then navigates) so the two ways in feel like the same action.
   const activateReveal = useCallback(() => {
     if (hasNavigated.current || isPullingSeries) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     AccessibilityInfo.announceForAccessibility('Revealing today’s reading');
     if (reducedMotion) {
       navigateToReading();
@@ -542,7 +542,7 @@ export default function RevealScreen() {
         <GestureDetector gesture={promptPanGesture}>
         <Animated.View style={[styles.swipePrompt, promptStyle]}>
           <Animated.View style={chevronStyle}>
-            <CaretUp size={IconSize['2xl']} color={colors.text} weight="light" />
+            <CaretUp size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
           </Animated.View>
 
           {reducedMotion || !focused ? (

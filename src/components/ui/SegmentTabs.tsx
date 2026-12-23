@@ -2,13 +2,13 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
-import * as Haptics from 'expo-haptics';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
 
 export type SegmentTab<T extends string> = { id: T; label: string; /** How many it holds. */ count?: number };
 
@@ -72,7 +72,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
             key={tab.id}
             onPress={() => {
               if (selected) return;
-              if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              if (haptic) Touch.tap();
               onChange(tab.id);
             }}
             activeOpacity={PressOpacity.default}
@@ -96,22 +96,22 @@ export const SegmentTabs = memo(SegmentTabsRow) as typeof SegmentTabsRow;
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'stretch',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   inset: { marginHorizontal: Spacing['4'] },
   rowStacked: { flexDirection: 'column' },
   line: { position: 'absolute', bottom: 0, left: 0, height: 2, borderRadius: Radius.full },
   tab: {
     flex: 1,
-    minHeight: 44,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing['2'],
   },
-  tabStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: Spacing['2'], borderBottomWidth: 2 },
+  tabStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: Spacing['2'], borderBottomWidth: Stroke.ring },
   label: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,

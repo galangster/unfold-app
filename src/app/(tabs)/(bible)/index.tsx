@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
@@ -49,7 +48,7 @@ import {
   type BibleHubView,
 } from '@/lib/bible-hub-view-preference';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -64,6 +63,7 @@ import { Fixed } from '@/constants/colors';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -182,7 +182,7 @@ export default function BibleHomeScreen() {
   }, [viewMode]);
 
   const handleBookPress = useCallback((book: BibleBookInfo) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (book.chapterCount === 1) {
       router.push(`/(tabs)/(bible)/reader?bookId=${book.id}&chapter=1&verse=1`);
     } else {
@@ -192,14 +192,14 @@ export default function BibleHomeScreen() {
 
   const handleChapterPress = useCallback((chapter: number) => {
     if (!selectedBook) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setSelectedBook(null);
     router.push(`/(tabs)/(bible)/reader?bookId=${selectedBook.id}&chapter=${chapter}&verse=1`);
   }, [selectedBook, router]);
 
   const handleContinueReading = useCallback(() => {
     if (!lastPosition) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push(`/(tabs)/(bible)/reader?bookId=${lastPosition.bookId}&chapter=${lastPosition.chapter}&verse=${lastPosition.verse ?? 1}`);
   }, [lastPosition, router]);
 
@@ -427,7 +427,7 @@ export default function BibleHomeScreen() {
               <Text key={fontScale} style={[styles.continueRef, { color: colors.text }]}>
                 {citationBookName(lastPosition.bookName)} {lastPosition.chapter}
               </Text>
-              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
+              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -481,7 +481,7 @@ export default function BibleHomeScreen() {
                   hitSlop={8}
                   style={styles.closeButton}
                 >
-                  <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                  <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
                 </PressScale>
               </View>
 
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   },
   searchResult: {
     paddingVertical: Spacing['3.5'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   searchResultRef: {
     fontFamily: FontFamily.uiMedium,
@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
     borderRadius: Radius.sm,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   bookName: {
     fontFamily: FontFamily.ui,

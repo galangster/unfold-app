@@ -44,7 +44,7 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
@@ -79,7 +79,7 @@ function EndedTimerNotice({
         accessibilityRole="button"
         accessibilityLabel="Dismiss timer notice"
         onPress={onDismiss}
-        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
       >
         <XIcon size={IconSize.lg} color={colors.textMuted} />
       </TouchableOpacity>

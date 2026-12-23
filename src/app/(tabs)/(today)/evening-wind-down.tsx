@@ -16,7 +16,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { MoonIcon, ArrowClockwiseIcon } from '@/components/icons';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
@@ -26,7 +25,7 @@ import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Duration, Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -54,6 +53,7 @@ import { localDayKey } from '@/lib/home-devotional-state';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Touch } from '@/lib/haptics';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -102,7 +102,7 @@ function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
       width: 120,
       height: 120,
       borderRadius: Radius.full,
-      borderWidth: 1.5,
+      borderWidth: Stroke.strong,
       borderColor: color,
       opacity,
       transform: [{ scale }],
@@ -397,7 +397,7 @@ export default function EveningWindDownScreen() {
         <View style={spread ? adaptivePanesFrameStyle(spread) : clusterFrameStyle}>
         <ScreenHeader
           onBack={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             exitWindDown();
           }}
           right={isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
@@ -431,7 +431,7 @@ export default function EveningWindDownScreen() {
           >
             <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['6'] }}>
               <MoonRipples color={colors.accent} />
-              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
             </View>
 
             <Text
@@ -507,7 +507,7 @@ export default function EveningWindDownScreen() {
                   <TouchableOpacity
                     activeOpacity={PressOpacity.default}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                       setReflectAnyway(true);
                     }}
                     style={{ marginTop: Spacing['2'], paddingVertical: Spacing['3'], paddingHorizontal: Spacing['5'] }}
@@ -565,7 +565,7 @@ export default function EveningWindDownScreen() {
                 <Button
                   variant="secondary"
                   label="Try again"
-                  icon={<ArrowClockwiseIcon weight="light" />}
+                  icon={<ArrowClockwiseIcon weight={IconWeight.base} />}
                   onPress={() => refetchExamen()}
                 />
               </Animated.View>

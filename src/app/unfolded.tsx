@@ -25,7 +25,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import {
   XIcon,
   SunIcon,
@@ -43,7 +42,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { format } from 'date-fns';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
 import { Duration, Loop, Narrative, Ease, Delay, beat } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
@@ -57,6 +56,8 @@ import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 
@@ -108,7 +109,7 @@ function CountUp({
         rafId = requestAnimationFrame(animate);
       } else if (!hasCompleted.current) {
         hasCompleted.current = true;
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        Touch.press();
         onComplete?.();
       }
     };
@@ -279,7 +280,7 @@ function PulsingRing({ delay, size, color }: { delay: number; size: number; colo
           width: size,
           height: size,
           borderRadius: size / 2,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: color,
         },
         animStyle,
@@ -436,7 +437,7 @@ function DaysCard({ data }: { data: RecapData }) {
   return (
     <View style={s.fullCard}>
       <Reveal delay={0}>
-        <SunIcon size={IconSize['2xl']} color={accent} weight="light" />
+        <SunIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Days with God</Text>
@@ -561,7 +562,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
   return (
     <View style={s.fullCard}>
       <Reveal delay={0}>
-        <BookOpenIcon size={IconSize['2xl']} color={accent} weight="light" />
+        <BookOpenIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Scripture map</Text>
@@ -652,7 +653,7 @@ function HeartCard({ data }: { data: RecapData }) {
   return (
     <View style={s.fullCard}>
       <Reveal delay={0}>
-        <HeartIcon size={IconSize['2xl']} color={accent} weight="light" />
+        <HeartIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Heart check</Text>
@@ -710,7 +711,7 @@ function JournalCard({ data }: { data: RecapData }) {
   return (
     <View style={s.fullCard}>
       <Reveal delay={0}>
-        <PencilLineIcon size={IconSize['2xl']} color={accent} weight="light" />
+        <PencilLineIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Journal depth</Text>
@@ -777,7 +778,7 @@ function StreakCard({ data }: { data: RecapData }) {
   return (
     <View style={s.fullCard}>
       <Reveal delay={0}>
-        <FireIcon size={IconSize['2xl']} color={accent} weight="light" />
+        <FireIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Your streak</Text>
@@ -800,8 +801,8 @@ function StreakCard({ data }: { data: RecapData }) {
 
       {data.currentStreak > 0 && (
         <Reveal delay={beat(4)}>
-          <View style={[s.streakBadge, { backgroundColor: alpha(accent, 0.13) }]}>
-            <FireIcon size={IconSize.sm} color={accent} weight="fill" />
+          <View style={[s.streakBadge, { backgroundColor: alpha(accent, Tint.firm) }]}>
+            <FireIcon size={IconSize.sm} color={accent} weight={IconWeight.on} />
             <Text style={[s.streakBadgeText, { color: accent }]}>
               {data.currentStreak} day streak right now
             </Text>
@@ -829,13 +830,13 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
 
   useEffect(() => {
     setShowBurst(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
   }, []);
 
   const handleShare = useCallback(async () => {
     if (isSharing) return;
     setIsSharing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
 
     try {
       if (!shareCardRef.current) {
@@ -910,7 +911,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
           label="Share your story"
           loading={isSharing}
           loadingLabel="Preparing…"
-          icon={<ShareNetworkIcon weight="bold" />}
+          icon={<ShareNetworkIcon weight={IconWeight.small} />}
           onPress={handleShare}
         />
       )}
@@ -1030,7 +1031,7 @@ function Recap() {
       if (isAnimating.current) return;
       if (index < 0 || index >= pages.length) return;
       isAnimating.current = true;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       setCurrentCard(index);
       setCardContentHeight(0);
       if (animTimerRef.current) clearTimeout(animTimerRef.current);
@@ -1099,7 +1100,7 @@ function Recap() {
   const handleClose = useCallback(() => {
     if (isClosing) return;
     setIsClosing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     // Unmount heavy particle animations before exit transition to prevent freeze
     setTimeout(() => {
       try {
@@ -1205,7 +1206,7 @@ function Recap() {
               accessibilityLabel="Close stories"
               accessibilityRole="button"
             >
-              <XIcon size={IconSize.lg} color={DarkColors.textMuted} weight="bold" />
+              <XIcon size={IconSize.lg} color={DarkColors.textMuted} weight={IconWeight.small} />
             </PressScale>
           </View>
         </View>
@@ -1445,7 +1446,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing['2'],
     marginBottom: Spacing['3'],
-    textShadowColor: alpha(DarkColors.accent, 0.4),
+    textShadowColor: alpha(DarkColors.accent, Tint.bold),
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 40,
   },
@@ -1467,12 +1468,12 @@ const s = StyleSheet.create({
   },
   narrativePill: {
     marginTop: Spacing['7'],
-    backgroundColor: alpha(DarkColors.accent, 0.08),
+    backgroundColor: alpha(DarkColors.accent, Tint.soft),
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3'],
     borderRadius: Radius.xl,
-    borderWidth: 1,
-    borderColor: alpha(DarkColors.accent, 0.15),
+    borderWidth: Stroke.line,
+    borderColor: alpha(DarkColors.accent, Tint.wash),
   },
   narrativeText: {
     fontFamily: FontFamily.body,

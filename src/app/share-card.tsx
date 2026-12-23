@@ -12,7 +12,6 @@ import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import { cacheDirectory, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
@@ -26,7 +25,7 @@ import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon 
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
@@ -41,6 +40,8 @@ import { PressScale } from '@/components/ui/PressScale';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { buildShareCard, SHARE_CARD_FONTS } from '@/lib/share-card-image';
 import { SHARE_CARD, fitShareCard, verseType } from '@/lib/share-card-layout';
+import { Tint, Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 const THEME_KEY = 'unfold.share-card-theme.v1';
 
@@ -92,7 +93,7 @@ function cardInks(onDark: boolean) {
     textColor: alpha(ink, onDark ? 0.92 : 0.88),
     subtleColor: alpha(ink, 0.65),
     markColor: ink,
-    dividerColor: alpha(ink, onDark ? 0.16 : 0.12),
+    dividerColor: alpha(ink, onDark ? Tint.wash : Tint.firm),
   };
 }
 
@@ -208,7 +209,7 @@ export default function ShareCardScreen() {
   const handleShare = useCallback(async () => {
     if (isSharing) return;
     setIsSharing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     try {
       const uri = await generateImage();
       if (!uri) {
@@ -262,12 +263,12 @@ export default function ShareCardScreen() {
       }
       await MediaLibrary.createAssetAsync(uri);
       setSaved(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
       Alert.alert('Could not save the image', 'Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     } finally {
       setIsSaving(false);
     }
@@ -284,11 +285,11 @@ export default function ShareCardScreen() {
         disabled={isBusy}
         onPress={() => {
           if (isLocked) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Touch.warning();
             router.push('/paywall');
             return;
           }
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          Touch.tap();
           setChosenTheme(item.id);
           mmkvStorage.setItem(THEME_KEY, item.id);
         }}
@@ -302,7 +303,7 @@ export default function ShareCardScreen() {
           <View style={[s.themeSwatch, { backgroundColor: item.bg, opacity: isLocked ? DISABLED_OPACITY : 1 }]}>
             {isLocked && (
               <View style={s.lockBadge}>
-                <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
+                <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight={IconWeight.on} />
               </View>
             )}
           </View>
@@ -322,7 +323,7 @@ export default function ShareCardScreen() {
   return (
     // The page behind the card is black in both themes, so its buttons are too.
     <AlwaysDarkTheme>
-    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94), paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, Veil.nearly), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} numberOfLines={1} style={s.title}>
@@ -335,7 +336,7 @@ export default function ShareCardScreen() {
           accessibilityLabel="Close share card"
           accessibilityRole="button"
         >
-          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, 0.7)} weight="light" />
+          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, 0.7)} weight={IconWeight.base} />
         </PressScale>
       </View>
 
@@ -454,7 +455,7 @@ export default function ShareCardScreen() {
             size="lg"
             shape="pill"
             haptic={false}
-            icon={saved ? <CheckIcon /> : <DownloadSimpleIcon weight="light" />}
+            icon={saved ? <CheckIcon /> : <DownloadSimpleIcon weight={IconWeight.base} />}
             label={saved ? 'Saved' : 'Save image'}
             loading={isSaving}
             disabled={isBusy}
@@ -466,7 +467,7 @@ export default function ShareCardScreen() {
             size="lg"
             shape="pill"
             haptic={false}
-            icon={<UploadSimpleIcon weight="light" />}
+            icon={<UploadSimpleIcon weight={IconWeight.base} />}
             label="Share image"
             loading={isSharing}
             disabled={isBusy}
@@ -500,8 +501,8 @@ const s = StyleSheet.create({
     color: Fixed.white,
   },
   closeButton: {
-    width: Spacing[11],
-    height: Spacing[11],
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -517,7 +518,7 @@ const s = StyleSheet.create({
     // Drawn outside the layout, so dark cards stand out and the words still
     // wrap exactly where they do in the image.
     outlineWidth: 1,
-    outlineColor: alpha(Fixed.white, 0.16),
+    outlineColor: alpha(Fixed.white, Tint.wash),
   },
   textContainer: {
     flex: 1,
@@ -541,7 +542,7 @@ const s = StyleSheet.create({
   themeRing: {
     padding: Spacing[1],
     borderRadius: Radius.full,
-    borderWidth: 1.5,
+    borderWidth: Stroke.strong,
     borderColor: 'transparent',
   },
   themeRingActive: {
@@ -551,8 +552,8 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.3),
+    borderWidth: Stroke.line,
+    borderColor: alpha(Fixed.white, Tint.ring),
     alignItems: 'center',
     justifyContent: 'center',
   },

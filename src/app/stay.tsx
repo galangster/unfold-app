@@ -4,7 +4,6 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import * as Haptics from 'expo-haptics';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
@@ -22,6 +21,7 @@ import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { stripOuterQuotes } from '@/lib/cn';
 import { parsePositiveInteger } from '@/lib/reveal-params';
+import { Touch } from '@/lib/haptics';
 
 type StayFocus = 'prayer' | 'passage';
 
@@ -111,7 +111,7 @@ export default function StayScreen() {
   const primaryFontSize = Math.round(fontSizes.scripture * 1.2);
 
   const handleDone = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     // With no reading there is nothing to go back to, so the button says where it leads.
     if (!day) router.replace('/(tabs)/(today)');
     else dismissOr(router, '/(tabs)/(today)');

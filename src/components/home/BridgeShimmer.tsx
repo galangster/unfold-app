@@ -20,6 +20,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { ColorTheme } from '@/constants/colors';
+import { Tint } from '@/constants/tint';
 
 interface Props {
   colors: ColorTheme;
@@ -60,8 +61,8 @@ export function BridgeShimmer({ colors, active = true }: Props) {
       <TodayCompanionBubble colors={colors} text={loadingText} active={active}>
         <Text style={[styles.title, { color: colors.text }]}>{loadingText}</Text>
         <Animated.View style={[styles.skeletonGroup, shimmerStyle]}>
-          <View style={[styles.skeletonLine, styles.skeletonLong, { backgroundColor: alpha(colors.text, 0.1) }]} />
-          <View style={[styles.skeletonLine, styles.skeletonShort, { backgroundColor: alpha(colors.text, 0.075) }]} />
+          <View style={[styles.skeletonLine, styles.skeletonLong, { backgroundColor: alpha(colors.text, Tint.fill) }]} />
+          <View style={[styles.skeletonLine, styles.skeletonShort, { backgroundColor: alpha(colors.text, Tint.soft) }]} />
         </Animated.View>
       </TodayCompanionBubble>
     </Animated.View>

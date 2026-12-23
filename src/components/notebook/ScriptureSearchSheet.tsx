@@ -39,7 +39,6 @@ import {
   keyboardAdjustedSheetMaxHeight,
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
-import * as Haptics from 'expo-haptics';
 import {
   BookBookmarkIcon,
   MagnifyingGlassIcon,
@@ -50,7 +49,7 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
@@ -64,6 +63,7 @@ import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -163,7 +163,7 @@ export function ScriptureSearchSheet({
     if (dismissing.current) return;
     dismissing.current = true;
     Keyboard.dismiss();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
 
@@ -245,7 +245,7 @@ export function ScriptureSearchSheet({
 
   const handlePillPress = useCallback(
     (ref: ScriptureRef) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       setQuery(ref.reference);
       fetchVerseText(ref.reference);
     },
@@ -255,7 +255,7 @@ export function ScriptureSearchSheet({
   const handleInsert = useCallback(() => {
     if (!verseResult || !parsedRef || dismissing.current) return;
     dismissing.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     Keyboard.dismiss();
     onInsert({
       reference: verseResult.reference,
@@ -286,7 +286,7 @@ export function ScriptureSearchSheet({
       </GestureDetector>
 
         <View style={[sheetStyles.header, sheetStyles.headerPad]}>
-          <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
+          <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
           <Text accessibilityRole="header" style={[sheetStyles.headerTitle, { color: colors.text }]}>
             Insert Scripture
           </Text>
@@ -297,7 +297,7 @@ export function ScriptureSearchSheet({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={sheetStyles.closeButton}
           >
-            <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
+            <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />
           </PressScale>
         </View>
       </View>
@@ -361,7 +361,7 @@ export function ScriptureSearchSheet({
 
         {searchState === 'not-found' && (
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
+            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
               Verse not found. Try a reference like "John 3:16"
             </Text>
@@ -370,7 +370,7 @@ export function ScriptureSearchSheet({
 
         {searchState === 'error' && (
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
+            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
               Something went wrong. Please try again.
             </Text>
@@ -408,7 +408,7 @@ export function ScriptureSearchSheet({
               haptic={false}
               label="Insert"
               accessibilityLabel={`Insert ${verseResult.reference} into note`}
-              icon={<ArrowRightIcon weight="bold" />}
+              icon={<ArrowRightIcon weight={IconWeight.small} />}
               iconPosition="right"
               onPress={handleInsert}
             />
@@ -477,7 +477,7 @@ const sheetStyles = StyleSheet.create({
     flexShrink: 1,
   },
   previewCard: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     borderRadius: Radius.md,
     padding: Spacing['4'],
     marginBottom: Spacing['4'],

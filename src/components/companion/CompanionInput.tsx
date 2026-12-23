@@ -18,13 +18,12 @@ import {
   Linking,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import * as Haptics from 'expo-haptics';
 import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
@@ -35,6 +34,7 @@ import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Touch } from '@/lib/haptics';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
@@ -61,8 +61,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   actionFrame: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -162,13 +162,13 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
       return;
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     setText('');
   }, [canSend, text, opening, tooLong, onSend, setText, draftKey]);
 
   const handleStop = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     onStop();
   }, [onStop]);
 
@@ -205,7 +205,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     <View
       style={{
         backgroundColor: colors.background,
-        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopWidth: Stroke.hair,
         borderTopColor: colors.border,
         paddingHorizontal: besideRail ? Spacing['4'] : Spacing['2'],
         paddingVertical: Spacing['2'],
@@ -261,13 +261,13 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: colors.inputBackground,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
           // A pill at one line. Fixed, so taller text stays inside the corners.
           borderRadius: Radius['2xl'],
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['0.5'],
-          minHeight: 44,
+          minHeight: Size.touch,
         }}
       >
         <TextInput
@@ -333,7 +333,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             style={styles.actionFrame}
           >
             <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
-              <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+              <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
             </View>
           </PressScale>
         )}
@@ -346,7 +346,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             style={styles.actionFrame}
           >
             <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
-              <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
+              <StopIcon size={IconSize.sm} color={colors.background} weight={IconWeight.on} />
             </View>
           </PressScale>
         ) : canSend ? (
@@ -362,7 +362,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               <ArrowUpIcon
                 size={IconSize.lg}
                 color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
-                weight="bold"
+                weight={IconWeight.small}
               />
             </View>
           </PressScale>

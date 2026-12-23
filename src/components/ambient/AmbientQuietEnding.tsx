@@ -29,7 +29,7 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 
@@ -98,7 +98,7 @@ export function AmbientQuietEnding({
         >
           <View style={styles.symbol}>
             {quiet ? (
-              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
             ) : (
               <CheckIcon size={IconSize['3xl']} color={colors.accent} />
             )}
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },

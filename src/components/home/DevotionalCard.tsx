@@ -27,7 +27,7 @@ import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
@@ -58,6 +58,7 @@ import { useSideRail } from '@/hooks/useSideRail';
 import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
 import { dayFraming, weekProgressLabel, type DayFraming } from '@/lib/series-weeks';
 import { Glow } from '@/constants/shadows';
+import { Tint } from '@/constants/tint';
 
 // ─── Props ──────────────────────────────────────────────────────
 
@@ -445,7 +446,7 @@ function NonblockingInitialResume({
       accessibilityRole="button"
       accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
       testID="home-pending-initial-resume-inline"
-      style={[styles.nonblockingResume, { borderColor: alpha(colors.accent, 0.28) }]}
+      style={[styles.nonblockingResume, { borderColor: alpha(colors.accent, Tint.ring) }]}
     >
       <Text style={[styles.nonblockingResumeTitle, { color: colors.text }]}>
         {PENDING_INITIAL_RESUME_TITLE}
@@ -1006,7 +1007,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                       backgroundColor: Platform.OS === 'ios'
                         ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
                         : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
-                      borderColor: alpha(colors.accent, 0.25),
+                      borderColor: alpha(colors.accent, Tint.edge),
                     },
                   ]}
                 >
@@ -1017,7 +1018,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                       style={StyleSheet.absoluteFill}
                     />
                   )}
-                  <CheckIcon size={IconSize.xs} color={colors.accent} weight="bold" />
+                  <CheckIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.small} />
                   <Text style={[styles.completedStatusText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     Completed
                   </Text>
@@ -1121,7 +1122,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 styles.heroActions,
                 hasCompletedToday && styles.heroActionsSecondary,
                 {
-                  borderColor: alpha(colors.accent, hasCompletedToday ? 0.25 : 0.24),
+                  borderColor: alpha(colors.accent, hasCompletedToday ? Tint.edge : Tint.edge),
                   backgroundColor: Platform.OS === 'ios'
                     ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
                     : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
@@ -1169,7 +1170,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 style={styles.heroNewSeriesButton}
               >
                 <View style={styles.heroNewSeriesInner}>
-                  <PlusIcon size={IconSize.md} color={colors.accent} weight="regular" />
+                  <PlusIcon size={IconSize.md} color={colors.accent} weight={IconWeight.firm} />
                   <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
                 </View>
               </TouchableOpacity>
@@ -1333,7 +1334,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['5'],
   },
   nonblockingResume: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -1407,7 +1408,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['2.5'],
     paddingVertical: Spacing['1'],
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     overflow: 'hidden',
   },
   completedStatusText: {
@@ -1499,12 +1500,12 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['5'],
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     marginTop: Spacing['1'],
     overflow: 'hidden',
   },
   heroActionsSecondary: {
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
   },
@@ -1533,7 +1534,7 @@ const styles = StyleSheet.create({
   heroReflectLink: {
     alignSelf: 'flex-start',
     marginTop: Spacing['3'],
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
   },
   heroReflectLinkText: {
@@ -1543,7 +1544,7 @@ const styles = StyleSheet.create({
   heroNewSeriesButton: {
     alignSelf: 'flex-start',
     marginTop: Spacing['3'],
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
   },
   heroNewSeriesInner: {

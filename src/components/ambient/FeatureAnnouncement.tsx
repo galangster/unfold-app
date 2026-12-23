@@ -29,7 +29,7 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -332,7 +332,7 @@ export function FeatureAnnouncement({
         <>
           {page.kind === 'bookshelf' ? (
             <View style={styles.visual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <BooksIcon size={IconSize['7xl']} color={colors.accent} weight="light" />
+              <BooksIcon size={IconSize['7xl']} color={colors.accent} weight={IconWeight.base} />
             </View>
           ) : null}
           {page.kind === 'companion' ? <CompanionVisual accent={colors.accent} /> : null}
@@ -443,8 +443,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
     right: 12,
     top: 16,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -467,11 +467,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginVertical: Spacing[7],
     paddingVertical: Spacing[4],
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
+    borderTopWidth: Stroke.line,
+    borderBottomWidth: Stroke.line,
   },
   exampleLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
-  taste: { marginVertical: Spacing[7], paddingVertical: Spacing[5], borderTopWidth: 1, borderBottomWidth: 1 },
+  taste: { marginVertical: Spacing[7], paddingVertical: Spacing[5], borderTopWidth: Stroke.line, borderBottomWidth: Stroke.line },
   tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
   tasteControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing[5], marginVertical: Spacing[4] },
   play: {
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  waveform: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[1] },
+  waveform: { flex: 1, height: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[1] },
   tasteStatus: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
   meta: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
   elapsedSlot: { alignItems: 'flex-end', justifyContent: 'center' },

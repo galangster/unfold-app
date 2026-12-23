@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { resolveStackRoute } from '@/lib/tab-stack-routes';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
 import {
@@ -100,7 +100,7 @@ export function DevotionalReturnBar() {
           testID="devotional-return-close"
           style={styles.close}
         >
-          <XIcon size={IconSize.lg} color={colors.text} weight="light" />
+          <XIcon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />
         </PressScale>
       </View>
     </View>
@@ -113,9 +113,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
   },
   bar: {
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
@@ -123,8 +123,8 @@ const styles = StyleSheet.create({
   },
   continue: { flex: 1 },
   close: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

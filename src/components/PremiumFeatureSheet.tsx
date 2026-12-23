@@ -19,7 +19,6 @@ import {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
   PaletteIcon,
@@ -38,11 +37,13 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetFrame } from '@/components/ui/SheetFrame';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -184,7 +185,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
   }, [visible]);
 
   const handleStartTrial = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     // Navigate immediately, then close the sheet.
     // Previous approach (close → delayed navigate) failed because the
     // useEffect cleanup cleared the timer when visible changed to false.
@@ -193,7 +194,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
   };
 
   const dismissSheet = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
 
@@ -217,8 +218,8 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={pfStyles.content}>
         {/* Icon + headline */}
         <View style={pfStyles.centerContent}>
-          <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
-            <IconComponent size={IconSize['3xl']} color={colors.accent} weight="light" />
+          <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, Tint.soft) }]}>
+            <IconComponent size={IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
           </View>
 
           <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
@@ -239,7 +240,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
         {/* Trial reassurance */}
         <View style={pfStyles.reassuranceRow}>
-          <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
+          <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} style={pfStyles.shieldIcon} />
           <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
             Cancel anytime. No commitment.
           </Text>

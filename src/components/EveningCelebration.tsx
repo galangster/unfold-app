@@ -39,7 +39,6 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Narrative, beat } from '@/constants/animations';
@@ -53,6 +52,7 @@ import {
   starFrame,
 } from '@/lib/evening-twinkle';
 import { DarkColors } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
 
 // ─── Single twinkling star ───────────────────────────────────────────────────
 // A star owns no animation: it reads the shared sky clocks and derives its
@@ -228,7 +228,7 @@ export function EveningCelebration({
 
   useEffect(() => {
     if (visible) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      Touch.soft();
 
       if (reducedMotion) {
         overlayOpacity.value = 1;

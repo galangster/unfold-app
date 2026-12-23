@@ -29,7 +29,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import LottieView from 'lottie-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -37,7 +36,7 @@ import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease, Spring, Narrative, Loop } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
@@ -84,6 +83,8 @@ import { DarkColors } from '@/constants/colors';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
+import { Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 /** The halo behind the action breathes between this and full. */
 const HALO_REST = 0.55;
@@ -324,7 +325,7 @@ function StackCard({
         styles.stackCard,
         {
           backgroundColor: colors.backgroundElevated,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
         },
         animStyle,
@@ -582,7 +583,7 @@ function ScreenProductInAction({
       {mockupSize?.overflows && (
         <LinearGradient
           testID="paywall-mockup-fade"
-          colors={[alpha(colors.background, 0), alpha(colors.background, 0.85), colors.background]}
+          colors={[alpha(colors.background, 0), alpha(colors.background, Veil.strong), colors.background]}
           style={styles.screen1Gradient}
           pointerEvents="none"
         />
@@ -758,7 +759,7 @@ function ScreenPricing({
     });
 
   const handleCardTap = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     AccessibilityInfo.announceForAccessibility(spokenReview((activeReviewIndex + 1) % REVIEWS.length));
     dismissX.value = withTiming(-screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
@@ -860,7 +861,7 @@ function ScreenPricing({
                 : colors.inputBackground,
               borderColor:
                 selectedPlan === 'monthly' ? colors.accent : colors.border,
-              borderWidth: selectedPlan === 'monthly' ? 2 : 1,
+              borderWidth: selectedPlan === 'monthly' ? Stroke.ring : Stroke.line,
             },
           ]}
         >
@@ -952,7 +953,7 @@ function ScreenPricing({
                   : colors.inputBackground,
                 borderColor:
                   selectedPlan === 'yearly' ? colors.accent : colors.border,
-                borderWidth: selectedPlan === 'yearly' ? 2 : 1,
+                borderWidth: selectedPlan === 'yearly' ? Stroke.ring : Stroke.line,
               },
             ]}
           >
@@ -1205,7 +1206,7 @@ function BottomCTA({
           (and dropping "free" from the CTA/disclosure) keeps us honest. */}
       {effectiveHasTrial && (
         <View style={styles.noPaymentRow}>
-          <CheckIcon size={IconSize.sm} color={colors.accent} weight="bold" />
+          <CheckIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} />
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
@@ -1386,7 +1387,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   // -----------------------------------------------------------------------
 
   const nextPage = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.min(p + 1, totalPages - 1));
   }, [totalPages]);
 
@@ -1457,7 +1458,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     if (advancedRef.current) return false;
     advancedRef.current = true;
     setEntitlementPendingMessage(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     try {
       onPurchaseSuccessRef.current(exit);
     } catch (error: unknown) {
@@ -1490,7 +1491,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       }
       setEntitlementPendingMessage(null);
       setPurchaseError(entitlementPendingMessage);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
     });
     return () => controller.abort();
   }, [entitlementPendingMessage, advanceOnce]);
@@ -1502,7 +1503,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   const handlePurchase = useCallback(() => runGuardedPaywallFlow({
     setLoading: setIsLoading,
     setError: setPurchaseError,
-    onError: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+    onError: () => Touch.error(),
     run: async () => {
       let pkg = selectedPlan === 'yearly' ? yearlyPackage : monthlyPackage;
       if (!pkg) {
@@ -1547,7 +1548,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           return;
         case 'error':
           setPurchaseError(decision.message);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          Touch.error();
           return;
       }
     },
@@ -1564,7 +1565,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
 
   const handleDecideLater = useCallback(() => {
     if (entitlementPendingMessage !== null) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onDecideLater();
   }, [entitlementPendingMessage, onDecideLater]);
 
@@ -1577,7 +1578,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     setLoading: setIsLoading,
     setError: setPurchaseError,
     errorMessage: 'Could not restore purchases. Please try again.',
-    onError: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+    onError: () => Touch.warning(),
     run: async () => {
       setIsLoading(true);
       setPurchaseError(null);
@@ -1593,9 +1594,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       }
 
       setPurchaseError(outcome.kind === 'error' ? outcome.message : null);
-      Haptics.notificationAsync(
-        Haptics.NotificationFeedbackType.Warning,
-      );
+      Touch.warning();
     },
   }), [advanceOnce]);
 
@@ -1728,7 +1727,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             <TouchableOpacity
               activeOpacity={PressOpacity.none}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 onSkip();
               }}
               hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
@@ -1742,7 +1741,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               activeOpacity={PressOpacity.none}
               testID="paywall-qa-simulate-trial"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 simulateTrialPurchase({
                   trialLengthMs: QA_TRIAL_LENGTH_OPTIONS[0].trialLengthMs,
                   handle: (exit) => {
@@ -1926,7 +1925,7 @@ const styles = StyleSheet.create({
   // ------- Device bezel (Screen 1) -------
   deviceBezel: {
     alignSelf: 'center',
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     // The drawn phone's own corner, not a UI radius.
     // eslint-disable-next-line unfold/design-tokens
     borderRadius: 36,
@@ -2027,7 +2026,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: Size.touch,
     flexShrink: 0,
   },
   yearlyCardWrapper: {
@@ -2072,7 +2071,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['3'],
   },
   ctaButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingVertical: Spacing['3.5'],
     borderRadius: Radius.md,
     alignItems: 'center',

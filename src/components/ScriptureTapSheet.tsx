@@ -3,12 +3,11 @@ import { View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -24,6 +23,8 @@ import type { AskedPassage } from '@/lib/ask-companion';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export interface SavedScripturePassage {
   text: string;
@@ -114,7 +115,7 @@ export function ScriptureTapSheet({
   const motion = useSheetMotion({ visible: visible && !showExplainSheet, reducedMotion });
   const { slideOut } = motion;
   const dismiss = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
   const panGesture = useSheetDrag(motion, dismiss, { verticalOnly: true });
@@ -181,14 +182,14 @@ export function ScriptureTapSheet({
 
   const handleCopy = () => {
     if (!verse) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const translationLabel = verse.translation ? ` (${verse.translation.toUpperCase()})` : '';
     void copy(`${verse.text}\n— ${verse.reference}${translationLabel}`);
   };
 
   const handleBookmark = () => {
     if (!devotionalId || !dayNumber || !verse) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     if (existingBookmark) {
       removeBookmark(existingBookmark.id);
       return;
@@ -209,7 +210,7 @@ export function ScriptureTapSheet({
   const handleReadInBible = () => {
     const nav = parseReferenceForNav(reference);
     if (!nav) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onClose();
     setTimeout(() => {
       router.push(`/(tabs)/(bible)/reader?bookId=${nav.bookId}&chapter=${nav.chapter}&verse=${nav.verse}`);
@@ -218,7 +219,7 @@ export function ScriptureTapSheet({
 
   const handleExplain = () => {
     if (!verse) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(() => setShowExplainSheet(true));
   };
 
@@ -230,13 +231,13 @@ export function ScriptureTapSheet({
       activeOpacity={PressOpacity.default}
       onPress={handleReadInBible}
       accessibilityRole="button"
-      style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
+      style={[s.readCta, { backgroundColor: alpha(colors.accent, Tint.faint) }]}
     >
-      <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
+      <BookOpenIcon size={IconSize.md} color={colors.accent} weight={IconWeight.base} />
       <Text style={[s.readCtaText, { color: colors.accent }]}>
         Read in Bible
       </Text>
-      <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+      <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} style={{ marginLeft: 'auto' }} />
     </PressScale>
   ) : null;
 
@@ -254,7 +255,7 @@ export function ScriptureTapSheet({
                 {reference}
               </Text>
               {verse?.translation && (
-                <View style={[s.translationPill, { backgroundColor: alpha(colors.accent, 0.10) }]}>
+                <View style={[s.translationPill, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
                   <Text style={[s.translationPillText, { color: colors.accent }]}>
                     {verse.translation.toUpperCase()}
                   </Text>
@@ -269,14 +270,14 @@ export function ScriptureTapSheet({
                   activeOpacity={PressOpacity.default}
                   onPress={handleCopy}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, 0.10) : 'transparent' }]}
+                  style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel="Copy verse text"
                 >
                   {copied ? (
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   ) : (
-                    <CopyIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                    <CopyIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   )}
                 </PressScale>
               )}
@@ -287,7 +288,7 @@ export function ScriptureTapSheet({
                   activeOpacity={PressOpacity.default}
                   onPress={handleBookmark}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, 0.10) : 'transparent' }]}
+                  style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel={alreadyBookmarked ? `Remove ${reference} from saved` : `Save ${reference}`}
                   accessibilityState={{ selected: alreadyBookmarked }}
@@ -295,7 +296,7 @@ export function ScriptureTapSheet({
                   <BookmarkSimpleIcon
                     size={IconSize.md}
                     color={alreadyBookmarked ? colors.accent : colors.textMuted}
-                    weight={alreadyBookmarked ? 'fill' : 'light'}
+                    weight={alreadyBookmarked ? IconWeight.on : IconWeight.base}
                   />
                   <Text style={[s.saveLabel, { color: alreadyBookmarked ? colors.accent : colors.textMuted }]}>
                     {alreadyBookmarked ? 'Saved' : 'Save'}
@@ -312,7 +313,7 @@ export function ScriptureTapSheet({
                 accessibilityLabel="Close scripture view"
                 accessibilityRole="button"
               >
-                <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
+                <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />
               </PressScale>
             </View>
           </View>
@@ -337,8 +338,8 @@ export function ScriptureTapSheet({
               style={[
                 s.verseBlock,
                 {
-                  borderTopColor: alpha(colors.accent, 0.18),
-                  borderBottomColor: alpha(colors.accent, 0.10),
+                  borderTopColor: alpha(colors.accent, Tint.line),
+                  borderBottomColor: alpha(colors.accent, Tint.fill),
                 },
               ]}
             >
@@ -351,16 +352,16 @@ export function ScriptureTapSheet({
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleExplain}
-              style={[s.explainCta, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.16) }]}
+              style={[s.explainCta, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.wash) }]}
               accessibilityLabel="Explain this passage"
               accessibilityRole="button"
             >
-              <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
+              <BookOpenIcon size={IconSize.md} color={colors.accent} weight={IconWeight.base} />
               <View style={s.explainCtaTextGroup}>
                 <Text style={[s.explainCtaText, { color: colors.text }]}>Explain this passage</Text>
                 <Text style={[s.explainCtaSubtext, { color: colors.textMuted }]}>Meaning, context, and a prompt for prayer</Text>
               </View>
-              <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+              <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} style={{ marginLeft: 'auto' }} />
             </PressScale>
 
             {readInBible}
@@ -467,7 +468,7 @@ const s = StyleSheet.create({
   },
   saveBtn: {
     minWidth: 64,
-    height: 44,
+    height: Size.touch,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing['2'],
     flexDirection: 'row',
@@ -494,8 +495,8 @@ const s = StyleSheet.create({
 
   // ─── Verse ──────────────────────────────────────
   verseBlock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
+    borderBottomWidth: Stroke.hair,
     paddingHorizontal: Spacing['1'],
     paddingVertical: Spacing['5'],
     marginBottom: Spacing['5'],
@@ -513,7 +514,7 @@ const s = StyleSheet.create({
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     marginBottom: Spacing['3'],
   },
   explainCtaTextGroup: {

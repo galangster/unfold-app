@@ -24,19 +24,19 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
 import { AlwaysDarkTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { useUnfoldStore, ACCENT_THEMES } from '@/lib/store';
+import { Touch } from '@/lib/haptics';
 
 // ─── Page data ───────────────────────────────────────────────────
 
@@ -189,7 +189,7 @@ function PencilWriting({ accent }: { accent: string }) {
       <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP * 2, height: 3, borderRadius: Radius.full, backgroundColor: accent }, line3Style]} />
       {/* Pencil icon — tip tracks end of current line */}
       <Animated.View style={[{ position: 'absolute' }, pencilStyle]}>
-        <PencilSimpleIcon size={ICON_SIZE} color={accent} weight="light" />
+        <PencilSimpleIcon size={ICON_SIZE} color={accent} weight={IconWeight.base} />
       </Animated.View>
     </View>
   );
@@ -219,9 +219,9 @@ function WeekCircleDay({ accent, delay, resetKey }: { accent: string; delay: num
   }));
 
   return (
-    <Animated.View style={[{ width: 30, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: accent }, bgStyle]}>
+    <Animated.View style={[{ width: 30, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: Stroke.strong, borderColor: accent }, bgStyle]}>
       <Animated.View style={checkStyle}>
-        <CheckIcon size={IconSize.md} color={accent} weight="bold" />
+        <CheckIcon size={IconSize.md} color={accent} weight={IconWeight.small} />
       </Animated.View>
     </Animated.View>
   );
@@ -315,7 +315,7 @@ function OpenBook({ accent }: { accent: string }) {
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
           borderTopLeftRadius: Radius.xs, borderBottomLeftRadius: Radius.xs,
-          borderWidth: 1.5, borderColor: accent,
+          borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'right center',
         }, leftCover]}>
           {/* Page inside left cover */}
@@ -346,7 +346,7 @@ function OpenBook({ accent }: { accent: string }) {
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
           borderTopRightRadius: Radius.xs, borderBottomRightRadius: Radius.xs,
-          borderWidth: 1.5, borderColor: accent,
+          borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'left center',
         }, rightCover]}>
           {/* Page inside right cover */}
@@ -590,7 +590,7 @@ function BeatingHeart({ accent }: { accent: string }) {
       />
       {/* Heart icon */}
       <Animated.View style={heartStyle}>
-        <HeartIcon size={IconSize['7xl']} color={accent} weight="fill" />
+        <HeartIcon size={IconSize['7xl']} color={accent} weight={IconWeight.on} />
       </Animated.View>
     </View>
   );
@@ -856,19 +856,19 @@ function HowItWorksPages() {
   const isLastPage = currentPage === FEATURE_PAGES.length - 1;
 
   const navigateToOnboarding = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     router.replace('/onboarding');
   }, [router]);
 
   // Last page uses the Continue button like all other pages (no auto-advance)
 
   const handleSkip = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.replace('/onboarding');
   }, [router]);
 
   const handleContinue = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (isLastPage) {
       navigateToOnboarding();
     } else {
@@ -878,12 +878,12 @@ function HowItWorksPages() {
 
   // Swipe left/right to navigate pages (gesture handler — no scroll API needed)
   const handleSwipeLeft = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.min(p + 1, FEATURE_PAGES.length - 1));
   }, []);
 
   const handleSwipeRight = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.max(p - 1, 0));
   }, []);
 
@@ -908,7 +908,7 @@ function HowItWorksPages() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
         {/* Header */}
-        <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }]}>
+        <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: Size.touch }]}>
           {currentPage > 0 ? (
             <PressScale
               activeOpacity={PressOpacity.default}
@@ -918,7 +918,7 @@ function HowItWorksPages() {
               accessibilityLabel="Go back"
               accessibilityRole="button"
             >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           ) : (
             <View style={{ width: 40, height: 40 }} />
@@ -928,7 +928,7 @@ function HowItWorksPages() {
             onPress={handleSkip}
             accessibilityRole="button"
             accessibilityLabel="Skip introduction"
-            style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text key={`skip-font-${fontScale}`} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.textMuted }}>
               Skip

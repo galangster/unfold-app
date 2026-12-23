@@ -6,7 +6,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 
@@ -44,7 +44,7 @@ export function UndoToast({
         inline ? styles.inline : styles.floating,
         {
           backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: Stroke.hair,
           borderColor: colors.border,
           ...elevated('lg', isDark),
         },

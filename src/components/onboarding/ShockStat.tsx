@@ -11,12 +11,12 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
 
 // Single character that animates in with gold → text color fade
 function StatChar({ char, delay, fontSize, colors }: {
@@ -93,10 +93,10 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
   useEffect(() => {
     // Haptic when stats land
     const timer1 = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
     }, 1000); // after 62% lands
     const timer2 = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      Touch.heavy();
       onReady?.();
     }, reducedMotion ? 600 : 3000); // after 31% and its sentence land
     return () => {

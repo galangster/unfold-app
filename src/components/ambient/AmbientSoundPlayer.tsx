@@ -18,7 +18,7 @@ import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
 import { Ease, Duration, Spring } from '@/constants/animations';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 
 type PlayerDisplay = {
@@ -163,7 +163,7 @@ export function AmbientSoundPlayer({
             <MusicNotesIcon
               size={IconSize.xl}
               color={playing ? colors.accent : colors.textMuted}
-              weight="light"
+              weight={IconWeight.base}
             />
           </View>
           <View style={styles.copy}>
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 68,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     borderRadius: Radius.lg,
     paddingRight: Spacing[1],
   },
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     width: 35,
     height: 35,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing[1] },
   iconButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

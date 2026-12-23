@@ -13,13 +13,14 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { ArrowClockwiseIcon } from '@/components/icons';
 import { Typography } from '@/constants/typography';
 import { buildBubblePath } from '@/lib/bubble-path';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
+import { Tint } from '@/constants/tint';
 
 /* ─────────────────────────────────────────────────────────
  * ANIMATION STORYBOARD — User Message Send
@@ -55,7 +56,7 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null);
-  const bubbleFill = alpha(colors.accent, 0.15);
+  const bubbleFill = alpha(colors.accent, Tint.wash);
   const bubblePath = bubbleSize
     ? buildBubblePath({
         width: bubbleSize.width,
@@ -126,7 +127,7 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
           shape="pill"
           label="Send again"
           accessibilityHint="Asks for a reply to this message"
-          icon={<ArrowClockwiseIcon weight="regular" />}
+          icon={<ArrowClockwiseIcon weight={IconWeight.firm} />}
           onPress={onSendAgain}
           style={{ marginTop: Spacing['3'], marginRight: USER_BUBBLE_TAIL_WIDTH }}
         />

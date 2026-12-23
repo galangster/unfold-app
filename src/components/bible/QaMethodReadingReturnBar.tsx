@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   clearQaMethodReadingReturn,
@@ -76,7 +76,7 @@ export function QaMethodReadingReturnBar() {
           testID="qa-method-reading-return-close"
           style={styles.close}
         >
-          <XIcon size={IconSize.lg} color={colors.text} weight="light" />
+          <XIcon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />
         </TouchableOpacity>
       </View>
     </View>
@@ -92,9 +92,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
   },
   bar: {
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   },
   continue: {
     flex: 1,
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   close: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -9,7 +9,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   resultItem: {
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3.5'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   resultRef: {
     fontFamily: FontFamily.uiMedium,

@@ -7,13 +7,13 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { CompanionAvatar, type CompanionIdleStyle } from '@/components/companion/CompanionAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
 import { PressOpacity } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
+import { Touch } from '@/lib/haptics';
 
 export type { CompanionExpression };
 
@@ -68,7 +68,7 @@ export function CompanionOrb({
   }));
 
   const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (animated && active && !reducedMotion) {
       tapScale.value = withSequence(
         withTiming(0.96, { duration: Duration.instant, easing: Ease.out }),

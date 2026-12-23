@@ -8,7 +8,6 @@ import Animated, {
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
@@ -20,6 +19,7 @@ import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
 import { Button } from '@/components/ui/Button';
 import { completionCopy, completionVariation } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
+import { Touch } from '@/lib/haptics';
 
 // ─── Main component ─────────────────────────────────────────────────────────
 interface CompletionCelebrationProps {
@@ -100,10 +100,10 @@ export function CompletionCelebration({
 
   useEffect(() => {
     if (!visible || AppState.currentState !== 'active') return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+    void Touch.soft();
     const secondTap = setTimeout(() => {
       if (AppState.currentState === 'active') {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Touch.tap();
       }
     }, 100);
     const subscription = AppState.addEventListener('change', (state) => {

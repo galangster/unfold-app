@@ -6,7 +6,7 @@ import { CheckIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { getNoteDetailSaveIndicatorLayout, type NoteDetailSaveState } from '@/lib/note-detail-save-indicator';
 
 export function NoteDetailSaveIndicator({
@@ -43,7 +43,7 @@ export function NoteDetailSaveIndicator({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={styles.indicator}
         >
-          <CheckIcon size={IconSize.sm} color={iconColor} weight="bold" />
+          <CheckIcon size={IconSize.sm} color={iconColor} weight={IconWeight.small} />
           <Text testID="note-detail-save-indicator-label" style={[styles.text, { color: textColor }]}>Saved</Text>
         </Animated.View>
       )}

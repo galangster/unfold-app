@@ -6,10 +6,9 @@ import type { SettingsSection } from '@/components/settings/settings-section-scr
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import * as Haptics from 'expo-haptics';
 import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
@@ -24,6 +23,7 @@ import { CompanionPersonalitySection } from '@/components/settings/CompanionPers
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
+import { Touch } from '@/lib/haptics';
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Server data not confirmed deleted';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
@@ -52,7 +52,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
 
   const handleResetData = useCallback(async () => {
     if (isDeletingAccount) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Touch.warning();
     Alert.alert(
       'Reset app data?',
       'This will permanently delete all your devotionals, journal entries, and settings.',
@@ -71,7 +71,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
                   style: 'destructive',
                   onPress: async () => {
                     setIsDeletingAccount(true);
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    Touch.press();
                     try {
                       const { serverErase } = await performFullLocalReset();
                       router.dismissAll();
@@ -173,7 +173,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               {isDeletingAccount ? (
                 <ActivityIndicator size="small" color={colors.error} />
               ) : (
-                <TrashIcon size={IconSize.xl} color={colors.error} weight="light" />
+                <TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />
               )}
               <Text
                 style={{
@@ -244,6 +244,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['6'],
   },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing['5'], marginTop: Spacing['2'] },
-  legalLink: { minHeight: 44, justifyContent: 'center' },
+  legalLink: { minHeight: Size.touch, justifyContent: 'center' },
   legalText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
 });

@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { Text, StyleSheet, ViewStyle } from 'react-native';
 import { BookOpenIcon } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { FontSize, FontFamily, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -10,8 +9,10 @@ import { PressScale } from '@/components/ui/PressScale';
 import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export type { ScriptureRef };
 
@@ -40,7 +41,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   const paddingV = isRegular ? Spacing['1'] : Spacing['0.5'];
 
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     // Try to parse the reference string for navigation
     const parsed = referenceToRoute(reference.reference);
@@ -65,7 +66,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
       style={[
         styles.container,
         {
-          backgroundColor: alpha(colors.accent, 0.05), // 5% accent tint
+          backgroundColor: alpha(colors.accent, Tint.whisper), // 5% accent tint
           paddingHorizontal: paddingH,
           paddingVertical: paddingV,
         },
@@ -75,7 +76,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
       <BookOpenIcon
         size={iconSize}
         color={colors.accent}
-        weight="light"
+        weight={IconWeight.base}
         style={{ marginRight: Spacing[1] }}
       />
       <Text

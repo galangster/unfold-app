@@ -5,7 +5,7 @@ import { CheckIcon, SunIcon } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
@@ -16,6 +16,7 @@ import { rhythmLine } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Tint } from '@/constants/tint';
 
 interface DayData {
   day: string;
@@ -133,11 +134,11 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
         <GlassSurface radius={Radius.lg} style={styles.card}>
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
-              <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? 0.16 : 0.08) }]}>
+              <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? Tint.wash : Tint.soft) }]}>
                 <SunIcon
                   size={IconSize.lg}
                   color={streakCount > 0 ? colors.accent : colors.textMuted}
-                  weight={streakCount >= 7 ? 'fill' : 'light'}
+                  weight={streakCount >= 7 ? IconWeight.on : IconWeight.base}
                 />
               </View>
               <View style={styles.copyColumn}>
@@ -164,13 +165,13 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                     style={[
                       styles.dayDot,
                       {
-                        backgroundColor: filled ? colors.accent : alpha(colors.text, 0.08),
-                        borderColor: day.isToday ? alpha(colors.accent, 0.55) : 'transparent',
+                        backgroundColor: filled ? colors.accent : alpha(colors.text, Tint.soft),
+                        borderColor: day.isToday ? alpha(colors.accent, Tint.heavy) : 'transparent',
                       },
                     ]}
                   >
                     {/* A check means a finished reading, so not when the row only counts the streak. */}
-                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight="bold" /> : null}
+                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight={IconWeight.small} /> : null}
                   </View>
                   <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     {day.day}
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },

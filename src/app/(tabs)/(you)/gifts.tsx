@@ -11,7 +11,7 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Stroke } from '@/constants/spacing';
 import {
   cancelGiftIntent,
   claimGiftCode,
@@ -435,7 +435,7 @@ export default function GiftsScreen() {
                 <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
                   {gifts.length === 0 && <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui }}>No confirmed gifts yet.</Text>}
                   {gifts.map((gift) => (
-                    <View key={gift.transactionId} style={{ gap: Spacing['2'], paddingBottom: Spacing['3'], borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <View key={gift.transactionId} style={{ gap: Spacing['2'], paddingBottom: Spacing['3'], borderBottomWidth: Stroke.line, borderBottomColor: colors.border }}>
                       <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium }}>
                         {gift.status === 'available'
                           ? `${gift.environment === 'SANDBOX' ? 'Test code · ' : ''}${gift.code}`

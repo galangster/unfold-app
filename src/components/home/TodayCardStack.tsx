@@ -3,7 +3,6 @@ import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayo
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -21,7 +20,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
@@ -42,6 +41,8 @@ import { Typography } from '@/constants/typography';
 import { HIGHLIGHT_INK, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { getBibleHighlightStrokeStyle, type BibleTextLine } from '@/lib/bible-reader-visuals';
 import type { BibleHighlightColor } from '@/lib/store';
+import { Tint } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 export interface TodayCardStackAction {
   label: string;
@@ -103,7 +104,7 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       style={styles.dismissButton}
     >
-      <XIcon size={IconSize.md} color={colors.textSubtle} weight="regular" />
+      <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} />
     </PressScale>
   );
 }
@@ -197,11 +198,11 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       ) : null}
 
       {card.actionLabel ? (
-        <View style={[styles.actionPill, { borderColor: alpha(colors.accent, 0.22), backgroundColor: alpha(colors.accent, 0.08) }]}>
+        <View style={[styles.actionPill, { borderColor: alpha(colors.accent, Tint.lineStrong), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
           <Text style={[styles.actionText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
             {card.actionLabel}
           </Text>
-          <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" />
+          <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
         </View>
       ) : null}
 
@@ -258,7 +259,7 @@ function commitSwipeDismiss(card: TodayCardStackCard, dismissInFlight: React.Mut
   if (!card.onDismiss || dismissInFlight.current) return;
 
   dismissInFlight.current = true;
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  void Touch.tap().catch(() => undefined);
   card.onDismiss();
 }
 
@@ -503,7 +504,7 @@ const styles = StyleSheet.create({
   },
   topCard: {
     borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     minHeight: 150,
     overflow: 'hidden',
     paddingHorizontal: Spacing['4'],
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   backCard: {
     ...StyleSheet.absoluteFill,
     borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     minHeight: 150,
     top: Spacing['3'],
   },
@@ -555,9 +556,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'stretch',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     flexDirection: 'row',
     gap: Spacing['1.5'],
     marginTop: Spacing['1'],

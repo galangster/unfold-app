@@ -3,16 +3,16 @@ import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Touch } from '@/lib/haptics';
 
 const LABEL_TEXT_MAX_SCALE = 1.16;
 
@@ -45,7 +45,7 @@ export function BentoGrid() {
             key={item.label}
             activeOpacity={PressOpacity.default}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               router.push({ pathname: item.pathname as any, params: { ...item.params, at: String(Date.now()) } });
             }}
             accessibilityRole="button"
@@ -61,7 +61,7 @@ export function BentoGrid() {
               >
                 {item.label}
               </Text>
-              <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
             </GlassSurface>
           </TouchableOpacity>
         ))}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CaretLeftIcon } from '@/components/icons';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from './AppText';
@@ -36,7 +36,7 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
         accessibilityRole="button"
         accessibilityLabel={backLabel}
       >
-        <CaretLeftIcon size={IconSize['2xl']} color={ink} weight="light" />
+        <CaretLeftIcon size={IconSize['2xl']} color={ink} weight={IconWeight.base} />
       </PressScale>
       {children ? <View style={styles.space}>{children}</View> : title ? (
         <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['1'],
   },
-  back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  back: { width: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
   space: { flex: 1 },
   title: {
     flex: 1,

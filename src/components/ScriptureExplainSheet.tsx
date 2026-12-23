@@ -11,7 +11,7 @@ import { WarningCircleIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
@@ -30,6 +30,7 @@ import {
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
 import { PressScale } from '@/components/ui/PressScale';
+import { Tint } from '@/constants/tint';
 
 interface ScriptureExplainSheetProps {
   visible: boolean;
@@ -223,7 +224,7 @@ export function ScriptureExplainSheet({
             <Text accessibilityRole="header" style={[styles.reference, { color: colors.text }]} numberOfLines={1}>
               {response?.reference ?? reference}
             </Text>
-            <View style={[styles.translationPill, { backgroundColor: alpha(colors.accent, 0.10) }]}>
+            <View style={[styles.translationPill, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
               <Text style={[styles.translationPillText, { color: colors.accent }]}>
                 {displayTranslation}
               </Text>
@@ -238,7 +239,7 @@ export function ScriptureExplainSheet({
           accessibilityLabel="Close scripture explanation"
           accessibilityRole="button"
         >
-          <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
         </PressScale>
       </View>
 
@@ -247,8 +248,8 @@ export function ScriptureExplainSheet({
           style={[
             styles.scriptureBlock,
             {
-              borderTopColor: alpha(colors.accent, 0.18),
-              borderBottomColor: alpha(colors.accent, 0.10),
+              borderTopColor: alpha(colors.accent, Tint.line),
+              borderBottomColor: alpha(colors.accent, Tint.fill),
             },
           ]}
         >
@@ -285,7 +286,7 @@ export function ScriptureExplainSheet({
                 style={[
                   styles.carryNote,
                   {
-                    borderTopColor: alpha(colors.accent, 0.18),
+                    borderTopColor: alpha(colors.accent, Tint.line),
                   },
                 ]}
               >
@@ -299,7 +300,7 @@ export function ScriptureExplainSheet({
 
         {status === 'error' && (
           <View style={styles.errorWrap}>
-            <WarningCircleIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+            <WarningCircleIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
             <Text style={[styles.errorText, { color: colors.text }]}>
               {errorCode === 'SCRIPTURE_EXPLAIN_INVALID_INPUT'
                 ? 'Select a verse first.'
@@ -353,8 +354,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
   iconButton: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     borderRadius: Radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -366,8 +367,8 @@ const styles = StyleSheet.create({
     gap: Spacing['6'],
   },
   scriptureBlock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
+    borderBottomWidth: Stroke.hair,
     paddingHorizontal: Spacing['1'],
     paddingVertical: Spacing['5'],
   },
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[26],
   },
   carryNote: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
     paddingHorizontal: Spacing['1'],
     paddingTop: Spacing['4'],
     gap: Spacing['2'],

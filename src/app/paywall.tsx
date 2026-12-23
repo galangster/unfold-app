@@ -23,7 +23,7 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -79,6 +79,8 @@ import { Button } from '@/components/ui/Button';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -229,7 +231,7 @@ export default function PaywallScreen() {
     }
     finishVerifiedPaywallFlow({
       complete: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Touch.success();
         void recordPaywallDiagnosticLazy(`paywall.${exit.source}.entitlement_active`, () => ({
           customerInfo: summarizeCustomerInfo(exit.customerInfo),
         }));
@@ -267,7 +269,7 @@ export default function PaywallScreen() {
       }
       setEntitlementPendingMessage(null);
       setSubscribeError(entitlementPendingMessage);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
     });
     return () => {
       controller.abort();
@@ -500,7 +502,7 @@ export default function PaywallScreen() {
             error: result.ok ? undefined : summarizeRevenueCatError(result.error),
           }), 'error');
           setSubscribeError(decision.message);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          Touch.error();
           return;
       }
     },
@@ -513,7 +515,7 @@ export default function PaywallScreen() {
         error: summarizeRevenueCatError(error),
       }), 'error');
       setSubscribeError('Something went wrong. Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     },
   });
 
@@ -572,7 +574,7 @@ export default function PaywallScreen() {
         error: summarizeRevenueCatError(error),
       }), 'error');
       setSubscribeError('Could not restore purchases. Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     },
   });
 
@@ -586,7 +588,7 @@ export default function PaywallScreen() {
     waitAbortRef.current?.abort();
     session.generation += 1;
     clearStaleWaitUi();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     completePaywallFlow();
   };
 
@@ -672,7 +674,7 @@ export default function PaywallScreen() {
         // Offerings loaded OK but no packages — likely a RevenueCat dashboard config issue
         setSubscribeError('Subscription plans are being configured. Please try again shortly.');
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
       return;
     }
 
@@ -681,7 +683,7 @@ export default function PaywallScreen() {
       selectedPlan,
       package: summarizePackage(pkg),
     }));
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     purchaseMutation.mutate({ pkg, generation });
   };
 
@@ -695,7 +697,7 @@ export default function PaywallScreen() {
       selectedPlan,
       revenueCatEnabled: isRevenueCatEnabled(),
     }));
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     restoreMutation.mutate({ generation });
   };
 
@@ -812,14 +814,14 @@ export default function PaywallScreen() {
           top: 12,
           right: Spacing['5'] + insets.right,
           zIndex: 11,
-          width: 44,
-          height: 44,
+          width: Size.touch,
+          height: Size.touch,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: isPurchasing ? DISABLED_OPACITY : pressed ? PressOpacity.default : 1,
         })}
       >
-        <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+        <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
       </Pressable>
 
       {/* ─── Scrollable content ─── */}
@@ -907,15 +909,15 @@ export default function PaywallScreen() {
                       width: 36,
                       height: 36,
                       borderRadius: Radius.chip,
-                      backgroundColor: alpha(colors.accent, 0.07),
-                      borderWidth: 1,
-                      borderColor: alpha(colors.accent, 0.09),
+                      backgroundColor: alpha(colors.accent, Tint.faint),
+                      borderWidth: Stroke.line,
+                      borderColor: alpha(colors.accent, Tint.soft),
                       justifyContent: 'center',
                       alignItems: 'center',
                       marginTop: Spacing.px,
                     }}
                   >
-                    <Icon size={IconSize.lg} color={colors.accent} weight="light" />
+                    <Icon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1 }}>
                     {/* Benefit copy is write-to-fit: no numberOfLines clamp, so a
@@ -973,8 +975,8 @@ export default function PaywallScreen() {
                   alignItems: 'center',
                   paddingVertical: Spacing['2.5'],
                   paddingLeft: Spacing[1],
-                  borderTopWidth: i === 0 ? 1 : 0,
-                  borderBottomWidth: 1,
+                  borderTopWidth: i === 0 ? Stroke.line : 0,
+                  borderBottomWidth: Stroke.line,
                   borderColor: colors.border,
                 }}
               >
@@ -988,8 +990,8 @@ export default function PaywallScreen() {
                 >
                   {typeof row.free === 'boolean' ? (
                     row.free
-                      ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight="bold" />
-                      : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
+                      ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.small} />
+                      : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
                   ) : (
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>
                       {row.free}
@@ -1002,7 +1004,7 @@ export default function PaywallScreen() {
                   accessibilityLabel={typeof row.premium === 'boolean' ? 'Included in Premium' : undefined}
                 >
                   {typeof row.premium === 'boolean' ? (
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   ) : (
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, textAlign: 'center' }}>
                       {row.premium}
@@ -1019,8 +1021,8 @@ export default function PaywallScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.13), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   </View>
                   <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
                   <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
@@ -1031,8 +1033,8 @@ export default function PaywallScreen() {
                 </View>
                 {/* Reminder */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.reminderDay != null ? (
                     <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
@@ -1045,8 +1047,8 @@ export default function PaywallScreen() {
                 </View>
                 {/* Charge */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.chargeDay != null ? (
                     <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
@@ -1076,7 +1078,7 @@ export default function PaywallScreen() {
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               setSelectedPlan('yearly');
             }}
             accessibilityLabel={yearlyPlanAccessibilityLabel}
@@ -1093,7 +1095,7 @@ export default function PaywallScreen() {
               paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
               backgroundColor: selectedPlan === 'yearly' ? selectedAccentSurface(colors.accent) : 'transparent',
-              borderWidth: selectedPlan === 'yearly' ? 2 : 1.5,
+              borderWidth: selectedPlan === 'yearly' ? Stroke.ring : Stroke.strong,
               borderColor: selectedPlan === 'yearly' ? colors.accent : colors.border,
             }}
           >
@@ -1162,7 +1164,7 @@ export default function PaywallScreen() {
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               setSelectedPlan('monthly');
             }}
             accessibilityLabel={`Monthly plan, ${monthlyPrice} per month`}
@@ -1179,7 +1181,7 @@ export default function PaywallScreen() {
               paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
               backgroundColor: selectedPlan === 'monthly' ? selectedAccentSurface(colors.accent) : 'transparent',
-              borderWidth: selectedPlan === 'monthly' ? 2 : 1.5,
+              borderWidth: selectedPlan === 'monthly' ? Stroke.ring : Stroke.strong,
               borderColor: selectedPlan === 'monthly' ? colors.accent : colors.border,
             }}
           >

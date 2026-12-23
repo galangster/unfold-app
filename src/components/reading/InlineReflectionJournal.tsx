@@ -10,12 +10,11 @@ import Animated, {
   LayoutAnimationConfig,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
@@ -32,6 +31,7 @@ import {
 } from '@/lib/autosave-controller';
 import { reflectionCheckMode } from '@/lib/meaningful-motion';
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
+import { Touch } from '@/lib/haptics';
 
 type MeasurableTextInput = TextInput & {
   measureLayout?: (
@@ -539,7 +539,7 @@ export function InlineReflectionJournal({
 
   const handleQuestionTap = useCallback(
     (index: number) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (expandedIndex !== null) {
         autoSaveControllerRef.current?.flush();
       }
@@ -562,18 +562,18 @@ export function InlineReflectionJournal({
 
   const handlePreviousQuestion = useCallback(() => {
     if (expandedIndex === null || expandedIndex <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     expandQuestion(expandedIndex - 1);
   }, [expandQuestion, expandedIndex]);
 
   const handleNextQuestion = useCallback(() => {
     if (expandedIndex === null || expandedIndex >= questions.length - 1) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     expandQuestion(expandedIndex + 1);
   }, [expandQuestion, expandedIndex, questions.length]);
 
   const handleDoneEditing = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     cancelPendingFocus();
     focusedInputIndexRef.current = null;
     measurementRequestRef.current += 1;
@@ -761,7 +761,7 @@ export function InlineReflectionJournal({
           accessibilityRole="button"
           accessibilityLabel="Continue in Journal"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             onOpenFullJournal();
           }}
           style={{ alignSelf: 'flex-start' }}
@@ -769,7 +769,7 @@ export function InlineReflectionJournal({
           <View
             testID="reflection-journal-link-target"
             style={{
-              minHeight: 44,
+              minHeight: Size.touch,
               justifyContent: 'center',
             }}
           >
@@ -882,9 +882,9 @@ function ReflectionQuestionCard({
           {/* Expand affordance — matches journal.tsx's Go Deeper prompts */}
           <View style={{ position: 'absolute', top: Spacing['3'] + 3, right: 8 }}>
             {isExpanded ? (
-              <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
             ) : (
-              <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
             )}
           </View>
         </View>
@@ -912,7 +912,7 @@ function ReflectionQuestionCard({
             style={{
               backgroundColor: isFocused ? colors.inputBackgroundFocused : colors.inputBackground,
               borderRadius: Radius.md,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: Stroke.hair,
               borderColor: isFocused ? (colors.borderFocused ?? colors.accent) : colors.border,
               paddingVertical: Spacing['3'],
               paddingHorizontal: Spacing['4'],
@@ -958,7 +958,7 @@ function ReflectionQuestionCard({
             <View
               style={{
                 marginTop: Spacing['2'],
-                minHeight: 44,
+                minHeight: Size.touch,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -973,7 +973,7 @@ function ReflectionQuestionCard({
                   accessibilityLabel="Save failed. Tap to retry."
                   accessibilityLiveRegion="assertive"
                   style={{
-                    minHeight: 44,
+                    minHeight: Size.touch,
                     flexShrink: 1,
                     justifyContent: 'center',
                     paddingHorizontal: Spacing['2'],
@@ -1032,7 +1032,7 @@ function ReflectionQuestionCard({
                 onPress={() => onTap(isLastQuestion ? index : index + 1)}
                 activeOpacity={PressOpacity.default}
                 style={{
-                  minHeight: 44,
+                  minHeight: Size.touch,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1050,7 +1050,7 @@ function ReflectionQuestionCard({
                   {isLastQuestion ? 'Done' : 'Next question'}
                 </Text>
                 {isLastQuestion ? null : (
-                  <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight="light" />
+                  <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
                 )}
               </TouchableOpacity>
             </View>

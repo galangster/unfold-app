@@ -3,7 +3,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { BookBookmarkIcon, TextAaIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export function CompactEditorToolbar({
@@ -35,7 +35,7 @@ export function CompactEditorToolbar({
         onPress={onOpenFormatting}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
-        <TextAaIcon size={IconSize.xl} color={colors.accent} weight="light" />
+        <TextAaIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
         <Text style={[styles.label, { color: colors.text }]}>Formatting</Text>
       </TouchableOpacity>
 
@@ -48,7 +48,7 @@ export function CompactEditorToolbar({
         onPress={onInsertScripture}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
-        <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
+        <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
         <Text style={[styles.label, { color: colors.text }]}>Insert Scripture</Text>
       </TouchableOpacity>
     </View>
@@ -57,17 +57,17 @@ export function CompactEditorToolbar({
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: 44,
+    minHeight: Size.touch,
     marginHorizontal: Spacing['3'],
     borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     flexDirection: 'row',
     alignItems: 'stretch',
   },
   action: {
     flex: 1,
     minWidth: 0,
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingHorizontal: Spacing['3'],
     flexDirection: 'row',
     alignItems: 'center',

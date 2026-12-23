@@ -19,7 +19,6 @@ import Animated, {
   FadeOut,
   type SharedValue,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -28,7 +27,7 @@ import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -40,6 +39,8 @@ import {
   acquireSpeechRecognitionSession,
   type AudioSessionLease,
 } from '@/lib/voice-audio-session';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 /* ─────────────────────────────────────────────────────────
  * ANIMATION STORYBOARD
@@ -245,7 +246,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
   useSpeechRecognitionEvent('error', (e) => {
     if (!isRecordingRef.current || activeRecorder !== instanceId.current) return; // Only the owning recording instance handles errors
     if (e.error !== 'no-speech') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     }
     finishRecording(e.error === 'no-speech' ? 'empty' : 'failed');
   });
@@ -308,7 +309,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       const base = valueRef.current;
       const separator = base.trim() ? ' ' : '';
       onChangeRef.current(base + separator + transcript);
-      if (outcome !== 'failed') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (outcome !== 'failed') Touch.success();
     }
     resetRecordingState();
     if (!mountedRef.current) return;
@@ -355,7 +356,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     // claim the recognizer, start it, or leak the elapsed-time interval.
     if (!mountedRef.current || generation !== startGenerationRef.current) return;
     if (!granted) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
       if (onPermissionDenied) onPermissionDenied();
       else sayMicrophoneIsOff();
       return;
@@ -421,7 +422,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
 
     ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     timerRef.current = setInterval(() => {
       setElapsedSeconds((s) => {
         const next = s + 1;
@@ -451,7 +452,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     startGenerationRef.current += 1;
     userStoppedRef.current = true;
     ExpoSpeechRecognitionModule.stop();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     resetRecordingState();
     onCancel?.();
   }, [resetRecordingState, onCancel]);
@@ -489,8 +490,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
         accessibilityLabel="Tap to speak"
         style={inline ? styles.micButtonInline : styles.micButton}
       >
-        <View style={[styles.micInner, { backgroundColor: alpha(accent, 0.09), borderColor: alpha(accent, 0.19) }]}>
-          <MicrophoneIcon size={IconSize.lg} color={accent} weight="light" />
+        <View style={[styles.micInner, { backgroundColor: alpha(accent, Tint.soft), borderColor: alpha(accent, Tint.line) }]}>
+          <MicrophoneIcon size={IconSize.lg} color={accent} weight={IconWeight.base} />
         </View>
       </PressScale>
     );
@@ -501,7 +502,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
       exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-      style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
+      style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, Tint.edge) }]}
     >
       {/* What was heard, first and large enough to read while speaking. Past a
           few lines it scrolls, and the latest words stay in view. */}
@@ -528,7 +529,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
           style={styles.actionButton}
         >
           <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
-            <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+            <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
           </View>
         </PressScale>
 
@@ -559,7 +560,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
           style={styles.actionButton}
         >
           <View style={[styles.actionInner, { backgroundColor: accent }]}>
-            <CheckIcon size={IconSize.md} color={accentFillInk(accent, colors.contrastText ?? colors.background)} weight="bold" />
+            <CheckIcon size={IconSize.md} color={accentFillInk(accent, colors.contrastText ?? colors.background)} weight={IconWeight.small} />
           </View>
         </PressScale>
       </View>
@@ -591,7 +592,7 @@ const styles = StyleSheet.create({
     width: MIC_VISUAL,
     height: MIC_VISUAL,
     borderRadius: MIC_VISUAL / 2,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -599,7 +600,7 @@ const styles = StyleSheet.create({
   recordingBar: {
     marginTop: Spacing['2.5'],
     borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
     gap: Spacing['2'],

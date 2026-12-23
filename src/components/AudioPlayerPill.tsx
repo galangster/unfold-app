@@ -32,7 +32,6 @@ import { PlayIcon, PauseIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
-import * as Haptics from 'expo-haptics';
 
 import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
@@ -40,13 +39,15 @@ import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
 import { Duration, Ease, Loop } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
+import { Tint, Veil } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -107,17 +108,17 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
   const translateX = useSharedValue(0);
 
   const handleDismiss = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     stopAudio();
   }, [stopAudio]);
 
   const handleExpand = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setTier('sheet');
   }, [setTier]);
 
   const handleToggle = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     togglePlayPause();
   }, [togglePlayPause]);
 
@@ -197,8 +198,8 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
             styles.pill,
             elevated('lg', isDark),
             {
-              backgroundColor: alpha(colors.backgroundElevated, 0.95),
-              borderColor: alpha(colors.border, 0.2),
+              backgroundColor: alpha(colors.backgroundElevated, Veil.nearly),
+              borderColor: alpha(colors.border, Tint.line),
             },
             swipeAnimatedStyle,
           ]}
@@ -254,9 +255,9 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
               accessible={false}
             >
               {isPlaying ? (
-                <PauseIcon size={ICON_SIZE} color={colors.accent} weight="fill" />
+                <PauseIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
               ) : (
-                <PlayIcon size={ICON_SIZE} color={colors.accent} weight="fill" />
+                <PlayIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
               )}
             </PressScale>
           )}
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     paddingRight: Spacing['2'],
     paddingVertical: Spacing['2'],
     borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
   },
   bodyTouchable: {
     flexDirection: 'row',

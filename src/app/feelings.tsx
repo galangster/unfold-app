@@ -4,7 +4,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { ArrowClockwiseIcon, CaretLeftIcon, XIcon } from '@/components/icons';
@@ -13,13 +12,14 @@ import { Button } from '@/components/ui';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
+import { Touch } from '@/lib/haptics';
 
 // Display type keeps its layout under the app's 1.8 Dynamic Type ceiling: the
 // headings stop growing at 1.3, and the words drop to one column at 1.5.
@@ -101,7 +101,7 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
   };
 
   const choose = (next: Feeling) => {
-    Haptics.selectionAsync();
+    Touch.select();
     show(next);
   };
 
@@ -113,14 +113,14 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
             <Button
               variant="ghost"
               label="All feelings"
-              icon={<CaretLeftIcon weight="light" />}
+              icon={<CaretLeftIcon weight={IconWeight.base} />}
               accessibilityHint="Returns to the list of feelings"
               onPress={() => show(null)}
               style={styles.back}
             />
           </Animated.View>
         )}
-        <Button variant="icon" icon={<XIcon weight="light" />} accessibilityLabel="Close" onPress={close} style={styles.close} />
+        <Button variant="icon" icon={<XIcon weight={IconWeight.base} />} accessibilityLabel="Close" onPress={close} style={styles.close} />
       </View>
       {/* cssInterop off: through NativeWind's interop the ref never attaches,
           and show() needs it to open each view at the top. */}
@@ -241,7 +241,7 @@ function FeelingAnswer({ feeling, onBeginSeries, focusOnArrival }: { feeling: Fe
           label={`Another passage ${shown.index + 1}/${count}`}
           accessibilityLabel={`Another passage, ${shown.index + 1} of ${count}`}
           accessibilityHint="Shows the next passage for this feeling"
-          icon={<ArrowClockwiseIcon weight="light" />}
+          icon={<ArrowClockwiseIcon weight={IconWeight.base} />}
           onPress={anotherPassage}
           style={styles.another}
         />
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   halfRow: { flexBasis: '40%', flexGrow: 1 },
   wholeRow: { flexBasis: '100%' },
   // A 1 pt rule above each word, as the approved prototype draws it.
-  word: { minHeight: 58, justifyContent: 'center', borderTopWidth: 1, paddingVertical: Spacing['2'] },
+  word: { minHeight: 58, justifyContent: 'center', borderTopWidth: Stroke.line, paddingVertical: Spacing['2'] },
   wordText: { fontFamily: FontFamily.display, fontSize: FontSize.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(29, 34) },
   answerWord: {
     fontFamily: FontFamily.display,

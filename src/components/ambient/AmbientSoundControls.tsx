@@ -29,7 +29,6 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -71,13 +70,14 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
 import { elevated } from '@/constants/shadows';
 import { OptionRow } from '@/components/ui/OptionRow';
+import { Touch } from '@/lib/haptics';
 
 export { AmbientMusicEntry };
 
@@ -104,7 +104,7 @@ export function useAmbientSoundActions() {
         invalidateNarrationAudioSession();
         void playAmbientSound(id);
       }
-      void Haptics.selectionAsync();
+      void Touch.select();
     },
     [stopAudio],
   );
@@ -342,7 +342,7 @@ function SheetShuffleRow() {
         activeOpacity={PressOpacity.default}
         onPress={() => {
           setAmbientShuffle(!shuffle);
-          void Haptics.selectionAsync();
+          void Touch.select();
         }}
         accessibilityRole="switch"
         accessibilityState={{ checked: shuffle }}
@@ -727,8 +727,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: PressOpacity.default },
   iconButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing['1.5'],
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingHorizontal: Spacing[6],
   },
   // Both line up with the edges of the list below.
@@ -770,14 +770,14 @@ const styles = StyleSheet.create({
   volumePercentReserve: { color: 'transparent' },
   volumePercentValue: { position: 'absolute', right: 0 },
   volumeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
-  slider: { height: 44, flex: 1, marginVertical: Spacing[1] },
+  slider: { height: Size.touch, flex: 1, marginVertical: Spacing[1] },
   timerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
     minHeight: 53,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
+    borderTopWidth: Stroke.line,
+    borderBottomWidth: Stroke.line,
     marginTop: Spacing[2],
   },
   silence: {

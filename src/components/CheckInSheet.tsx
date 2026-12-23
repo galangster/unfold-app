@@ -24,7 +24,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
 import {
   SmileySadIcon,
   SmileyNervousIcon,
@@ -41,7 +40,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
@@ -67,6 +66,8 @@ import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
 import { elevated } from '@/constants/shadows';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -202,7 +203,7 @@ function MoodStep({
               onPressIn={() => setHoveredMood(value)}
               onPressOut={() => setHoveredMood(null)}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 onSelect(value);
               }}
               style={[
@@ -210,7 +211,7 @@ function MoodStep({
                 { width: moodWidth },
                 {
                   backgroundColor: isSelected
-                    ? alpha(colors.text, isDark ? 0.08 : 0.04)
+                    ? alpha(colors.text, isDark ? Tint.soft : Tint.whisper)
                     : 'transparent',
                 },
               ]}
@@ -221,7 +222,7 @@ function MoodStep({
               <Icon
                 size={IconSize['4xl']}
                 color={isSelected ? colors.accent : colors.textMuted}
-                weight={isSelected ? 'fill' : 'light'}
+                weight={isSelected ? IconWeight.on : IconWeight.base}
               />
               <CheckInText
                 style={[
@@ -284,7 +285,7 @@ function QuestionStep({
 
   const handleChipPress = useCallback(
     (chip: string) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       setSelectedChip(chip);
       // Short delay so the user sees the selection before advancing
       if (chipTimerRef.current) clearTimeout(chipTimerRef.current);
@@ -294,7 +295,7 @@ function QuestionStep({
   );
 
   const handleTypeOwn = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setIsTyping(true);
     if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
     focusTimerRef.current = setTimeout(() => inputRef.current?.focus(), 100);
@@ -302,7 +303,7 @@ function QuestionStep({
 
   const handleSubmitTyped = useCallback(() => {
     if (draft.trim().length > 0) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       onAnswer(draft.trim(), true);
     }
   }, [draft, onAnswer]);
@@ -366,7 +367,7 @@ function QuestionStep({
           accessibilityRole="button"
           accessibilityLabel="Type my own answer"
         >
-          <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+          <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
           <CheckInText
             style={[
               styles.typeOwnText,
@@ -655,7 +656,7 @@ function NotSavedPanel({
   // The words go to the clipboard and nowhere else. A copy that fails leaves
   // them on screen, where the reader can copy again or select them.
   const handleCopy = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     void Clipboard.setStringAsync(words).then((didCopy) => {
       if (!didCopy) return;
       setCopiedAt(Date.now());
@@ -829,7 +830,7 @@ export function CheckInSheet({
   }, [advanceAfterDelay]);
 
   const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentStep((step) => Math.max(0, step - 1));
   }, []);
 
@@ -843,7 +844,7 @@ export function CheckInSheet({
         setNotSaved({ words, copied: false });
         return;
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
       setSavedWords(words);
       setShowCelebration(true);
     },
@@ -886,7 +887,7 @@ export function CheckInSheet({
   // Every way to close that the reader has. Words that are not saved or copied
   // exist only in this sheet, so it asks before it drops them.
   const handleClose = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (notSaved?.words && !notSaved.copied) {
       Alert.alert(CHECKIN_CLOSE_WITHOUT_WORDS.title, CHECKIN_CLOSE_WITHOUT_WORDS.message, [
         { text: CHECKIN_CLOSE_WITHOUT_WORDS.stay, style: 'cancel' },
@@ -972,7 +973,7 @@ export function CheckInSheet({
                     accessibilityRole="button"
                     accessibilityLabel="Back"
                   >
-                    <CaretLeftIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                    <CaretLeftIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
                   </PressScale>
                 )}
                 {!notSaved && (
@@ -980,7 +981,7 @@ export function CheckInSheet({
                     currentStep={currentStep}
                     totalSteps={TOTAL_STEPS}
                     accentColor={colors.accent}
-                    mutedColor={alpha(colors.text, isDark ? 0.12 : 0.08)}
+                    mutedColor={alpha(colors.text, isDark ? Tint.firm : Tint.soft)}
                   />
                 )}
               </View>
@@ -991,7 +992,7 @@ export function CheckInSheet({
                 accessibilityRole="button"
                 accessibilityLabel="Close check-in"
               >
-                <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             </View>
 
@@ -1162,7 +1163,7 @@ const styles = StyleSheet.create({
 
   /* Type own answer */
   typeOwnButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
@@ -1185,7 +1186,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
   },
   skipButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
     marginLeft: -Spacing[4],
     paddingHorizontal: Spacing['4'],
@@ -1210,7 +1211,7 @@ const styles = StyleSheet.create({
   },
   keptWords: {
     borderRadius: Radius.card,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
   },
@@ -1226,7 +1227,7 @@ const styles = StyleSheet.create({
     rowGap: Spacing['2'],
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['3'],
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
   },
   widthLabel: {
     opacity: 0,

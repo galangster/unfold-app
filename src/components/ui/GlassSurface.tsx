@@ -6,6 +6,7 @@ import { Radius } from '@/constants/radius';
 import { GLASS } from '@/constants/today-surfaces';
 import { alpha } from './utils';
 import { Fixed } from '@/constants/colors';
+import { Stroke } from '@/constants/spacing';
 
 type Props = {
   children: React.ReactNode;
@@ -29,7 +30,7 @@ export function GlassSurface({
   const outerStyle = useMemo(() => ({
     borderRadius: radius,
     overflow: 'hidden' as const,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     borderColor: alpha(colors.text, GLASS.borderAlpha[mode]),
     backgroundColor: alpha(
       colors.backgroundElevated,

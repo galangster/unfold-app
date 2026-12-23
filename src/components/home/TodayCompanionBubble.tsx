@@ -11,9 +11,8 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -27,6 +26,7 @@ import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
 import { Typography } from '@/constants/typography';
+import { Touch } from '@/lib/haptics';
 
 interface Props {
   colors: ColorTheme;
@@ -93,7 +93,7 @@ export function TodayCompanionBubble({
   const tailStroke = alpha(colors.text, GLASS.borderAlpha[mode]);
 
   const handleDismiss = React.useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     onDismiss?.();
   }, [onDismiss]);
@@ -108,7 +108,7 @@ export function TodayCompanionBubble({
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
       style={styles.dismissButton}
     >
-      <XIcon size={IconSize.sm} color={colors.textSubtle} weight="regular" />
+      <XIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.firm} />
     </PressScale>
   ) : null;
 
@@ -136,7 +136,7 @@ export function TodayCompanionBubble({
             <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
               {actionLabel}
             </Text>
-            <ArrowRightIcon size={IconSize.sm} color={accentColor} weight="light" />
+            <ArrowRightIcon size={IconSize.sm} color={accentColor} weight={IconWeight.base} />
           </View>
         ) : null}
       </GlassSurface>

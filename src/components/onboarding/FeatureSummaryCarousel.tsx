@@ -7,7 +7,6 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Spacing } from '@/constants/spacing';
@@ -31,6 +30,7 @@ import {
 import { COMPANION_PERSONALITIES, type CompanionPersonality } from '@/lib/companion-personality';
 import { Button } from '@/components/ui/Button';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Touch } from '@/lib/haptics';
 
 const SWIPE_VELOCITY = 500;
 
@@ -98,7 +98,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
     frameRef.current?.measureInWindow((_x, y) => setKeyboardOffset(y));
   }, []);
   const handleContinue = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (isLastPage) {
       onComplete();
     } else {
@@ -107,12 +107,12 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
   }, [currentPage, isLastPage, onComplete, onPageChange]);
 
   const handleSwipeLeft = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onPageChange((p) => Math.min((typeof p === 'number' ? p : currentPage) + 1, ALL_PAGES.length - 1));
   }, [currentPage, onPageChange]);
 
   const handleSwipeRight = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onPageChange((p) => Math.max((typeof p === 'number' ? p : currentPage) - 1, 0));
   }, [currentPage, onPageChange]);
 

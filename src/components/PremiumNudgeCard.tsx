@@ -12,7 +12,6 @@ import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   ArrowRightIcon,
   BookOpenTextIcon,
@@ -24,7 +23,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
@@ -33,6 +32,8 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
 import { Glow } from '@/constants/shadows';
+import { Tint, Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 type IconWeight = 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
 
@@ -115,21 +116,21 @@ export function PremiumNudgeCard({
   const isBanner = variant === 'banner';
   const useCompactLayout = !isBanner && (width < 400 || fontScale >= 1.18);
   const glassBackground = isBanner
-    ? alpha(colors.backgroundElevated, 0.5)
+    ? alpha(colors.backgroundElevated, Veil.half)
     : Platform.OS === 'ios'
       ? alpha(colors.backgroundElevated, isDark ? 0.56 : 0.8)
-      : alpha(colors.backgroundElevated, 0.9);
-  const glassBorder = alpha(colors.accent, isBanner ? 0.1 : 0.25);
+      : alpha(colors.backgroundElevated, Veil.dense);
+  const glassBorder = alpha(colors.accent, isBanner ? Tint.fill : Tint.edge);
 
   const handleDismiss = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setDismissed(true);
     onDismiss();
   }, [onDismiss]);
 
   const handleAction = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setShowSheet(true);
   }, []);
 
@@ -167,8 +168,8 @@ export function PremiumNudgeCard({
           />
         ) : null}
         <View style={styles.headerRow}>
-          <View style={[styles.iconContainer, { backgroundColor: alpha(colors.accent, 0.11), borderColor: alpha(colors.accent, 0.18) }]}>
-            <IconComponent size={IconSize.lg} color={colors.accent} weight="light" />
+          <View style={[styles.iconContainer, { backgroundColor: alpha(colors.accent, Tint.fill), borderColor: alpha(colors.accent, Tint.line) }]}>
+            <IconComponent size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
           </View>
 
           <View style={styles.headingGroup}>
@@ -201,7 +202,7 @@ export function PremiumNudgeCard({
             shape="pill"
             haptic={false}
             label={cta}
-            icon={<ArrowRightIcon weight="bold" />}
+            icon={<ArrowRightIcon weight={IconWeight.small} />}
             iconPosition="right"
             accessibilityLabel={`${cta}. Opens Premium details`}
             accessibilityHint="Shows details about this Premium feature"
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'visible',
     borderRadius: Radius.xl,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     padding: Spacing['5'],
     ...Glow.card,
   },
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: Spacing.px,

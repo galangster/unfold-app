@@ -15,7 +15,7 @@ import Animated, {
 import { SunIcon, SparkleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { Hold, Duration, Ease, Narrative, Spring, beat, Delay } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -116,7 +116,7 @@ const SparkleParticle = React.memo(function SparkleParticle({
         animatedStyle,
       ]}
     >
-      <SparkleIcon size={size} color={color} weight="fill" />
+      <SparkleIcon size={size} color={color} weight={IconWeight.on} />
     </Animated.View>
   );
 });
@@ -240,9 +240,9 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
             <View style={{ position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
               {sparkleParticles}
               <View style={{ flexDirection: 'row', gap: Spacing['2'], alignItems: 'center' }}>
-                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
-                <SunIcon size={fireSize} color={colors.accent} weight="fill" />
-                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
+                <SunIcon size={fireSize} color={colors.accent} weight={IconWeight.on} />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
               </View>
             </View>
             <AccentGlow color={colors.accent} intensity="strong" active={isMilestone}>
@@ -273,7 +273,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           </View>
         ) : (
           <View style={{ alignItems: 'center' }}>
-            <SunIcon size={IconSize['6xl']} color={colors.accent} weight="fill" />
+            <SunIcon size={IconSize['6xl']} color={colors.accent} weight={IconWeight.on} />
             <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
               style={{

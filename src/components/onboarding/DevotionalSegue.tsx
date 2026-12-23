@@ -16,7 +16,6 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Loop, beat, Duration, Ease } from '@/constants/animations';
@@ -48,6 +47,7 @@ import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -711,7 +711,7 @@ export function DevotionalSegue({
 
     const session = captureSyncSession();
     generationSessionRef.current = session;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setIsRetrying(true);
     setGenerationIssue(null);
     setIsReady(false);

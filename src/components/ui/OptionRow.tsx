@@ -9,7 +9,7 @@ import { StyleSheet, TouchableOpacity, View, type StyleProp, type TextStyle } fr
 import { AppText as Text } from '@/components/ui/AppText';
 import { CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface OptionRowProps {
@@ -38,7 +38,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={accessibilityLabel ?? [label, detail, description].filter(Boolean).join(', ')}
-      style={[styles.row, inset && styles.inset, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}
+      style={[styles.row, inset && styles.inset, !last && { borderBottomWidth: Stroke.hair, borderBottomColor: colors.border }]}
     >
       <View style={styles.copy}>
         <Text style={[styles.label, { color: selected ? colors.accent : colors.text }, labelStyle]}>{label}</Text>
@@ -46,7 +46,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
       </View>
       {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}
       {/* Always takes its room, so nothing moves when the choice does. */}
-      <View style={styles.mark}>{selected ? <CheckIcon size={IconSize.lg} color={colors.accent} weight="bold" /> : null}</View>
+      <View style={styles.mark}>{selected ? <CheckIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.small} /> : null}</View>
     </TouchableOpacity>
   );
 }

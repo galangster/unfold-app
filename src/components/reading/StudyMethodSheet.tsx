@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
@@ -41,6 +41,7 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
 import { elevated } from '@/constants/shadows';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -199,7 +200,7 @@ function DifficultyDots({ difficulty }: { difficulty: BibleStudyMethodCard['diff
           style={[
             smStyles.dot,
             {
-              backgroundColor: i <= level ? colors.accent : alpha(colors.textMuted, 0.12),
+              backgroundColor: i <= level ? colors.accent : alpha(colors.textMuted, Tint.firm),
             },
           ]}
         />
@@ -264,7 +265,7 @@ function NumberedStep({
 }) {
   return (
     <View style={smStyles.numberedRow}>
-      <View style={[smStyles.stepNumber, { backgroundColor: alpha(accentColor, 0.09) }]}>
+      <View style={[smStyles.stepNumber, { backgroundColor: alpha(accentColor, Tint.soft) }]}>
         <Text style={[smStyles.stepNumberText, { color: accentColor }]}>{index + 1}</Text>
       </View>
       <Text style={[smStyles.stepText, { color: textColor }]}>{text}</Text>
@@ -274,7 +275,7 @@ function NumberedStep({
 
 function StyleBadge({ style, accentColor }: { style: string; accentColor: string }) {
   return (
-    <View style={[smStyles.styleBadge, { backgroundColor: alpha(accentColor, 0.08) }]}>
+    <View style={[smStyles.styleBadge, { backgroundColor: alpha(accentColor, Tint.soft) }]}>
       <Text style={[smStyles.styleBadgeText, { color: accentColor }]}>{style}</Text>
     </View>
   );
@@ -420,7 +421,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 <XIcon
                   size={IconSize.sm}
                   color={colors.textMuted}
-                  weight="bold"
+                  weight={IconWeight.small}
                 />
               </PressScale>
 
@@ -446,7 +447,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 </Text>
 
                 {/* Divider */}
-                <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05) }]} />
+                <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, Tint.whisper) }]} />
 
                 {/* What to Expect */}
                 <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
@@ -475,7 +476,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 {guide.steps.length > 0 && (
                   <>
                     <View
-                      style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05), marginTop: Spacing[5] }]}
+                      style={[smStyles.divider, { backgroundColor: alpha(colors.border, Tint.whisper), marginTop: Spacing[5] }]}
                     />
 
                     <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>

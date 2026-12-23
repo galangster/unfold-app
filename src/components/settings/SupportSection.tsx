@@ -2,7 +2,6 @@ import { useState, useSyncExternalStore } from 'react';
 import { View, Alert, Linking, Platform, Share } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   ChatDotsIcon,
   StarIcon,
@@ -18,7 +17,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
@@ -31,6 +30,7 @@ import { SettingsIcon, SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Button } from '@/components/ui/Button';
 import { Fixed } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
 function shortenSupportId(id: string): string {
@@ -59,7 +59,7 @@ export function SupportSection() {
   };
 
   const handleRateApp = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     if (Platform.OS === 'ios') {
       try {
         await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
@@ -80,17 +80,17 @@ export function SupportSection() {
     const supportId = getRevenueCatSupportId();
 
     if (!supportId) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
       Alert.alert('Support ID unavailable', 'Unlock your device, restart Unfold, and try again.');
       return;
     }
 
     // The full ID goes to the clipboard. A small "Copied" toast confirms it.
     if (await copySupportId(supportId)) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    Touch.error();
     Alert.alert("Couldn't copy Support ID", 'Please try again.');
   };
 
@@ -195,7 +195,7 @@ export function SupportSection() {
 
   const handleReportBug = () => {
     if (isExportingData) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     return sendBugReport();
   };
 
@@ -212,7 +212,7 @@ export function SupportSection() {
             flexDirection: 'row',
             alignItems: 'center',
             padding: Spacing['4'],
-            borderBottomWidth: 1,
+            borderBottomWidth: Stroke.line,
             borderBottomColor: colors.border,
           }}
         >
@@ -234,7 +234,7 @@ export function SupportSection() {
             shape="pill"
             haptic={false}
             label="Copy"
-            icon={<CopyIcon weight="light" />}
+            icon={<CopyIcon weight={IconWeight.base} />}
             onPress={handleCopySupportId}
             testID="copy-support-id"
             accessibilityLabel="Copy Support ID"

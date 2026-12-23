@@ -26,7 +26,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
 import { Ease, Duration } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
@@ -34,6 +34,7 @@ import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxSc
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Radius } from '@/constants/radius';
+import { Tint, Veil } from '@/constants/tint';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
 type TabBarProps = {
@@ -116,8 +117,8 @@ function NoteDraftDock() {
             elevated('lg', isDark),
         ]}
       >
-        <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, 0.1) }]}>
-          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight="light" />
+        <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
+          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
         </View>
         <View style={styles.draftDockCopy}>
           <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
@@ -376,7 +377,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           left: 0,
           right: 0,
           height: StyleSheet.hairlineWidth,
-          backgroundColor: alpha(colors.text, 0.10),
+          backgroundColor: alpha(colors.text, Tint.fill),
         }}
       />
 
@@ -397,8 +398,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           backgroundColor: Platform.OS === 'ios'
             ? 'transparent'
             : isDark
-              ? alpha(colors.background, 0.95)
-              : alpha(colors.backgroundPure, 0.95),
+              ? alpha(colors.background, Veil.nearly)
+              : alpha(colors.backgroundPure, Veil.nearly),
         }}
       >
         {state.routes.map((route, index) => {
@@ -424,7 +425,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 ...foldedTabStyle(foldedRow, route.name),
                 alignItems: 'center',
                 justifyContent: 'center',
-                minHeight: 44,
+                minHeight: Size.touch,
                 paddingVertical: Spacing['0.5'],
               }}
             >
@@ -528,7 +529,7 @@ const styles = StyleSheet.create({
   draftDock: {
     minHeight: 56,
     borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     flexDirection: 'row',

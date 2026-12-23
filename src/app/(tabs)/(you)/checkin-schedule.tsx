@@ -8,9 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
@@ -21,6 +20,7 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 import { CHECKIN_DAY_KEYS as DAYS } from '@/lib/check-in-schedule';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 // NOTE: scheduleMiddayCheckIn / scheduleEveningWindDown are NOT imported here.
 // `useCheckInNotifications` owns the OS queue — this screen only mutates
 // store state (setMiddayCheckInTime / setEveningWindDownTime / setByDay),
@@ -96,7 +96,7 @@ export default function CheckInScheduleScreen() {
   }, [setByDay]);
 
   const handleToggleCustomize = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setActivePicker(null);
     if (byDay) {
       lastByDay.current = byDay;
@@ -125,12 +125,12 @@ export default function CheckInScheduleScreen() {
 
   const handleToggleDaySkip = useCallback((day: string) => {
     if (!byDay) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     saveDays({ ...byDay, [day]: byDay[day] === null ? defaultTime : null });
   }, [byDay, defaultTime, saveDays]);
 
   const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     guardedBack();
   }, [guardedBack]);
 
@@ -195,7 +195,7 @@ export default function CheckInScheduleScreen() {
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               setActivePicker(activePicker === 'default' ? null : 'default');
             }}
             accessibilityRole="button"
@@ -315,7 +315,7 @@ export default function CheckInScheduleScreen() {
                       gap: Spacing['4'],
                       minHeight: 52,
                       paddingVertical: Spacing['2'],
-                      borderBottomWidth: i < DAYS.length - 1 ? 1 : 0,
+                      borderBottomWidth: i < DAYS.length - 1 ? Stroke.line : 0,
                       borderBottomColor: colors.border,
                     }}
                   >
@@ -346,7 +346,7 @@ export default function CheckInScheduleScreen() {
                       <TouchableOpacity
                         activeOpacity={PressOpacity.default}
                         onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          Touch.tap();
                           setActivePicker(activePicker === day ? null : day);
                         }}
                         accessibilityRole="button"

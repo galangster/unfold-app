@@ -18,7 +18,7 @@ import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
@@ -310,7 +310,7 @@ export function ScripturePracticeSheet({
             testID="scripture-practice-back"
             style={styles.iconButton}
           >
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
           </PressScale>
           <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
@@ -322,7 +322,7 @@ export function ScripturePracticeSheet({
             testID="scripture-practice-close"
             style={styles.iconButton}
           >
-            <XIcon size={IconSize.xl} color={colors.text} weight="light" />
+            <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
           </PressScale>
         </View>
 
@@ -344,7 +344,7 @@ export function ScripturePracticeSheet({
             accessibilityLabel={`Read ${reference || 'the assigned passage'} in Bible`}
             accessibilityState={{ disabled: !canOpenAssignedBible }}
             testID="scripture-practice-reference"
-            style={{ minHeight: 44, justifyContent: 'center' }}
+            style={{ minHeight: Size.touch, justifyContent: 'center' }}
           >
             <Text style={[styles.reference, { color: colors.accent }]}>
               {reference || 'Assigned passage'}
@@ -531,7 +531,7 @@ function IntroBody({
         size="lg"
         shape="pill"
         haptic={false}
-        icon={<BookOpenIcon weight="light" />}
+        icon={<BookOpenIcon weight={IconWeight.base} />}
         label="Read in Bible"
         onPress={onReadInBible ?? undefined}
         disabled={!onReadInBible}
@@ -875,7 +875,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing['2'],
@@ -887,8 +887,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   iconButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
     ...Typography.uiSm,
   },
   textAction: {
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
   },
   textActionLabel: {
@@ -948,9 +948,9 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   choice: {
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     justifyContent: 'center',
@@ -970,8 +970,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
   },
   pickerToggle: {
-    minHeight: 44,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    minHeight: Size.touch,
+    borderTopWidth: Stroke.hair,
     paddingTop: Spacing['4'],
     gap: Spacing['1'],
   },
@@ -982,8 +982,8 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   pickerRow: {
-    minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: Size.touch,
+    borderWidth: Stroke.hair,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -1002,7 +1002,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
     paddingHorizontal: Spacing['5'],
     paddingTop: Spacing['3'],
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
   },
   footerPrimary: { flex: 1 },
 });

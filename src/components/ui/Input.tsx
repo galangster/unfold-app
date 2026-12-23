@@ -25,9 +25,10 @@ import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
 import { PressScale } from './PressScale';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -118,7 +119,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 
   const getBorderColor = () => {
     if (error || invalid) return colors.error;
-    if (focused) return alpha(colors.accent, 0.25);
+    if (focused) return alpha(colors.accent, Tint.edge);
     return colors.border;
   };
 
@@ -199,7 +200,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             accessibilityRole="button"
             accessibilityLabel={clearLabel}
           >
-            <XCircleIcon size={IconSize.lg} weight="fill" color={colors.textMuted} />
+            <XCircleIcon size={IconSize.lg} weight={IconWeight.on} color={colors.textMuted} />
           </PressScale>
         )}
       </View>
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     borderRadius: Radius.md, // 12
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing['3.5'], // 14

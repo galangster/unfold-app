@@ -24,7 +24,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import type { AutoTrialSurface, VerifiedEntitlementExit } from '@/lib/auto-trial-exit';
 import { resolveRestoreExitSource, resolveRestoreOutcome } from '@/lib/paywall-guardrails';
@@ -39,13 +38,15 @@ import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -164,7 +165,7 @@ export function ExclusiveOfferSheet({
   // flow can advance; otherwise it just closes, as it always did.
   const handleEntitlementGranted = (exit: VerifiedEntitlementExit) => {
     updateUser({ isPremium: true });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     queryClient.invalidateQueries({ queryKey: ['revenuecat'] });
     setErrorMessage(null);
     if (onPurchaseSuccess) {
@@ -188,7 +189,7 @@ export function ExclusiveOfferSheet({
         if (!hasPremium) {
           lateGrantArmedRef.current = true;
           setErrorMessage('Purchase completed but premium was not activated. Please tap Restore.');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          Touch.error();
           return;
         }
         handleEntitlementGranted({ source: 'offer', customerInfo: result.data });
@@ -197,13 +198,13 @@ export function ExclusiveOfferSheet({
       } else {
         logger.log('[ExclusiveOfferSheet] Purchase did not complete:', JSON.stringify(result));
         setErrorMessage('Something went wrong. Please try again.');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        Touch.error();
       }
     },
     onError: (error) => {
       logger.log('[ExclusiveOfferSheet] Purchase error:', error);
       setErrorMessage('Something went wrong. Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     },
   });
 
@@ -221,12 +222,12 @@ export function ExclusiveOfferSheet({
       }
       // A restore that failed is not the same as having no subscription.
       setErrorMessage(outcome.kind === 'error' ? outcome.message : 'Could not restore purchases. Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
     },
     onError: (error) => {
       logger.log('[ExclusiveOfferSheet] Restore error:', error);
       setErrorMessage('Could not restore purchases. Please try again.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     },
   });
 
@@ -235,7 +236,7 @@ export function ExclusiveOfferSheet({
   const handleAcceptOffer = () => {
     if (isPurchasing || !targetPackage) return;
     setErrorMessage(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     purchaseMutation.mutate(targetPackage);
   };
 
@@ -249,7 +250,7 @@ export function ExclusiveOfferSheet({
   const handleRestore = () => {
     if (isPurchasing) return;
     setErrorMessage(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     restoreMutation.mutate();
   };
 
@@ -283,10 +284,10 @@ export function ExclusiveOfferSheet({
           <View
             style={[
               styles.giftIconContainer,
-              { backgroundColor: alpha(colors.accent, 0.15) },
+              { backgroundColor: alpha(colors.accent, Tint.wash) },
             ]}
           >
-            <Gift size={IconSize['4xl']} color={colors.accent} weight="fill" />
+            <Gift size={IconSize['4xl']} color={colors.accent} weight={IconWeight.on} />
           </View>
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}
@@ -313,7 +314,7 @@ export function ExclusiveOfferSheet({
                 styles.planPill,
                 {
                   borderColor: colors.accent,
-                  backgroundColor: alpha(colors.accent, 0.03),
+                  backgroundColor: alpha(colors.accent, Tint.whisper),
                 },
               ]}
             >
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'stretch',
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     borderRadius: Radius.card,
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['5'],
@@ -551,7 +552,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
   },
   legalLink: {
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
   },
   legalSeparator: {

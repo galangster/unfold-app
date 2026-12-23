@@ -55,7 +55,7 @@ import {
   XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { Ease, Duration } from '@/constants/animations';
@@ -68,6 +68,8 @@ import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Animation config
@@ -179,7 +181,7 @@ export function MoveFolderSheet({
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     // Commit any reorder on dismiss
     if (onReorder && orderedFolders.length > 0) {
       onReorder(orderedFolders.map((f) => f.id));
@@ -193,7 +195,7 @@ export function MoveFolderSheet({
     (folderId: string | null) => {
       if (dismissing.current) return;
       dismissing.current = true;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       onSelect(folderId);
       // Commit any reorder on select
       if (onReorder && orderedFolders.length > 0) {
@@ -215,7 +217,7 @@ export function MoveFolderSheet({
         [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
         return next;
       });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
     },
     [],
   );
@@ -247,7 +249,7 @@ export function MoveFolderSheet({
                 accessibilityLabel="Close"
                 style={styles.closeButton}
               >
-                <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             </View>
 
@@ -260,7 +262,7 @@ export function MoveFolderSheet({
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2]
                       : null;
                     setSheetParentId(parentFolder?.id ?? null);
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    Touch.tap();
                   }}
                   activeOpacity={PressOpacity.default}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
@@ -268,7 +270,7 @@ export function MoveFolderSheet({
                   accessibilityRole="button"
                   accessibilityLabel="Go back to parent folder"
                 >
-                  <CaretLeftIcon size={IconSize.sm} color={colors.accent} weight="bold" />
+                  <CaretLeftIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} />
                   <Text style={[styles.breadcrumbText, { color: colors.accent }]}>
                     {sheetBreadcrumbs.length > 1
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2].name
@@ -295,14 +297,14 @@ export function MoveFolderSheet({
                   style={[
                     styles.folderRow,
                     {
-                      backgroundColor: !currentFolderId ? alpha(colors.accent, 0.04) : 'transparent',
+                      backgroundColor: !currentFolderId ? alpha(colors.accent, Tint.whisper) : 'transparent',
                     },
                   ]}
                 >
                   <NoteIcon
                     size={IconSize.lg}
                     color={!currentFolderId ? colors.accent : colors.textMuted}
-                    weight="light"
+                    weight={IconWeight.base}
                   />
                   <Text
                     style={[
@@ -316,7 +318,7 @@ export function MoveFolderSheet({
                     All notes
                   </Text>
                   {!currentFolderId && (
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
                 </TouchableOpacity>
               )}
@@ -332,14 +334,14 @@ export function MoveFolderSheet({
                   style={[
                     styles.folderRow,
                     {
-                      backgroundColor: !currentFolderId ? alpha(colors.accent, 0.04) : 'transparent',
+                      backgroundColor: !currentFolderId ? alpha(colors.accent, Tint.whisper) : 'transparent',
                     },
                   ]}
                 >
                   <TrayIcon
                     size={IconSize.lg}
                     color={!currentFolderId ? colors.accent : colors.textMuted}
-                    weight="light"
+                    weight={IconWeight.base}
                   />
                   <Text
                     style={[
@@ -353,7 +355,7 @@ export function MoveFolderSheet({
                     Unfiled
                   </Text>
                   {!currentFolderId && (
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
                 </TouchableOpacity>
               )}
@@ -382,7 +384,7 @@ export function MoveFolderSheet({
                     onSelect={() => handleSelect(folder.id)}
                     onDrillIn={folderHasChildren ? () => {
                       setSheetParentId(folder.id);
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                     } : undefined}
                     onSwap={handleSwapFolders}
                     canMoveUp={!!onReorder && folderIndex > 0}
@@ -390,7 +392,7 @@ export function MoveFolderSheet({
                     onDragStart={() => setDraggingId(folder.id)}
                     onDragEnd={() => setDraggingId(null)}
                     onDelete={onDeleteFolder ? () => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      Touch.press();
                       // Optimistically remove from local list
                       setOrderedFolders((prev) => prev.filter((f) => f.id !== folder.id));
                       onDeleteFolder(folder.id);
@@ -407,7 +409,7 @@ export function MoveFolderSheet({
                   )}
                   <TouchableOpacity
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                       onClose();
                       onCreateFolder();
                     }}
@@ -419,7 +421,7 @@ export function MoveFolderSheet({
                     <FolderSimplePlusIcon
                       size={IconSize.lg}
                       color={colors.textMuted}
-                      weight="light"
+                      weight={IconWeight.base}
                     />
                     <Text
                       style={[
@@ -571,7 +573,7 @@ function DraggableFolderRow({
             backgroundColor: isDragging
               ? colors.backgroundElevated
               : isSelected
-                ? alpha(colors.accent, 0.04)
+                ? alpha(colors.accent, Tint.whisper)
                 : 'transparent',
             ...(isDragging ? elevated('lg', isDark) : Glow.none),
           },
@@ -587,7 +589,7 @@ function DraggableFolderRow({
               <DotsSixVerticalIcon
                 size={IconSize.md}
                 color={colors.textSubtle}
-                weight="bold"
+                weight={IconWeight.small}
               />
             </Animated.View>
           </GestureDetector>
@@ -599,7 +601,7 @@ function DraggableFolderRow({
           <FolderSimpleIcon
             size={IconSize.lg}
             color={isSelected ? colors.accent : colors.textMuted}
-            weight="light"
+            weight={IconWeight.base}
           />
         )}
         <Text
@@ -625,11 +627,11 @@ function DraggableFolderRow({
             accessibilityLabel={`View subfolders of ${folder.name}`}
             style={styles.drillInButton}
           >
-            <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="bold" />
+            <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.small} />
           </PressScale>
         )}
         {isSelected && !showDeleteButton && (
-          <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
+          <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
         )}
         {showDeleteButton && onDelete && (
           <PressScale
@@ -640,7 +642,7 @@ function DraggableFolderRow({
             accessibilityLabel={`Delete ${folder.name}`}
             style={styles.deleteButton}
           >
-            <TrashIcon size={IconSize.md} color={colors.error} weight="light" />
+            <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
           </PressScale>
         )}
       </TouchableOpacity>
@@ -673,8 +675,8 @@ const styles = StyleSheet.create({
   },
   // The icon lines up with the edge of the content below it.
   closeButton: {
-    width: Spacing[11],
-    height: Spacing[11],
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -Spacing['3'],
@@ -693,7 +695,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
-    minHeight: 44,
+    minHeight: Size.touch,
     borderRadius: Radius.chip,
   },
   folderName: {
@@ -708,8 +710,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   dragHandle: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: -Spacing[3],

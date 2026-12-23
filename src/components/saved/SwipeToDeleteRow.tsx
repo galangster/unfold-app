@@ -9,15 +9,15 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
+import { Touch } from '@/lib/haptics';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
@@ -62,7 +62,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
   }, [actionWidth, translateX, contextX]);
 
   const handleDelete = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     translateX.value = withTiming(0, TIMING_CONFIG);
     onDelete();
   }, [onDelete, translateX]);
@@ -122,7 +122,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
             accessibilityLabel={`Remove ${accessibilityLabel}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Remove</Text>
           </TouchableOpacity>

@@ -18,7 +18,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
@@ -168,7 +168,7 @@ export function CompanionMessageContent({
               shape="pill"
               label="Try again"
               accessibilityHint="Asks for this reply again"
-              icon={<ArrowClockwiseIcon weight="regular" />}
+              icon={<ArrowClockwiseIcon weight={IconWeight.firm} />}
               onPress={onRetry}
               disabled={retryDisabled}
               style={retryButtonStyle}

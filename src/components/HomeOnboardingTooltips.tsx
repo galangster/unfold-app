@@ -13,7 +13,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
@@ -36,6 +35,8 @@ import {
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -286,7 +287,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   }, [finish, onFinish, overlayOpacity, reducedMotion]);
 
   const handleNext = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (currentStep < availableSteps.length - 1) {
       setTooltipHeight(TOOLTIP_ESTIMATED_HEIGHT);
       setCurrentStep((prev) => prev + 1);
@@ -331,7 +332,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const tooltipBodyColor = colors.textMuted;
   const tooltipBorder = colors.border;
   const spotlightStroke = alpha(colors.accent, isDark ? 0.62 : 0.34);
-  const spotlightHalo = alpha(colors.accent, isDark ? 0.14 : 0.1);
+  const spotlightHalo = alpha(colors.accent, isDark ? Tint.wash : Tint.fill);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
 
   // Calculate tooltip position

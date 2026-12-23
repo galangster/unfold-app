@@ -6,7 +6,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list';
 import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenIcon, BooksIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
@@ -25,12 +24,13 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
-import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
+import { Touch } from '@/lib/haptics';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTER_LABELS = { all: 'All series', progress: 'In progress', completed: 'Completed' };
@@ -181,7 +181,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     if (opening.current || useShelfOpening.getState().session) return;
     opening.current = true;
     dismissHint(); Keyboard.dismiss();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const navigate = (shelfOpening?: string) => {
       addAppBreadcrumb('history', 'opened-series');
       router.push({
@@ -295,7 +295,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
               onMomentumScrollEnd={event => {
                 if (opening.current) return;
                 const next = Math.max(0, Math.min(books.length - 1, Math.round(Math.abs(event.nativeEvent.contentOffset.x) / stride)));
-                if (next !== previousIndex.current) Haptics.selectionAsync();
+                if (next !== previousIndex.current) Touch.select();
                 previousIndex.current = next; selection.current = books[next]?.id ?? null; setSelectedId(selection.current);
               }}
             >
@@ -314,7 +314,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
             <View style={styles.actions}>
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={navigateSelected} accessibilityRole="button" accessibilityLabel="Open book" testID="shelf-open-book" style={styles.action}>
-                <Text style={[styles.actionText, { color: colors.accent }]}>Open book</Text><CaretRightIcon size={IconSize.xl} color={colors.accent} weight="light" />
+                <Text style={[styles.actionText, { color: colors.accent }]}>Open book</Text><CaretRightIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
               </TouchableOpacity>
               <Pressable cssInterop={false} onPress={() => setSharingBook(selected)} accessibilityRole="button" accessibilityLabel="Share cover" accessibilityHint="Previews an image of this book" testID="shelf-share-cover" style={({ pressed }) => [styles.share, { opacity: pressed ? PressOpacity.default : 1 }]}>
                 <ExportIcon size={IconSize.lg} color={quietColor} /><Text style={[styles.meta, { color: quietColor }]}>Share cover</Text>
@@ -336,9 +336,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
 }
 export default function PastDevotionalsScreen() { return <PastSeriesLibraryScreen />; }
 const styles = StyleSheet.create({
-  icon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[6], minHeight: 44 },
-  filter: { flexDirection: 'row', gap: Spacing['2.5'], alignItems: 'center', minHeight: 44 },
+  icon: { minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
+  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[6], minHeight: Size.touch },
+  filter: { flexDirection: 'row', gap: Spacing['2.5'], alignItems: 'center', minHeight: Size.touch },
   meta: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
   search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Spacing[6], flex: 1, paddingTop: Spacing[2] },
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   action: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], paddingHorizontal: Spacing['3.5'] },
   actionText: { fontFamily: FontFamily.display, fontSize: FontSize.headline },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: Spacing[2] },
-  share: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing[2], paddingHorizontal: Spacing[3] },
+  share: { minHeight: Size.touch, minWidth: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing[2], paddingHorizontal: Spacing[3] },
   hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], textAlign: 'center', marginTop: Spacing['0.5'] },
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5], marginTop: 'auto' },
   position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },

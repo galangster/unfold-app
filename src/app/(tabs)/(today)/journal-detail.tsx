@@ -3,14 +3,13 @@ import { View, ScrollView, type TextProps } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   CheckCircleIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -25,6 +24,7 @@ import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { MissingContent } from '@/components/MissingContent';
+import { Touch } from '@/lib/haptics';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -93,7 +93,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
   // journal-detail is deep-link allowlisted, so an arrival from an `unfold://`
   // link has no stack to pop.
   const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     guardedBack();
   }, [guardedBack]);
 
@@ -125,7 +125,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
   const canEdit = devotional != null
     && journalEntries.find((e) => e.devotionalId === entry.devotionalId && e.dayNumber === entry.dayNumber)?.id === entry.id;
   const handleEdit = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push({
       pathname: resolveStackRoute(hostTab, 'journal'),
       params: { devotionalId: entry.devotionalId, dayNumber: String(entry.dayNumber) },
@@ -148,7 +148,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
             <PressScale
               onPress={handleEdit}
               activeOpacity={PressOpacity.default}
-              style={{ minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' }}
+              style={{ minHeight: Size.touch, minWidth: Size.touch, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' }}
               accessibilityRole="button"
               accessibilityLabel="Edit this reflection"
               testID="journal-detail-edit"
@@ -278,14 +278,14 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                     }}
                   >
                     {prayer.isAnswered ? (
-                      <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" style={{ marginTop: Spacing[1] }} />
+                      <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} style={{ marginTop: Spacing[1] }} />
                     ) : (
                       <View
                         style={{
                           width: 16,
                           height: 16,
                           borderRadius: Radius.sm,
-                          borderWidth: 1.5,
+                          borderWidth: Stroke.strong,
                           borderColor: colors.textHint,
                           marginTop: Spacing[1],
                         }}

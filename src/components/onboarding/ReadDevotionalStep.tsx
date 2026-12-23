@@ -11,7 +11,6 @@ import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
@@ -19,6 +18,7 @@ import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { useUnfoldStore } from '@/lib/store';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 
 interface Props {
   devotionalDay: any | null;
@@ -56,7 +56,7 @@ export function ReadDevotionalStep({
   }, [devotionalDay]);
 
   const handleComplete = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     persistOnboardingFirstReading({ id: devotionalId, day: devotionalDay });
     markDayAsRead(devotionalId, 1);
     onComplete();

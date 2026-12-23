@@ -9,7 +9,6 @@ import Animated, {
   interpolate,
   clamp,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import {
   ArrowUpRightIcon,
   FolderSimpleIcon,
@@ -21,10 +20,12 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { NoteCard } from './NoteCard';
 import type { Note } from '@/lib/store';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 const ACTION_WIDTH = 56;
 
@@ -74,19 +75,19 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   }, [translateX]);
 
   const handleShare = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     close();
     onShare(note);
   }, [note, onShare, close]);
 
   const handleMove = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     close();
     onMove(note);
   }, [note, onMove, close]);
 
   const handleDelete = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     close();
     onDelete(note);
   }, [note, onDelete, close]);
@@ -162,7 +163,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             accessibilityLabel={`Share note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.accent }]}>
-              <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
+              <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Share</Text>
           </TouchableOpacity>
@@ -174,8 +175,8 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             accessibilityRole="button"
             accessibilityLabel={`Move note ${note.title} to folder`}
           >
-            <View style={[styles.actionCircle, { backgroundColor: alpha(colors.text, 0.18) }]}>
-              <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
+            <View style={[styles.actionCircle, { backgroundColor: alpha(colors.text, Tint.line) }]}>
+              <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Move</Text>
           </TouchableOpacity>
@@ -188,7 +189,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             accessibilityLabel={`Delete note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Delete</Text>
           </TouchableOpacity>

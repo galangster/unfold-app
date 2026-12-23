@@ -2,14 +2,13 @@ import React from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import Animated, {
   FadeIn,
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
@@ -23,6 +22,8 @@ import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { ContextSlotType } from '@/lib/context-slot-priority';
 import type { ColorTheme } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
+import { Tint, Veil } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -82,7 +83,7 @@ function ResumeCard({
   const useCompactFooter = width < 400 || fontScale >= 1.18;
 
   const handleDismiss = React.useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     onDismiss?.();
   }, [onDismiss]);
@@ -94,9 +95,9 @@ function ResumeCard({
           styles.resumeContainer, elevated('md', isDark),
           {
             backgroundColor: Platform.OS === 'ios'
-              ? alpha(colors.backgroundElevated, isDark ? 0.8 : 0.9)
-              : alpha(colors.backgroundElevated, 0.94),
-            borderColor: alpha(colors.accent, isDark ? 0.3 : 0.24),
+              ? alpha(colors.backgroundElevated, isDark ? 0.8 : Veil.dense)
+              : alpha(colors.backgroundElevated, Veil.nearly),
+            borderColor: alpha(colors.accent, isDark ? Tint.ring : Tint.edge),
             shadowColor: colors.accent,
           },
         ]}
@@ -117,11 +118,11 @@ function ResumeCard({
         >
           <View style={styles.resumeContent}>
             <View style={[styles.resumeTitleRow, onDismiss && styles.resumeTitleDismissible]}>
-              <View style={[styles.resumeIcon, { borderColor: alpha(colors.accent, 0.16), backgroundColor: alpha(colors.accent, 0.075) }]}>
+              <View style={[styles.resumeIcon, { borderColor: alpha(colors.accent, Tint.wash), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
                 {isJournalResume ? (
-                  <FeatherIcon size={IconSize.lg} color={colors.accent} weight="light" />
+                  <FeatherIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
                 ) : (
-                  <BookOpenTextIcon size={IconSize.lg} color={colors.accent} weight="light" />
+                  <BookOpenTextIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
                 )}
               </View>
               <View style={styles.resumeTextColumn}>
@@ -134,9 +135,9 @@ function ResumeCard({
 
             <View style={[styles.resumeFooterRow, useCompactFooter && styles.resumeFooterRowCompact]}>
               <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
-              <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, 0.22), backgroundColor: alpha(colors.accent, 0.08) }]}>
+              <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, Tint.lineStrong), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
                 <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{actionLabel}</Text>
-                <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" />
+                <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
               </View>
             </View>
           </View>
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'visible',
     borderRadius: Radius.xl,
-    borderWidth: 1.5,
+    borderWidth: Stroke.strong,
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['4'],
   },
@@ -284,7 +285,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Spacing.px,
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['1.5'],
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     borderRadius: Radius.full,
     paddingVertical: Spacing['2'],
     paddingHorizontal: Spacing['3'],
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
   resumeCtaCompact: {
     alignSelf: 'stretch',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: Size.touch,
   },
   resumeCtaText: {
     fontFamily: FontFamily.uiMedium,
