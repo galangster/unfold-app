@@ -1095,8 +1095,9 @@ const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
 );
 // A failed recovery write stays pending even if rehydration sees repaired memory.
 let journalRecoveryNeedsCheckpoint = false;
-// Once per launch, so a library that keeps failing cannot loop.
-let damagedLibrarySetAside = false;
+// Loads that failed since launch. The first is tried again, since a read can
+// fail once; the second sets the library aside; later ones stop.
+let failedLibraryLoads = 0;
 
 /**
  * Reconcile pulled content and its current-series selection. The updater
@@ -2714,12 +2715,14 @@ export const useUnfoldStore = create<UnfoldState>()(
               timestamp: new Date().toISOString(),
             });
             // A step below that fails after the read leaves a good library: keep it.
-            if (!wasRead && !damagedLibrarySetAside) {
-              damagedLibrarySetAside = true;
-              try {
-                setDamagedLibraryAside(UNFOLD_STORE_NAME);
-              } catch (readError) {
-                logger.warn('[store] library could not be read a second time; left in place', readError);
+            if (!wasRead && failedLibraryLoads < 2) {
+              failedLibraryLoads += 1;
+              if (failedLibraryLoads === 2) {
+                try {
+                  setDamagedLibraryAside(UNFOLD_STORE_NAME);
+                } catch (readError) {
+                  logger.warn('[store] library could not be read; left in place', readError);
+                }
               }
               // After this load ends: the store may still be being created.
               queueMicrotask(() => { void useUnfoldStore.persist.rehydrate(); });
@@ -2828,6 +2831,8 @@ export const useHasHydrated = () => {
 
   useEffect(() => {
     const unsub = useUnfoldStore.persist.onFinishHydration(() => setHasHydrated(true));
+    // A second load can finish between the first render and this subscription.
+    if (useUnfoldStore.persist.hasHydrated()) setHasHydrated(true);
     return () => unsub();
   }, []);
 

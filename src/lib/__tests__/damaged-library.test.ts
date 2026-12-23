@@ -113,12 +113,45 @@ describe('a saved library that cannot be read', () => {
     expect(mockDisk.get(POSITION)).toBe('2026-12-01T00:00:00.000Z');
   });
 
-  it('uses a good library that could not be read at first', async () => {
-    mockFailedReads = 2;
+  it('uses a good library whose first read failed, and keeps its place', async () => {
+    mockFailedReads = 1;
     const library = savedLibrary({ devotionals: [], currentDevotionalId: null });
     const store = await launchWith(library);
 
     expect(store.persist.hasHydrated()).toBe(true);
     expect(mockDisk.get(LIBRARY)).toBe(library);
+    expect(mockDisk.has('unfold-storage-damaged')).toBe(false);
+    expect(mockDisk.has(POSITION)).toBe(true);
+  });
+
+  it('leaves the library in place when it cannot be read at all', async () => {
+    mockFailedReads = 10;
+    const library = savedLibrary({ devotionals: [], currentDevotionalId: null });
+    await launchWith(library);
+
+    expect(mockDisk.get(LIBRARY)).toBe(library);
+    expect(mockDisk.has(POSITION)).toBe(false);
+  });
+
+  it('tells a screen about a load that finished before it subscribed', async () => {
+    const store = await launchWith(savedLibrary({ devotionals: [] }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useHasHydrated } = require('../store') as typeof import('../store');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const React = require('react') as typeof import('react');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { act, create } = require('react-test-renderer') as typeof import('react-test-renderer');
+    const seen: boolean[] = [];
+    // The first render reads false; the load ends before the effect runs.
+    const hasHydrated = jest.spyOn(store.persist, 'hasHydrated').mockReturnValueOnce(false);
+    const Screen = () => {
+      seen.push(useHasHydrated());
+      return null;
+    };
+    await act(async () => { create(React.createElement(Screen)); });
+    hasHydrated.mockRestore();
+
+    expect(seen[0]).toBe(false);
+    expect(seen.at(-1)).toBe(true);
   });
 });
