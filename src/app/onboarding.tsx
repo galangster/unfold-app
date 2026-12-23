@@ -2665,6 +2665,7 @@ function OnboardingFlow() {
             returnKeyType="done"
           />
           <VoiceInputBar
+            named
             value={data.name}
             onChangeText={(text) => {
               commitName(text);
@@ -2800,6 +2801,7 @@ function OnboardingFlow() {
             ) : (
               <VoiceInputBar
                 inline={isDiscoveryStep}
+                named={!isDiscoveryStep}
                 value={data[step.id as keyof OnboardingData] as string}
                 onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
               />
@@ -2919,6 +2921,7 @@ function OnboardingFlow() {
             ) : null;
           })()}
           <VoiceInputBar
+            named
             value={diagnosticDraft}
             onChangeText={setDiagnosticDraft}
           />

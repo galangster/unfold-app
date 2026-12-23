@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  namedButton: { alignSelf: 'flex-start' },
+  namedButton: { alignSelf: 'flex-start', marginTop: Spacing['3'] },
   micInner: {
     width: MIC_VISUAL,
     height: MIC_VISUAL,
