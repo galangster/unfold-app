@@ -18,7 +18,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
   FadeIn,
   FadeInDown,
-  FadeOut,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -941,6 +940,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </PressScale>
 
+            {/* In the header, so the keyboard and the tab bar never cover it. */}
+            <AnimatedText
+              key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
+              testID="journal-save-status"
+              numberOfLines={1}
+              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              style={[jStyles.saveStatus, { color: colors.textMuted }]}
+            >
+              {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Saves as you write'}
+            </AnimatedText>
+
             {/* Words save as they are typed, so this only says "I'm finished". With
                 nothing written there is nothing to finish, and Close is enough. */}
             {content.trim() || soapCompletedCount > 0 ? (
@@ -956,7 +966,10 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               >
                 <Text style={[jStyles.doneText, { color: colors.accent }]}>Done</Text>
               </PressScale>
-            ) : null}
+            ) : (
+              // Keeps the status centered while there is nothing to finish.
+              <View style={jStyles.doneButton} />
+            )}
           </View>
 
           {/* Mode Selector */}
@@ -1403,21 +1416,6 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               )}
             </Animated.View>
           </KeyboardAwareScrollView>
-
-          {/* Bottom hint — crossfade between states */}
-          <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
-            style={[jStyles.bottomHint, clusterFrameStyle]}
-          >
-            <AnimatedText
-              key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-              style={[jStyles.bottomHintText, { color: justSaved ? colors.accent : colors.textMuted }]}
-            >
-              {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Your response is saved automatically'}
-            </AnimatedText>
-          </Animated.View>
             </>
           }
         />
@@ -1455,6 +1453,7 @@ const jStyles = StyleSheet.create({
     padding: Spacing['2'],
   },
   doneButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
+  saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
   modeSelector: {
     flexDirection: 'row',
@@ -1677,15 +1676,5 @@ const jStyles = StyleSheet.create({
   addPrayerText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.footnote,
-  },
-  bottomHint: {
-    paddingHorizontal: Spacing['6'],
-    paddingBottom: Spacing['6'],
-    alignItems: 'center',
-  },
-  bottomHintText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    textAlign: 'center',
   },
 });
