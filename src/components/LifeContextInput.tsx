@@ -6,7 +6,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { Input } from '@/components/ui/Input';
 import { MicrophoneIcon } from '@/components/icons';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
