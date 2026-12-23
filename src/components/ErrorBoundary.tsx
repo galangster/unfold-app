@@ -10,6 +10,7 @@ import {
 } from '@/lib/crash-marker';
 import { performFullLocalReset } from '@/lib/full-reset';
 import { addAppBreadcrumb } from '@/lib/sentry';
+import { useUnfoldStore, type ThemeMode } from '@/lib/store';
 import { DarkColors, LightColors, type ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -47,7 +48,17 @@ interface State {
   resetFailed: boolean;
 }
 
-/** The theme provider lives inside the boundary, so the fallback follows the system scheme. */
+/**
+ * The theme provider lives inside the boundary, so the fallback reads the
+ * reader's saved choice itself. Dark is the app's default, as in ThemeProvider.
+ */
+export function resolveBoundaryScheme(
+  themeMode: ThemeMode | null | undefined,
+  system: ColorSchemeName | null | undefined,
+): ColorSchemeName | null | undefined {
+  return themeMode === 'system' ? system : themeMode ?? 'dark';
+}
+
 export function resolveBoundaryColors(scheme: ColorSchemeName | null | undefined): ColorTheme {
   return scheme === 'light' ? LightColors : DarkColors;
 }
@@ -60,6 +71,15 @@ export function shouldOfferHomeEscape(retryCount: number): boolean {
 function readSystemColorScheme(): ColorSchemeName | null | undefined {
   try {
     return Appearance.getColorScheme();
+  } catch {
+    return undefined;
+  }
+}
+
+/** The store itself may be what crashed, so a failed read falls back to the default. */
+function readThemeMode(): ThemeMode | undefined {
+  try {
+    return useUnfoldStore.getState().user?.themeMode;
   } catch {
     return undefined;
   }
@@ -354,7 +374,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return <Fragment key={this.state.subtreeKey}>{this.props.children}</Fragment>;
     }
 
-    const colors = resolveBoundaryColors(readSystemColorScheme());
+    const colors = resolveBoundaryColors(
+      resolveBoundaryScheme(readThemeMode(), readSystemColorScheme()),
+    );
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} testID="error-boundary-fallback">
         <View style={styles.content}>
