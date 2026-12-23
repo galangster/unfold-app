@@ -1,5 +1,5 @@
 import { forwardRef, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, TouchableOpacity, View, type ScrollViewProps } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, TouchableOpacity, View, type ScrollViewProps } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useA
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenIcon, BooksIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
@@ -115,7 +116,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const firstVisible = Math.max(0, windowCenter - 2);
   const lastVisible = Math.min(bookCount, windowCenter + 3);
   const width = Math.min(windowWidth - insets.left - insets.right, 600);
-  const coverMaxHeight = Math.max(240, areaHeight - 200 * Math.min(fontScale, 1.35));
+  const coverMaxHeight = Math.max(240, areaHeight - 236 * Math.min(fontScale, 1.35));
   // A short window narrows the cover with it, so a book never turns squat or landscape.
   const fullCoverWidth = Math.round(width * 0.81);
   const coverWidth = Math.min(fullCoverWidth, Math.round(coverMaxHeight / 1.25));
@@ -246,6 +247,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   // The options are for the book on the shelf. In the grid no book is chosen, so they
   // stay on each cover, behind a long press.
   const showOptions = !grid && !!selected;
+  const optionsButton = showOptions ? <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity> : null;
   return <View style={{ flex: 1, backgroundColor: background }}>
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, Spacing[2]) + (sideRail ? 0 : Spacing['14']) }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
@@ -257,13 +259,15 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           right={devotionals.length > 0 ? <>
             {(manyBooks || searchVisible) && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
             <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BooksIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
+            {/* With no filter row under the title, the options sit up here. */}
+            {!showFilter && optionsButton}
           </> : undefined}
         />
-        {devotionals.length > 0 && (showFilter || showOptions) && <View style={styles.filterRow}>
-          {showFilter ? <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
+        {devotionals.length > 0 && showFilter && <View style={styles.filterRow}>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
             <Text style={[styles.meta, { color: quietColor }]}>{FILTER_LABELS[filter]}</Text><CaretDownIcon size={IconSize.sm} color={quietColor} />
-          </TouchableOpacity> : <View />}
-          {showOptions && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
+          </TouchableOpacity>
+          {optionsButton}
         </View>}
         {searchVisible && <Input
           ref={searchInput}
@@ -318,14 +322,8 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           <View style={styles.caption}>
             {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}
             <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
-            <View style={styles.actions}>
-              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={navigateSelected} accessibilityRole="button" accessibilityLabel="Open book" testID="shelf-open-book" style={styles.action}>
-                <Text style={[styles.actionText, { color: colors.accent }]}>Open book</Text><CaretRightIcon size={IconSize.xl} color={colors.accent} weight="light" />
-              </TouchableOpacity>
-              <Pressable cssInterop={false} onPress={() => setSharingBook(selected)} accessibilityRole="button" accessibilityLabel="Share cover" accessibilityHint="Previews an image of this book" testID="shelf-share-cover" style={({ pressed }) => [styles.share, { opacity: pressed ? PressOpacity.default : 1 }]}>
-                <ExportIcon size={IconSize.lg} color={quietColor} /><Text style={[styles.meta, { color: quietColor }]}>Share cover</Text>
-              </Pressable>
-            </View>
+            <Button size="lg" fullWidth haptic={false} label="Open book" onPress={navigateSelected} testID="shelf-open-book" style={styles.open} />
+            <Button size="md" variant="ghost" quiet haptic={false} label="Share cover" icon={<ExportIcon size={IconSize.lg} color={quietColor} />} onPress={() => setSharingBook(selected)} accessibilityHint="Previews an image of this book" testID="shelf-share-cover" />
             {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
             {hint && <Text style={[styles.hint, { color: quietColor }]}>{books.length > 1 ? 'Swipe to browse. Tap to open.' : 'Tap the cover to open your book.'}</Text>}
             {books.length > 1 && <View style={styles.pagination}>
@@ -352,10 +350,7 @@ const styles = StyleSheet.create({
   search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Spacing[6], flex: 1, paddingTop: Spacing[2] },
   status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[18] },
-  action: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], paddingHorizontal: Spacing['3.5'] },
-  actionText: { fontFamily: FontFamily.display, fontSize: FontSize.headline },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: Spacing[2] },
-  share: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing[2], paddingHorizontal: Spacing[3] },
+  open: { marginTop: Spacing[3] },
   hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], textAlign: 'center', marginTop: Spacing['0.5'] },
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5], marginTop: 'auto' },
   position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
