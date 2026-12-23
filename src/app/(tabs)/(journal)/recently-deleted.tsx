@@ -69,14 +69,16 @@ export default function RecentlyDeletedScreen() {
           contentContainerStyle={[PAGE_FRAME, styles.content]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={[styles.retention, { color: colors.textMuted }]}>
-            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
-          </Text>
+          {orderedDeletedNotes.length > 0 ? (
+            <Text style={[styles.retention, { color: colors.textMuted }]}>
+              {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+            </Text>
+          ) : null}
 
           {orderedDeletedNotes.length === 0 ? (
             <View style={styles.empty}>
               <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
-              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>If you delete a note, you can bring it back from here.</Text>
+              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{`Deleted notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}</Text>
             </View>
           ) : (
             orderedDeletedNotes.map(({ note, deletedAt }, index) => {

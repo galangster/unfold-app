@@ -11,8 +11,9 @@ import type { ReactTestRenderer } from 'react-test-renderer';
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: (...args: unknown[]) => mockPush(...args) }),
   // JournalScreen reads devotionalId/dayNumber; JournalDetailScreen reads entryId.
   useLocalSearchParams: () => ({ devotionalId: 'dev-1', dayNumber: '1', entryId: 'journal-remote-1' }),
   // Today-flow mount: closeJournal reads segments + the enclosing stack state.
@@ -245,6 +246,32 @@ describe('journal screens with a sync-restored entry', () => {
     const texts = tree.root
       .findAll((node: any) => typeof node.type !== 'string' && node.props.children === 'Restored freewrite text from the server');
     expect(texts.length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it.each([
+    [undefined, '/(tabs)/(today)/journal'],
+    ['(study)' as const, '/(tabs)/(study)/journal'],
+  ])('opens the editor for the same day from its own tab (%s)', (hostTab, pathname) => {
+    pullServerEntry();
+    mockPush.mockClear();
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<JournalDetailScreen hostTab={hostTab} />); });
+    act(() => { tree.root.findAllByProps({ testID: 'journal-detail-edit' })[0].props.onPress(); });
+    expect(mockPush).toHaveBeenCalledWith({ pathname, params: { devotionalId: 'dev-1', dayNumber: '1' } });
+    act(() => tree.unmount());
+  });
+
+  it('offers no Edit when the editor would open something else', () => {
+    pullServerEntry();
+    useUnfoldStore.setState((state) => ({
+      journalEntries: [{ ...state.journalEntries[0], id: 'another-entry' }, ...state.journalEntries],
+    }));
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<JournalDetailScreen />); });
+    expect(tree.root.findAllByProps({ testID: 'journal-detail-edit' })).toHaveLength(0);
+    act(() => { useUnfoldStore.setState((state) => ({ journalEntries: state.journalEntries.slice(1), devotionals: [] })); });
+    expect(tree.root.findAllByProps({ testID: 'journal-detail-edit' })).toHaveLength(0);
     act(() => tree.unmount());
   });
 
