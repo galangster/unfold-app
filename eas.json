@@ -35,7 +35,8 @@
         "EXPO_PUBLIC_SENTRY_DSN": "https://d7dd319bd4190a884d48917fcad1e663@o4511044263673856.ingest.us.sentry.io/4512024787419136"
       },
       "ios": {
-        "distribution": "store"
+        "distribution": "store",
+        "image": "macos-tahoe-26.6-xcode-27.1"
       },
       "environment": "preview",
       "credentialsSource": "remote"
@@ -54,7 +55,8 @@
         "EXPO_PUBLIC_SENTRY_DSN": "https://d7dd319bd4190a884d48917fcad1e663@o4511044263673856.ingest.us.sentry.io/4512024787419136"
       },
       "ios": {
-        "distribution": "store"
+        "distribution": "store",
+        "image": "macos-tahoe-26.6-xcode-27.1"
       },
       "android": {
         "distribution": "store"
@@ -62,10 +64,7 @@
       "environment": "production"
     },
     "production-xcode-27-1": {
-      "extends": "production",
-      "ios": {
-        "image": "macos-tahoe-26.6-xcode-27.1"
-      }
+      "extends": "production"
     }
   },
   "submit": {

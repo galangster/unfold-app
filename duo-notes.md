@@ -1,10 +1,10 @@
 # iPhone Duo redesign notes
 Journey: Today → day menu → devotional reading → reflection; series book; evening wind-down; Ask
-Stack: Expo 57, React Native 0.86, JS tab bar and headers; iOS 16.4 target; local Xcode 27.0, no Duo simulator; EAS default image uses the iOS 26 SDK
+Stack: Expo 57, React Native 0.86, JS tab bar and headers; iOS 16.4 target; EAS default image for Expo 57 uses the iOS 26 SDK, so eas.json names the Xcode 27.1 image
 Stage: 5  Next: build with the Xcode 27.1 RC image, then run the Stage 5 checks in the Device Hub iPhone Duo simulator
 
 ## Findings
-- Build: the iOS 26 SDK build shows Unfold letterboxed on the open Duo — Change (release): build with Xcode 27.1 once its RC ships [T461]
+- Build: an iOS 26 SDK build shows Unfold as a narrow column on the open Duo; the 27.1 SDK fills both displays, and no Info.plist key changes that — Done: every store profile names the Xcode 27.1 image, and the IPA check fails an older SDK (2026-12-23) [T461]
 - Bars: the tab bar and every header are JavaScript views, so none can go vertical — Decision: keep them now; native tabs and stack headers are engineer work [T462]
 - Layout source: live window size and safe areas, no idiom, orientation or UIScreen checks — Ready [T461, HIG]
 - Resizability: views that read the window once at module scope now read it live — Done [T461]
