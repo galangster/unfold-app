@@ -126,6 +126,7 @@ jest.mock('@/lib/theme', () => ({
 
 let mockAppForegrounded = true;
 let mockReducedMotion = false;
+jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => mockAppForegrounded }));
 
 jest.mock('@/hooks/useAccessibility', () => ({
