@@ -64,3 +64,8 @@ export const HOME = { leave: 240, bloom: 0.06 };
 /** Pulling Today down brings the sun with the hand: its share of the pull, and how far until the day has dimmed as much as it will. */
 export const PULL = { share: 0.6, dim: 0.3, over: 260 };
 export const REDUCED = 120;
+
+/** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
+export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, sunHeld: 0.12, knob: { mass: 1, stiffness: 420, damping: 30 } };
+/** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
+export const TOOLS = { away: 240, back: 320, pause: 700 };

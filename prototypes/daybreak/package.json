@@ -13,6 +13,7 @@
     "babel-preset-expo": "^57.0.17",
     "expo": "~57.0.34",
     "expo-font": "~57.0.4",
+    "expo-glass-effect": "^57.0.5",
     "expo-haptics": "~57.0.3",
     "expo-hinge": "58.0.2",
     "expo-linear-gradient": "~57.0.1",

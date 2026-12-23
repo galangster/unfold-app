@@ -2,13 +2,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { cancelAnimation, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PSALM } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
 import { rest, sunAt, useFrame, type Frame, type Marks } from './layout';
-import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, OPEN, OUT, PRESS, PULL, READ, REDUCED, SKY as TIME } from './motion';
+import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, LIFT, OPEN, OUT, PRESS, PULL, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
+import { Glass } from './parts/Glass';
+import { Page, useLift } from './parts/Lift';
+import { TEXT, TextSheet } from './parts/TextSheet';
 import { Meter } from './parts/Meter';
 import { Beads, type BeadsHandle } from './parts/Beads';
 import { Button } from './parts/Button';
@@ -33,12 +36,19 @@ type Place = 'day' | 'fin';
 const ramp = (a: number, b: number, x: number) => { 'worklet'; const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
 
 export function Daybreak() {
-  const theme = useTheme();
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const theme = useTheme(picked);
   const still = useStill();
   const f = useFrame();
   const duo = f.kind !== 'phone';
   const at = rest(f, 'day');
   const sky = useSky({ x: at.x, y: f.H * 1.09, rise: 0, night: theme.dark ? 1 : 0 }, still);
+
+  // ---- the sheet: one number, the page's lower edge
+  const [size, setSize] = useState(TEXT.start);
+  const [sheet, setSheet] = useState(false);
+  const lift = useLift(TEXT.height, still, setSheet);
+  const { edge, full, held } = lift;
 
   const [place, setPlace] = useState<Place>('day');
   const placeUI = useSharedValue<Place>('day');
@@ -88,7 +98,7 @@ export function Daybreak() {
     if (lift >= 0.98 && low.value) { low.value = false; scheduleOnRN(feel.soft); } else if (lift < 0.5) low.value = true;
   }, [f.kind, sky]);
   useAnimatedReaction(() => [y.value, marks.value.prayer, placeUI.value] as const, ([now, , where], was) => {
-    if (where !== 'day' || !was) return;
+    if (where !== 'day' || !was || edge.value > 0) return;
     if (now === was[0] && where === was[2] && now === 0) return;
     if (now < 0 || was[0] < 0) {
       // Pulled down, the sun comes with the hand and the day dims a little. Let go, it rises again.
@@ -99,6 +109,32 @@ export function Daybreak() {
     }
     sky.toUI(sunAt(f, marks.value, now, after1.value), TIME.follow);
   }, [f, sky]);
+  // Under a lifted page the sun waits at its edge. On the Duo it already has a place of its own.
+  useAnimatedReaction(() => edge.value, (e, was) => {
+    if (duo || was === null || e === was) return;
+    if (e <= 0.5) { sky.toUI({ ...sunAt(f, marks.value, y.value, after1.value), bloom: 0 }, LIFT.sun); return; }
+    const q = Math.min(1, e / full.value);
+    sky.toUI({ x: f.W * (300 + 28 * q) / 393, y: f.H + 30 + (2 - e - 30) * Math.min(1, q * 1.4), bloom: 0.1 * q }, held.value ? LIFT.sunHeld : LIFT.sun);
+  }, [duo, f, sky]);
+  // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
+  const pinned = useSharedValue(-1);
+  useAnimatedReaction(() => { const m = marks.value; return y.value > m.body - f.H * 0.5 ? m.body : m.psalm + (spots.value[pinned.value] ?? 0); }, (now, was) => {
+    if (was === null || edge.value <= 1 || pinned.value < 0 || Math.abs(now - was) < 0.5 || Math.abs(now - was) > 900) return;
+    scrollTo(scroller, 0, y.value + now - was, false);
+  }, [f.H, scroller]);
+  const openText = () => { pinned.value = verse; lift.open(); };
+
+  // ---- tools step away while the reader reads on
+  const tools = useSharedValue(0);
+  useAnimatedReaction(() => y.value, (now, was) => {
+    if (was === null || now === was) return;
+    const reading = now > marks.value.psalm * 0.8 && now < marks.value.ask - f.H * 0.5;
+    const on = reading && (duo || now < was || glide.value >= 0);
+    if (on) { tools.value = withTiming(1, { duration: TOOLS.back }); return; }
+    tools.value = reading ? withSequence(withTiming(0, { duration: TOOLS.away }), withDelay(TOOLS.pause, withTiming(1, { duration: TOOLS.back }))) : withTiming(0, { duration: TOOLS.away });
+  }, [duo, f.H]);
+  const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * Math.max(0, 1 - edge.value / 80); return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
+
   useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...rest(f, 'fin'), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky]); // eslint-disable-line
   useEffect(() => { if (place === 'day' && !firstRun.current) scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, Math.max(0, y.value), after1.value), 0.8); }); }, [f.kind, f.W, f.H]); // eslint-disable-line
 
@@ -255,7 +291,9 @@ export function Daybreak() {
       {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} finished={finished} theme={theme} still={still} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
-        <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
+        <TextSheet lift={lift} open={sheet} wide={!duo} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
+        <Page lift={lift} H={f.H} open={sheet}>
+        <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={() => setMeter((m) => !m)} suppressHighlighting maxFontSizeMultiplier={1.4} style={[styles.title, { fontSize: 26, color: dim && !still ? '#F5F0EB' : theme.ink }, weekday]}>{DAY.weekday}</Animated.Text></Leaves>
             <View style={styles.fill} />
@@ -273,7 +311,7 @@ export function Daybreak() {
               </View>
               {PSALM.map((t, i) => (
                 <View key={i} onLayout={(e) => { const top = e.nativeEvent.layout.y; spots.modify((s) => { 'worklet'; s[i] = top + (duo ? 84 : 124); return s; }); }}>
-                  <Verse n={i + 1} text={t} here={i === verse} theme={theme} still={still} />
+                  <Verse n={i + 1} text={t} here={i === verse} size={size} theme={theme} still={still} />
                 </View>
               ))}
             </View>
@@ -288,8 +326,8 @@ export function Daybreak() {
             <LinearGradient colors={paper} style={{ height: 96 }} />
             <View style={{ backgroundColor: theme.paper, paddingHorizontal: duo ? 28 : 24, paddingTop: 8 }}>
               {BODY.map((b, i) => ('text' in b
-                ? <Text key={i} style={[styles.read, { color: theme.ink }]}>{b.text}</Text>
-                : <View key={i} style={styles.inside}><Text style={[styles.insideText, { color: theme.ink }]}>{scripture(b.verse, 25)}</Text><Text style={[styles.from, { color: theme.accent }]}>{b.from}</Text></View>))}
+                ? <Text key={i} style={[styles.read, { color: theme.ink, fontSize: size - 2, lineHeight: (size - 2) * 1.62 }]}>{b.text}</Text>
+                : <View key={i} style={styles.inside}><Text style={[styles.insideText, { color: theme.ink, fontSize: size + 3, lineHeight: (size + 3) * 1.42 }]}>{scripture(b.verse, size + 3)}</Text><Text style={[styles.from, { color: theme.accent }]}>{b.from}</Text></View>))}
             </View>
             <LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: 190 }} />
           </View>
@@ -306,13 +344,15 @@ export function Daybreak() {
             <Animated.View ref={button} collapsable={false} style={amenS}><Button gold label={DAY.amen} name="Amen. Finishes Day 3" onPress={sayAmen} onHold={gather} still={still} theme={theme} /></Animated.View>
           </View>
         </Animated.ScrollView>
-        <Animated.View pointerEvents="none" style={[styles.foot, foot]}><LinearGradient colors={paper} locations={[0, 0.6]} style={styles.fill} /></Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.foot, { height: duo ? 74 : 132 }, foot]}><LinearGradient colors={paper} locations={[0, 0.6]} style={styles.fill} /></Animated.View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
           <Clip x={f.page.x} w={W} h={duo ? 44 : 172}><Sky sky={sky} width={f.W} height={f.H} band={topBand} /></Clip>
         </View>
+        </Page>
       </Animated.View>
 
       {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
+      <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, toolS]}><Glass label="Text" onPress={openText} theme={theme}><Text style={{ fontFamily: F.read, fontSize: 24, color: theme.ink }}>Aa</Text></Glass></Animated.View>
       {f.kind === 'closed' ? <Strip f={f} y={y} marks={marks} on={dayOn} theme={theme} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W }, finS]} pointerEvents={place === 'fin' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'fin'} importantForAccessibility={place === 'fin' ? 'auto' : 'no-hide-descendants'}>
@@ -395,6 +435,7 @@ const styles = StyleSheet.create({
   insideText: { fontFamily: F.read, fontSize: 25, lineHeight: 35.5 },
   from: { fontFamily: F.uiMedium, fontSize: 15, marginTop: 12 },
   field: { alignSelf: 'stretch', height: 112, marginTop: 26, borderWidth: 1, borderRadius: 26, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18, fontFamily: F.read, fontSize: 19, lineHeight: 27.5, textAlignVertical: 'top' },
+  tool: { position: 'absolute' },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 74 },
   fin: { flex: 1, alignItems: 'center', paddingHorizontal: 24 },
   back: { position: 'absolute' },

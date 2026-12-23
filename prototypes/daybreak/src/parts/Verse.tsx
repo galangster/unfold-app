@@ -7,11 +7,11 @@ import { F, type Theme } from '../theme';
 import { scripture } from './Scripture';
 
 type Line = { x: number; y: number; w: number; h: number };
-const SIZE = 22;
-const LINE = 33;
+export const lineOf = (size: number) => Math.round(size * 1.5 * 2) / 2;
 
 /** A verse. A touch keeps it: light runs along the words at about the speed they are read. */
-export const Verse = memo(function Verse({ n, text, here, theme, still }: { n: number; text: string; here: boolean; theme: Theme; still: boolean }) {
+export const Verse = memo(function Verse({ n, text, here, theme, still, size: SIZE }: { size: number; n: number; text: string; here: boolean; theme: Theme; still: boolean }) {
+  const LINE = lineOf(SIZE);
   const [lines, setLines] = useState<Line[]>([]);
   const [kept, setKept] = useState(false);
   const run = useSharedValue(0);
@@ -47,7 +47,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still }: { n: n
         return <Light key={i} line={l} start={start} span={w} run={run} shown={shown} color={theme.kept} first={i === 0} last={i === lines.length - 1} />;
       })}
       <Text maxFontSizeMultiplier={1.6} style={[styles.n, { color: here ? theme.accent : theme.soft, fontFamily: here ? F.uiBold : F.uiMedium }]}>{n}</Text>
-      <Text style={[styles.text, { color: theme.ink }]}
+      <Text style={[styles.text, { color: theme.ink, fontSize: SIZE, lineHeight: LINE }]}
         onLayout={(e) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; if (process.env.EXPO_OS === 'web') { const c = Math.round(size.current.h / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: size.current.w * (i === c - 1 ? 0.7 : 0.97), h: LINE }))); } }}
         onTextLayout={(e) => setLines(e.nativeEvent.lines.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height })))}>
         {scripture(text, SIZE)}
@@ -65,7 +65,7 @@ function Light({ line, start, span, run, shown, color, first, last }: { line: Li
 
 const styles = StyleSheet.create({
   verse: { marginBottom: 15 },
-  text: { fontFamily: F.read, fontSize: SIZE, lineHeight: LINE },
+  text: { fontFamily: F.read },
   n: { position: 'absolute', left: -28, top: 9, width: 20, textAlign: 'right', fontSize: 13 },
   light: { position: 'absolute' },
   mark: { position: 'absolute', left: -20, top: 34 },

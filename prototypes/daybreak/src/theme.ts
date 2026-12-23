@@ -15,7 +15,8 @@ export const DARK: Theme = {
   gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55), 0 10px 44px -4px rgba(255,160,60,.34)',
   lamp: ['#FFFDF2', '#F0A94A'], mote: 'rgba(245,240,235,.34)',
 };
-export const useTheme = (): Theme => (useColorScheme() === 'dark' ? DARK : LIGHT);
+/** The phone's own setting, until the reader picks one. */
+export const useTheme = (picked: boolean | null): Theme => { const phone = useColorScheme() === 'dark'; return (picked ?? phone) ? DARK : LIGHT; };
 
 export const F = {
   title: 'PPEditorialNew-Light',

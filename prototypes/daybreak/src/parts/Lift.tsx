@@ -1,0 +1,123 @@
+import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { feel } from '../feel';
+import { LIFT, REDUCED } from '../motion';
+import { F, type Theme } from '../theme';
+
+/** How far the page's lower edge has risen, in points. Everything a sheet does is read from this one number. */
+export type LiftHandle = { edge: SharedValue<number>; full: SharedValue<number>; held: SharedValue<boolean>; open: () => void; close: () => void; settle: (to: number, v: number) => void };
+
+const spring = (seconds: number, velocity: number) => { 'worklet'; const w = 6.6 / seconds; return { mass: 1, stiffness: w * w, damping: 2 * w, velocity, overshootClamping: false }; };
+
+export function useLift(height: number, still: boolean, onChange: (open: boolean) => void): LiftHandle {
+  const edge = useSharedValue(0);
+  const full = useSharedValue(height);
+  const held = useSharedValue(false);
+  const change = useRef(onChange);
+  change.current = onChange;
+  const tell = useCallback((v: boolean) => change.current(v), []);
+  return useMemo(() => {
+    const settle = (to: number, v: number) => {
+      'worklet';
+      cancelAnimation(edge);
+      // It leaves faster than it came, and keeps the speed of the hand.
+      edge.value = still ? withTiming(to, { duration: REDUCED }) : withSpring(to, spring(to > 0 ? LIFT.come : LIFT.go, v));
+      scheduleOnRN(tell, to > 0);
+    };
+    const up = () => { 'worklet'; settle(full.value, 0); };
+    const down = () => { 'worklet'; settle(0, 0); };
+    return { edge, full, held, settle, open: () => { feel.land(); scheduleOnUI(up); }, close: () => scheduleOnUI(down) };
+  }, [edge, full, held, still, tell]);
+}
+
+/** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
+export function Page({ lift, H, open, children }: { lift: LiftHandle; H: number; open: boolean; children: ReactNode }) {
+  const { edge, full } = lift;
+  const outer = useAnimatedStyle(() => {
+    const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
+    return { transform: [{ translateY: -edge.value }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
+  });
+  const inner = useAnimatedStyle(() => ({ transform: [{ translateY: edge.value - LIFT.shift * Math.min(edge.value, full.value) }] }));
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
+      <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
+      {open ? <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={lift.close} style={StyleSheet.absoluteFill} /> : null}
+    </Animated.View>
+  );
+}
+
+/** What lies under the page. A hand anywhere on it moves the page's edge. */
+export function Under({ lift, open, theme, height, children, label, wide }: { wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
+  const { edge, full, held, settle } = lift;
+  const from = useSharedValue(0);
+  const pan = useMemo(() => Gesture.Pan().activeOffsetY([-8, 8]).failOffsetX([-14, 14])
+    .onStart(() => { cancelAnimation(edge); held.value = true; from.value = edge.value; })
+    .onUpdate((e) => { const to = from.value - e.translationY; edge.value = to > full.value ? full.value + (to - full.value) * LIFT.stretch : Math.max(0, to); })
+    .onFinalize((e, ok) => {
+      if (!held.value) return;
+      held.value = false;
+      const lands = edge.value - e.velocityY * LIFT.throw;
+      settle(ok && lands < full.value * 0.55 ? 0 : full.value, -e.velocityY);
+    }), [edge, from, full, held, settle]);
+  const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
+  const box = useAnimatedStyle(() => ({ height: Math.max(full.value, edge.value) , transform: [{ translateY: Math.max(0, full.value - edge.value) }] }));
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
+        {theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
+        <View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink }]} />
+        <Animated.View style={[{ height, paddingHorizontal: 26, paddingTop: 34 }, words]}>{children}</Animated.View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** Text size on a line of light. The knob is the sun; each size is felt as it passes. */
+export function Size({ value, min, max, onChange, theme }: { value: number; min: number; max: number; onChange: (v: number) => void; theme: Theme }) {
+  const width = useSharedValue(1);
+  const at = useSharedValue((value - min) / (max - min));
+  const last = useSharedValue(value);
+  const down = useSharedValue(0);
+  const step = useCallback((v: number) => { feel.tick(); onChange(v); }, [onChange]);
+  const pan = useMemo(() => {
+    const move = (x: number) => {
+      'worklet';
+      const p = Math.max(0, Math.min(1, (x - 14) / Math.max(1, width.value - 28)));
+      at.value = p;
+      const v = Math.round(min + p * (max - min));
+      if (v !== last.value) { last.value = v; scheduleOnRN(step, v); }
+    };
+    return Gesture.Pan().minDistance(0).onBegin((e) => { down.value = withSpring(1, LIFT.knob); move(e.x); }).onUpdate((e) => move(e.x))
+      .onFinalize(() => { down.value = withSpring(0, LIFT.knob); at.value = withSpring((last.value - min) / (max - min), LIFT.knob); });
+  }, [at, down, last, max, min, step, width]);
+  const nudge = (d: number) => { const v = Math.max(min, Math.min(max, value + d)); last.value = v; at.value = withSpring((v - min) / (max - min), LIFT.knob); step(v); };
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * (width.value - 28) }, { scale: 1 + 0.18 * down.value }] }));
+  const lit = useAnimatedStyle(() => ({ width: 14 + at.value * (width.value - 28) }));
+  return (
+    <View style={styles.size}>
+      <Text accessible={false} style={{ fontFamily: F.read, fontSize: 17, color: theme.ink }}>A</Text>
+      <GestureDetector gesture={pan}>
+        <View accessible accessibilityRole="adjustable" accessibilityLabel="Text size" accessibilityValue={{ min, max, now: value }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? 1 : -1)} onLayout={(e) => { width.value = e.nativeEvent.layout.width; }} style={styles.track}>
+          <View style={[styles.line, { backgroundColor: theme.ring }]} />
+          <Animated.View style={[styles.line, { right: undefined, backgroundColor: theme.lamp[1] }, lit]} />
+          <Animated.View style={[styles.knob, { backgroundColor: theme.lamp[0] }, knob]} />
+        </View>
+      </GestureDetector>
+      <Text accessible={false} style={{ fontFamily: F.read, fontSize: 32, color: theme.ink }}>A</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  handle: { position: 'absolute', top: 12, alignSelf: 'center', width: 36, height: 5, borderRadius: 3, opacity: 0.32 },
+  size: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 56 },
+  track: { flex: 1, height: 56, justifyContent: 'center' },
+  line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2 },
+  knob: { width: 28, height: 28, borderRadius: 14, boxShadow: '0 0 0 1px rgba(150,90,10,.25), 0 0 18px 4px rgba(255,190,80,.7)' },
+});

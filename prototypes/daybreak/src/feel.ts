@@ -33,5 +33,7 @@ export const feel = {
   /** A page coming to rest. */
   land: () => play([], [[0, 0.42, 0.2]], Light),
   soft: () => play([], [[0, 0.5, 0.05]], Soft),
+  /** One size to the next. */
+  tick: () => { if (can) void Haptics.selectionAsync().catch(() => undefined); },
   stop: () => { if (swells) native!.stop(); },
 };
