@@ -330,12 +330,12 @@ export default function CheckInScheduleScreen() {
                 onChange={(_, date) => {
                   if (date) {
                     setLocalDefaultTime(dateToTimeString(date));
-                    // Also update all non-customized days
+                    // Days still on the default follow it, also while the wheel keeps turning.
                     if (!customizeByDay) return;
                     setLocalByDay((prev) => {
                       const next = { ...prev };
                       DAYS.forEach((d) => {
-                        if (next[d] !== null && next[d] === defaultTime) {
+                        if (next[d] !== null && next[d] === localDefaultTime) {
                           next[d] = dateToTimeString(date);
                         }
                       });
