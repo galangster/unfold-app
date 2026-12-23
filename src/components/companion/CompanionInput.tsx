@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  Linking,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +26,8 @@ import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
-import { VoiceInputBar } from '@/components/VoiceInputBar';
+import { Button } from '@/components/ui/Button';
+import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
 import { companionInputPlaceholder } from '@/constants/daily-copy';
@@ -36,7 +38,25 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
 
+/** Why the last recording added nothing. One line, cleared by the next try. */
+type VoiceNotice = VoiceInputOutcome | 'denied';
+const VOICE_NOTICES: Record<VoiceNotice, string> = {
+  denied: 'Microphone access is off. Allow it in Settings, then tap the mic to try again.',
+  empty: 'I didn’t hear anything. Tap the mic to try again.',
+  failed: 'Voice input stopped. Tap the mic to try again, or type instead.',
+};
+
 const styles = StyleSheet.create({
+  voiceNotice: {
+    alignItems: 'center',
+    marginBottom: Spacing['2'],
+    paddingHorizontal: Spacing['2'],
+  },
+  voiceNoticeText: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.xs,
+    textAlign: 'center',
+  },
   actionFrame: {
     width: 44,
     height: 44,
@@ -70,24 +90,26 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
   const [isVoiceMode, setIsVoiceMode] = useState(false);
   const [recordingToken, setRecordingToken] = useState<number | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   if (shown.draftKey !== draftKey) {
     // Another conversation shows its own unsent text. A recording in progress
     // ends, so words meant for one conversation are never sent to another,
     // unless the store created this conversation from the recording's slot.
     setShown({ draftKey, text: readCompanionDraft(draftKey) });
+    setVoiceNotice(null);
     if (companionRecordingSlot(recordingToken) !== draftKey) setIsVoiceMode(false);
   }
   const { text } = shown;
   const setText = useCallback((next: string) => {
     writeCompanionDraft(draftKey, next);
     setShown({ draftKey, text: next });
+    setVoiceNotice(null);
   }, [draftKey]);
   // A voice result belongs to the conversation it was recorded in.
   const activeKeyRef = useRef(draftKey);
   useEffect(() => {
     activeKeyRef.current = draftKey;
   }, [draftKey]);
-  const [micPermissionDenied, setMicPermissionDenied] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
   // One placeholder per local day from the bag. The day moves at midnight
@@ -131,15 +153,18 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     // Re-tapping the mic after a permission denial retries the request
     // (iOS won't re-prompt, but the user may have flipped it in Settings).
-    setMicPermissionDenied(false);
+    setVoiceNotice(null);
     setRecordingToken(startCompanionRecording(draftKey));
     setIsVoiceMode(true);
   }, [draftKey]);
 
-  const handleMicPermissionDenied = useCallback(() => {
+  // Leaving voice mode matters as much as the words: a bar left mounted after
+  // its recording ended is invisible and makes the next tap on the mic do nothing.
+  const handleVoiceEnded = useCallback((notice: VoiceNotice) => {
     setIsVoiceMode(false);
-    setMicPermissionDenied(true);
+    setVoiceNotice(notice);
   }, []);
+  const handleMicPermissionDenied = useCallback(() => handleVoiceEnded('denied'), [handleVoiceEnded]);
 
   // When voice input changes text, auto-send or update field. The callback
   // holds its recording's token: a late result of an earlier recording, or one
@@ -172,26 +197,30 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             autoStart
             onCancel={() => setIsVoiceMode(false)}
             onPermissionDenied={handleMicPermissionDenied}
+            onEnded={handleVoiceEnded}
           />
         </View>
       )}
 
-      {/* Mic permission denied — explain instead of silently doing nothing */}
-      {micPermissionDenied && !isVoiceMode && (
-        <Text
-          key={`permission-font-scale-${fontScale}`}
-          accessibilityRole="alert"
-          style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.xs,
-            color: colors.textMuted,
-            textAlign: 'center',
-            marginBottom: Spacing['2'],
-            paddingHorizontal: Spacing['2'],
-          }}
-        >
-          Microphone access is off. Allow it in Settings, then tap the mic to try again.
-        </Text>
+      {/* A recording that added nothing says why instead of silently closing */}
+      {voiceNotice && !isVoiceMode && (
+        <View style={styles.voiceNotice}>
+          <Text
+            key={`voice-notice-font-scale-${fontScale}`}
+            accessibilityRole="alert"
+            style={[styles.voiceNoticeText, { color: colors.textMuted }]}
+          >
+            {VOICE_NOTICES[voiceNotice]}
+          </Text>
+          {voiceNotice === 'denied' && (
+            <Button
+              variant="ghost"
+              size="md"
+              label="Open Settings"
+              onPress={() => void Linking.openSettings()}
+            />
+          )}
+        </View>
       )}
       <View
         style={{
