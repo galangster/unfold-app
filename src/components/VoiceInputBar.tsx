@@ -33,6 +33,7 @@ import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
 import {
@@ -156,6 +157,8 @@ interface VoiceInputBarProps {
   inline?: boolean;
   /** Show what is already written before the new words, where the bar hides the field */
   showsValue?: boolean;
+  /** Name the button in words, on its own line under the writing */
+  named?: boolean;
   /** Start recording immediately on mount (skip idle mic button state) */
   autoStart?: boolean;
   /** Called when recording is cancelled — lets parent exit voice mode */
@@ -179,7 +182,7 @@ function sayMicrophoneIsOff() {
   ]);
 }
 
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, named, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
@@ -466,6 +469,18 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     // When auto-started from parent (CompanionInput), don't show idle mic — parent handles that
     if (autoStart) return null;
 
+    if (named) {
+      return (
+        <Button
+          variant="soft"
+          label={value.trim() ? 'Add by voice' : 'Say it instead'}
+          icon={<MicrophoneIcon />}
+          onPress={startRecording}
+          style={styles.namedButton}
+        />
+      );
+    }
+
     return (
       <PressScale
         onPress={startRecording}
@@ -571,6 +586,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  namedButton: { alignSelf: 'flex-start' },
   micInner: {
     width: MIC_VISUAL,
     height: MIC_VISUAL,
