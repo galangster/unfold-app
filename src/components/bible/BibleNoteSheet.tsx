@@ -169,7 +169,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* Transparent dismiss area above the sheet */}
-          <Pressable style={styles.dismissArea} onPress={handleDismiss} />
+          <Pressable style={styles.dismissArea} onPress={handleDismiss} accessibilityRole="button" accessibilityLabel="Close note" />
 
           <Animated.View
               entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
@@ -215,6 +215,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
 
               <View style={styles.actionRow}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={handleDelete}
                   style={[styles.actionButton, { borderColor: colors.border }]}
                   activeOpacity={PressOpacity.default}
@@ -235,6 +236,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                   />
                 ) : (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => setIsEditing(true)}
                     style={[styles.actionButton, { borderColor: colors.border }]}
                     activeOpacity={PressOpacity.default}

@@ -1835,6 +1835,7 @@ export default function JournalHubScreen() {
                     style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['4'] }}
                   >
                     <TouchableOpacity
+                      accessibilityRole="button"
                       onPress={() =>
                         handleQuestionTap(firstUnansweredQuestion.index)
                       }

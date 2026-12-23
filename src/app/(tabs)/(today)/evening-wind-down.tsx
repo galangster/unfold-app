@@ -379,7 +379,9 @@ export default function EveningWindDownScreen() {
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(600 + (examen?.movements.length ?? 5) * 150).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
-      <TouchableOpacity activeOpacity={PressOpacity.default}
+      <TouchableOpacity
+        accessibilityRole="button"
+        activeOpacity={PressOpacity.default}
         onPress={handleShowCelebration}
       >
         <View
@@ -612,7 +614,9 @@ export default function EveningWindDownScreen() {
                 >
                   Couldn't prepare your prayer right now.{'\n'}Check your connection and try again.
                 </Text>
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     refetchExamen();

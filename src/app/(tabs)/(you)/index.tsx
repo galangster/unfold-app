@@ -206,6 +206,7 @@ export default function YouScreen() {
           {!isPremium && (
             <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['5'] }}>
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={PressOpacity.default}
                 onPress={() => {
                   logger.log('[YOU] Premium banner tapped!');

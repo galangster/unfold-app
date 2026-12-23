@@ -219,7 +219,7 @@ export function ScriptureTapSheet({
     >
       <GestureHandlerRootView style={s.container}>
         {/* Backdrop */}
-        <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onClose} style={s.backdrop} />
+        <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onClose} accessible={false} style={s.backdrop} />
 
         {/* Sheet shell owns mount/unmount layout animation; inner sheet owns gesture transform. */}
         <Animated.View
@@ -351,6 +351,7 @@ export function ScriptureTapSheet({
                 {/* Read in Bible — primary CTA */}
                 {canNavigate && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     activeOpacity={PressOpacity.default}
                     onPress={handleReadInBible}
                     style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}

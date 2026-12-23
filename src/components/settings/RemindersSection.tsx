@@ -253,7 +253,11 @@ export function RemindersSection() {
             taps open the schedule screen and the inner toggle wins
             via RN's responder system (no bubble, no double-fire). */}
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={PressOpacity.default}
+          // The On/Off switch inside can only be reached by VoiceOver when the
+          // row itself is not one element, so then the name and time become the button.
+          accessible={!checkInGranted}
           onPress={handleOpenMiddaySchedule}
           style={{
             flexDirection: 'row',
@@ -266,7 +270,12 @@ export function RemindersSection() {
             borderTopColor: colors.border,
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessible={checkInGranted}
+            accessibilityRole={checkInGranted ? 'button' : undefined}
+            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
+          >
             <Text
               style={{
                 fontFamily: FontFamily.ui,
@@ -325,7 +334,11 @@ export function RemindersSection() {
             no inner toggle (pure upsell); granted state has a nested
             toggle that wins via RN's responder system. */}
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={PressOpacity.default}
+          // The On/Off switch inside can only be reached by VoiceOver when the
+          // row itself is not one element, so then the name and time become the button.
+          accessible={!checkInGranted}
           onPress={handleOpenEveningSchedule}
           style={{
             flexDirection: 'row',
@@ -338,7 +351,12 @@ export function RemindersSection() {
             borderTopColor: colors.border,
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessible={checkInGranted}
+            accessibilityRole={checkInGranted ? 'button' : undefined}
+            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
+          >
             <Text
               style={{
                 fontFamily: FontFamily.ui,

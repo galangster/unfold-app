@@ -805,6 +805,7 @@ function ScreenPricing({
       <View style={styles.stackCarouselWrapper}>
         <GestureDetector gesture={swipeGesture}>
           <TouchableOpacity
+            accessibilityRole="button"
             testID="paywall-review-stack"
             activeOpacity={PressOpacity.none}
             onPress={handleCardTap}
@@ -1061,7 +1062,7 @@ function GlowingCTA({
   });
 
   return (
-    <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
+    <TouchableOpacity accessibilityRole="button" activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
       <Animated.View
         style={[
           styles.ctaButton,

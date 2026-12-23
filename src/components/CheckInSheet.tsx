@@ -503,7 +503,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
   }, [message]);
 
   return (
-    <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onDismiss} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[10] }}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={message} activeOpacity={PressOpacity.none} onPress={onDismiss} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[10] }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
         {reducedMotion ? (
           <CheckInText
@@ -885,6 +885,7 @@ export function CheckInSheet({
         {/* Backdrop. A stray tap must not drop words that exist only in this sheet. */}
         <TouchableOpacity
           testID="check-in-backdrop"
+          accessible={false}
           activeOpacity={PressOpacity.none}
           style={StyleSheet.absoluteFill}
           onPress={notSaved?.words ? undefined : handleClose}

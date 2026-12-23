@@ -1574,6 +1574,7 @@ export default function BibleReaderScreen() {
               </View>
             ) : canGoNext && (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={`next-chapter-${adaptiveLayout.fontScale}`}
                 onPress={() => navigateChapter(1)}
                 style={[

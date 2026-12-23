@@ -1015,6 +1015,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
       </Reveal>
 
       <TouchableOpacity
+        accessibilityRole="button"
         onPress={handleShare}
         style={s.shareButton}
         activeOpacity={PressOpacity.default}

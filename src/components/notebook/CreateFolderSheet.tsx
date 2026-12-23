@@ -186,6 +186,8 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           >
           {/* Transparent dismiss area (tap above sheet to close) */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Close"
             style={styles.dismissArea}
             activeOpacity={PressOpacity.none}
             onPress={dismissSheet}

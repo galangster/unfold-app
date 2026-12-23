@@ -277,7 +277,9 @@ function DayRow({
         pulseStyle,
       ]}
     >
-      <TouchableOpacity activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
+      <TouchableOpacity
+        accessibilityRole="button"
+        activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}

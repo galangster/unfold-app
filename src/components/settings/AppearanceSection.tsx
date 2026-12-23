@@ -273,6 +273,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         updateUser({ accentTheme: theme.id });
                       }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: isSelected }}
                       accessibilityLabel={isLocked ? `${theme.name} accent theme, premium only` : `${theme.name} accent theme`}
                       style={{ alignItems: 'center', width: 56 }}
                     >
@@ -413,6 +415,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                       void loadReadingFont(font.id);
                       updateUser({ readingFont: font.id });
                     }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: isSelected }}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',

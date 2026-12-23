@@ -235,6 +235,8 @@ export function MoveFolderSheet({
       <GestureHandlerRootView style={styles.modalContainer}>
         {/* Transparent dismiss area (tap above sheet to close) */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Close"
           style={styles.dismissArea}
           activeOpacity={PressOpacity.none}
           onPress={dismissSheet}
@@ -557,17 +559,30 @@ function DraggableFolderRow({
         accessibilityRole="button"
         accessibilityLabel={`${showAllNotes ? 'Filter by' : 'Move to'} ${folder.name}`}
         accessibilityState={{ selected: isSelected }}
-        accessibilityActions={showDragHandle ? [
-          ...(canMoveUp ? [{ name: 'moveUp', label: `Move ${folder.name} up` }] : []),
-          ...(canMoveDown ? [{ name: 'moveDown', label: `Move ${folder.name} down` }] : []),
-        ] : undefined}
-        onAccessibilityAction={showDragHandle ? (event) => {
-          if (event.nativeEvent.actionName === 'moveUp' && canMoveUp) {
-            onSwap(folder.id, 'up');
-          } else if (event.nativeEvent.actionName === 'moveDown' && canMoveDown) {
-            onSwap(folder.id, 'down');
+        // VoiceOver reads the row as one element, so the buttons drawn inside it
+        // can only be reached as actions of the row.
+        accessibilityActions={[
+          ...(showDragHandle && canMoveUp ? [{ name: 'moveUp', label: `Move ${folder.name} up` }] : []),
+          ...(showDragHandle && canMoveDown ? [{ name: 'moveDown', label: `Move ${folder.name} down` }] : []),
+          ...(hasChildren && onDrillIn ? [{ name: 'drillIn', label: `View subfolders of ${folder.name}` }] : []),
+          ...(showDeleteButton && onDelete ? [{ name: 'delete', label: `Delete ${folder.name}` }] : []),
+        ]}
+        onAccessibilityAction={(event) => {
+          switch (event.nativeEvent.actionName) {
+            case 'moveUp':
+              if (showDragHandle && canMoveUp) onSwap(folder.id, 'up');
+              break;
+            case 'moveDown':
+              if (showDragHandle && canMoveDown) onSwap(folder.id, 'down');
+              break;
+            case 'drillIn':
+              onDrillIn?.();
+              break;
+            case 'delete':
+              onDelete?.();
+              break;
           }
-        } : undefined}
+        }}
         style={[
           styles.folderRow,
           {
