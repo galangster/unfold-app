@@ -48,34 +48,56 @@ interface SearchEmptyStateProps {
  * Designed empty / no-results state for Bible search.
  * Matches the Companion greeting + Notebook ghost-note quality bar:
  * a soft accent icon, a serif display headline, warm body copy, and a clear next action.
+ * Before typing, only the suggested searches show, right under the field.
  */
 function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
   const reducedMotion = useReducedMotion();
 
-  const isNoResults = mode === 'noResults';
-  const headline = isNoResults ? 'Nothing turned up' : 'Search the Scriptures';
-  const description = isNoResults
-    ? `We couldn’t find a verse matching “${query}”. Try a different word, or start with one of these.`
-    : 'Look for a word, phrase, or theme and we’ll find every verse it appears in.';
+  const isPrompt = mode === 'prompt';
+  const description = `We couldn’t find a verse matching “${query}”. Try a different word, or start with one of these.`;
+
+  const chips = (
+    <View style={[styles.suggestionRow, isPrompt && styles.promptRow]} accessibilityRole="menu">
+      {SUGGESTED_SEARCHES.map((term) => (
+        <TouchableOpacity
+          key={term}
+          onPress={() => onSuggest(term)}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel={`Search for ${term}`}
+          style={[
+            styles.suggestionChip,
+            { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
+          ]}
+        >
+          <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  // Before typing, the field above already says what this page is for.
+  // The examples sit right under it, clear of the keyboard.
+  if (isPrompt) {
+    return (
+      <Animated.View
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+        style={[PAGE_FRAME, styles.prompt]}
+      >
+        <Text accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
+        {chips}
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
       style={styles.emptyContainer}
     >
-      <EmptyState icon={isNoResults ? MagnifyingGlassIcon : BookOpenTextIcon} title={headline} message={description}>
-        <View style={styles.suggestionRow} accessibilityRole="menu">
-          {SUGGESTED_SEARCHES.map((term) => (
-            <Chip
-              key={term}
-              variant="suggestion"
-              size="touch"
-              label={term}
-              onPress={() => onSuggest(term)}
-              accessibilityLabel={`Search for ${term}`}
-            />
-          ))}
-        </View>
+      <EmptyState icon={MagnifyingGlassIcon} title="Nothing turned up" message={description}>
+        {chips}
       </EmptyState>
     </Animated.View>
   );
@@ -180,6 +202,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: Spacing[24],
   },
+  prompt: { paddingHorizontal: Spacing['5'], paddingTop: Spacing['4'] },
+  promptTitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm },
+  promptRow: { justifyContent: 'flex-start', marginTop: Spacing['3'] },
   suggestionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

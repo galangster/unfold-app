@@ -27,13 +27,15 @@ describe('Bible search empty state (#24)', () => {
     expect(source).toContain('<EmptyState');
     expect(shared).toContain('fontFamily: FontFamily.display');
     expect(shared).toContain('color: colors.textMuted'); // warm body subtext, not grey default
-    expect(source).toContain("Search the Scriptures");
+    // Before typing, the field names the page, so only the examples show.
+    expect(source).not.toContain("Search the Scriptures");
+    expect(source).toContain("Try a word or a theme");
     expect(source).toContain('Nothing turned up');
   });
 
   it('uses a soft accent icon treatment, never a hardcoded gold hex', () => {
     expect(shared).toContain('alpha(colors.accent, 0.15)');
-    expect(source).toContain('BookOpenTextIcon');
+    expect(source).toContain('MagnifyingGlassIcon');
     expect(shared).toContain('color={colors.accent}');
     expect(shared).not.toMatch(/#[0-9A-Fa-f]{6}/);
     // accent discipline — no hardcoded warm-gold hexes leaked into this surface
