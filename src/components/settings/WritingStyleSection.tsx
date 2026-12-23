@@ -1,21 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import {
-  ChatDotsIcon,
-  StackIcon,
-  CompassIcon,
-  HourglassIcon,
-  CaretDownIcon,
-} from '@/components/icons';
-import { Duration, Ease } from '@/constants/animations';
-import { Leading, FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { useTheme } from '@/lib/theme';
+import { ChatDotsIcon, StackIcon, CompassIcon, HourglassIcon } from '@/components/icons';
 import {
   useUnfoldStore,
   WritingTone,
@@ -23,8 +7,7 @@ import {
   FaithBackground,
   LifeStage,
 } from '@/lib/store';
-import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { OptionCard } from '@/components/ui/OptionCard';
+import { SettingsChoiceRow } from './SettingsRow';
 
 const TONE_OPTIONS: { value: WritingTone; label: string; description: string }[] = [
   { value: 'warm', label: 'Like a friend', description: 'Gentle, encouraging, and personal' },
@@ -51,305 +34,35 @@ const LIFE_STAGE_OPTIONS: { value: LifeStage; label: string; description: string
   { value: 'reflective', label: "I'm in a reflective season", description: 'Looking back, looking forward, finding meaning' },
 ];
 
-export function WritingStyleSection() {
-  const { colors } = useTheme();
-  const reducedMotion = useReducedMotion();
-  const user = useUnfoldStore((s) => s.user);
-  const updateUser = useUnfoldStore((s) => s.updateUser);
+type Preference = 'tone' | 'depth' | 'faith' | 'lifeStage';
 
-  const [expandedPreference, setExpandedPreference] = useState<'tone' | 'depth' | 'faith' | 'lifeStage' | null>(null);
+/** How new readings are written: four rows for the end of a settings card. */
+export function WritingStyleRows() {
+  const style = useUnfoldStore((s) => s.user?.writingStyle);
+  const updateUser = useUnfoldStore((s) => s.updateUser);
+  const [open, setOpen] = useState<Preference | null>(null);
+
+  const current = {
+    ...style,
+    tone: style?.tone ?? 'warm',
+    depth: style?.depth ?? 'balanced',
+    faithBackground: style?.faithBackground ?? 'growing',
+  } as const;
+  const row = (preference: Preference) => ({
+    open: open === preference,
+    onToggle: () => setOpen(open === preference ? null : preference),
+  });
 
   return (
     <>
-      <SettingsSectionHeader label="Writing style" />
-
-      <Text
-        style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSize.xs,
-          lineHeight: Leading[16],
-          color: colors.textMuted,
-          marginBottom: Spacing['3'],
-        }}
-      >
-        Applies to readings written from now on. Today's reading stays as it is.
-      </Text>
-
-      <View style={getSettingsCardStyle(colors)}>
-        {/* Tone */}
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setExpandedPreference(expandedPreference === 'tone' ? null : 'tone');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Tone"
-          accessibilityState={{ expanded: expandedPreference === 'tone' }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <ChatDotsIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Tone
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {TONE_OPTIONS.find((o) => o.value === user?.writingStyle?.tone)?.label ?? 'Like a friend'}
-            </Text>
-          </View>
-          <CaretDownIcon
-            size={IconSize.xl}
-            color={colors.textMuted}
-            weight="light"
-            style={{ transform: [{ rotate: expandedPreference === 'tone' ? '180deg' : '0deg' }] }}
-          />
-        </TouchableOpacity>
-
-        {expandedPreference === 'tone' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
-            {TONE_OPTIONS.map((option) => {
-              const isSelected = user?.writingStyle?.tone === option.value;
-              return (
-                <OptionCard
-                  key={option.value}
-                  label={option.label}
-                  description={option.description}
-                  selected={isSelected}
-                  onPress={() => {
-                    updateUser({
-                      writingStyle: {
-                        ...user?.writingStyle,
-                        tone: option.value,
-                        depth: user?.writingStyle?.depth ?? 'balanced',
-                        faithBackground: user?.writingStyle?.faithBackground ?? 'growing',
-                      },
-                    });
-                  }}
-                />
-              );
-            })}
-          </Animated.View>
-        )}
-
-        {/* Depth */}
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setExpandedPreference(expandedPreference === 'depth' ? null : 'depth');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Depth"
-          accessibilityState={{ expanded: expandedPreference === 'depth' }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <StackIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Depth
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {DEPTH_OPTIONS.find((o) => o.value === user?.writingStyle?.depth)?.label ?? 'A good balance'}
-            </Text>
-          </View>
-          <CaretDownIcon
-            size={IconSize.xl}
-            color={colors.textMuted}
-            weight="light"
-            style={{ transform: [{ rotate: expandedPreference === 'depth' ? '180deg' : '0deg' }] }}
-          />
-        </TouchableOpacity>
-
-        {expandedPreference === 'depth' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
-            {DEPTH_OPTIONS.map((option) => {
-              const isSelected = user?.writingStyle?.depth === option.value;
-              return (
-                <OptionCard
-                  key={option.value}
-                  label={option.label}
-                  description={option.description}
-                  selected={isSelected}
-                  onPress={() => {
-                    updateUser({
-                      writingStyle: {
-                        ...user?.writingStyle,
-                        tone: user?.writingStyle?.tone ?? 'warm',
-                        depth: option.value,
-                        faithBackground: user?.writingStyle?.faithBackground ?? 'growing',
-                      },
-                    });
-                  }}
-                />
-              );
-            })}
-          </Animated.View>
-        )}
-
-        {/* Faith Background */}
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setExpandedPreference(expandedPreference === 'faith' ? null : 'faith');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Faith background"
-          accessibilityState={{ expanded: expandedPreference === 'faith' }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <CompassIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Faith background
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {FAITH_OPTIONS.find((o) => o.value === user?.writingStyle?.faithBackground)?.label ?? "I'm growing"}
-            </Text>
-          </View>
-          <CaretDownIcon
-            size={IconSize.xl}
-            color={colors.textMuted}
-            weight="light"
-            style={{ transform: [{ rotate: expandedPreference === 'faith' ? '180deg' : '0deg' }] }}
-          />
-        </TouchableOpacity>
-
-        {expandedPreference === 'faith' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
-            {FAITH_OPTIONS.map((option) => {
-              const isSelected = user?.writingStyle?.faithBackground === option.value;
-              return (
-                <OptionCard
-                  key={option.value}
-                  label={option.label}
-                  description={option.description}
-                  selected={isSelected}
-                  onPress={() => {
-                    updateUser({
-                      writingStyle: {
-                        ...user?.writingStyle,
-                        tone: user?.writingStyle?.tone ?? 'warm',
-                        depth: user?.writingStyle?.depth ?? 'balanced',
-                        faithBackground: option.value,
-                      },
-                    });
-                  }}
-                />
-              );
-            })}
-          </Animated.View>
-        )}
-
-        {/* Life Stage */}
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setExpandedPreference(expandedPreference === 'lifeStage' ? null : 'lifeStage');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Life stage"
-          accessibilityState={{ expanded: expandedPreference === 'lifeStage' }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <HourglassIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Life stage
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {LIFE_STAGE_OPTIONS.find((o) => o.value === user?.writingStyle?.lifeStage)?.label ?? "I'm building my life"}
-            </Text>
-          </View>
-          <CaretDownIcon
-            size={IconSize.xl}
-            color={colors.textMuted}
-            weight="light"
-            style={{ transform: [{ rotate: expandedPreference === 'lifeStage' ? '180deg' : '0deg' }] }}
-          />
-        </TouchableOpacity>
-
-        {expandedPreference === 'lifeStage' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
-            {LIFE_STAGE_OPTIONS.map((option) => {
-              const isSelected = (user?.writingStyle?.lifeStage ?? 'building') === option.value;
-              return (
-                <OptionCard
-                  key={option.value}
-                  label={option.label}
-                  description={option.description}
-                  selected={isSelected}
-                  onPress={() => {
-                    updateUser({
-                      writingStyle: {
-                        ...user?.writingStyle,
-                        tone: user?.writingStyle?.tone ?? 'warm',
-                        depth: user?.writingStyle?.depth ?? 'balanced',
-                        faithBackground: user?.writingStyle?.faithBackground ?? 'growing',
-                        lifeStage: option.value,
-                      },
-                    });
-                  }}
-                />
-              );
-            })}
-          </Animated.View>
-        )}
-      </View>
+      <SettingsChoiceRow {...row('tone')} icon={ChatDotsIcon} label="Tone" options={TONE_OPTIONS} value={current.tone}
+        onChoose={(tone) => updateUser({ writingStyle: { ...current, tone } })} />
+      <SettingsChoiceRow {...row('depth')} icon={StackIcon} label="Depth" options={DEPTH_OPTIONS} value={current.depth}
+        onChoose={(depth) => updateUser({ writingStyle: { ...current, depth } })} />
+      <SettingsChoiceRow {...row('faith')} icon={CompassIcon} label="Faith background" options={FAITH_OPTIONS} value={current.faithBackground}
+        onChoose={(faithBackground) => updateUser({ writingStyle: { ...current, faithBackground } })} />
+      <SettingsChoiceRow {...row('lifeStage')} last icon={HourglassIcon} label="Life stage" options={LIFE_STAGE_OPTIONS} value={current.lifeStage ?? 'building'}
+        onChoose={(lifeStage) => updateUser({ writingStyle: { ...current, lifeStage } })} />
     </>
   );
 }

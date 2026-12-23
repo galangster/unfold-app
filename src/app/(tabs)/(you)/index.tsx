@@ -89,6 +89,7 @@ export default function YouScreen() {
     setIsEditingName(false);
   }, [nameDraft, user?.name, updateUser]);
   const devotionals = useUnfoldStore((s) => s.devotionals);
+  const daysRead = devotionals.reduce((sum, devotional) => sum + devotional.days.filter((day) => day.isRead).length, 0);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const saved = useSavedHighlights();
   const isPremium = usePremiumAccessPolicy() === 'granted';
@@ -99,7 +100,7 @@ export default function YouScreen() {
       label: 'Past devotionals',
       subtitle: devotionals.length === 0
         ? 'None yet'
-        : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}`,
+        : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
       route: '/(tabs)/(you)/past-devotionals',
     },
     {

@@ -10,14 +10,15 @@ import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import { OptionCard } from '@/components/ui/OptionCard';
 
-export function CompanionPersonalityOptions() {
+/** `bare` leaves out the card, for a list that already sits in one. */
+export function CompanionPersonalityOptions({ bare = false }: { bare?: boolean }) {
   const user = useUnfoldStore((state) => state.user);
   const updateUser = useUnfoldStore((state) => state.updateUser);
   const stored = user?.companionPersonality;
   const selected = resolveCompanionPersonality(stored);
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Companion personality" style={styles.options}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Companion personality" style={[styles.options, bare && styles.bare]}>
       {COMPANION_PERSONALITIES.map((option) => (
         <OptionCard
           key={option.value}
@@ -37,4 +38,4 @@ export function CompanionPersonalityOptions() {
   );
 }
 
-const styles = StyleSheet.create({ options: { gap: Spacing['2'] } });
+const styles = StyleSheet.create({ options: { gap: Spacing['2'] }, bare: { padding: Spacing['3'] } });

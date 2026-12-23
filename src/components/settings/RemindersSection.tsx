@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
@@ -7,7 +7,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { suggestReminderTime } from '@/lib/reminder-time-suggestion';
@@ -26,6 +26,9 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // single-owner hook reacts to those changes through its fingerprint watcher.
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { BellIcon, CaretRightIcon, ClockIcon, MoonIcon, SunIcon } from '@/components/icons';
+import { Fixed } from '@/constants/colors';
+import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
@@ -38,6 +41,58 @@ const REMINDER_TIMES = [
   { value: '6:00 PM', label: 'Evening' },
   { value: '9:00 PM', label: 'Night' },
 ];
+
+function ReminderSwitch({ label, value, onChange }: { label: string; value: boolean; onChange: (next: boolean) => void }) {
+  const { colors } = useTheme();
+  return (
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={onChange}
+      trackColor={{ false: colors.border, true: colors.accent }}
+      thumbColor={Fixed.white}
+      // Web only: the ON thumb otherwise falls back to RN-web's teal.
+      {...{ activeThumbColor: Fixed.white }}
+    />
+  );
+}
+
+/** Name and time open the schedule; the switch beside them turns it on or off. Without premium the whole row opens the plans. */
+function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: {
+  icon: typeof CaretRightIcon;
+  label: string;
+  time: string;
+  granted: boolean;
+  enabled: boolean;
+  onOpen: () => void;
+  onToggle: (next: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.row, styles.divided, { borderTopColor: colors.border }]}>
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${granted ? time : 'Premium'}`}
+        accessibilityHint={granted ? 'Opens the schedule' : 'Opens the premium plans'}
+        containerStyle={{ flex: 1 }}
+        style={styles.open}
+      >
+        <SettingsIcon icon={icon} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+          <View style={styles.time}>
+            <Text style={[styles.detail, { color: colors.textMuted }]}>{granted ? time : 'Premium'}</Text>
+            {granted && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />}
+          </View>
+        </View>
+        {!granted && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
+      </TouchableOpacity>
+      {granted && <ReminderSwitch label={label} value={enabled} onChange={onToggle} />}
+    </View>
+  );
+}
 
 export function RemindersSection() {
   const router = useRouter();
@@ -175,242 +230,46 @@ export function RemindersSection() {
       <SettingsSectionHeader label="Reminders" />
 
       <View style={getSettingsCardStyle(colors)}>
-        {/* Daily reminders toggle */}
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => handleToggleNotifications(!notificationsEnabled)}
-          accessibilityRole="button"
-          accessibilityLabel="Daily reminders"
-          accessibilityState={{ selected: notificationsEnabled }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            columnGap: Spacing['3'],
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing['4'],
-            borderBottomWidth: notificationsEnabled && isPremium ? 1 : 0,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.subhead,
-              flexShrink: 1,
-              color: colors.text,
-            }}
-          >
-            Daily reminders
-          </Text>
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.sm,
-              color: notificationsEnabled ? colors.text : colors.textMuted,
-            }}
-          >
-            {notificationsEnabled ? 'On' : 'Off'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.row}>
+          <SettingsIcon icon={BellIcon} />
+          <Text style={[styles.label, { flex: 1, color: colors.text }]}>Daily reminders</Text>
+          <ReminderSwitch label="Daily reminders" value={notificationsEnabled} onChange={handleToggleNotifications} />
+        </View>
 
         {notificationsEnabled && isPremium && (
           <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={() => setShowTimeSelector(!showTimeSelector)}
             accessibilityRole="button"
             accessibilityLabel="Reminder time"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            columnGap: Spacing['3'],
-              paddingVertical: Spacing['3.5'],
-              paddingHorizontal: Spacing['4'],
-            }}
+            accessibilityValue={{ text: formatReminderTime(user?.reminderTime ?? '8:00 AM') }}
+            style={[styles.row, styles.divided, { borderTopColor: colors.border }]}
           >
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
-                flexShrink: 1,
-                color: colors.text,
-              }}
-            >
-              Reminder time
-            </Text>
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.sm,
-                color: colors.textMuted,
-              }}
-            >
+            <SettingsIcon icon={ClockIcon} />
+            <Text style={[styles.label, { flex: 1, color: colors.text }]}>Reminder time</Text>
+            <Text style={[styles.value, { color: colors.textMuted }]}>
               {formatReminderTime(user?.reminderTime ?? '8:00 AM')}
             </Text>
           </TouchableOpacity>
         )}
 
-        {/* Midday check-in — outer Pressable owns the whole hit area.
-            When denied, the whole row routes to paywall (no inner
-            touchable — "Upgrade" is plain text). When granted, outer
-            taps open the schedule screen and the inner toggle wins
-            via RN's responder system (no bubble, no double-fire). */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          activeOpacity={PressOpacity.default}
-          // The On/Off switch inside can only be reached by VoiceOver when the
-          // row itself is not one element, so then the name and time become the button.
-          accessible={!checkInGranted}
-          onPress={handleOpenMiddaySchedule}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            columnGap: Spacing['3'],
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing['4'],
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-          }}
-        >
-          <View
-            style={{ flex: 1 }}
-            accessible={checkInGranted}
-            accessibilityRole={checkInGranted ? 'button' : undefined}
-            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
-                flexShrink: 1,
-                color: colors.text,
-              }}
-            >
-              Midday check-in
-            </Text>
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
-                color: colors.textMuted,
-                marginTop: Spacing['0.5'],
-              }}
-            >
-              {checkInGranted ? formatReminderTime(middayCheckInTime) : 'Premium'}
-            </Text>
-          </View>
-          {checkInGranted ? (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
-              onPress={() => handleToggleMiddayCheckIn(!middayCheckInEnabled)}
-              hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-              accessibilityRole="switch"
-              accessibilityLabel="Midday check-in"
-              accessibilityState={{ checked: middayCheckInEnabled }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.sm,
-                  color: middayCheckInEnabled ? colors.text : colors.textMuted,
-                }}
-              >
-                {middayCheckInEnabled ? 'On' : 'Off'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.sm,
-                color: colors.accent,
-              }}
-            >
-              Upgrade
-            </Text>
-          )}
-        </TouchableOpacity>
-
-        {/* Evening wind-down — see midday comment above. Same pattern:
-            outer TouchableOpacity owns the whole row; denied state has
-            no inner toggle (pure upsell); granted state has a nested
-            toggle that wins via RN's responder system. */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          activeOpacity={PressOpacity.default}
-          // The On/Off switch inside can only be reached by VoiceOver when the
-          // row itself is not one element, so then the name and time become the button.
-          accessible={!checkInGranted}
-          onPress={handleOpenEveningSchedule}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            columnGap: Spacing['3'],
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing['4'],
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-          }}
-        >
-          <View
-            style={{ flex: 1 }}
-            accessible={checkInGranted}
-            accessibilityRole={checkInGranted ? 'button' : undefined}
-            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
-                flexShrink: 1,
-                color: colors.text,
-              }}
-            >
-              Evening wind-down
-            </Text>
-            <Text
-              style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
-                color: colors.textMuted,
-                marginTop: Spacing['0.5'],
-              }}
-            >
-              {checkInGranted ? formatReminderTime(eveningWindDownTime) : 'Premium'}
-            </Text>
-          </View>
-          {checkInGranted ? (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
-              onPress={() => handleToggleEveningWindDown(!eveningWindDownEnabled)}
-              hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-              accessibilityRole="switch"
-              accessibilityLabel="Evening wind-down"
-              accessibilityState={{ checked: eveningWindDownEnabled }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.sm,
-                  color: eveningWindDownEnabled ? colors.text : colors.textMuted,
-                }}
-              >
-                {eveningWindDownEnabled ? 'On' : 'Off'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.sm,
-                color: colors.accent,
-              }}
-            >
-              Upgrade
-            </Text>
-          )}
-        </TouchableOpacity>
+        <ScheduleRow
+          icon={SunIcon}
+          label="Midday check-in"
+          time={formatReminderTime(middayCheckInTime)}
+          granted={checkInGranted}
+          enabled={middayCheckInEnabled}
+          onOpen={handleOpenMiddaySchedule}
+          onToggle={handleToggleMiddayCheckIn}
+        />
+        <ScheduleRow
+          icon={MoonIcon}
+          label="Evening wind-down"
+          time={formatReminderTime(eveningWindDownTime)}
+          granted={checkInGranted}
+          enabled={eveningWindDownEnabled}
+          onOpen={handleOpenEveningSchedule}
+          onToggle={handleToggleEveningWindDown}
+        />
       </View>
 
       {suggestion && (
@@ -506,3 +365,21 @@ export function RemindersSection() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: Spacing['3.5'],
+    minHeight: 68,
+    paddingVertical: Spacing['2'],
+    paddingHorizontal: Spacing['4'],
+  },
+  divided: { borderTopWidth: 1 },
+  open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3.5'], minHeight: 44 },
+  time: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['1'], marginTop: Spacing['0.5'] },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flexShrink: 1 },
+  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  value: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+});
