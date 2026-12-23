@@ -1,6 +1,6 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
 import {
@@ -13,13 +13,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { ReaderText } from '@/components/reading/ReaderText';
+import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
 import { EmberSystem } from '@/components/EmberSystem';
 import { Duration, Ease } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useReturningReader } from '@/hooks/useReturningReader';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
+import { rememberFreshStart } from '@/lib/returning-reader';
 import { useUnfoldStore } from '@/lib/store';
 import { getOnboardingDraft } from '@/lib/onboarding-draft-store';
 import { reportAbandonedOnboarding } from '@/lib/onboarding-telemetry';
@@ -29,6 +32,8 @@ import { logger } from '@/lib/logger';
 import { hasPendingNotificationNavigation, hasSettledInitialNotificationHydration } from '@/lib/push-notifications';
 import { getCompletedUserRedirectDisposition } from '@/lib/push-notification-helpers';
 
+// The offer can replace the welcome's one button while a thumb is on its way to it.
+const SWAP_GUARD_MS = 600;
 const TAGLINE = 'The world’s most personal\nBible experience';
 
 // The ink settles into the accent. Words and actions are readable from frame one.
@@ -92,6 +97,21 @@ export default function WelcomeScreen() {
     return draft ? { stepId: draft.stepId, savedAt: draft.savedAt } : null;
   });
   const hasOnboardingDraft = !!onboardingDraft;
+  // Read from what a sync already brought. A new reader never waits for one.
+  const returning = useReturningReader();
+  const [carryingOn, setCarryingOn] = useState(false);
+  const mountedAt = useRef(Date.now());
+  const offerSince = useRef(0);
+  const returningId = returning?.series.id;
+
+  useEffect(() => {
+    if (!returningId) return;
+    offerSince.current = Date.now();
+    // Said aloud only when it replaces a welcome that may already be read.
+    if (Date.now() - mountedAt.current > SWAP_GUARD_MS) {
+      AccessibilityInfo.announceForAccessibility('Welcome back. Your series is still here.');
+    }
+  }, [returningId]);
 
   // ONB-TELEMETRY-1: a draft still sitting here hours later is someone who
   // started setting themselves up and never came back. Nothing threw, so no
@@ -149,6 +169,21 @@ export default function WelcomeScreen() {
     router.replace('/onboarding');
   }, [user?.hasCompletedOnboarding, hasOnboardingDraft, router]);
 
+  const arrivedUnderThumb = () => (
+    offerSince.current - mountedAt.current > SWAP_GUARD_MS && Date.now() - offerSince.current < SWAP_GUARD_MS
+  );
+  const continueSeries = () => {
+    if (!returning || arrivedUnderThumb()) return;
+    setCarryingOn(true);
+    // The finished profile sends this screen to Today.
+    void returning.carryOn();
+  };
+  const startFresh = () => {
+    if (arrivedUnderThumb()) return;
+    if (returningId) rememberFreshStart(returningId);
+    router.replace('/onboarding');
+  };
+
   // No first-run chrome, animation or action while a returning reader redirects.
   if (user?.hasCompletedOnboarding || hasOnboardingDraft) {
     return <View style={[styles.screen, { backgroundColor: colors.background }]} />;
@@ -167,17 +202,42 @@ export default function WelcomeScreen() {
             tintColor={isDark ? null : colors.text}
             cachePolicy="memory-disk"
           />
-          <WelcomeWordmark fontScale={adaptiveLayout.fontScale} />
-          <ReaderText
-            accessibilityLabel={TAGLINE.replace('\n', ' ')}
-            style={[styles.tagline, { color: colors.accent }]}
-          >
-            {TAGLINE}
-          </ReaderText>
+          {returning ? (
+            <>
+              <ReaderText accessibilityRole="header" style={[styles.welcomeBack, { color: colors.accent }]}>
+                {`Welcome back, ${returning.name}.`}
+              </ReaderText>
+              <ReturningSeriesSummary series={returning.series} />
+            </>
+          ) : (
+            <>
+              <WelcomeWordmark fontScale={adaptiveLayout.fontScale} />
+              <ReaderText
+                accessibilityLabel={TAGLINE.replace('\n', ' ')}
+                style={[styles.tagline, { color: colors.accent }]}
+              >
+                {TAGLINE}
+              </ReaderText>
+            </>
+          )}
         </ScrollView>
 
         <View style={[styles.footer, welcomeFrameStyle]}>
-          <Button size="hero" fullWidth label="Let's get started." onPress={() => router.replace('/onboarding')} />
+          {returning ? (
+            <>
+              <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
+                This series stays in your library either way.
+              </ReaderText>
+              <ReturningReaderActions
+                freshLabel="Start something new"
+                busy={carryingOn}
+                onContinue={continueSeries}
+                onFresh={startFresh}
+              />
+            </>
+          ) : (
+            <Button size="hero" fullWidth label="Let's get started." onPress={() => router.replace('/onboarding')} />
+          )}
         </View>
       </SafeAreaView>
     </View>
@@ -204,6 +264,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing[5],
   },
+  welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
+  freshNote: { ...Typography.bodySm, textAlign: 'center', marginBottom: Spacing[4] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
   footer: { paddingHorizontal: Spacing[6], paddingBottom: Spacing[4] },
 });

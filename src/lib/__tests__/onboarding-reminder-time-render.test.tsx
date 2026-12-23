@@ -15,6 +15,7 @@ const mockMmkvStore = new Map<string, string>();
 
 let mockOnboardingSearchParams: Record<string, string> = {};
 
+jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = require('react-native');
   const chainable = () => {

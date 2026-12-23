@@ -19,6 +19,7 @@ let mockChapteredSeriesEnabled = false;
 let mockConfigSettled = true;
 const mockConfigListeners = new Set<() => void>();
 
+jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = jest.requireActual('react-native');
   const chainable = () => {
