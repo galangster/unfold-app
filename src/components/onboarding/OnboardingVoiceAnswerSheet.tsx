@@ -61,8 +61,8 @@ import {
   meterToLevel,
 } from '@/lib/voice-recording';
 import { Duration, Ease } from '@/constants/animations';
-import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import {
@@ -824,8 +824,10 @@ export function OnboardingVoiceAnswerSheet({
           pointerEvents="none"
           entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
           exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={[voiceSheetStyles.backdrop, { backgroundColor: Fixed.scrim }]}
-        />
+          style={voiceSheetStyles.backdrop}
+        >
+          <SheetScrim motion={sheetMotion} />
+        </Animated.View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close voice answer"
@@ -844,6 +846,7 @@ export function OnboardingVoiceAnswerSheet({
               : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               voiceSheetStyles.sheet,
               voiceSheetStyles.keyboardFit,

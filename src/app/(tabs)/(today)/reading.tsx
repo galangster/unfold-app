@@ -45,6 +45,7 @@ import { Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
 import type { Highlight, Bookmark, DevotionalDay, JournalEntry } from '@/lib/store';
@@ -488,6 +489,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const continuationPendingRef = useRef<PausedSeriesResume | null>(null);
   const [continuationPhase, setContinuationPhase] = useState<'confirming' | 'resuming' | null>(null);
   const isContinuingSeries = continuationPhase === 'resuming';
+  useEffect(() => (continuationPhase === null ? undefined : holdToday()), [continuationPhase]);
   const [continuationError, setContinuationError] = useState<string | null>(null);
 
   const cancelActiveReadingLookup = useCallback(() => {

@@ -3,8 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
-  Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -14,10 +12,9 @@ import {
 import { createAudioPlayer } from 'expo-audio';
 import type { AudioStatus } from 'expo-audio/build/Audio.types';
 import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -34,11 +31,10 @@ import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLeas
 import { AmbientText } from './AmbientText';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetFrame } from '@/components/ui/SheetFrame';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
-import { elevated } from '@/constants/shadows';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -87,11 +83,10 @@ export function FeatureAnnouncement({
   onClose: () => void;
   onTry: (songId: typeof MUSIC_ANNOUNCEMENT.songId) => boolean;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
-  const placement = useSheetPlacement();
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<PreviewStatus>('idle');
@@ -263,11 +258,15 @@ export function FeatureAnnouncement({
   };
 
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
-  const dragGesture = useSheetDrag(sheetMotion, () => sheetMotion.slideOut(() => finish()));
+  const close = () => {
+    stopPreview();
+    sheetMotion.slideOut(() => finish());
+  };
+  const dragGesture = useSheetDrag(sheetMotion, close);
 
   const goNext = () => {
     if (last) {
-      finish();
+      close();
       return;
     }
     stopPreview();
@@ -295,173 +294,147 @@ export function FeatureAnnouncement({
             : 'Press play for a little taste.';
 
   return (
-    <Modal
+    <SheetFrame
       visible={visible}
-      transparent
-      animationType={reducedMotion ? 'none' : 'fade'}
-      onRequestClose={() => finish()}
+      motion={sheetMotion}
+      onDismiss={close}
+      maxHeight={height - insets.top - 16}
+      style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing['5']) }]}
     >
-      <GestureHandlerRootView style={styles.backdrop}>
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => finish()} />
-        <Animated.View
-          accessible={false}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => finish()}
-          style={[
-            styles.sheet,
-            sheetMotion.sheetMotionStyle,
-            { marginLeft: placement.left, width: placement.width },
-            {
-              backgroundColor: colors.backgroundElevated,
-              paddingBottom: Math.max(insets.bottom, Spacing['5']),
-              maxHeight: height - insets.top - 16,
-            },
-            elevated('sheet', isDark),
-          ]}
+      <GestureDetector gesture={dragGesture}>
+        <SheetHandle style={styles.handle} />
+      </GestureDetector>
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
+        accessibilityRole="button"
+        accessibilityLabel="Close announcement"
+        onPress={close}
+        style={styles.close}
+      >
+        <XIcon size={IconSize.xl} color={colors.textMuted} />
+      </TouchableOpacity>
+      {pages.length > 0 ? (
+        <AmbientText
+          accessibilityRole="text"
+          accessibilityLabel={`Page ${index + 1} of ${pages.length}`}
+          style={[styles.count, { color: colors.textMuted }]}
         >
-          <GestureDetector gesture={dragGesture}>
-            <SheetHandle style={styles.handle} />
-          </GestureDetector>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
-            accessibilityLabel="Close announcement"
-            onPress={() => finish()}
-            style={styles.close}
-          >
-            <XIcon size={IconSize.xl} color={colors.textMuted} />
-          </TouchableOpacity>
-          {pages.length > 0 ? (
-            <AmbientText
-              accessibilityRole="text"
-              accessibilityLabel={`Page ${index + 1} of ${pages.length}`}
-              style={[styles.count, { color: colors.textMuted }]}
-            >
-              {index + 1} of {pages.length}
-            </AmbientText>
+          {index + 1} of {pages.length}
+        </AmbientText>
+      ) : null}
+      <ScrollView
+        key={page?.id}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        style={{ maxHeight: Math.max(160, height - insets.top - insets.bottom - 120), flexShrink: 1 }}
+      >
+      {page ? (
+        <>
+          {page.kind === 'bookshelf' ? (
+            <View style={styles.visual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <BooksIcon size={IconSize['7xl']} color={colors.accent} weight="light" />
+            </View>
           ) : null}
-          <ScrollView
-            key={page?.id}
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-            style={{ maxHeight: Math.max(160, height - insets.top - insets.bottom - 120), flexShrink: 1 }}
+          {page.kind === 'companion' ? <CompanionVisual accent={colors.accent} /> : null}
+          <AmbientText
+            ref={headingRef}
+            accessibilityRole="header"
+            style={[styles.heading, { color: colors.text, maxWidth: 280 * Math.min(fontScale, 2) }]}
           >
-          {page ? (
-            <>
-              {page.kind === 'bookshelf' ? (
-                <View style={styles.visual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <BooksIcon size={IconSize['7xl']} color={colors.accent} weight="light" />
+            {page.title}
+          </AmbientText>
+          <AmbientText style={[styles.body, { color: colors.textMuted }]}>
+            {page.body}
+          </AmbientText>
+          {page.kind === 'music' ? (
+            <View style={[styles.taste, { borderColor: colors.border }]}>
+              <View style={styles.tasteTop}>
+                <AmbientText style={[styles.meta, { color: colors.text }]}>
+                  {MUSIC_ANNOUNCEMENT.songName}
+                </AmbientText>
+                <AmbientText style={[styles.meta, { color: colors.textMuted }]}>
+                  {MUSIC_ANNOUNCEMENT.previewSeconds}-second preview
+                </AmbientText>
+              </View>
+              <View style={styles.tasteControls}>
+                <TouchableOpacity
+                  activeOpacity={PressOpacity.default}
+                  accessibilityRole="button"
+                  accessibilityLabel={previewLabel}
+                  accessibilityState={{ busy: status === 'loading' }}
+                  onPress={togglePreview}
+                  style={[styles.play, { backgroundColor: colors.accent }]}
+                >
+                  {status === 'playing' ? (
+                    <PauseIcon size={IconSize['2xl']} color={colors.background} />
+                  ) : (
+                    <PlayIcon size={IconSize['2xl']} color={colors.background} />
+                  )}
+                </TouchableOpacity>
+                <View style={styles.waveform} accessibilityElementsHidden>
+                  {MUSIC_ANNOUNCEMENT.waveform.map((height, waveIndex) => {
+                    const heard = waveIndex / MUSIC_ANNOUNCEMENT.waveform.length < progress;
+                    return (
+                      <View
+                        key={`${height}-${waveIndex}`}
+                        style={{
+                          width: 2,
+                          height,
+                          borderRadius: Radius.full,
+                          backgroundColor: heard ? colors.accent : colors.textHint,
+                        }}
+                      />
+                    );
+                  })}
                 </View>
-              ) : null}
-              {page.kind === 'companion' ? <CompanionVisual accent={colors.accent} /> : null}
-              <AmbientText
-                ref={headingRef}
-                accessibilityRole="header"
-                style={[styles.heading, { color: colors.text, maxWidth: 280 * Math.min(fontScale, 2) }]}
-              >
-                {page.title}
-              </AmbientText>
-              <AmbientText style={[styles.body, { color: colors.textMuted }]}>
-                {page.body}
-              </AmbientText>
-              {page.kind === 'music' ? (
-                <View style={[styles.taste, { borderColor: colors.border }]}>
-                  <View style={styles.tasteTop}>
-                    <AmbientText style={[styles.meta, { color: colors.text }]}>
-                      {MUSIC_ANNOUNCEMENT.songName}
-                    </AmbientText>
-                    <AmbientText style={[styles.meta, { color: colors.textMuted }]}>
-                      {MUSIC_ANNOUNCEMENT.previewSeconds}-second preview
-                    </AmbientText>
-                  </View>
-                  <View style={styles.tasteControls}>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
-                      accessibilityRole="button"
-                      accessibilityLabel={previewLabel}
-                      accessibilityState={{ busy: status === 'loading' }}
-                      onPress={togglePreview}
-                      style={[styles.play, { backgroundColor: colors.accent }]}
-                    >
-                      {status === 'playing' ? (
-                        <PauseIcon size={IconSize['2xl']} color={colors.background} />
-                      ) : (
-                        <PlayIcon size={IconSize['2xl']} color={colors.background} />
-                      )}
-                    </TouchableOpacity>
-                    <View style={styles.waveform} accessibilityElementsHidden>
-                      {MUSIC_ANNOUNCEMENT.waveform.map((height, waveIndex) => {
-                        const heard = waveIndex / MUSIC_ANNOUNCEMENT.waveform.length < progress;
-                        return (
-                          <View
-                            key={`${height}-${waveIndex}`}
-                            style={{
-                              width: 2,
-                              height,
-                              borderRadius: Radius.full,
-                              backgroundColor: heard ? colors.accent : colors.textHint,
-                            }}
-                          />
-                        );
-                      })}
-                    </View>
-                  </View>
-                  <View style={styles.tasteStatus}>
-                    <AmbientText accessibilityRole="text" style={[styles.meta, { color: colors.textMuted }]}>
-                      {statusText}
-                    </AmbientText>
-                    <View style={styles.elapsedSlot}>
-                      <AmbientText
-                        style={[styles.meta, styles.elapsedReserve]}
-                        importantForAccessibility="no"
-                        accessibilityElementsHidden
-                      >
-                        0:{String(MUSIC_ANNOUNCEMENT.previewSeconds).padStart(2, '0')}
-                      </AmbientText>
-                      <AmbientText style={[styles.meta, styles.elapsedValue, { color: colors.textMuted }]}>
-                        0:{String(Math.floor(elapsed)).padStart(2, '0')}
-                      </AmbientText>
-                    </View>
-                  </View>
+              </View>
+              <View style={styles.tasteStatus}>
+                <AmbientText accessibilityRole="text" style={[styles.meta, { color: colors.textMuted }]}>
+                  {statusText}
+                </AmbientText>
+                <View style={styles.elapsedSlot}>
+                  <AmbientText
+                    style={[styles.meta, styles.elapsedReserve]}
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                  >
+                    0:{String(MUSIC_ANNOUNCEMENT.previewSeconds).padStart(2, '0')}
+                  </AmbientText>
+                  <AmbientText style={[styles.meta, styles.elapsedValue, { color: colors.textMuted }]}>
+                    0:{String(Math.floor(elapsed)).padStart(2, '0')}
+                  </AmbientText>
                 </View>
-              ) : null}
-              {page.kind === 'reflection' ? (
-                <ReflectionExample text={colors.text} muted={colors.textMuted} border={colors.border} />
-              ) : null}
-              {onMusicPage ? (
-                <Button
-                  size="lg"
-                  haptic={false}
-                  label={actionLabel}
-                  onPress={() => { stopPreview(); if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried'); }}
-                />
-              ) : null}
-              <Button
-                size="lg"
-                variant={onMusicPage ? 'ghost' : 'primary'}
-                haptic={false}
-                label={last ? 'Done' : 'Next'}
-                onPress={goNext}
-                style={onMusicPage ? undefined : styles.next}
-              />
-            </>
+              </View>
+            </View>
           ) : null}
-          </ScrollView>
-        </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
+          {page.kind === 'reflection' ? (
+            <ReflectionExample text={colors.text} muted={colors.textMuted} border={colors.border} />
+          ) : null}
+          {onMusicPage ? (
+            <Button
+              size="lg"
+              haptic={false}
+              label={actionLabel}
+              onPress={() => { stopPreview(); if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried'); }}
+            />
+          ) : null}
+          <Button
+            size="lg"
+            variant={onMusicPage ? 'ghost' : 'primary'}
+            haptic={false}
+            label={last ? 'Done' : 'Next'}
+            onPress={goNext}
+            style={onMusicPage ? undefined : styles.next}
+          />
+        </>
+      ) : null}
+      </ScrollView>
+    </SheetFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: Fixed.scrim,
-  },
   sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
     paddingHorizontal: Spacing[6],
   },
   handle: { paddingBottom: Spacing[5] },

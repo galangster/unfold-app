@@ -35,7 +35,10 @@ jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => false }
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/components/reveal/RevealBackdrop', () => ({ RevealGradientSurface: () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: {} }) }));
-jest.mock('@/components/ui/Button', () => ({ Button: ({ label }: { label: string }) => label }));
+jest.mock('@/components/ui/Button', () => {
+  const { Text } = require('react-native');
+  return { Button: ({ label, onPress }: { label: string; onPress: () => void }) => <Text onPress={onPress}>{label}</Text> };
+});
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
   const chain: any = new Proxy(() => chain, { get: () => () => chain });
@@ -72,15 +75,17 @@ const pass = async (ms: number) => {
 describe('waiting for the first reading', () => {
   let tree: any;
   let announce: jest.SpyInstance;
+  const onContinueWithout = jest.fn();
 
   beforeEach(async () => {
     jest.useFakeTimers();
     announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    onContinueWithout.mockReset();
     mockPoll.mockReset().mockResolvedValue({ status: 'processing' });
     await act(async () => {
       tree = renderer.create(
         <DevotionalSegue name="Sam" colors={Colors} jobId="job-1" devotionalId="sample-1"
-          onDevotionalReady={jest.fn()} onContinue={jest.fn()} />,
+          onDevotionalReady={jest.fn()} onContinue={jest.fn()} onContinueWithout={onContinueWithout} />,
       );
     });
   });
@@ -111,5 +116,16 @@ describe('waiting for the first reading', () => {
     await pass(4_000);
     expect(seen(tree)).toContain('Your first devotional is ready.');
     expect(seen(tree)).not.toContain(WAIT);
+  });
+
+  it('lets the reader go on when the reading fails for good', async () => {
+    mockPoll.mockResolvedValue({ status: 'failed', canRetry: false });
+    await pass(20_000);
+    expect(seen(tree)).toContain('We couldn’t finish that reading.');
+    const labels = () => tree.root.findAll((n: any) => typeof n.type === 'string' && typeof n.props.children === 'string').map((n: any) => n.props.children);
+    expect(labels()).not.toContain('Try again');
+    const skip = tree.root.findAll((n: any) => n.props.onPress && n.props.children === 'Continue without it')[0];
+    act(() => skip.props.onPress());
+    expect(onContinueWithout).toHaveBeenCalledTimes(1);
   });
 });

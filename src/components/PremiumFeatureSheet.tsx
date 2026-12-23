@@ -9,17 +9,16 @@
  */
 
 import { useRef, useEffect, useCallback } from 'react';
-import { View, StyleSheet, Modal, Pressable, ScrollView, type StyleProp, type TextStyle } from 'react-native';
+import { View, StyleSheet, ScrollView, type StyleProp, type TextStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
 import { FREE_COMPANION_DAILY_LIMIT } from '@/lib/premium-gating';
 import { premiumLengthDescription } from '@/lib/series-length-copy';
-import { adaptiveFrameStyle, adaptiveSafeGutterStyle, adaptiveViewportMaxHeight } from '@/lib/adaptive-layout';
-import Animated, {
+import {
   useReducedMotion,
 } from 'react-native-reanimated';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
@@ -43,8 +42,7 @@ import { Spacing, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
-import { elevated } from '@/constants/shadows';
-import { SheetScrim } from '@/components/ui/SheetScrim';
+import { SheetFrame } from '@/components/ui/SheetFrame';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -166,12 +164,10 @@ function SeriesLengthDescription({ style }: { style: StyleProp<TextStyle> }) {
 }
 
 export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatureSheetProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
-  const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
-  const sheetMaxHeight = adaptiveViewportMaxHeight(adaptiveLayout.height, 0.85);
 
   const config = FEATURES[feature] ?? FEATURES.general;
   const IconComponent = config.icon as React.ComponentType<{ size: number; color: string; weight: IconWeight }>;
@@ -179,7 +175,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
   const paywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion) });
-  const { slideOut, sheetMotionStyle } = sheetMotion;
+  const { slideOut } = sheetMotion;
 
   useEffect(() => {
     return () => {
@@ -206,108 +202,64 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
   if (!visible) return null;
 
   return (
-    <Modal
+    <SheetFrame
       visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={dismissSheet}
+      motion={sheetMotion}
+      onDismiss={dismissSheet}
+      maxHeight="85%"
+      style={{ paddingBottom: Math.max(adaptiveLayout.insetBottom, Spacing['9']) }}
     >
-      <GestureHandlerRootView style={pfStyles.gestureRoot}>
-        {/* Backdrop — tap to dismiss */}
-        <SheetScrim motion={sheetMotion} />
-        <Pressable style={StyleSheet.absoluteFill} onPress={dismissSheet} accessible={false} />
+      {/* The handle owns dismissal so the body can scroll. */}
+      <GestureDetector gesture={panGesture}>
+        <SheetHandle />
+      </GestureDetector>
 
-        {/* The handle owns dismissal so the body can scroll. */}
-        <View
-          pointerEvents="box-none"
-          style={[
-              pfStyles.sheetGutter,
-              adaptiveSafeGutterStyle(adaptiveLayout.insetLeft, adaptiveLayout.insetRight),
-            ]}
-          >
-          <Animated.View
-            onLayout={sheetMotion.onSheetLayout}
-            style={[
-              pfStyles.sheet, elevated('sheet', isDark),
-              sheetFrameStyle,
-              {
-                backgroundColor: colors.backgroundElevated,
-                maxHeight: sheetMaxHeight,
-                paddingBottom: Math.max(adaptiveLayout.insetBottom, Spacing['9']),
-              },
-              sheetMotionStyle,
-            ]}
-            accessibilityViewIsModal
-            onAccessibilityEscape={dismissSheet}
-          >
-            <GestureDetector gesture={panGesture}>
-              <SheetHandle />
-            </GestureDetector>
-
-            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={pfStyles.content}>
-              {/* Icon + headline */}
-              <View style={pfStyles.centerContent}>
-                <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
-                  <IconComponent size={IconSize['3xl']} color={colors.accent} weight="light" />
-                </View>
-
-                <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
-                  {config.headline}
-                </Text>
-
-                {feature === 'devotionalLength' ? (
-                  <SeriesLengthDescription style={[pfStyles.description, { color: colors.textMuted }]} />
-                ) : (
-                  <Text style={[pfStyles.description, { color: colors.textMuted }]}>
-                    {config.description}
-                  </Text>
-                )}
-              </View>
-
-              {/* CTA button */}
-              <Button size="lg" haptic={false} label={config.cta} onPress={handleStartTrial} />
-
-              {/* Trial reassurance */}
-              <View style={pfStyles.reassuranceRow}>
-                <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
-                <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
-                  Cancel anytime. No commitment.
-                </Text>
-              </View>
-
-              {/* Maybe later */}
-              <Button
-                variant="ghost"
-                quiet
-                fullWidth
-                haptic={false}
-                label="Maybe later"
-                onPress={dismissSheet}
-              />
-            </ScrollView>
-          </Animated.View>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={pfStyles.content}>
+        {/* Icon + headline */}
+        <View style={pfStyles.centerContent}>
+          <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
+            <IconComponent size={IconSize['3xl']} color={colors.accent} weight="light" />
           </View>
-      </GestureHandlerRootView>
-    </Modal>
+
+          <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
+            {config.headline}
+          </Text>
+
+          {feature === 'devotionalLength' ? (
+            <SeriesLengthDescription style={[pfStyles.description, { color: colors.textMuted }]} />
+          ) : (
+            <Text style={[pfStyles.description, { color: colors.textMuted }]}>
+              {config.description}
+            </Text>
+          )}
+        </View>
+
+        {/* CTA button */}
+        <Button size="lg" haptic={false} label={config.cta} onPress={handleStartTrial} />
+
+        {/* Trial reassurance */}
+        <View style={pfStyles.reassuranceRow}>
+          <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
+          <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
+            Cancel anytime. No commitment.
+          </Text>
+        </View>
+
+        {/* Maybe later */}
+        <Button
+          variant="ghost"
+          quiet
+          fullWidth
+          haptic={false}
+          label="Maybe later"
+          onPress={dismissSheet}
+        />
+      </ScrollView>
+    </SheetFrame>
   );
 }
 
 const pfStyles = StyleSheet.create({
-  gestureRoot: {
-    flex: 1,
-  },
-  sheetGutter: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    width: '100%',
-  },
-  sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-  },
   content: {
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],

@@ -195,6 +195,8 @@ function ctaLabel(page: number, totalPages: number, hasFreeTrial: boolean): stri
   return 'Start my free trial';
 }
 
+const PREMIUM_BENEFITS_LINE = 'Unlimited series and companion chats,\nplus daily check-ins.';
+
 const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
 const TRIAL_REMINDER_PERMISSION_REASON = 'Allow notifications to get this reminder.';
 const PRICING_HEADLINE = 'The most personal\nBible experience\nin the world';
@@ -511,6 +513,15 @@ function ScreenProductInAction({
                 maxFontSizeMultiplier={1.3}
               >
                 {headline}
+              </Text>
+              {/* The film shows the app but never says what Premium adds. These
+                  are the paywall comparison table's own Premium entries. */}
+              <Text
+                accessibilityLabel={spokenHeadline(PREMIUM_BENEFITS_LINE)}
+                style={[styles.screen1Benefits, { color: colors.textMuted }]}
+                maxFontSizeMultiplier={1.3}
+              >
+                {PREMIUM_BENEFITS_LINE}
               </Text>
             </View>
 
@@ -1886,6 +1897,13 @@ const styles = StyleSheet.create({
   screen1TopSection: {
     paddingHorizontal: Spacing['8'],
     paddingTop: Spacing['2'],
+  },
+  screen1Benefits: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
+    textAlign: 'center',
+    marginTop: Spacing['3'],
   },
   screen1DeviceWrapper: {
     flex: 1,
