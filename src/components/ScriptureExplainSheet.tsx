@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
   },
   translationPill: {
     paddingHorizontal: Spacing[2],
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   scriptureText: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
   },
   loadingWrap: {
     alignItems: 'center',

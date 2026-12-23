@@ -47,7 +47,7 @@ describe('PR4 onboarding de-slop', () => {
     const source = readSource('src/app/onboarding.tsx');
 
     it('uses a single accent tint for selected option surfaces (light enough to hold 4.5:1 for accent titles)', () => {
-      expect(source).toContain('const selectedAccentSurface = (accent: string, opacity = 0.1)');
+      expect(readSource('src/constants/contrast.ts')).toContain('selectedAccentSurface = (accent: string) => alpha(accent, 0.1)');
     });
 
     it('turns selected option-card titles to the accent (accent border + tinted fill + accent text)', () => {
@@ -55,7 +55,7 @@ describe('PR4 onboarding de-slop', () => {
       expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : colors.text }]}>{label}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{type.name}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{subject.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{option.label}');
+      expect(source).toContain('color: isSelected ? colors.accent : isLockedOption ? colors.textMuted : colors.text }}>{option.label}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}');
       // No selected option title is left on the neutral text color.
       expect(source).not.toContain('color: colors.text }}>{opt.label}');
@@ -63,7 +63,9 @@ describe('PR4 onboarding de-slop', () => {
 
     it('keeps chip controls on accent text + accent border when selected', () => {
       const multiSelect = readSource('src/components/onboarding/MultiSelectPills.tsx');
-      expect(multiSelect).toContain('color: isSelected ? colors.accent : colors.text');
+      expect(multiSelect).toContain('variant="answer"');
+      const chip = readSource('src/components/ui/Chip.tsx');
+      expect(chip).toContain("case 'answer':\n        return selected ? colors.accent : colors.text;");
     });
   });
 

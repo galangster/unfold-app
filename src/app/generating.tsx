@@ -1275,7 +1275,7 @@ export default function GeneratingScreen() {
                   fontSize: FontSize['4xl'],
                   color: colors.text,
                   textAlign: 'left',
-                  lineHeight: Leading[48],
+                  lineHeight: Leading[40],
                   letterSpacing: Tracking.display,
                 }}
               >

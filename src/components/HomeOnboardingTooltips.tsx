@@ -23,7 +23,7 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
   TAB_BAR_HORIZONTAL_PADDING,
@@ -468,7 +468,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           if (h > 0 && Math.abs(h - tooltipHeight) > 2) setTooltipHeight(h);
         }}
         style={[
-          styles.tooltipCard,
+          styles.tooltipCard, elevated('lg', isDark),
           {
             top: tooltipTop,
             left: tooltipLeft,
@@ -605,7 +605,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[5],
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['3.5'],
-    ...Shadow.lg,
   },
   bottomRow: {
     flexDirection: 'row',

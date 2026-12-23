@@ -133,17 +133,40 @@ Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, w
 | --- | --- | --- | --- | --- |
 | `wordmark` | Display | 48 | none | -0.5 |
 | `displayLg` | Display | 32 | 38 | -0.15 |
-| `displayMd` | Display | 20 | 26 | none |
+| `screenTitle` | Display | 28 | 36 | none |
+| `sheetTitle` | Display | 20 | 28 | none |
+| `displayMd` | Display | 20 | 28 | none |
 | `bodyMd` | Inter regular | 16 | 24 | none |
 | `bodyRelaxed` | Inter regular | 16 | 26 | 0 |
 | `uiHero` | Inter medium | 17 | 22 | 0.2 |
-| `uiLg` | Inter semibold | 16 | 20 | none |
-| `uiMd` | Inter medium | 14 | 18 | none |
-| `uiSm` | Inter regular | 12 | 14 | none |
+| `uiLg` | Inter semibold | 16 | 22 | none |
+| `uiMd` | Inter medium | 14 | 20 | none |
+| `uiSm` | Inter regular | 12 | 16 | none |
 | `caption` | Inter regular | 11 | 16 | none |
 | `sectionHeader` | Inter semibold | 20 | 24 | 0 |
 | `cardMeta` | Inter regular | 12 | 18 | 0 |
 | `onboardingHeadline` | Display | 28 | 36 | -0.15 |
+
+Line heights come from `LINE_HEIGHTS`. The first is for labels, buttons and titles, the last for
+reading. `type-scale.test.ts` holds every screen to this table.
+
+| Type size | Inter line height | Display line height |
+| --- | --- | --- |
+| `micro` | 14, 16 | none |
+| `xs` | 16, 18 | none |
+| `footnote` | 18, 20 | none |
+| `sm` | 20, 22 | none |
+| `subhead` | 22, 24 | none |
+| `base` | 22, 24, 26 | 24 |
+| `body` | 22, 28 | 24 |
+| `lg` | 26, 30 | 24, 28 |
+| `xl` | 24, 30 | 28 |
+| `2xl` | 32 | 30 |
+| `headline` | none | 36 |
+| `hero` | 40 | 38 |
+| `4xl` | none | 40 |
+| `display` | none | 48 |
+| `5xl` | none | 56 |
 
 The rules for type:
 
@@ -192,6 +215,9 @@ Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x
 | `sheet` | -4 | 0.12 | 20 | 24 |
 | `drawer` | 0 | 0.18 | 12 | 12 |
 
+Screens never use `Shadow` directly. `elevated(tier, isDark)` gives the shadow in light mode and a thin
+light edge in dark mode, where a shadow cannot be seen. The lint rule rejects the rest.
+
 In the dark theme, a surface styled with `elevated` takes a border in place of a shadow.
 The border is 1 px of warm white at alpha 0.09. The tiers `lg` and `sheet` use alpha 0.14.
 The function `elevated` applies the correct treatment for the theme.
@@ -208,6 +234,7 @@ Source: `src/constants/animations.ts`.
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
+| `stagger(i, step)` | i x step, up to 6 items | List items that enter one after another |
 
 | Curve | Use |
 | --- | --- |
@@ -233,7 +260,7 @@ Source: `src/components/ui`.
 | `Button` | Every filled action. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls |
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
 | `ScreenHeader` | Back button and serif title on every screen opened from another one |
-| `Chip` | Filters, suggestions, references. `count` shows a trailing number |
+| `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
 | `OptionCard` | One choice in a single-select list |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
 | `Sheet` | A bottom sheet with standard layout |

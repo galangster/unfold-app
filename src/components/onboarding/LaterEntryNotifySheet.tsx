@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.headline,
-    lineHeight: Leading[34],
+    lineHeight: Leading[36],
     marginTop: Spacing['2'],
   },
   body: {

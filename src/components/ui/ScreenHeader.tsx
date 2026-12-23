@@ -1,15 +1,16 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CaretLeftIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from './AppText';
+import { Typography } from '@/constants/typography';
 import { PressScale } from './PressScale';
 
 type ScreenHeaderProps = {
-  title: string;
+  /** Leave out when the page below carries its own title. */
+  title?: string;
   onBack: () => void;
   /** Controls on the right, such as search. */
   right?: React.ReactNode;
@@ -35,9 +36,13 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
       >
         <CaretLeftIcon size={IconSize['2xl']} color={ink} weight="light" />
       </PressScale>
-      <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
-        {title}
-      </Text>
+      {title ? (
+        <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.space} />
+      )}
       {right}
     </View>
   );
@@ -52,11 +57,10 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['1'],
   },
   back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  space: { flex: 1 },
   title: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[34],
+    ...Typography.screenTitle,
     marginLeft: Spacing['1'],
   },
 });

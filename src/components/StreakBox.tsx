@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   streakNumber: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.headline,
-    lineHeight: Leading[34],
+    lineHeight: Leading[36],
     letterSpacing: Tracking.snug,
   },
   streakUnit: {

@@ -23,7 +23,6 @@ import {
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { PressScale } from '@/components/ui/PressScale';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -151,7 +150,7 @@ export function PersonalContextSection() {
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.subhead,
-                lineHeight: Leading[20],
+                lineHeight: Leading[22],
                 color: colors.text,
                 flexShrink: 1,
               }}
@@ -255,27 +254,15 @@ export function PersonalContextSection() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['3'] }}>
-              <PressScale
-                activeOpacity={PressOpacity.default}
+              <Button
+                variant="secondary"
+                size="md"
+                haptic={false}
+                label="Cancel"
                 onPress={handleCancel}
                 disabled={isSaving}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                accessibilityState={{ disabled: isSaving }}
                 testID="personal-context-cancel"
-                style={{
-                  paddingVertical: Spacing['3'],
-                  paddingHorizontal: Spacing['4'],
-                  borderRadius: Radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  opacity: isSaving ? 0.6 : 1,
-                }}
-              >
-                <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>
-                  Cancel
-                </Text>
-              </PressScale>
+              />
               <Button
                 size="md"
                 haptic={false}

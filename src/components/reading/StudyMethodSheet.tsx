@@ -28,7 +28,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -308,14 +308,14 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
   useEffect(() => {
     if (visible) {
       translateX.value = 0;
-      opacity.value = withTiming(1, { duration: enterMs });
-      scale.value = withTiming(1, { duration: enterMs });
+      opacity.value = withTiming(1, { duration: enterMs, easing: Ease.out });
+      scale.value = withTiming(1, { duration: enterMs, easing: Ease.out });
     }
   }, [enterMs, visible, opacity, scale, translateX]);
 
   const handleClose = useCallback(() => {
-    opacity.value = withTiming(0, { duration: dismissMs });
-    scale.value = withTiming(0.95, { duration: dismissMs }, () => {
+    opacity.value = withTiming(0, { duration: dismissMs, easing: Ease.out });
+    scale.value = withTiming(0.95, { duration: dismissMs, easing: Ease.out }, () => {
       runOnJS(onClose)();
     });
   }, [dismissMs, onClose, opacity, scale]);
@@ -324,8 +324,8 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
     (direction: number) => {
       'worklet';
       const target = direction > 0 ? dismissDistance : -dismissDistance;
-      translateX.value = withTiming(target, { duration: dismissMs });
-      opacity.value = withTiming(0, { duration: dismissMs }, () => {
+      translateX.value = withTiming(target, { duration: dismissMs, easing: Ease.out });
+      opacity.value = withTiming(0, { duration: dismissMs, easing: Ease.out }, () => {
         runOnJS(onClose)();
       });
     },
@@ -345,7 +345,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           if (shouldSwipeAway(e.translationX, e.velocityX)) {
             dismissWithSwipe(e.translationX);
           } else {
-            translateX.value = withTiming(0, { duration: dismissMs });
+            translateX.value = withTiming(0, { duration: dismissMs, easing: Ease.out });
           }
         }),
     [dismissMs, dismissWithSwipe, translateX],

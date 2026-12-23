@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   recoveryTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.headline,
-    lineHeight: Leading[34],
+    lineHeight: Leading[36],
     letterSpacing: Tracking.snug,
     textAlign: 'center',
   },

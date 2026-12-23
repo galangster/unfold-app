@@ -1,12 +1,9 @@
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
-import { alpha } from '@/components/ui';
-import { PressScale } from '@/components/ui/PressScale';
+import { Chip } from '@/components/ui/Chip';
 
 interface PillOption {
   value: string;
@@ -33,34 +30,16 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
   const isDisabled = disabled && !isSelected;
 
   return (
-    <PressScale
-      activeOpacity={PressOpacity.none}
+    <Chip
+      variant="answer"
+      size="touch"
+      label={option.label}
+      selected={isSelected}
       disabled={isDisabled}
-      onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
-      }}
+      onPress={onPress}
       accessibilityRole="checkbox"
-      accessibilityLabel={option.label}
       accessibilityState={{ checked: isSelected, selected: isSelected, disabled: isDisabled }}
-      style={{
-        paddingVertical: Spacing['3'],
-        paddingHorizontal: Spacing['4'],
-        borderRadius: Radius['2xl'],
-        borderWidth: 1.5,
-        borderColor: isSelected ? colors.accent : colors.border,
-        backgroundColor: isSelected ? alpha(colors.accent, 0.18) : 'transparent',
-        opacity: isDisabled ? 0.4 : 1,
-      }}
-    >
-      <Text style={{
-        fontFamily: isSelected ? FontFamily.uiMedium : FontFamily.ui,
-        fontSize: FontSize.sm,
-        color: isSelected ? colors.accent : colors.text,
-      }}>
-        {option.label}
-      </Text>
-    </PressScale>
+    />
   );
 }
 

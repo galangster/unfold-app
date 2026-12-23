@@ -1409,13 +1409,13 @@ const styles = StyleSheet.create({
   },
   heroDayTitleCompact: {
     fontSize: FontSize.hero,
-    lineHeight: Leading[36],
+    lineHeight: Leading[38],
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['4'],
   },
   heroDayTitleVeryCompact: {
     fontSize: FontSize.headline,
-    lineHeight: Leading[34],
+    lineHeight: Leading[36],
     letterSpacing: Tracking.snug,
   },
   heroQuoteBlock: {
@@ -1429,7 +1429,7 @@ const styles = StyleSheet.create({
     top: -2,
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[26],
+    lineHeight: Leading[30],
     letterSpacing: Tracking.snug,
   },
   heroQuoteText: {
@@ -1496,13 +1496,13 @@ const styles = StyleSheet.create({
   heroActionArrow: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.body,
-    lineHeight: Leading[20],
+    lineHeight: Leading[22],
     marginTop: -Spacing.px,
   },
   heroActionText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.subhead,
-    lineHeight: Leading[20],
+    lineHeight: Leading[22],
     letterSpacing: Tracking.wide,
   },
   heroComposerBlock: {
@@ -1559,7 +1559,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.lg,
     textAlign: 'center',
-    lineHeight: Leading[28],
+    lineHeight: Leading[30],
     marginBottom: Spacing[8],
   },
   emptyCta: {

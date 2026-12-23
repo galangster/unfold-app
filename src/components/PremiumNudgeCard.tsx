@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
   },
   dismissButton: {
     position: 'absolute',

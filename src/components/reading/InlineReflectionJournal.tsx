@@ -15,7 +15,7 @@ import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, beat, Delay } from '@/constants/animations';
+import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
   flushUnfoldStorePersistAsync,
@@ -751,7 +751,7 @@ export function InlineReflectionJournal({
       })}
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(questions.length * Delay.sm + beat(1))}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
         <Pressable
@@ -847,7 +847,7 @@ function ReflectionQuestionCard({
   const [isFocused, setIsFocused] = useState(false);
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(index * 120)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(stagger(index, Delay.md))}
       style={{ marginBottom: isExpanded ? Spacing['6'] : Spacing['4'] }}
     >
       {/* Question — tappable */}

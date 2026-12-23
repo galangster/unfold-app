@@ -26,7 +26,7 @@ import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { SheetHandle } from './SheetHandle';
@@ -58,7 +58,7 @@ export function Sheet({
   contentPadding = Spacing['6'],
   bottomPadding = 200,
 }: SheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const insets = useSafeAreaInsets();
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
@@ -108,7 +108,7 @@ export function Sheet({
           <Animated.View
             onLayout={sheetMotion.onSheetLayout}
             style={[
-              styles.sheet,
+              styles.sheet, elevated('sheet', isDark),
               sheetMotionStyle,
               {
                 width: '100%',
@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
     paddingTop: Spacing['2'],

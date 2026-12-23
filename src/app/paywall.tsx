@@ -24,7 +24,7 @@ import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Delay, Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOfferings,
@@ -76,6 +76,8 @@ import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { selectedAccentSurface } from '@/constants/contrast';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 
 type PlanChoice = 'yearly' | 'monthly';
@@ -805,7 +807,7 @@ export default function PaywallScreen() {
         accessibilityRole="button"
         accessibilityState={{ disabled: exitDisabled }}
         hitSlop={8}
-        style={{
+        style={({ pressed }) => ({
           position: 'absolute',
           top: 12,
           right: Spacing['5'] + insets.right,
@@ -814,8 +816,8 @@ export default function PaywallScreen() {
           height: 44,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: isPurchasing ? 0.5 : 1,
-        }}
+          opacity: isPurchasing ? DISABLED_OPACITY : pressed ? PressOpacity.default : 1,
+        })}
       >
         <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
       </Pressable>
@@ -895,7 +897,7 @@ export default function PaywallScreen() {
               return (
                 <Animated.View
                   key={benefit.title}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(beat(1) + index * Delay.sm).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(beat(1) + stagger(index, Delay.sm)).easing(Ease.out)}
                   style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3.5'] }}
                 >
                   <View
@@ -923,7 +925,7 @@ export default function PaywallScreen() {
                         fontFamily: FontFamily.uiMedium,
                         fontSize: FontSize.subhead,
                         color: colors.text,
-                        lineHeight: Leading[20],
+                        lineHeight: Leading[22],
                       }}
                     >
                       {benefit.title}
@@ -1085,7 +1087,7 @@ export default function PaywallScreen() {
               paddingVertical: Spacing['3.5'],
               paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
-              backgroundColor: selectedPlan === 'yearly' ? alpha(colors.accent, 0.16) : 'transparent',
+              backgroundColor: selectedPlan === 'yearly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'yearly' ? 2 : 1.5,
               borderColor: selectedPlan === 'yearly' ? colors.accent : colors.border,
             }}
@@ -1169,7 +1171,7 @@ export default function PaywallScreen() {
               paddingVertical: Spacing['3.5'],
               paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
-              backgroundColor: selectedPlan === 'monthly' ? alpha(colors.accent, 0.16) : 'transparent',
+              backgroundColor: selectedPlan === 'monthly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'monthly' ? 2 : 1.5,
               borderColor: selectedPlan === 'monthly' ? colors.accent : colors.border,
             }}
@@ -1307,13 +1309,13 @@ export default function PaywallScreen() {
             accessibilityLabel="Restore purchases"
             accessibilityRole="button"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            style={{ padding: Spacing['1.5'], opacity: isPurchasing ? 0.5 : 1 }}
+            style={{ padding: Spacing['1.5'], opacity: isPurchasing ? DISABLED_OPACITY : 1 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               Restore
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
+          <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
           {isFromOnboarding && (
             <>
               <TouchableOpacity
@@ -1329,7 +1331,7 @@ export default function PaywallScreen() {
                   Maybe later
                 </Text>
               </TouchableOpacity>
-              <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
+              <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
             </>
           )}
           <TouchableOpacity
@@ -1343,7 +1345,7 @@ export default function PaywallScreen() {
               Terms
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
+          <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}

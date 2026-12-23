@@ -15,6 +15,7 @@ import { formatRelativeDate } from '@/lib/format-relative-date';
 import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
 import { Button } from '@/components/ui/Button';
+import { Typography } from '@/constants/typography';
 
 type OutlineTab = 'contents' | 'highlights' | 'notes';
 
@@ -251,7 +252,7 @@ function EmptyRow({
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
+  title: { ...Typography.sheetTitle },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
   tabs: {
     flexDirection: 'row',

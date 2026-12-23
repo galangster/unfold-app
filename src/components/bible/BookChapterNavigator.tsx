@@ -43,6 +43,7 @@ import {
   bookPickerColumnCount,
 } from './book-picker-layout';
 import { Input } from '@/components/ui/Input';
+import { selectedAccentSurface } from '@/constants/contrast';
 import { PressScale } from '@/components/ui/PressScale';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -447,7 +448,7 @@ export function BookChapterNavigator({
                 styles.bookChip,
                 {
                   width: bookChipWidth,
-                  backgroundColor: isCurrentBook ? alpha(colors.accent, 0.16) : bookChipBg,
+                  backgroundColor: isCurrentBook ? selectedAccentSurface(colors.accent) : bookChipBg,
                 },
                 isCurrentBook && { borderWidth: 1.5, borderColor: colors.accent },
               ]}

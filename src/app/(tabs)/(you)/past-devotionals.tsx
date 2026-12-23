@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   meta: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Spacing[6], flex: 1, paddingTop: Spacing[2] },
-  status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[20] },
+  status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[18] },
   action: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], paddingHorizontal: Spacing['3.5'] },
   actionText: { fontFamily: FontFamily.display, fontSize: FontSize.headline },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: Spacing[2] },

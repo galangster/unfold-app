@@ -25,6 +25,9 @@ let mockDevotionalWebFont: { family: string; css: string } | null = {
 
 // Host 'WebView' element (so findByType('WebView') keeps working) wrapped in a
 // forwardRef that exposes the one imperative method the component uses.
+jest.mock('react-native-reanimated', () => ({
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
+}));
 jest.mock('react-native-webview', () => {
   // require, not requireActual: an Android copy of the reader (loadAndroidWebView)
   // must share this file's React.

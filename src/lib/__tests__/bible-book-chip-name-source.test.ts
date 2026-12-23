@@ -30,7 +30,7 @@ describe('BookChapterNavigator book chip source contract', () => {
     expect(styleBlock).toContain('minHeight: 44');
     expect(styleBlock).not.toContain('flexGrow');
     expect(source).toContain('accessibilityRole="button"');
-    expect(source).toContain('alpha(colors.accent, 0.16)');
+    expect(source).toContain('selectedAccentSurface(colors.accent)');
     expect(source).toContain('alpha(colors.text, isDark ? 0.05 : 0.035)');
   });
 });

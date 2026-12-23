@@ -6,6 +6,39 @@
 
 import { FontFamily, FontSize, Leading, Tracking } from './fonts';
 
+/**
+ * The line heights each size may use. The first is for a label, a button or a
+ * title; the last is for reading. A label on one line may leave it out.
+ * `src/lib/__tests__/type-scale.test.ts` holds every screen to this table.
+ */
+export const LINE_HEIGHTS = {
+  inter: {
+    micro: [14, 16],
+    xs: [16, 18],
+    footnote: [18, 20],
+    sm: [20, 22],
+    subhead: [22, 24],
+    base: [22, 24, 26],
+    body: [22, 28],
+    lg: [26, 30],
+    xl: [24, 30],
+    '2xl': [32],
+    hero: [40],
+  },
+  display: {
+    base: [24],
+    body: [24],
+    lg: [24, 28],
+    xl: [28],
+    '2xl': [30],
+    headline: [36],
+    hero: [38],
+    '4xl': [40],
+    display: [48],
+    '5xl': [56],
+  },
+} as const;
+
 export const Typography = {
   // Display — PP Editorial New for headings
   wordmark: {
@@ -19,10 +52,22 @@ export const Typography = {
     lineHeight: Leading['38'],
     letterSpacing: Tracking.snug,
   },
+  /** The title at the top of a screen that opens from another one. */
+  screenTitle: {
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.headline,
+    lineHeight: Leading['36'],
+  },
+  /** The title of every bottom sheet. */
+  sheetTitle: {
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.xl,
+    lineHeight: Leading['28'],
+  },
   displayMd: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading['26'],
+    lineHeight: Leading['28'],
   },
 
   // Body — Inter for reading content
@@ -42,17 +87,17 @@ export const Typography = {
   uiLg: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.base,
-    lineHeight: Leading['20'],
+    lineHeight: Leading['22'],
   },
   uiMd: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    lineHeight: Leading['18'],
+    lineHeight: Leading['20'],
   },
   uiSm: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    lineHeight: Leading['14'],
+    lineHeight: Leading['16'],
   },
 
   // Caption — smallest text

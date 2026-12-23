@@ -8,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  ActivityIndicator,
   AccessibilityInfo,
   StyleSheet,
 } from 'react-native';
@@ -43,7 +42,7 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE } from '@/constants/spacing';
-import { Delay, Duration, Ease, Spring } from '@/constants/animations';
+import { Delay, Duration, Ease, Spring, stagger } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -84,6 +83,7 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { Button } from '@/components/ui/Button';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
@@ -1051,36 +1051,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 {/* Go Deeper button */}
                 {showDeeperButton && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.deeperButtonWrapper}>
-                    <PressScale
+                    <Button
+                      variant="secondary"
+                      label="Go deeper"
+                      loading={loadingDeeper}
                       onPress={handleGoDeeper}
-                      disabled={loadingDeeper}
-                      activeOpacity={PressOpacity.default}
-                      accessibilityRole="button"
-                      accessibilityLabel={isPremium ? "Go deeper" : "Go deeper, premium feature"}
-                      style={[jStyles.deeperButton, { borderColor: colors.accent, opacity: loadingDeeper ? 0.6 : 0.9 }]}
-                    >
-                      {loadingDeeper ? (
-                        <>
-                          <ActivityIndicator size="small" color={colors.accent} />
-                          <Text style={[jStyles.deeperButtonText, { color: colors.accent }]}>
-                            Reflecting...
-                          </Text>
-                        </>
-                      ) : (
-                        <>
-                          {isPremium ? (
-                            <SparkleIcon size={IconSize.md} color={colors.accent} weight="light" />
-                          ) : (
-                            <LockIcon size={IconSize.sm} color={colors.accent} weight="light" />
-                          )}
-                          <Text
-                            style={[jStyles.deeperButtonText, { color: colors.accent }]}
-                          >
-                            Go deeper
-                          </Text>
-                        </>
-                      )}
-                    </PressScale>
+                      accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
+                      icon={isPremium ? <SparkleIcon weight="light" /> : <LockIcon weight="light" />}
+                    />
                   </Animated.View>
                 )}
 
@@ -1112,7 +1090,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       return (
                         <Animated.View
                           key={`q-${index}`}
-                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(index * 100).easing(Ease.out)}
+                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(index, Delay.sm)).easing(Ease.out)}
                           style={jStyles.questionItem}
                         >
                           <TouchableOpacity
@@ -1205,7 +1183,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   return (
                     <Animated.View
                       key={section.key}
-                      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(idx * 80).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(idx, Delay.sm)).easing(Ease.out)}
                       style={{ marginBottom: isExpanded ? Spacing[5] : Spacing[3] }}
                     >
                       <TouchableOpacity
@@ -1383,7 +1361,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       disabled={!newPrayerText.trim()}
                       hitSlop={8}
                       style={{
-                        backgroundColor: newPrayerText.trim() ? colors.accent : alpha(colors.accent, 0.25),
+                        backgroundColor: newPrayerText.trim() ? colors.accent : alpha(colors.accent, 0.15),
                         paddingHorizontal: Spacing['5'],
                         paddingVertical: Spacing['2'],
                         borderRadius: Radius.lg,
@@ -1522,23 +1500,8 @@ const jStyles = StyleSheet.create({
     paddingTop: 0,
   },
   deeperButtonWrapper: {
-    marginTop: Spacing['6'],
-  },
-  deeperButton: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['6'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    backgroundColor: 'transparent',
-    alignSelf: 'center',
-  },
-  deeperButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    marginTop: Spacing['6'],
   },
   errorWrapper: {
     marginTop: Spacing['6'],

@@ -34,7 +34,7 @@ import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { useTheme } from '@/lib/theme';
+import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
 import { canUsePremiumFeature } from '@/lib/premium-access-helpers';
@@ -43,6 +43,7 @@ import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { VERSE_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -115,8 +116,8 @@ function getPreviewFontSize(textLength: number): { fontSize: number; lineHeight:
   if (textLength > 300) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
   if (textLength > 200) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
   if (textLength > 120) return { fontSize: FontSize.body, lineHeight: Leading[28] };
-  if (textLength > 60) return { fontSize: FontSize.xl, lineHeight: Leading[32] };
-  return { fontSize: FontSize['2xl'], lineHeight: Leading[36] };
+  if (textLength > 60) return { fontSize: FontSize.xl, lineHeight: Leading[30] };
+  return { fontSize: FontSize['2xl'], lineHeight: Leading[32] };
 }
 
 // Skia output font sizes (scaled for 1080px canvas; 0.89x of the Gupter-era
@@ -396,7 +397,7 @@ export default function ShareCardScreen() {
               backgroundColor: item.bg,
               borderColor: isActive ? Fixed.white : alpha(Fixed.white, 0.2),
               borderWidth: isActive ? 2.5 : 1,
-              opacity: isLocked ? 0.5 : 1,
+              opacity: isLocked ? DISABLED_OPACITY : 1,
             },
           ]}
         >
@@ -419,6 +420,8 @@ export default function ShareCardScreen() {
   }, [selectedTheme, isPremium, router]);
 
   return (
+    // The page behind the card is black in both themes, so its buttons are too.
+    <AlwaysDarkTheme>
     <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
@@ -544,6 +547,7 @@ export default function ShareCardScreen() {
         </View>
       </Animated.View>
     </View>
+    </AlwaysDarkTheme>
   );
 }
 

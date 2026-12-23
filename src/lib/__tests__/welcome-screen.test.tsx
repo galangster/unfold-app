@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { ACCENT_THEMES } from '@/lib/store';
 import { createThemedColors, DarkColors, LightColors } from '@/constants/colors';
-import { accentFillInk, contrastRatio, BIBLE_HUB_MIN_TEXT_CONTRAST } from '@/constants/bible-hub-category-palette';
+import { accentFillInk, contrastRatio, MIN_TEXT_CONTRAST } from '@/constants/contrast';
 import WelcomeScreen from '../../app/index';
 
 const mockRouter = { replace: jest.fn() };
@@ -130,7 +130,7 @@ it.each(['dark', 'light'] as const)('keeps every %s accent legible on the actual
     expect(screen.getByRole('button', { name: label })).toHaveStyle({ backgroundColor: accent[mode] });
     const ink = accentFillInk(mockColors.accent, mockColors.contrastText ?? mockColors.background);
     expect(screen.getByText(label)).toHaveStyle({ color: ink });
-    expect(contrastRatio(ink, accent[mode])).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
+    expect(contrastRatio(ink, accent[mode])).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   }
 });
 

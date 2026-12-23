@@ -18,7 +18,7 @@ import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { adaptiveSheetPlacement, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
 import { Fixed } from '@/constants/colors';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 
 export interface ReaderBottomSheetProps {
   visible: boolean;
@@ -42,7 +42,7 @@ export function ReaderBottomSheet({
   testID,
   accessibilityLabel = 'Reader preferences',
 }: ReaderBottomSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight, width: windowWidth, fontScale } = useWindowDimensions();
   const sheetPlacement = adaptiveSheetPlacement(
@@ -107,7 +107,7 @@ export function ReaderBottomSheet({
           accessibilityViewIsModal
           onAccessibilityEscape={closeSheet}
           style={[
-            styles.surface,
+            styles.surface, elevated('sheet', isDark),
             sheetMotionStyle,
             {
               maxHeight,
@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     overflow: 'hidden',
-    ...Shadow.sheet,
   },
   dragRegion: {
     paddingHorizontal: Spacing['6'],

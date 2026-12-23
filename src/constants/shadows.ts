@@ -4,6 +4,8 @@
  */
 
 import { Platform } from 'react-native';
+import { alpha } from '@/components/ui/utils/alpha';
+import { DarkColors } from './colors';
 
 export const Shadow = {
   sm: Platform.select({
@@ -88,21 +90,24 @@ export const Glow = {
 // home hero, paywall CTA) are a different tool and stay hand-tuned.
 // ---------------------------------------------------------------------------
 
-const DARK_RING = {
-  borderWidth: 1,
-  borderColor: 'rgba(245, 240, 235, 0.09)',
-} as const;
+const ring = (opacity: number) => alpha(DarkColors.text, opacity);
 
-const DARK_RING_STRONG = {
-  borderWidth: 1,
-  borderColor: 'rgba(245, 240, 235, 0.14)',
-} as const;
+const DARK_RING = { borderWidth: 1, borderColor: ring(0.09) } as const;
+
+const DARK_RING_STRONG = { borderWidth: 1, borderColor: ring(0.14) } as const;
+/** A sheet meets the screen's edges, so only its top needs one. */
+const DARK_SHEET_EDGE = { borderTopWidth: 1, borderColor: ring(0.14) } as const;
+
+/** The drawer comes from the left, so its right side is the free one. */
+const DARK_DRAWER_EDGE = { borderRightWidth: 1, borderColor: ring(0.14) } as const;
 
 /**
  * Depth treatment for a raised surface in the current theme.
  * Spread the result into the element's style.
  */
-export function elevated(tier: 'sm' | 'md' | 'lg' | 'sheet', isDark: boolean) {
+export function elevated(tier: 'sm' | 'md' | 'lg' | 'sheet' | 'drawer', isDark: boolean) {
   if (!isDark) return Shadow[tier];
-  return tier === 'lg' || tier === 'sheet' ? DARK_RING_STRONG : DARK_RING;
+  if (tier === 'sheet') return DARK_SHEET_EDGE;
+  if (tier === 'drawer') return DARK_DRAWER_EDGE;
+  return tier === 'lg' ? DARK_RING_STRONG : DARK_RING;
 }

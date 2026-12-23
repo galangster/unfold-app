@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
-  CaretLeftIcon,
   CheckCircleIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -21,6 +20,7 @@ import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { MissingContent } from '@/components/MissingContent';
 import { PressScale } from '@/components/ui/PressScale';
 
@@ -100,18 +100,7 @@ export default function JournalDetailScreen() {
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, { flex: 1 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <PressScale
-              onPress={handleBack}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={PressOpacity.default}
-              style={{ padding: Spacing['2'] }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </PressScale>
-          </View>
+          <ScreenHeader onBack={handleBack} />
           <MissingContent
             testID="journal-entry-missing"
             title="This entry isn’t here"
@@ -139,18 +128,7 @@ export default function JournalDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         <View style={clusterFrameStyle}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <PressScale
-            onPress={handleBack}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={PressOpacity.default}
-            style={{ padding: Spacing['2'] }}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </PressScale>
-        </View>
+        <ScreenHeader onBack={handleBack} />
         </View>
 
         <ScrollView

@@ -34,6 +34,7 @@ import {
   settingsPreferenceEquivalentColumnWidth,
   shouldStackSettingsPreferenceRow,
 } from './preference-row-layout';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
@@ -284,7 +285,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                           borderColor: isSelected ? colors.text : colors.border,
                           justifyContent: 'center',
                           alignItems: 'center',
-                          opacity: isLocked ? 0.5 : 1,
+                          opacity: isLocked ? DISABLED_OPACITY : 1,
                         }}
                       >
                         {isSelected && (

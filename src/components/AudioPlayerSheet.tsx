@@ -38,7 +38,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Spring } from '@/constants/animations';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { SHEET_HANDLE, sheetHandleIndicatorStyle } from '@/components/ui/SheetHandle';
 import { PressScale } from '@/components/ui/PressScale';
@@ -192,7 +192,7 @@ const ScrubberSection = memo(function ScrubberSection() {
 // ---------------------------------------------------------------------------
 
 export function AudioPlayerSheet() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const sheetRef = useRef<BottomSheet>(null);
   const { togglePlayPause, cycleSpeed, skip } = useGlobalAudioPlayer();
 
@@ -258,7 +258,7 @@ export function AudioPlayerSheet() {
         styles.sheetBackground,
         {
           backgroundColor: colors.backgroundElevated,
-          ...Shadow.sheet,
+          ...elevated('sheet', isDark),
         },
       ]}
       animationConfigs={{
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.micro,
-    lineHeight: Leading[12],
+    lineHeight: Leading[14],
   },
   playButton: {
     width: PLAY_BUTTON_SIZE,

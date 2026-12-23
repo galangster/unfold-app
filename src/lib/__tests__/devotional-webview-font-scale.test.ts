@@ -6,6 +6,9 @@
  */
 import { clampSystemFontScale } from '../../components/reading/DevotionalWebView';
 
+jest.mock('react-native-reanimated', () => ({
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
+}));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));

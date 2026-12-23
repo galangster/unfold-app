@@ -878,9 +878,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Typography.sheetTitle,
     textAlign: 'center',
   },
   iconButton: {
@@ -904,7 +902,7 @@ const styles = StyleSheet.create({
   intro: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
   },
   prompt: {
     ...Typography.bodyMd,
@@ -915,7 +913,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[32],
+    lineHeight: Leading[30],
   },
   verse: {
     fontFamily: FontFamily.body,

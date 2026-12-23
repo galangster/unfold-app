@@ -7,13 +7,9 @@ import { StyleSheet, Text } from 'react-native';
 import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { BIBLE_BOOKS, CATEGORY_LABELS } from '@/lib/bible-constants';
 import {
-  BIBLE_HUB_INK_BLACK,
-  BIBLE_HUB_INK_WHITE,
-  BIBLE_HUB_MIN_TEXT_CONTRAST,
   bibleHubBookChrome,
-  bibleHubContrastInk,
-  contrastRatio,
 } from '@/constants/bible-hub-category-palette';
+import { INK_BLACK, INK_WHITE, MIN_TEXT_CONTRAST, contrastInk, contrastRatio } from '@/constants/contrast';
 import {
   BIBLE_HUB_OVERVIEW_TILE_BORDER,
   BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
@@ -403,13 +399,13 @@ describe('Bible hub overview restoration', () => {
       const tree = createHome();
       const control = tree.root.findByProps({ testID: 'bible-hub-view-control' });
       expect(control.props.tintColor).toBe(fill);
-      expect(control.props.activeFontStyle.color).toBe(bibleHubContrastInk(fill));
-      expect([BIBLE_HUB_INK_BLACK, BIBLE_HUB_INK_WHITE]).toContain(control.props.activeFontStyle.color);
-      const otherInk = control.props.activeFontStyle.color === BIBLE_HUB_INK_BLACK
-        ? BIBLE_HUB_INK_WHITE
-        : BIBLE_HUB_INK_BLACK;
+      expect(control.props.activeFontStyle.color).toBe(contrastInk(fill));
+      expect([INK_BLACK, INK_WHITE]).toContain(control.props.activeFontStyle.color);
+      const otherInk = control.props.activeFontStyle.color === INK_BLACK
+        ? INK_WHITE
+        : INK_BLACK;
       expect(contrastRatio(control.props.activeFontStyle.color, control.props.tintColor)).toBeGreaterThanOrEqual(
-        BIBLE_HUB_MIN_TEXT_CONTRAST,
+        MIN_TEXT_CONTRAST,
       );
       expect(contrastRatio(control.props.activeFontStyle.color, fill)).toBeGreaterThanOrEqual(
         contrastRatio(otherInk, fill),

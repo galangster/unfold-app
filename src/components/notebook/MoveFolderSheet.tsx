@@ -59,7 +59,7 @@ import {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Shadow, Glow } from '@/constants/shadows';
+import { elevated, Glow } from '@/constants/shadows';
 import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -68,6 +68,7 @@ import { SheetScrim } from '@/components/ui/SheetScrim';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
+import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 // ---------------------------------------------------------------------------
@@ -117,7 +118,7 @@ export function MoveFolderSheet({
   onDeleteFolder,
   currentParentId: initialParentId = null,
 }: MoveFolderSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
@@ -256,7 +257,7 @@ export function MoveFolderSheet({
             onAccessibilityEscape={dismissSheet}
             onLayout={sheetMotion.onSheetLayout}
             style={[
-              styles.sheet,
+              styles.sheet, elevated('sheet', isDark),
               sheetMotionStyle,
               sheetFrameStyle,
               {
@@ -517,6 +518,7 @@ function DraggableFolderRow({
   onDragEnd,
   onDelete,
 }: DraggableFolderRowProps) {
+  const { isDark } = useTheme();
   const dragOffsetY = useSharedValue(0);
   const rowScale = useSharedValue(1);
   const cumulativeSwap = useRef(0);
@@ -584,7 +586,7 @@ function DraggableFolderRow({
               : isSelected
                 ? alpha(colors.accent, 0.04)
                 : 'transparent',
-            ...(isDragging ? Shadow.lg : Glow.none),
+            ...(isDragging ? elevated('lg', isDark) : Glow.none),
           },
         ]}
       >
@@ -674,15 +676,12 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
     paddingTop: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[28],
+    ...Typography.sheetTitle,
     paddingHorizontal: Spacing['6'],
     marginBottom: Spacing['4'],
   },
@@ -705,7 +704,7 @@ const styles = StyleSheet.create({
   },
   folderName: {
     fontSize: FontSize.subhead,
-    lineHeight: Leading[20],
+    lineHeight: Leading[22],
     flex: 1,
     flexShrink: 1,
   },

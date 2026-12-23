@@ -8,17 +8,18 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { CaretLeftIcon, MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Radius } from '@/constants/radius';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
-import { alpha } from '@/components/ui';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
+import { Chip } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
 
 /** Example searches offered as a next action in the Bible search empty state. */
@@ -49,7 +50,6 @@ interface SearchEmptyStateProps {
  * a soft accent icon, a serif display headline, warm body copy, and a clear next action.
  */
 function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
-  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   const isNoResults = mode === 'noResults';
@@ -63,35 +63,20 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
       style={styles.emptyContainer}
     >
-      <View style={[styles.emptyIconWrap, { backgroundColor: alpha(colors.accent, 0.15) }]}>
-        <BookOpenTextIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
-      </View>
-
-      <Text accessibilityRole="header" style={[styles.emptyHeadline, { color: colors.text }]}>
-        {headline}
-      </Text>
-
-      <Text style={[styles.emptyDescription, { color: colors.textMuted }]}>
-        {description}
-      </Text>
-
-      <View style={styles.suggestionRow} accessibilityRole="menu">
-        {SUGGESTED_SEARCHES.map((term) => (
-          <PressScale
-            key={term}
-            onPress={() => onSuggest(term)}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
-            accessibilityLabel={`Search for ${term}`}
-            style={[
-              styles.suggestionChip,
-              { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
-            ]}
-          >
-            <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
-          </PressScale>
-        ))}
-      </View>
+      <EmptyState icon={isNoResults ? MagnifyingGlassIcon : BookOpenTextIcon} title={headline} message={description}>
+        <View style={styles.suggestionRow} accessibilityRole="menu">
+          {SUGGESTED_SEARCHES.map((term) => (
+            <Chip
+              key={term}
+              variant="suggestion"
+              size="touch"
+              label={term}
+              onPress={() => onSuggest(term)}
+              accessibilityLabel={`Search for ${term}`}
+            />
+          ))}
+        </View>
+      </EmptyState>
     </Animated.View>
   );
 }
@@ -248,18 +233,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: Spacing[2],
-  },
-  suggestionChip: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing[2],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  suggestionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
   resultItem: {
     paddingHorizontal: Spacing['5'],
