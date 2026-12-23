@@ -212,7 +212,7 @@ function hostCount(tree: renderer.ReactTestRenderer, testID: string) {
 function historyToggle(tree: renderer.ReactTestRenderer) {
   const [toggle] = tree.root.findAll(
     (node) => typeof node.props.accessibilityLabel === 'string'
-      && node.props.accessibilityLabel.endsWith('conversation history')
+      && node.props.accessibilityLabel.endsWith('chat history')
       && typeof node.props.onPress === 'function',
   );
   return toggle;
@@ -260,7 +260,7 @@ describe('Ask docked conversation history', () => {
 
     expect(hostCount(tree, 'docked-history')).toBe(1);
     expect(hostCount(tree, 'overlay-drawer')).toBe(0);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide chat history');
   });
 
   it('collapses and restores the docked history without remounting the conversation', () => {
@@ -271,11 +271,11 @@ describe('Ask docked conversation history', () => {
     expect(hostCount(tree, 'docked-history')).toBe(0);
     expect(hostCount(tree, 'overlay-drawer')).toBe(0);
     expect(hostCount(tree, 'ask-composer')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Show conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Show chat history');
 
     press(tree);
     expect(hostCount(tree, 'docked-history')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide chat history');
     expect(mockComposerMounts).toHaveBeenCalledTimes(1);
   });
 
@@ -305,7 +305,7 @@ describe('Ask docked conversation history', () => {
 
     expect(hostCount(tree, 'docked-history')).toBe(0);
     expect(hostCount(tree, 'overlay-drawer')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Open conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Open chat history');
     expect(toggleGlyph(tree).type).toBe(jest.requireMock('@/components/icons').List);
 
     press(tree);

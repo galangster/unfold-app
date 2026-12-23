@@ -45,9 +45,9 @@ describe('Phase 9 design source contracts', () => {
     expect(drawerSource).not.toContain('Alert.alert');
     expect(drawerSource).not.toContain('Alert.prompt');
     expect(drawerSource).toContain('ConversationActionPanel');
-    expect(drawerSource).toContain('Conversation options');
-    expect(drawerSource).toContain('Rename conversation');
-    expect(drawerSource).toContain('Delete conversation');
+    expect(drawerSource).toContain('Chat options');
+    expect(drawerSource).toContain('Rename chat');
+    expect(drawerSource).toContain('Delete chat');
     expect(drawerSource).toContain('<Input\n          value={searchQuery}');
   });
 });

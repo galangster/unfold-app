@@ -45,6 +45,17 @@ describe('sentenceCaseTitle', () => {
     );
   });
 
+  it('keeps names, days and seasons', () => {
+    expect(sentenceCaseTitle('Nervous about Thursday')).toBe('Nervous about Thursday');
+    expect(sentenceCaseTitle('Praying for Sarah')).toBe('Praying for Sarah');
+    expect(sentenceCaseTitle('Preparing My Heart For Lent')).toBe('Preparing my heart for Lent');
+  });
+
+  it('keeps a name the reader wrote, even in Title Case', () => {
+    const written = 'I keep praying for Dana and nothing changes.';
+    expect(sentenceCaseTitle('Praying For Dana At Work', written)).toBe('Praying for Dana at work');
+  });
+
   it('leaves acronyms and mixed-case words untouched', () => {
     expect(sentenceCaseTitle('Reading The NIV Translation')).toBe('Reading the NIV translation');
   });

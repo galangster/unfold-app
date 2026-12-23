@@ -2,10 +2,11 @@ import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import { Typography } from '@/constants/typography';
-import { RichMessageText, VERSE_PILL_PAD } from '../RichMessageText';
+import { RichMessageText, splitQuoteReference, VERSE_PILL_PAD } from '../RichMessageText';
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE', textMuted: '#999' } }),
 }));
@@ -160,5 +161,35 @@ describe('RichMessageText headings and quotes', () => {
   it('shows a quoted verse without its marks', () => {
     const tree = render('> You are the God who sees me.\n> — [Genesis 16:13]');
     expect(visibleText(tree.toJSON())).not.toMatch(/[>[\]]/);
+  });
+
+  it('sets a quoted verse in the reading font, with its reference to tap underneath', () => {
+    const onVersePress = jest.fn();
+    let tree: any;
+    act(() => {
+      tree = renderer.create(
+        <RichMessageText text={'> You are the God who sees me.\n> — [Genesis 16:13]'} onVersePress={onVersePress} />,
+      );
+    });
+    const words = tree.root
+      .findAllByType(Text)
+      .find((node: any) => node.props.style?.fontFamily === 'ReaderSerif');
+    expect(instanceVisibleText(words)).toBe('You are the God who sees me.');
+    act(() => {
+      tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Open Genesis 16:13' && node.props.onPress)[0].props.onPress();
+    });
+    expect(onVersePress).toHaveBeenCalledWith('Genesis 16:13');
+  });
+
+  it.each([
+    ['Be still. — [Psalm 46:10]', 'Be still.', 'Psalm 46:10'],
+    ['Be still. (Psalm 46:10)', 'Be still.', 'Psalm 46:10'],
+    ['Be still.\nPsalm 46:10', 'Be still.', 'Psalm 46:10'],
+    ['I keep going back to [Psalm 46:10]', 'I keep going back to [Psalm 46:10]', undefined],
+    ['[Psalm 46:10] says to be still.', '[Psalm 46:10] says to be still.', undefined],
+    ['— [Psalm 46:10]', '— [Psalm 46:10]', undefined],
+    ['Lord, make me an instrument.', 'Lord, make me an instrument.', undefined],
+  ])('takes only a closing reference out of a quote: %s', (text, words, reference) => {
+    expect(splitQuoteReference(text)).toEqual(reference ? { words, reference } : { words });
   });
 });

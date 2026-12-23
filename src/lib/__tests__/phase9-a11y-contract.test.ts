@@ -27,20 +27,20 @@ describe('Phase 9 accessibility source contracts', () => {
     const source = readSource('src/components/companion/CompanionDrawer.tsx');
     const actionPanel = extractBlock(source, 'function ConversationActionPanel', '// ── CompanionDrawer');
 
-    expect(source).toContain('accessibilityLabel={`Conversation options for ${title}`}');
+    expect(source).toContain('accessibilityLabel={`Chat options for ${title}`}');
     expect(source).toContain('onLongPress={handleLongPress}');
     expect(actionPanel).toContain('accessibilityRole="button"');
     expect(actionPanel).toContain('disabled={!canSaveRename}');
-    expect(actionPanel).toContain('accessibilityLabel="Permanently delete conversation"');
+    expect(actionPanel).toContain('accessibilityLabel="Confirm delete chat"');
     expect(source).not.toContain('ActionSheetIOS');
     expect(source).not.toContain('Alert.prompt');
-    expect(source).toContain('Search conversations');
-    expect(source).toContain('No conversations match your search');
+    expect(source).toContain('Search chats');
+    expect(source).toContain('No chats match your search');
     expect(source).toContain('accessibilityLabel="Close history"');
     expect(source).toContain('accessibilityLabel="Close options"');
     expect(source).toContain('accessibilityRole="header"');
     expect(source).toContain('Chats');
-    expect(source).toContain('New Chat');
+    expect(source).toContain('New chat');
     expect(source).toContain('numberOfLines={2}');
     expect(source).toContain('clearLabel="Clear search"');
     expect(source).toContain('width: 44');

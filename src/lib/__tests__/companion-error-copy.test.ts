@@ -2,6 +2,8 @@ import { dailyAiBudgetMessage } from '../ai-budget-error';
 import {
   COMPANION_ERROR_CAPACITY,
   COMPANION_ERROR_CONNECTION,
+  COMPANION_CUT_OFF_CAPACITY,
+  COMPANION_CUT_OFF_CONNECTION,
   companionFacingError,
   companionInterruptedFacingError,
 } from '../companion-error-copy';
@@ -44,9 +46,9 @@ describe('companionInterruptedFacingError', () => {
     expect(companionInterruptedFacingError('')).toBe('');
   });
 
-  it('keeps capacity and connection copy when a cause was stored', () => {
-    expect(companionInterruptedFacingError(COMPANION_ERROR_CAPACITY)).toBe(COMPANION_ERROR_CAPACITY);
-    expect(companionInterruptedFacingError('Model overloaded')).toBe(COMPANION_ERROR_CAPACITY);
-    expect(companionInterruptedFacingError(COMPANION_ERROR_CONNECTION)).toBe(COMPANION_ERROR_CONNECTION);
+  it('says the reply was cut off, with the stored cause', () => {
+    expect(companionInterruptedFacingError(COMPANION_ERROR_CAPACITY)).toBe(COMPANION_CUT_OFF_CAPACITY);
+    expect(companionInterruptedFacingError('Model overloaded')).toBe(COMPANION_CUT_OFF_CAPACITY);
+    expect(companionInterruptedFacingError(COMPANION_ERROR_CONNECTION)).toBe(COMPANION_CUT_OFF_CONNECTION);
   });
 });

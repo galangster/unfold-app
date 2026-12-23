@@ -186,7 +186,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
       style={[
         styles.conversationRow,
         isCurrent && {
-          backgroundColor: alpha(colors.backgroundElevated, 0.5),
+          backgroundColor: alpha(colors.accent, 0.14),
           borderRadius: Radius.sm,
         },
       ]}
@@ -198,11 +198,11 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         delayLongPress={400}
         style={styles.conversationMain}
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current conversation' : ''}${excerpt ? `, ${excerpt.before}${excerpt.match}${excerpt.after}` : ''}`}
-        accessibilityHint="Opens this conversation. Long press is optional; use the options button to star, rename, or delete."
+        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current chat' : ''}${excerpt ? `, ${excerpt.before}${excerpt.match}${excerpt.after}` : ''}`}
+        accessibilityHint="Opens this chat. Long press is optional; use the options button to star, rename, or delete."
       >
         <Text
-          style={[styles.convTitle, { color: colors.text }]}
+          style={[styles.convTitle, isCurrent && styles.convTitleCurrent, { color: colors.text }]}
           numberOfLines={2}
         >
           {title}
@@ -225,8 +225,8 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         onPress={() => onOpenActions(conversation)}
         style={styles.conversationOptions}
         accessibilityRole="button"
-        accessibilityLabel={`Conversation options for ${title}`}
-        accessibilityHint="Star, rename, or delete this conversation"
+        accessibilityLabel={`Chat options for ${title}`}
+        accessibilityHint="Star, rename, or delete this chat"
       >
         <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
       </PressScale>
@@ -266,10 +266,10 @@ function ConversationActionPanel({
   const isPinned = conversation.pinned ?? false;
   const canSaveRename = renameDraft.trim().length > 0;
   const heading = mode === 'rename'
-    ? 'Rename conversation'
+    ? 'Rename chat'
     : mode === 'delete'
-      ? 'Delete conversation'
-      : 'Conversation options';
+      ? 'Delete chat'
+      : 'Chat options';
 
   return (
     <Sheet visible onClose={onClose} bottomPadding={Spacing['3']}>
@@ -282,15 +282,18 @@ function ConversationActionPanel({
               {title}
             </Text>
           </View>
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={dismiss}
-            style={styles.headerClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close options"
-          >
-            <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
-          </PressScale>
+          {/* Rename and delete have their own Cancel. */}
+          {mode === 'actions' && (
+            <PressScale
+              activeOpacity={PressOpacity.default}
+              onPress={dismiss}
+              style={styles.headerClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close options"
+            >
+              <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
+            </PressScale>
+          )}
         </View>
 
         <View style={styles.actionScrollContent}>
@@ -299,9 +302,9 @@ function ConversationActionPanel({
               <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={onPin}
-                style={[styles.actionButton, { borderColor: colors.border, backgroundColor: alpha(colors.accent, 0.08) }]}
+                style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel={isPinned ? 'Unstar conversation' : 'Star conversation'}
+                accessibilityLabel={isPinned ? 'Unstar chat' : 'Star chat'}
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>
                   {isPinned ? 'Unstar' : 'Star'}
@@ -316,7 +319,7 @@ function ConversationActionPanel({
                 onPress={onStartRename}
                 style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel="Rename conversation"
+                accessibilityLabel="Rename chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>Rename</Text>
                 <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this chat a clearer title</Text>
@@ -325,12 +328,12 @@ function ConversationActionPanel({
               <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={onStartDelete}
-                style={[styles.actionButton, { borderColor: alpha(colors.error, 0.35), backgroundColor: alpha(colors.error, 0.08) }]}
+                style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel="Delete conversation"
+                accessibilityLabel="Delete chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.error }]}>Delete</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this conversation permanently</Text>
+                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this chat from your history</Text>
               </PressScale>
             </View>
           )}
@@ -342,8 +345,8 @@ function ConversationActionPanel({
                 onChangeText={onRenameDraftChange}
                 autoFocus
                 selectTextOnFocus
-                placeholder="Conversation title"
-                accessibilityLabel="Conversation title"
+                placeholder="Chat title"
+                accessibilityLabel="Chat title"
                 style={{ fontFamily: FontFamily.body }}
               />
               <View style={styles.actionFooterRow}>
@@ -362,7 +365,7 @@ function ConversationActionPanel({
                   disabled={!canSaveRename}
                   onPress={onConfirmRename}
                   style={styles.footerButton}
-                  accessibilityLabel="Save conversation title"
+                  accessibilityLabel="Save chat title"
                 />
               </View>
             </View>
@@ -370,7 +373,7 @@ function ConversationActionPanel({
 
           {mode === 'delete' && (
             <View style={styles.actionButtonGroup}>
-              <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This permanently removes the conversation from your history.</Text>
+              <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This removes the chat from your history. You can undo it for a few seconds.</Text>
               <View style={styles.actionFooterRow}>
                 <Button
                   variant="secondary"
@@ -387,7 +390,7 @@ function ConversationActionPanel({
                   haptic={false}
                   onPress={onConfirmDelete}
                   style={styles.footerButton}
-                  accessibilityLabel="Permanently delete conversation"
+                  accessibilityLabel="Confirm delete chat"
                 />
               </View>
             </View>
@@ -675,6 +678,23 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     [],
   );
 
+  // Ends the list rather than sitting over it, so more chats fit on screen.
+  // Tapping the companion opens the same sheet.
+  const talkRow = (
+    <PressScale
+      testID="companion-talk-row"
+      onPress={() => setTalkOpen(true)}
+      activeOpacity={PressOpacity.default}
+      style={[styles.helpRow, styles.talkRow]}
+      accessibilityRole="button"
+      accessibilityLabel={talkTitle}
+      accessibilityValue={{ text: personality }}
+    >
+      <Text style={[styles.helpLabel, styles.talkLabel, { color: colors.textMuted }]}>{talkTitle}</Text>
+      <Text style={[styles.helpLabel, { color: colors.text }]}>{personality}</Text>
+    </PressScale>
+  );
+
   const historyPanel = (
     <>
       <View
@@ -709,11 +729,11 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           activeOpacity={PressOpacity.default}
           style={[styles.newChatButton, { borderBottomColor: colors.border }]}
           accessibilityRole="button"
-          accessibilityLabel="Start new conversation"
+          accessibilityLabel="Start new chat"
         >
           <PlusCircle size={IconSize.xl} color={colors.accent} weight="light" />
           <Text style={[styles.newChatLabel, { color: colors.accent }]}>
-            New Chat
+            New chat
           </Text>
         </PressScale>
 
@@ -724,7 +744,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           clearable
           clearLabel="Clear search"
           placeholder="Search chats"
-          accessibilityLabel="Search conversations"
+          accessibilityLabel="Search chats"
           autoCorrect={false}
           autoCapitalize="none"
           wrapperStyle={styles.searchRow}
@@ -734,8 +754,8 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           <View style={styles.emptyState}>
             <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               {searchQuery.trim()
-                ? 'No conversations match your search'
-                : 'Your conversations will appear here'}
+                ? 'No chats match your search. Try a name, a verse or a word you remember.'
+                : 'Your chats will appear here'}
             </Text>
             {searchQuery.trim() ? (
               <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
@@ -747,6 +767,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             contentContainerStyle={styles.listContent}
+            ListFooterComponent={searchQuery.trim() ? null : talkRow}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="none"
@@ -756,18 +777,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         {/* Out of the way of the search while the keyboard is up. */}
         {keyboardInset > 0 ? null : (
           <>
-          <PressScale
-            testID="companion-talk-row"
-            onPress={() => setTalkOpen(true)}
-            activeOpacity={PressOpacity.default}
-            style={[styles.helpRow, styles.talkRow, { borderTopColor: colors.border }]}
-            accessibilityRole="button"
-            accessibilityLabel={talkTitle}
-            accessibilityValue={{ text: personality }}
-          >
-            <Text style={[styles.helpLabel, styles.talkLabel, { color: colors.textMuted }]}>{talkTitle}</Text>
-            <Text style={[styles.helpLabel, { color: colors.text }]}>{personality}</Text>
-          </PressScale>
+          {listItems.length === 0 && !searchQuery.trim() ? talkRow : null}
           <PressScale
             testID="companion-help-row"
             onPress={() => setHelpOpen(true)}
@@ -802,7 +812,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         // Each delete starts the time to undo again.
         key={`undo-${deleted.length}`}
         visible={deleted.length > 0}
-        message={deleted.length > 1 ? `${deleted.length} conversations deleted` : 'Conversation deleted'}
+        message={deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
         onUndo={handleUndoDelete}
         onDismiss={forgetDeleted}
         duration={UNDO_MS}
@@ -927,6 +937,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   talkRow: {
+    borderTopWidth: 0,
+    marginTop: Spacing['3'],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -975,6 +987,9 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     marginBottom: Spacing['0.5'],
+  },
+  convTitleCurrent: {
+    fontFamily: FontFamily.bodyMedium,
   },
   convExcerpt: {
     fontFamily: FontFamily.body,
