@@ -68,14 +68,16 @@ export default function RecentlyDeletedScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={[styles.retention, { color: colors.textMuted }]}>
-            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
-          </Text>
+          {orderedDeletedNotes.length > 0 ? (
+            <Text style={[styles.retention, { color: colors.textMuted }]}>
+              {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+            </Text>
+          ) : null}
 
           {orderedDeletedNotes.length === 0 ? (
             <View style={styles.empty}>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
-              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Deleted notes will appear here until their retention period ends.</Text>
+              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{`Deleted notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}</Text>
             </View>
           ) : (
             orderedDeletedNotes.map(({ note, deletedAt }, index) => {
