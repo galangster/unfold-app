@@ -1511,7 +1511,7 @@ describe('DevotionalCard meaningful motion', () => {
   });
 });
 
-describe('DevotionalCard reveal-ready blur host', () => {
+describe('DevotionalCard reveal-ready main button', () => {
   const originalOS = require('react-native').Platform.OS;
 
   afterEach(() => {
@@ -1521,7 +1521,7 @@ describe('DevotionalCard reveal-ready blur host', () => {
     });
   });
 
-  it('keeps BlurView mounts bounded when reveal-ready layout dimensions change', () => {
+  it('is a solid button that mounts no blur, before and after a resize', () => {
     Object.defineProperty(require('react-native').Platform, 'OS', {
       configurable: true,
       value: 'ios',
@@ -1544,11 +1544,9 @@ describe('DevotionalCard reveal-ready blur host', () => {
     expect(
       tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
     ).toBeGreaterThan(0);
-    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(1);
+    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(0);
 
-    const mountsAfterFirst = blurStats.mounts;
-    expect(mountsAfterFirst).toBe(1);
-    expect(blurStats.renders).toBeLessThan(5);
+    expect(blurStats.mounts).toBe(0);
 
     dimensions.mockReturnValue({ width: 844, height: 390, scale: 3, fontScale: 1 });
     act(() => {
@@ -1560,9 +1558,8 @@ describe('DevotionalCard reveal-ready blur host', () => {
       );
     });
 
-    expect(blurStats.mounts).toBe(mountsAfterFirst);
-    expect(blurStats.renders).toBeLessThan(8);
-    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(1);
+    expect(blurStats.mounts).toBe(0);
+    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(0);
 
     dimensions.mockRestore();
   });
