@@ -4391,6 +4391,13 @@ function OnboardingFlow() {
                   backgroundColor: colors.background,
                 }}
               >
+                {/* A question taller than the screen fades out here, so it reads as
+                    "there is more below" and not as a card cut in half. */}
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={[alpha(colors.background, 0), colors.background]}
+                  style={{ position: 'absolute', left: 0, right: 0, top: -Spacing['4'], height: Spacing['4'] }}
+                />
                 {shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type }) ? (
                   <Animated.View entering={FadeIn.duration(Duration.fast)}>
                     <Button
