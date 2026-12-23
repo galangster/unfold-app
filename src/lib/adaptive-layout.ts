@@ -1,4 +1,4 @@
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 
 /**
  * Window-driven layout measures. Thresholds are available-width and
@@ -12,7 +12,7 @@ export const ADAPTIVE_SINGLE_COLUMN_FONT_SCALE = 1.6;
 /** Internal reading-column cap. Not an Apple-prescribed width. */
 export const ADAPTIVE_READABLE_MEASURE = 672;
 /** Horizontal padding of a reader page: the reading column and the pages that face it. */
-export const READER_PAGE_PADDING = Spacing['6'];
+export const READER_PAGE_PADDING = Page.gutter;
 export const PRIMARY_SAFE_AREA_EDGES = ['top', 'left', 'right'] as const;
 export const ADAPTIVE_CLUSTER_MEASURE = 720;
 export const ADAPTIVE_SPLIT_MEASURE = 980;
@@ -105,7 +105,7 @@ export function resolveAdaptiveLayout(input: {
     fontScale < ADAPTIVE_SINGLE_COLUMN_FONT_SCALE &&
     (availableWidth >= ADAPTIVE_WIDE_MIN_WIDTH ||
       (width > height && availableWidth >= ADAPTIVE_PAIRED_MIN_WIDTH));
-  const gutter = availableWidth >= ADAPTIVE_WIDE_MIN_WIDTH ? Spacing['8'] : Spacing['6'];
+  const gutter = availableWidth >= ADAPTIVE_WIDE_MIN_WIDTH ? Spacing['8'] : Page.gutter;
 
   return {
     width,

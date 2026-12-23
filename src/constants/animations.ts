@@ -30,6 +30,19 @@ export const Narrative = {
   trace: 6000,
 } as const;
 
+/**
+ * How one screen gives way to the next. iOS draws these, so only the kind and
+ * the length are ours; its own swipe back stays.
+ */
+export const ScreenChange = {
+  /** Deeper into a tab. */
+  push: { animation: 'ios_from_right', animationDuration: 280 },
+  /** A tab's first screen, or a page that takes the whole screen. */
+  fade: { animation: 'fade' },
+  /** Into a chapter: quick, so the words are there at once. */
+  page: { animation: 'fade', animationDuration: Duration.fast },
+} as const;
+
 /** One half-cycle of a repeating ambient or progress loop (ms). */
 export const Loop = {
   pulse: 600,
@@ -75,6 +88,18 @@ export const Ease = {
   loop: Easing.inOut(Easing.ease),
   /** Particles, sparks and rings that coast to a stop. */
   drift: Easing.out(Easing.quad),
+} as const;
+
+/** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
+export const Move = {
+  /** A control answering a finger. */
+  answer: { duration: Duration.instant, easing: Ease.out },
+  /** Something going away, or a small part changing. */
+  leave: { duration: Duration.fast, easing: Ease.out },
+  /** Something coming to its place. */
+  arrive: { duration: Duration.normal, easing: Ease.out },
+  /** A large part, or the last thing to come to rest. */
+  settle: { duration: Duration.slow, easing: Ease.out },
 } as const;
 
 /** `Ease.out` for text drawn by a web page. */

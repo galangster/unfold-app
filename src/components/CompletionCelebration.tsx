@@ -8,11 +8,10 @@ import Animated, {
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
+import { Spacing, PressOpacity, Page } from '@/constants/spacing';
+import { Ease, Narrative, Spring, beat, Move } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { EmberSystem } from '@/components/EmberSystem';
@@ -20,6 +19,7 @@ import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
 import { Button } from '@/components/ui/Button';
 import { completionCopy, completionVariation } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
+import { Touch } from '@/lib/haptics';
 
 // ─── Main component ─────────────────────────────────────────────────────────
 interface CompletionCelebrationProps {
@@ -100,10 +100,10 @@ export function CompletionCelebration({
 
   useEffect(() => {
     if (!visible || AppState.currentState !== 'active') return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+    void Touch.soft();
     const secondTap = setTimeout(() => {
       if (AppState.currentState === 'active') {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Touch.tap();
       }
     }, 100);
     const subscription = AppState.addEventListener('change', (state) => {
@@ -141,9 +141,9 @@ export function CompletionCelebration({
       // Dismiss hint appears last
       hintOpacity.value = withDelay(beat(6), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     } else {
-      overlayOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
-      titleOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
-      subtitleOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+      overlayOpacity.value = withTiming(0, Move.settle);
+      titleOpacity.value = withTiming(0, Move.arrive);
+      subtitleOpacity.value = withTiming(0, Move.arrive);
       hintOpacity.value = 0;
       titleTranslateY.value = 18;
       subtitleTranslateY.value = 14;
@@ -283,7 +283,7 @@ export function CompletionCelebration({
             style={[
               {
                 paddingTop: Spacing['8'],
-                paddingHorizontal: Spacing['6'],
+                paddingHorizontal: Page.gutter,
                 alignSelf: 'center',
               },
               hintStyle,

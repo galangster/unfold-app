@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert, AccessibilityInfo } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import type { ExclusiveOfferDismissInfo } from '@/components/ExclusiveOfferSheet';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -12,6 +11,7 @@ import {
   shouldEmitPendingFeedback,
 } from '@/lib/creation-gate-policy';
 import { mmkvStorage } from '@/lib/mmkv-storage';
+import { Touch } from '@/lib/haptics';
 
 const EXCLUSIVE_OFFER_SEEN_KEY = '@unfold_exclusive_offer_seen';
 
@@ -27,7 +27,7 @@ export function useCreationGate() {
     const now = Date.now();
     if (!shouldEmitPendingFeedback(lastPendingFeedbackAtRef.current, now)) return;
     lastPendingFeedbackAtRef.current = now;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Touch.warning();
     AccessibilityInfo.announceForAccessibility(
       'Checking your subscription. Please try again in a moment.',
     );

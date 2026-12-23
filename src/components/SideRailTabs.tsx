@@ -1,7 +1,7 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -9,11 +9,13 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { ListIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export type SideRailTab = {
   key: string;
@@ -27,10 +29,10 @@ export type SideRailTab = {
 };
 
 /** Padding plus hairline on each side of a group. */
-const GROUP_EDGE = Spacing['0.5'] + StyleSheet.hairlineWidth;
+const GROUP_EDGE = Spacing['0.5'] + Stroke.hair;
 const MENU_ENTER_SCALE = 0.96;
 
-const fadeIn = FadeIn.duration(Duration.fast).easing(Ease.out);
+const fadeIn = Arrive.quick();
 const fadeOut = FadeOut.duration(Duration.instant).easing(Ease.out);
 // The menu grows out of the button that opened it, and goes back there.
 const menuIn = new Keyframe({
@@ -136,7 +138,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 setMenuOpen((open) => !open);
               }}
               testID="side-rail-menu"
@@ -149,8 +151,8 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               style={styles.tab}
             >
               {showMenu
-                ? <XIcon size={IconSize.xl} color={colors.text} weight="light" />
-                : <ListIcon size={IconSize.xl} color={colors.text} weight="light" />}
+                ? <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                : <ListIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
               <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
             </PressScale>
           </Animated.View>
@@ -170,7 +172,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   accessibilityHint={`Switches to the ${tab.label} tab`}
                   accessibilityShowsLargeContentViewer
                   accessibilityLargeContentTitle={tab.label}
-                  style={[styles.tab, tab.selected && { backgroundColor: alpha(colors.accent, 0.12) }]}
+                  style={[styles.tab, tab.selected && { backgroundColor: alpha(colors.accent, Tint.firm) }]}
                 >
                   {tab.renderIcon()}
                   <Text
@@ -200,7 +202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['0.5'],
-    borderRadius: Radius.xl,
+    borderRadius: Corner.iconButtonLarge,
   },
   tabLabel: {
     alignSelf: 'stretch',
@@ -212,12 +214,12 @@ const styles = StyleSheet.create({
   menu: {
     position: 'absolute',
     minWidth: 208, // Grows with large text, so a long name never pushes into its icon.
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
   },
   menuRow: {
-    minHeight: 48,
+    minHeight: Size.large,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],

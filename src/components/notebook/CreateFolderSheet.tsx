@@ -34,7 +34,6 @@ import {
   keyboardAdjustedSheetMaxHeight,
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
-import * as Haptics from 'expo-haptics';
 import { CheckIcon, FolderSimplePlusIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
@@ -42,7 +41,7 @@ import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Button } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -51,6 +50,7 @@ import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Input } from '@/components/ui/Input';
+import { Touch } from '@/lib/haptics';
 
 // ---------------------------------------------------------------------------
 // Animation config
@@ -144,7 +144,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
 
@@ -153,13 +153,13 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
   const handleCreate = useCallback(() => {
     if (!isCreateEnabled || dismissing.current) return;
     dismissing.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     onSubmit(folderName.trim(), selectedColor, parentFolderId);
     slideOut(onClose);
   }, [folderName, selectedColor, parentFolderId, isCreateEnabled, onSubmit, onClose, slideOut]);
 
   const handleColorSelect = useCallback((color: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setSelectedColor((prev) => (prev === color ? undefined : color));
   }, []);
 
@@ -189,7 +189,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
       >
         {/* Header */}
         <View style={styles.headerRow}>
-            <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
+            <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {parentFolderName ? 'New subfolder' : 'New folder'}
@@ -207,7 +207,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
               accessibilityLabel="Close"
               style={styles.closeButton}
             >
-              <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+              <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           </View>
 
@@ -256,13 +256,13 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                         {
                           backgroundColor: color,
                           borderColor: isSelected ? colors.text : 'transparent',
-                          borderWidth: isSelected ? 2 : 0,
+                          borderWidth: isSelected ? Stroke.ring : 0,
                           transform: [{ scale: isSelected ? 1.15 : 1 }],
                         },
                       ]}
                     >
                       {isSelected && (
-                        <CheckIcon size={IconSize.sm} color={DarkColors.background} weight="bold" />
+                        <CheckIcon size={IconSize.sm} color={DarkColors.background} weight={IconWeight.small} />
                       )}
                     </View>
                   </TouchableOpacity>
@@ -292,7 +292,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   headerRow: {
@@ -307,8 +307,8 @@ const styles = StyleSheet.create({
   },
   // The icon lines up with the edge of the content below it.
   closeButton: {
-    width: Spacing[11],
-    height: Spacing[11],
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -Spacing['3'],
@@ -330,15 +330,15 @@ const styles = StyleSheet.create({
     marginVertical: -Spacing[2],
   },
   colorTarget: {
-    width: Spacing[11],
-    height: Spacing[11],
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
   colorCircle: {
     width: 28,
     height: 28,
-    borderRadius: Radius.card,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

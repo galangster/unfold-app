@@ -21,7 +21,6 @@ import React, { useRef, useCallback, useState, memo } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -35,13 +34,15 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { Ease, Duration, Spring } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { SHEET_HANDLE, sheetHandleIndicatorStyle } from '@/components/ui/SheetHandle';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -99,7 +100,7 @@ const ScrubberSection = memo(function ScrubberSection() {
   );
 
   const handleScrubStart = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
   }, []);
 
   const scrubGesture = Gesture.Pan()
@@ -154,7 +155,7 @@ const ScrubberSection = memo(function ScrubberSection() {
           <View
             style={[
               styles.scrubberTrack,
-              { backgroundColor: alpha(colors.text, 0.1) },
+              { backgroundColor: alpha(colors.text, Tint.fill) },
             ]}
           >
             <Animated.View
@@ -219,22 +220,22 @@ export function AudioPlayerSheet() {
 
   // -- Button handlers --
   const handlePlayPause = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     togglePlayPause();
   }, [togglePlayPause]);
 
   const handleCycleSpeed = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     cycleSpeed();
   }, [cycleSpeed]);
 
   const handleSkipBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     skip(-10);
   }, [skip]);
 
   const handleSkipForward = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     skip(10);
   }, [skip]);
 
@@ -300,7 +301,7 @@ export function AudioPlayerSheet() {
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
             style={[
               styles.speedPill,
-              { backgroundColor: alpha(colors.text, 0.08) },
+              { backgroundColor: alpha(colors.text, Tint.soft) },
             ]}
             accessibilityLabel={`Playback speed ${playbackSpeed}x. Double tap to change.`}
             accessibilityRole="button"
@@ -324,7 +325,7 @@ export function AudioPlayerSheet() {
             accessibilityLabel="Skip back 10 seconds"
             accessibilityRole="button"
           >
-            <ArrowCounterClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
+            <ArrowCounterClockwiseIcon size={IconSize['3xl']} color={colors.text} weight={IconWeight.firm} />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
           </PressScale>
 
@@ -343,13 +344,13 @@ export function AudioPlayerSheet() {
               <PauseIcon
                 size={IconSize['2xl']}
                 color={colors.backgroundElevated}
-                weight="fill"
+                weight={IconWeight.on}
               />
             ) : (
               <PlayIcon
                 size={IconSize['2xl']}
                 color={colors.backgroundElevated}
-                weight="fill"
+                weight={IconWeight.on}
               />
             )}
           </PressScale>
@@ -362,7 +363,7 @@ export function AudioPlayerSheet() {
             accessibilityLabel="Skip forward 10 seconds"
             accessibilityRole="button"
           >
-            <ArrowClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
+            <ArrowClockwiseIcon size={IconSize['3xl']} color={colors.text} weight={IconWeight.firm} />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
           </PressScale>
         </View>
@@ -377,10 +378,10 @@ export function AudioPlayerSheet() {
 
 const styles = StyleSheet.create({
   sheetBackground: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['1'],
     paddingBottom: Spacing['6'],
   },
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   scrubberTouchArea: {
-    height: Spacing['8'],
+    height: Size.small,
     justifyContent: 'center',
   },
   scrubberTrack: {
@@ -461,8 +462,8 @@ const styles = StyleSheet.create({
     gap: Spacing['5'],
   },
   skipButton: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,9 +18,8 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import {
   requestRecordingPermissionsAsync,
   useAudioPlayer,
@@ -32,7 +32,7 @@ import { CheckIcon, MicrophoneIcon } from '@/components/icons';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
@@ -75,6 +75,7 @@ import {
   voiceSheetStyles,
 } from '@/components/voice/VoiceSheetParts';
 import { elevated } from '@/constants/shadows';
+import { Touch } from '@/lib/haptics';
 
 export type OnboardingVoiceAnswerPhase =
   | 'idle'
@@ -395,7 +396,7 @@ export function OnboardingVoiceAnswerSheet({
       setRecordedDurationMs(0);
       setDraft('');
       setPhase('recording');
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Touch.press();
       busyRef.current = false;
       setIsBusy(false);
       return;
@@ -435,7 +436,7 @@ export function OnboardingVoiceAnswerSheet({
       setRecordedDurationMs(0);
       setDraft('');
       setPhase('recording');
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Touch.press();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
@@ -483,7 +484,7 @@ export function OnboardingVoiceAnswerSheet({
       }
       if (!mountedRef.current || generation !== generationRef.current) return;
       setPhase('review');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
@@ -542,7 +543,7 @@ export function OnboardingVoiceAnswerSheet({
         return;
       }
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Touch.tap();
   }, [demoMode, player, playerStatus.currentTime, playerStatus.didJustFinish, playerStatus.duration, playerStatus.playing, releaseReviewLease]);
 
   const discard = useCallback(async () => {
@@ -561,7 +562,7 @@ export function OnboardingVoiceAnswerSheet({
     }
     Keyboard.dismiss();
     resetSession('idle');
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Touch.tap();
   }, [demoMode, invalidateAsync, player, recorder, recorderState.isRecording, releaseRecordingLease, releaseReviewLease, resetSession]);
 
   const transcribe = useCallback(async () => {
@@ -570,7 +571,7 @@ export function OnboardingVoiceAnswerSheet({
     if (demoMode) {
       setDraft(composeOnboardingVoiceDraft(existingText, demoTranscript));
       setPhase('transcript');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
       return;
     }
     if (!audioUri) {
@@ -593,7 +594,7 @@ export function OnboardingVoiceAnswerSheet({
       if (!mountedRef.current || generation !== generationRef.current || !visibleRef.current) return;
       setDraft(composeOnboardingVoiceDraft(existingText, transcript));
       setPhase('transcript');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
     } catch (error) {
       if (!mountedRef.current || generation !== generationRef.current || !visibleRef.current) return;
       setErrorKind('transcribe');
@@ -601,7 +602,7 @@ export function OnboardingVoiceAnswerSheet({
         ? error.message
         : 'The recording could not be transcribed. Your recording is still on this device.');
       setPhase('error');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      void Touch.error();
     } finally {
       if (transcribeControllerRef.current === controller) transcribeControllerRef.current = null;
       if (mountedRef.current && generation === generationRef.current) {
@@ -624,7 +625,7 @@ export function OnboardingVoiceAnswerSheet({
     resetSession('idle');
     onAccept(accepted);
     onClose();
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void Touch.success();
   }, [demoMode, draft, maxLength, invalidateAsync, onAccept, onClose, releaseRecordingLease, releaseReviewLease, resetSession]);
 
   const retryAfterError = useCallback(() => {
@@ -675,7 +676,7 @@ export function OnboardingVoiceAnswerSheet({
         shape="pill"
         haptic={false}
         fullWidth
-        icon={<MicrophoneIcon weight="fill" />}
+        icon={<MicrophoneIcon weight={IconWeight.on} />}
         label="Start recording"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start recording your answer'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
@@ -720,7 +721,7 @@ export function OnboardingVoiceAnswerSheet({
             size="lg"
             shape="pill"
             haptic={false}
-            icon={<CheckIcon weight="bold" />}
+            icon={<CheckIcon weight={IconWeight.small} />}
             label="Transcribe"
             accessibilityLabel="Transcribe recording"
             accessibilityHint={demoMode ? 'Shows a preview transcript' : 'Sends the recording to turn it into text'}
@@ -785,7 +786,7 @@ export function OnboardingVoiceAnswerSheet({
           size="lg"
           shape="pill"
           haptic={false}
-          icon={<CheckIcon weight="bold" />}
+          icon={<CheckIcon weight={IconWeight.small} />}
           label="Use this answer"
           accessibilityHint={acceptHint}
           disabled={!acceptance.canAccept}
@@ -822,8 +823,8 @@ export function OnboardingVoiceAnswerSheet({
       {modalContentVisible ? <GestureHandlerRootView collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
         <Animated.View
           pointerEvents="none"
-          entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
-          exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={Arrive.quick()}
+          exiting={Leave.quick()}
           style={voiceSheetStyles.backdrop}
         >
           <SheetScrim motion={sheetMotion} />
@@ -839,11 +840,11 @@ export function OnboardingVoiceAnswerSheet({
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion
-              ? FadeIn.duration(Duration.fast).easing(Ease.out)
+              ? Arrive.quick()
               : FadeInDown.duration(Duration.normal).easing(Ease.sheet)}
             exiting={reducedMotion
-              ? FadeOut.duration(Duration.fast).easing(Ease.out)
-              : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
+              ? Leave.quick()
+              : Leave.drop()}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
             onLayout={sheetMotion.onSheetLayout}

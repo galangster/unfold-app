@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -5,17 +6,13 @@ import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleShe
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, {
-  FadeIn,
-  FadeOut,
-} from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Stroke, Page } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -104,6 +101,8 @@ import { copyVariationFor } from '@/lib/copy-variation';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -524,7 +523,7 @@ export default function GeneratingScreen() {
 
     setHasAskedPermission(true);
     setNotifyOutcome(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setNotifyOutcome('pending');
     const result = await askNotificationPermissionInContext({
       trigger: 'generating',
@@ -546,7 +545,7 @@ export default function GeneratingScreen() {
   };
 
   const handleOpenNotificationSettings = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     void Linking.openSettings();
   };
 
@@ -625,7 +624,7 @@ export default function GeneratingScreen() {
     setIsGenerating(false);
     setIsComplete(true);
     setIsReconnecting(false);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
 
     void logBugEvent('generation', 'server-generation-complete', {
       devotionalId,
@@ -675,7 +674,7 @@ export default function GeneratingScreen() {
       // Every caller but the network give-up is a verdict.
       setErrorIsServerVerdict(!options.keepInflight);
       setCanRetry(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     };
 
     // Liveness check. Time alone never fails the job: past the threshold the
@@ -742,7 +741,7 @@ export default function GeneratingScreen() {
             setError(errorMsg);
             setErrorIsServerVerdict(true);
             setCanRetry(outcome.canRetry);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            Touch.error();
             return;
           }
 
@@ -978,7 +977,7 @@ export default function GeneratingScreen() {
         setIsReconnecting(false);
         setError(errorMessage);
         setErrorIsServerVerdict(false);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        Touch.error();
       }
     };
 
@@ -998,7 +997,7 @@ export default function GeneratingScreen() {
   const legacyBeginDayOne = () => {
     if (isNavigating) return;
     setIsNavigating(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     // Name the series that landed; without it Reading opens whatever is current.
     router.replace(landedRevealId
       ? { pathname: '/(tabs)/(today)/reading', params: { devotionalId: landedRevealId } }
@@ -1099,7 +1098,7 @@ export default function GeneratingScreen() {
       const retriesSpent = isRetryLimitRefusal(err);
       setErrorIsServerVerdict(retriesSpent);
       if (retriesSpent) setCanRetry(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Touch.error();
     }
   };
 
@@ -1164,7 +1163,7 @@ export default function GeneratingScreen() {
       notificationPermission,
       hasAskedPermission,
     });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.replace('/(tabs)/(today)');
   };
 
@@ -1240,7 +1239,7 @@ export default function GeneratingScreen() {
         {landedRevealId && <RevealBackdrop variant="prism" />}
         <SafeAreaView style={{ flex: 1, justifyContent: 'space-between' }} edges={['top', 'bottom']}>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: Spacing['8'] }}>
-            <Animated.View entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
+            <Animated.View entering={entering(Arrive.tell(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
               <Text
                 style={{
                   ...Typography.cardMeta,
@@ -1270,7 +1269,7 @@ export default function GeneratingScreen() {
 
             {/* Decorative accent line */}
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(4)))}
+              entering={entering(Arrive.tell(beat(4)))}
               style={{
                 width: 40,
                 height: 2,
@@ -1282,7 +1281,7 @@ export default function GeneratingScreen() {
             />
 
             <AnimatedText
-              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(5)))}
+              entering={entering(Arrive.tell(beat(5)))}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
@@ -1295,7 +1294,7 @@ export default function GeneratingScreen() {
             </AnimatedText>
           </View>
 
-          <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['4'] }}>
+          <View style={{ paddingHorizontal: Page.gutter, paddingBottom: Spacing['4'] }}>
             <Button
               size="hero"
               haptic={false}
@@ -1337,7 +1336,7 @@ export default function GeneratingScreen() {
             {isReconnecting ? (
               <AnimatedText
                 key="reconnecting"
-                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
+                entering={entering(Arrive.tell())}
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
@@ -1350,7 +1349,7 @@ export default function GeneratingScreen() {
             ) : showLongRunning ? (
               <AnimatedText
                 key="long-running"
-                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
+                entering={entering(Arrive.tell())}
                 accessibilityLiveRegion="polite"
                 style={{
                   fontFamily: FontFamily.body,
@@ -1364,7 +1363,7 @@ export default function GeneratingScreen() {
             ) : (
               <AnimatedText
                 key={messageIndex}
-                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
+                entering={entering(Arrive.tell())}
                 exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
                 style={{
                   fontFamily: FontFamily.body,
@@ -1389,7 +1388,7 @@ export default function GeneratingScreen() {
               emitted as a bare text node inside this View. */}
           {currentSeriesTitle ? (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.linger).easing(Ease.out))}
+              entering={entering(Arrive.linger())}
               style={{ width: '100%', maxWidth: 420, alignItems: 'center', marginBottom: Spacing['3'] }}
             >
               <Text
@@ -1411,7 +1410,7 @@ export default function GeneratingScreen() {
           {/* The exit stays above notification updates so its position is stable. */}
           {isGenerating && !isComplete && (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(6)))}
+              entering={entering(Arrive.tell(beat(6)))}
               style={genStyles.waitingActions}
             >
               <Button
@@ -1431,12 +1430,12 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'prompt' && (
                 <Animated.View
-                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
+                  entering={entering(Arrive.soft())}
                   style={genStyles.notificationPrompt}
                 >
                   {/* Keep the notification prompt unboxed. */}
                   <View style={genStyles.notificationHeading}>
-                    <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                    <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                     <Text style={[genStyles.notificationPromptText, { color: colors.textMuted }]}>
                       Want a nudge when it’s ready?
                     </Text>
@@ -1464,7 +1463,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'pending' && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(2)))}
+                  entering={entering(Arrive.soft(beat(2)))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.pending}
                   icon={<ActivityIndicator size="small" color={colors.textMuted} />}
@@ -1473,7 +1472,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'denied' && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
+                  entering={entering(Arrive.soft())}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.denied}
                   gap={Spacing['1']}
@@ -1490,7 +1489,7 @@ export default function GeneratingScreen() {
 
               {(notifyControl === 'registration-failed' || notifyControl === 'registration-unavailable') && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
+                  entering={entering(Arrive.soft())}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY[notifyControl]}
                 />
@@ -1499,7 +1498,7 @@ export default function GeneratingScreen() {
               {/* An accepted job says the promise in its exit copy, a long series on the wait line. */}
               {notifyPromise === 'exit' && !pendingJobId && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
+                  entering={entering(Arrive.soft())}
                   colors={colors}
                   text="We’ll notify you when your first devotional is ready."
                 />
@@ -1524,7 +1523,7 @@ export default function GeneratingScreen() {
           {/* Shows after a delay to give users a taste of the devotional format */}
           {showSamplePreview && !isComplete && isGenerating && (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.linger).easing(Ease.out))}
+              entering={entering(Arrive.linger())}
               style={{
                 marginTop: Spacing['10'],
                 width: '100%',
@@ -1543,7 +1542,7 @@ export default function GeneratingScreen() {
                 <BookOpenTextIcon
                   size={IconSize.md}
                   color={colors.accent}
-                  weight="light"
+                  weight={IconWeight.base}
                   style={{ marginRight: Spacing['2'] }}
                 />
                 <Text
@@ -1561,7 +1560,7 @@ export default function GeneratingScreen() {
 
               {/* Preview card */}
               <GlassSurface
-                radius={Radius.lg}
+                radius={Corner.cardPanel}
                 style={{
                   width: '100%',
                   padding: Spacing['6'],
@@ -1621,12 +1620,12 @@ export default function GeneratingScreen() {
                     reader's blockquote treatment (no left sliver) */}
                 <View
                   style={{
-                    backgroundColor: alpha(DarkColors.accent, 0.06),
-                    borderRadius: Radius.md,
+                    backgroundColor: alpha(DarkColors.accent, Tint.faint),
+                    borderRadius: Corner.cardNested,
                     paddingVertical: Spacing['4'],
                     paddingHorizontal: Spacing['5'],
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: alpha(DarkColors.accent, 0.22),
+                    borderWidth: Stroke.hair,
+                    borderColor: alpha(DarkColors.accent, Tint.lineStrong),
                   }}
                 >
                   <Text
@@ -1653,7 +1652,7 @@ export default function GeneratingScreen() {
 
               {/* Reassurance note below card */}
               <AnimatedText
-                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(2)))}
+                entering={entering(Arrive.tell(beat(2)))}
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.footnote,

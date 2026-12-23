@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -11,7 +12,6 @@ import {
   NativeScrollEvent,
   Keyboard,
   ActivityIndicator,
-  StyleSheet,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -33,7 +33,6 @@ import Animated, {
   FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
@@ -42,9 +41,9 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { beat, Duration, Ease, Loop, Narrative } from '@/constants/animations';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -176,6 +175,8 @@ import { OptionCard } from '@/components/ui/OptionCard';
 import { PressScale } from '@/components/ui/PressScale';
 import { easeLayout } from '@/lib/ease-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
+import { Tint, Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
 // the quiet layers legible: welcome letter copy + "Tap anywhere", and the
@@ -225,7 +226,7 @@ function TapPrompt({ color }: { color: string }) {
       <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color, flexShrink: 1 }}>
         Tap anywhere to continue
       </Text>
-      <CaretRightIcon size={IconSize.sm} color={color} weight="bold" />
+      <CaretRightIcon size={IconSize.sm} color={color} weight={IconWeight.small} />
     </Animated.View>
   );
 }
@@ -298,33 +299,33 @@ export function remainingCharsLabel(length: number, max: number): string | null 
 function getIconMap(accent: string): Record<string, React.ReactNode> {
   return {
     // Themes
-    trust: <FingerprintIcon size={IconSize.lg} color={accent} weight="regular" />,
-    courage: <FireIcon size={IconSize.lg} color={accent} weight="regular" />,
-    joy: <SmileyIcon size={IconSize.lg} color={accent} weight="regular" />,
-    lament: <CloudRainIcon size={IconSize.lg} color={accent} weight="regular" />,
-    discipline: <CrosshairIcon size={IconSize.lg} color={accent} weight="regular" />,
-    identity: <FingerprintIcon size={IconSize.lg} color={accent} weight="regular" />,
-    purpose: <CompassIcon size={IconSize.lg} color={accent} weight="regular" />,
-    healing: <HeartIcon size={IconSize.lg} color={accent} weight="regular" />,
-    gratitude: <GiftIcon size={IconSize.lg} color={accent} weight="regular" />,
-    hope: <SparkleIcon size={IconSize.lg} color={accent} weight="regular" />,
-    rest: <MoonIcon size={IconSize.lg} color={accent} weight="regular" />,
-    presence: <EyeIcon size={IconSize.lg} color={accent} weight="regular" />,
-    conviction: <GavelIcon size={IconSize.lg} color={accent} weight="regular" />,
-    surrender: <HandIcon size={IconSize.lg} color={accent} weight="regular" />,
-    justice: <ScalesIcon size={IconSize.lg} color={accent} weight="regular" />,
-    wonder: <BinocularsIcon size={IconSize.lg} color={accent} weight="regular" />,
+    trust: <FingerprintIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    courage: <FireIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    joy: <SmileyIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    lament: <CloudRainIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    discipline: <CrosshairIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    identity: <FingerprintIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    purpose: <CompassIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    healing: <HeartIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    gratitude: <GiftIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    hope: <SparkleIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    rest: <MoonIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    presence: <EyeIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    conviction: <GavelIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    surrender: <HandIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    justice: <ScalesIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
+    wonder: <BinocularsIcon size={IconSize.lg} color={accent} weight={IconWeight.firm} />,
     // Study types
-    personal_journey: <CompassIcon size={IconSize.xl} color={accent} weight="regular" />,
-    book_study: <BookOpenIcon size={IconSize.xl} color={accent} weight="regular" />,
-    character_study: <UsersIcon size={IconSize.xl} color={accent} weight="regular" />,
-    psalm_journey: <MusicNotesIcon size={IconSize.xl} color={accent} weight="regular" />,
-    beatitudes: <CrownIcon size={IconSize.xl} color={accent} weight="regular" />,
-    fruit_of_spirit: <LeafIcon size={IconSize.xl} color={accent} weight="regular" />,
-    lords_prayer: <ChatCircleIcon size={IconSize.xl} color={accent} weight="regular" />,
-    names_of_god: <FireIcon size={IconSize.xl} color={accent} weight="regular" />,
-    seasons: <CalendarIcon size={IconSize.xl} color={accent} weight="regular" />,
-    parables: <ChatCircleIcon size={IconSize.xl} color={accent} weight="regular" />,
+    personal_journey: <CompassIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    book_study: <BookOpenIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    character_study: <UsersIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    psalm_journey: <MusicNotesIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    beatitudes: <CrownIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    fruit_of_spirit: <LeafIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    lords_prayer: <ChatCircleIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    names_of_god: <FireIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    seasons: <CalendarIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
+    parables: <ChatCircleIcon size={IconSize.xl} color={accent} weight={IconWeight.firm} />,
   };
 }
 
@@ -561,7 +562,7 @@ function ProgressIndicator({
   const width = useSharedValue(progress);
 
   useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Ease.out });
+    width.value = reducedMotion ? progress : withTiming(progress, Move.arrive);
   }, [progress, reducedMotion, width]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -580,11 +581,11 @@ function ProgressIndicator({
         height: 2,
         marginHorizontal: Spacing[4],
         borderRadius: Radius.full,
-        backgroundColor: alpha(colors.text, 0.08),
+        backgroundColor: alpha(colors.text, Tint.soft),
         overflow: 'hidden',
       }}
     >
-      <Animated.View style={[{ width: '100%', height: 2, borderRadius: Radius.full, backgroundColor: alpha(colors.text, 0.28), transformOrigin: 'left center' }, barStyle]} />
+      <Animated.View style={[{ width: '100%', height: 2, borderRadius: Radius.full, backgroundColor: alpha(colors.text, Tint.ring), transformOrigin: 'left center' }, barStyle]} />
     </View>
   );
 }
@@ -1381,7 +1382,7 @@ function OnboardingFlow() {
   // Handle typewriter animation complete
   const handleTypewriterComplete = () => {
     setShowInput(true);
-    inputOpacity.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
+    inputOpacity.value = withTiming(1, Move.settle);
   };
 
   // Save all onboarding data to the store (without navigating).
@@ -1508,7 +1509,7 @@ function OnboardingFlow() {
 
   // Complete onboarding: save data + navigate through runOnboardingCompletion.
   const proceedToGeneration = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     const intent = readAutoTrialIntent();
     const mode = autoTrialMode && intent?.status === 'purchased' ? 'auto_trial' : 'generated';
     if (mode === 'generated') {
@@ -1657,7 +1658,7 @@ function OnboardingFlow() {
       return;
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     // Handle theme type selection sub-modes
     if (baseStep?.type === 'themeType') {
@@ -1790,7 +1791,7 @@ function OnboardingFlow() {
 
   // Handle back button
   const handleBack = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
 
     if (currentStepId === 'featureSummary' && featureSummaryPage > 0) {
       setFeatureSummaryPage((prev) => Math.max(prev - 1, 0));
@@ -1989,10 +1990,10 @@ function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityHint="Goes to the next page"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             {/* Heading — left-aligned, scatter letter animation */}
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
@@ -2034,10 +2035,10 @@ function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityHint="Goes to the next page"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
@@ -2052,7 +2053,7 @@ function OnboardingFlow() {
                   chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Ease.out });
                   // Freeze + haptic when "still." actually appears (after the pause + a beat)
                   setTimeout(() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                    Touch.heavy();
                     chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Ease.out });
                   }, 1800); // well after lastWordPause so "still." is fully visible when freeze hits
                 }}
@@ -2083,10 +2084,10 @@ function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityHint="Goes to the next page"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
@@ -2114,7 +2115,7 @@ function OnboardingFlow() {
       const confirmation = getPurchaseConfirmationCopy(autoTrialMode ? 'auto_trial' : 'setup');
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
+          <View style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
             <EmberSystem
               variant="ambient"
               direction="both"
@@ -2149,7 +2150,7 @@ function OnboardingFlow() {
               </View>
             </View>
             <Button size="lg" haptic={false} label="Continue" disabled={!screenReady} onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }} />
           </View>
@@ -2167,7 +2168,7 @@ function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityHint="Goes to the next page"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }}
             style={{ flexGrow: 1 }}
@@ -2177,7 +2178,7 @@ function OnboardingFlow() {
               onReady={() => setScreenReady(true)}
             />
 
-            <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Spacing['6'], opacity: screenReady ? 1 : 0 }}>
+            <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter, opacity: screenReady ? 1 : 0 }}>
               <TapPrompt color={colors.text} />
             </View>
           </TouchableOpacity>
@@ -2193,7 +2194,7 @@ function OnboardingFlow() {
           style={{ flex: 1 }}
           contentContainerStyle={{
             flexGrow: 1,
-            paddingHorizontal: Spacing['6'],
+            paddingHorizontal: Page.gutter,
             paddingTop: Spacing['10'],
             paddingBottom: Spacing['8'],
           }}
@@ -2206,13 +2207,13 @@ function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityHint="Goes to the next page"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               advanceToNextStep();
             }}
           >
             {/* Personal pivot — first time the app uses their name */}
             <AnimatedText
-              entering={FadeIn.duration(Narrative.linger).easing(Ease.out)}
+              entering={Arrive.linger()}
               style={{
                 ...Typography.onboardingHeadline,
                 color: colors.text,
@@ -2223,7 +2224,7 @@ function OnboardingFlow() {
             </AnimatedText>
 
             <AnimatedText
-              entering={FadeIn.delay(beat(3)).duration(Narrative.reveal).easing(Ease.out)}
+              entering={Arrive.tell(beat(3))}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
@@ -2245,7 +2246,7 @@ function OnboardingFlow() {
 
             {/* Graph narration copy */}
             <AnimatedText
-              entering={FadeIn.delay(beat(16)).duration(Narrative.reveal).easing(Ease.out)}
+              entering={Arrive.tell(beat(16))}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.body,
@@ -2259,7 +2260,7 @@ function OnboardingFlow() {
 
             {/* Closer */}
             <AnimatedText
-              entering={FadeIn.delay(beat(19)).duration(Narrative.reveal).easing(Ease.out)}
+              entering={Arrive.tell(beat(19))}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.sm,
@@ -2291,7 +2292,7 @@ function OnboardingFlow() {
             <PressScale activeOpacity={PressOpacity.none}
               accessibilityRole="button"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Touch.press();
                 setData((prev) => ({
                   ...prev,
                   selectedMainOption: 'theme',
@@ -2304,16 +2305,16 @@ function OnboardingFlow() {
             >
               <View style={{
                 paddingVertical: Spacing['7'],
-                borderBottomWidth: 1,
+                borderBottomWidth: Stroke.line,
                 borderBottomColor: colors.border,
               }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
-                    backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
+                    backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <HeartIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+                    <HeartIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A theme or topic</Text>
@@ -2332,7 +2333,7 @@ function OnboardingFlow() {
             <PressScale activeOpacity={PressOpacity.none}
               accessibilityRole="button"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Touch.press();
                 setData((prev) => ({
                   ...prev,
                   selectedMainOption: 'type',
@@ -2345,16 +2346,16 @@ function OnboardingFlow() {
             >
               <View style={{
                 paddingVertical: Spacing['7'],
-                borderBottomWidth: 1,
+                borderBottomWidth: Stroke.line,
                 borderBottomColor: colors.border,
               }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
-                    backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
+                    backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <BookOpenIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+                    <BookOpenIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A style of study</Text>
@@ -2373,7 +2374,7 @@ function OnboardingFlow() {
             <PressScale activeOpacity={PressOpacity.none}
               accessibilityRole="button"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Touch.press();
                 setData((prev) => ({
                   ...prev,
                   selectedMainOption: 'guided',
@@ -2388,11 +2389,11 @@ function OnboardingFlow() {
               <View style={{ paddingVertical: Spacing['7'] }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
-                    backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
+                    backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <MagicWandIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+                    <MagicWandIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
@@ -2472,7 +2473,7 @@ function OnboardingFlow() {
                             selected={isSelected}
                             onPress={() => {
                               if (isMaxedOut) return;
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              Touch.tap();
                               setData((prev) => {
                                 if (prev.selectedThemes.includes(themeId)) {
                                   return { ...prev, selectedThemes: prev.selectedThemes.filter((t) => t !== themeId) };
@@ -2493,8 +2494,8 @@ function OnboardingFlow() {
 
             {showListScrollHint && (
               <Animated.View
-                entering={FadeIn.duration(Duration.normal).easing(Ease.out)}
-                exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
+                entering={Arrive.soft()}
+                exiting={Leave.quick()}
                 style={{
                   position: 'absolute',
                   bottom: 0,
@@ -2540,7 +2541,7 @@ function OnboardingFlow() {
               <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
                 {DEVOTIONAL_TYPES.map((type) => {
                   const isSelected = data.selectedType === type.id;
-                  const Icon = iconMap[type.id] || <BookOpenIcon size={IconSize.xl} color={colors.textMuted} weight="regular" />;
+                  const Icon = iconMap[type.id] || <BookOpenIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.firm} />;
                   const needsSubject = TYPES_WITH_SUBJECT_SELECTION.includes(type.id);
 
                   return (
@@ -2566,13 +2567,13 @@ function OnboardingFlow() {
                     marginTop: Spacing['6'],
                     padding: Spacing['4'],
                     backgroundColor: colors.inputBackground,
-                    borderRadius: Radius.md,
-                    borderWidth: 1,
+                    borderRadius: Corner.cardNested,
+                    borderWidth: Stroke.line,
                     borderColor: colors.border,
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
-                    <CrownIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                    <CrownIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>More study types coming soon</Text>
                   </View>
                 </View>
@@ -2654,7 +2655,7 @@ function OnboardingFlow() {
             onEndEditing={(e) => commitName(e.nativeEvent.text)}
             placeholder={step.placeholder}
             style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
-            containerStyle={{ minHeight: 56, borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
+            containerStyle={{ minHeight: Size.action, borderRadius: Corner.fieldLarge, paddingHorizontal: Spacing['5'] }}
             autoFocus
             autoCapitalize="words"
             textContentType="givenName"
@@ -2775,7 +2776,7 @@ function OnboardingFlow() {
                 flex: isDiscoveryStep ? undefined : 1,
                 alignItems: 'stretch',
                 minHeight: isDiscoveryStep ? DISCOVERY_FIELD_HEIGHT : 200,
-                borderRadius: Radius.xl,
+                borderRadius: Corner.fieldLead,
                 ...(isDiscoveryStep
                   ? { paddingLeft: Spacing['5'], paddingRight: DISCOVERY_FIELD_HEIGHT }
                   : { padding: Spacing['5'] }),
@@ -2824,7 +2825,7 @@ function OnboardingFlow() {
         const answer = diagnosticDraft.trim();
         if (!answer) return;
 
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         Keyboard.dismiss();
         setData((prev) => {
           // Replace-by-question: backing into a completed round and re-submitting
@@ -2884,8 +2885,8 @@ function OnboardingFlow() {
 
           <View style={{
             backgroundColor: colors.inputBackground,
-            borderRadius: Radius.xl,
-            borderWidth: 1,
+            borderRadius: Corner.fieldLead,
+            borderWidth: Stroke.line,
             borderColor: colors.border,
             padding: Spacing['5'],
             minHeight: 100,
@@ -2985,14 +2986,14 @@ function OnboardingFlow() {
       const addPerson = (relationship: string) => {
         // The chips are disabled at the cap, so this only guards a stale press.
         if (maxPeopleReached) return;
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         const next = addKeyPerson(people, relationship);
         lastAddedKeyPersonIdRef.current = next[next.length - 1]?.id ?? null;
         setData((prev) => ({ ...prev, keyPeople: next }));
       };
 
       const removePerson = (id: string) => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         setData((prev) => ({ ...prev, keyPeople: removeKeyPerson(prev.keyPeople, id) }));
       };
 
@@ -3066,7 +3067,7 @@ function OnboardingFlow() {
                         accessibilityLabel={`Remove ${label}`}
                         hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
                       >
-                        <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+                        <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </PressScale>
                     </View>
                     <Input
@@ -3096,7 +3097,7 @@ function OnboardingFlow() {
       const selectedDate = event.date ? new Date(`${event.date}T00:00:00`) : null;
 
       const setEventDate = (dateStr: string) => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, date: dateStr } }));
       };
 
@@ -3115,7 +3116,7 @@ function OnboardingFlow() {
 
           {/* One question at a time: the date comes once there is something to date. */}
           {event.label.trim() || event.date ? (
-            <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+            <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
               <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
                 When is it?
               </Text>
@@ -3145,7 +3146,7 @@ function OnboardingFlow() {
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showUpcomingDatePicker }}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Touch.tap();
                   setShowUpcomingDatePicker((prev) => !prev);
                 }}
                 style={{
@@ -3153,8 +3154,8 @@ function OnboardingFlow() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   backgroundColor: colors.inputBackground,
-                  borderRadius: Radius.lg,
-                  borderWidth: 1,
+                  borderRadius: Corner.cardPanel,
+                  borderWidth: Stroke.line,
                   borderColor: colors.border,
                   paddingVertical: Spacing['3.5'],
                   paddingHorizontal: Spacing['5'],
@@ -3229,7 +3230,7 @@ function OnboardingFlow() {
                 accessibilityLabel={isLockedOption ? `${option.label}, premium only` : option.accessibilityLabel ?? (option.time ? `${option.label}, ${formatReminderTime(option.time)}` : option.label)}
                 onPress={() => {
                   if (isLockedOption) {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                    Touch.warning();
                     setPremiumGateFeature(step.id === 'readingDuration' ? 'readingDuration' : 'devotionalLength');
                     return;
                   }
@@ -3240,7 +3241,7 @@ function OnboardingFlow() {
                         isTransitioningRef.current = value;
                       },
                       select: () => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        Touch.tap();
                         setData((prev) => ({ ...prev, reminderTime: String(option.value) }));
                       },
                       settleDelayMs: 300,
@@ -3264,7 +3265,7 @@ function OnboardingFlow() {
                     });
                     return;
                   }
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Touch.tap();
                   setData((prev) => ({ ...prev, [step.id]: option.value }));
                   // Auto-advance after a brief delay so user sees their selection
                   setTimeout(() => {
@@ -3322,7 +3323,7 @@ function OnboardingFlow() {
           <View style={{ gap: Spacing['8'] }}>
             {/* Their own answers come first, so there is something real to say yes to */}
             {sharedAnswers.length > 0 ? (
-              <Animated.View entering={FadeIn.duration(Narrative.reveal).easing(Ease.out)}>
+              <Animated.View entering={Arrive.tell()}>
                 <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted }}>
                   {`You shared: ${sharedAnswers.join(', ')}.`}
                 </Text>
@@ -3330,7 +3331,7 @@ function OnboardingFlow() {
             ) : null}
 
             {/* Opening reflection */}
-            <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(1))}>
+            <Animated.View entering={Arrive.linger(beat(1))}>
               <Text style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.lg,
@@ -3345,11 +3346,11 @@ function OnboardingFlow() {
                 for ratification. Visually distinct from the reflection above it:
                 italic, quieter — not another poetic beat. */}
             {displayContent.workingRead && (
-              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(3))}>
+              <Animated.View entering={Arrive.linger(beat(3))}>
                 <Text style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.base,
-                  color: alpha(colors.text, 0.65),
+                  color: alpha(colors.text, Veil.muted),
                   lineHeight: Leading[24],
                 }}>
                   {displayContent.workingRead}
@@ -3360,15 +3361,15 @@ function OnboardingFlow() {
             {/* Scripture verse — framed by accent hairlines above/below with a
                 faint wash, matching the reader's blockquote (no left sliver) */}
             <Animated.View
-              entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(4))}
+              entering={Arrive.linger(beat(4))}
               style={{
                 paddingVertical: Spacing['4'],
                 paddingHorizontal: Spacing['4'],
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderTopColor: alpha(colors.accent, 0.28),
-                borderBottomColor: alpha(colors.accent, 0.16),
-                backgroundColor: alpha(colors.accent, 0.04),
+                borderTopWidth: Stroke.hair,
+                borderBottomWidth: Stroke.hair,
+                borderTopColor: alpha(colors.accent, Tint.ring),
+                borderBottomColor: alpha(colors.accent, Tint.wash),
+                backgroundColor: alpha(colors.accent, Tint.whisper),
               }}
             >
               <Text style={{
@@ -3393,15 +3394,15 @@ function OnboardingFlow() {
           {/* CTA buttons. The confirm pair is pinned below the scroll
               (renderMirrorBackActions); this spacer lets the last line
               scroll clear of it. */}
-          <Animated.View entering={FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(9))} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
+          <Animated.View entering={Arrive.tell(beat(9))} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
             {!showMirrorCorrection ? (
               <View testID="mirror-back-scroll-spacer" style={{ height: Math.max(0, mirrorBackActionsHeight - STANDARD_STEP_BOTTOM_PADDING) }} />
             ) : (
-              <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ gap: Spacing['3'] }}>
+              <Animated.View entering={Arrive.page()} style={{ gap: Spacing['3'] }}>
                 <View style={{
                   backgroundColor: colors.inputBackground,
-                  borderRadius: Radius.xl,
-                  borderWidth: 1,
+                  borderRadius: Corner.fieldLead,
+                  borderWidth: Stroke.line,
                   borderColor: colors.border,
                   padding: Spacing['5'],
                   minHeight: 100,
@@ -3606,7 +3607,7 @@ function OnboardingFlow() {
           <View>
             {/* Gold accent line */}
             <Animated.View
-              entering={FadeIn.delay(beat(1)).duration(Narrative.reveal).easing(Ease.out)}
+              entering={Arrive.tell(beat(1))}
               style={{
                 width: 40,
                 height: 1.5,
@@ -3620,7 +3621,7 @@ function OnboardingFlow() {
             {/* The note */}
             <View style={{ gap: Spacing['4'] }}>
               <AnimatedText
-                entering={FadeIn.delay(beat(2)).duration(Narrative.linger).easing(Ease.out)}
+                entering={Arrive.linger(beat(2))}
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
@@ -3632,7 +3633,7 @@ function OnboardingFlow() {
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(beat(4)).duration(Narrative.linger).easing(Ease.out)}
+                entering={Arrive.linger(beat(4))}
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
@@ -3644,7 +3645,7 @@ function OnboardingFlow() {
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(beat(5)).duration(Narrative.linger).easing(Ease.out)}
+                entering={Arrive.linger(beat(5))}
                 style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.body,
@@ -3658,7 +3659,7 @@ function OnboardingFlow() {
 
             {/* Signature */}
             <Animated.View
-              entering={FadeIn.delay(beat(7)).duration(Narrative.linger).easing(Ease.out)}
+              entering={Arrive.linger(beat(7))}
               style={{ marginTop: Spacing['5'] }}
             >
               <Text
@@ -3842,7 +3843,7 @@ function OnboardingFlow() {
     && !(isLoadingMirrorBack && !aiMirrorBack);
   const renderMirrorBackActions = () => (
     <Animated.View
-      entering={FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(9))}
+      entering={Arrive.tell(beat(9))}
       testID="mirror-back-actions"
       onLayout={(e) => setMirrorBackActionsHeight(Math.ceil(e.nativeEvent.layout.height))}
       pointerEvents="box-none"
@@ -3855,7 +3856,7 @@ function OnboardingFlow() {
       />
       <View style={{
         backgroundColor: colors.background,
-        paddingHorizontal: Spacing['6'],
+        paddingHorizontal: Page.gutter,
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
@@ -3947,7 +3948,7 @@ function OnboardingFlow() {
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
         <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
           <LinearGradient
-            colors={['transparent', alpha(colors.accent, 0.13), alpha(colors.accent, 0.25)]}
+            colors={['transparent', alpha(colors.accent, Tint.firm), alpha(colors.accent, Tint.edge)]}
             style={{ height: 350 }}
           />
         </Animated.View>
@@ -3955,35 +3956,35 @@ function OnboardingFlow() {
       {/* Above the gradient, which would dim the button at the foot of the page. */}
       <SafeAreaView style={{ flex: 1, zIndex: 2 }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field }}>
             {currentStepId === 'purchaseConfirmation' ? (
               // Already paid: the page before this one is the offer.
-              <View style={{ width: 40, height: 40 }} />
+              <View style={{ width: Size.medium, height: Size.medium }} />
             ) : currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+                style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
               >
-                <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             ) : existingUser?.hasCompletedOnboarding ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+                style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
               >
-                <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             ) : (
-              <View style={{ width: 40, height: 40 }} />
+              <View style={{ width: Size.medium, height: Size.medium }} />
             )}
 
-            <View style={{ width: 40, height: 40 }} />
+            <View style={{ width: Size.medium, height: Size.medium }} />
           </View>
 
           {/* Progress indicator — hidden on the paywall/celebration steps */}
@@ -3996,7 +3997,7 @@ function OnboardingFlow() {
 
           <Animated.View
             key={`${currentStepId}-${currentStepId === 'diagnosticRound' ? diagnosticIndex : JSON.stringify(adaptedSteps[currentStepId] || {})}`}
-            entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
+            entering={Arrive.quick()}
             exiting={FadeOut.duration(Duration.instant).easing(Ease.out)}
             style={{ flex: 1 }}
           >
@@ -4007,7 +4008,7 @@ function OnboardingFlow() {
               </View>
             ) : stepLayoutMode === 'selectionScroll' ? (
               <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={60 + CONTINUE_BAR_HEIGHT}>
-                <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'] }}>
+                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}>
                   <View>
                     <TypewriterText
                       text={
@@ -4022,7 +4023,7 @@ function OnboardingFlow() {
                     />
                   </View>
                   {showInput && (
-                    <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
+                    <Animated.View entering={Arrive.page()} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
                       <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                         {baseStep?.type === 'themeType' && themeSelectionMode === 'theme'
                           ? "Select up to 3 themes that resonate with where you are."
@@ -4037,7 +4038,7 @@ function OnboardingFlow() {
               </KeyboardAwareScrollView>
             ) : (
               <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100 + CONTINUE_BAR_HEIGHT}>
-                <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
+                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
                   <View>
                     {(isLoadingAdaptive && step?.adaptive) || (isLoadingDiagnostic && step?.id === 'diagnosticRound') ? (
                       <>
@@ -4055,7 +4056,7 @@ function OnboardingFlow() {
                                   width: 88,
                                   height: 88,
                                   borderRadius: Radius.full,
-                                  borderWidth: 1,
+                                  borderWidth: Stroke.line,
                                   borderColor: colors.accent,
                                 },
                                 ripple1Style,
@@ -4068,7 +4069,7 @@ function OnboardingFlow() {
                                   width: 88,
                                   height: 88,
                                   borderRadius: Radius.full,
-                                  borderWidth: 1,
+                                  borderWidth: Stroke.line,
                                   borderColor: colors.accent,
                                 },
                                 ripple2Style,
@@ -4081,7 +4082,7 @@ function OnboardingFlow() {
                                   width: 88,
                                   height: 88,
                                   borderRadius: Radius.full,
-                                  borderWidth: 1,
+                                  borderWidth: Stroke.line,
                                   borderColor: colors.accent,
                                 },
                                 ripple3Style,
@@ -4116,7 +4117,7 @@ function OnboardingFlow() {
                           style={{ ...Typography.onboardingHeadline, color: colors.text }}
                         />
                         {showInput && (
-                          <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
+                          <Animated.View entering={Arrive.page()} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
                             <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                               {getStepSubtext()}
                             </Text>
@@ -4143,7 +4144,7 @@ function OnboardingFlow() {
                   minHeight: CONTINUE_BAR_HEIGHT + continueBarInset,
                   paddingTop: Spacing['3'],
                   paddingBottom: continueBarInset,
-                  paddingHorizontal: Spacing['6'],
+                  paddingHorizontal: Page.gutter,
                   backgroundColor: colors.background,
                 }}
               >
@@ -4210,9 +4211,9 @@ function OnboardingFlow() {
               bottom: 50,
               right: 16,
               width: 36,
-              minHeight: 44,
-              borderRadius: Radius.xl,
-              backgroundColor: alpha(DarkColors.accent, 0.3),
+              minHeight: Size.touch,
+              borderRadius: Corner.cardLead,
+              backgroundColor: alpha(DarkColors.accent, Tint.ring),
               alignItems: 'center',
               justifyContent: 'center',
               zIndex: 999,
@@ -4230,9 +4231,9 @@ function OnboardingFlow() {
                 width: 220,
                 maxHeight: 400,
                 backgroundColor: DarkColors.backgroundElevated,
-                borderRadius: Radius.md,
-                borderWidth: 1,
-                borderColor: alpha(DarkColors.accent, 0.2),
+                borderRadius: Corner.cardNested,
+                borderWidth: Stroke.line,
+                borderColor: alpha(DarkColors.accent, Tint.line),
                 zIndex: 999,
                 overflow: 'hidden',
               }}
@@ -4242,8 +4243,8 @@ function OnboardingFlow() {
                 style={{
                   paddingVertical: Spacing[2],
                   paddingHorizontal: Spacing[3],
-                  borderBottomWidth: 1,
-                  borderBottomColor: alpha(DarkColors.accent, 0.15),
+                  borderBottomWidth: Stroke.line,
+                  borderBottomColor: alpha(DarkColors.accent, Tint.wash),
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -4271,7 +4272,7 @@ function OnboardingFlow() {
                     style={{
                       paddingVertical: Spacing[2],
                       paddingHorizontal: Spacing[3],
-                      backgroundColor: currentStepId === s.id ? alpha(DarkColors.accent, 0.15) : 'transparent',
+                      backgroundColor: currentStepId === s.id ? alpha(DarkColors.accent, Tint.wash) : 'transparent',
                       opacity: isFiltered && !devShowAllSteps ? DISABLED_OPACITY : 1,
                     }}
                   >

@@ -1,13 +1,12 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useMemo } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { suggestReminderTime } from '@/lib/reminder-time-suggestion';
@@ -31,8 +30,9 @@ import { Fixed } from '@/constants/colors';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { OptionRow } from '@/components/ui/OptionRow';
+import { Touch } from '@/lib/haptics';
 
 const REMINDER_TIMES = [
   { value: '6:00 AM', label: 'Early morning' },
@@ -84,7 +84,7 @@ function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: 
           <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
           <View style={styles.time}>
             <Text style={[styles.detail, { color: colors.textMuted }]}>{granted ? time : 'Premium'}</Text>
-            {granted && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />}
+            {granted && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
           </View>
         </View>
         {!granted && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
@@ -130,13 +130,13 @@ export function RemindersSection() {
   );
   const handleAcceptSuggestion = () => {
     if (!suggestion) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     updateUser({ reminderTime: suggestion.suggested, dailyReminderEnabled: true });
     logEvent('reminder_time_suggestion', { action: 'accepted', sampleSize: suggestion.sampleSize });
   };
   const handleDismissSuggestion = () => {
     if (!suggestion) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     updateUser({ reminderTimeSuggestionDismissed: suggestion.suggested });
     logEvent('reminder_time_suggestion', { action: 'dismissed', sampleSize: suggestion.sampleSize });
   };
@@ -152,7 +152,7 @@ export function RemindersSection() {
   }, [user?.dailyReminderEnabled, user?.reminderTime]);
 
   const handleToggleNotifications = async (value: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const time = user?.reminderTime ?? '8:00 AM';
     const applied = await commitDailyReminderSetting(value, time, updateUser);
     if (value) {
@@ -173,21 +173,21 @@ export function RemindersSection() {
   const handleToggleMiddayCheckIn = (value: boolean) => {
     // Tri-state gate: non-granted taps route to paywall instead of toggling.
     if (!checkInGranted) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
       router.push('/paywall');
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setMiddayCheckInEnabled(value);
   };
 
   const handleToggleEveningWindDown = (value: boolean) => {
     if (!checkInGranted) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
       router.push('/paywall');
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setEveningWindDownEnabled(value);
   };
 
@@ -196,7 +196,7 @@ export function RemindersSection() {
   // the whole row — not just a tiny toggle at the right edge — so the
   // affordance is discoverable.
   const handleOpenMiddaySchedule = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (!checkInGranted) {
       router.push('/paywall');
       return;
@@ -205,7 +205,7 @@ export function RemindersSection() {
   };
 
   const handleOpenEveningSchedule = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (!checkInGranted) {
       router.push('/paywall');
       return;
@@ -214,7 +214,7 @@ export function RemindersSection() {
   };
 
   const handleSelectTime = async (time: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     // useDailyReminderSync picks this up via the fingerprint and reschedules.
     // Do not call scheduleDailyReminder here — that created a dual scheduling
     // authority that raced with the centralized sync hook.
@@ -280,7 +280,7 @@ export function RemindersSection() {
             marginBottom: Spacing['6'],
             paddingVertical: Spacing['3'],
             paddingHorizontal: Spacing['4'],
-            borderRadius: Radius.chip,
+            borderRadius: Corner.wellSmall,
             backgroundColor: colors.inputBackground,
           }}
         >
@@ -312,7 +312,7 @@ export function RemindersSection() {
       {/* Time options (outside the card for cleaner expand) */}
       {showTimeSelector && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           accessibilityRole="radiogroup"
           style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
         >
@@ -343,8 +343,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2'],
     paddingHorizontal: Spacing['4'],
   },
-  divided: { borderTopWidth: 1 },
-  open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3.5'], minHeight: 44 },
+  divided: { borderTopWidth: Stroke.line },
+  open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3.5'], minHeight: Size.touch },
   time: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['1'], marginTop: Spacing['0.5'] },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flexShrink: 1 },
   detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },

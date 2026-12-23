@@ -17,14 +17,15 @@ import {
   StyleSheet,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { accentFillInk, selectedAccentSurface } from '@/constants/contrast';
 import { alpha, renderIcon } from './utils';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -57,7 +58,7 @@ interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
 
 const SIZE_CONFIG = {
   lg: {
-    height: Spacing[10],
+    height: Size.medium,
     paddingHorizontal: Spacing[5],
     paddingVertical: Spacing['2.5'],
     fontSize: FontSize.sm,
@@ -68,7 +69,7 @@ const SIZE_CONFIG = {
   },
   /** Meets the 44 point touch area on its own. */
   touch: {
-    height: 44,
+    height: Size.touch,
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['3'],
     fontSize: FontSize.sm,
@@ -78,7 +79,7 @@ const SIZE_CONFIG = {
     colorDotSize: 8,
   },
   md: {
-    height: 32,
+    height: Size.small,
     paddingHorizontal: Spacing['3.5'], // 14
     paddingVertical: Spacing['1.5'],   // 6
     fontSize: FontSize.footnote,
@@ -126,7 +127,7 @@ export function Chip({
 
   const handlePress = useCallback(() => {
     if (haptic) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
     }
     onPress?.();
   }, [haptic, onPress]);
@@ -138,37 +139,37 @@ export function Chip({
       case 'filter':
         return {
           backgroundColor: selected ? colors.accent : 'transparent',
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: selected ? colors.accent : colors.border,
-          borderRadius: Radius.xl, // 20 — pill shape
+          borderRadius: Corner.chip, // 20 — pill shape
         };
       case 'answer':
         return {
           backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: selected ? colors.accent : colors.border,
-          borderRadius: Radius.xl,
+          borderRadius: Corner.chip,
         };
       case 'suggestion':
         return {
           backgroundColor: colors.inputBackground,
-          borderWidth: 1,
-          borderColor: alpha(colors.accent, 0.20),
-          borderRadius: Radius.xl, // 20 — rounder pill
+          borderWidth: Stroke.line,
+          borderColor: alpha(colors.accent, Tint.line),
+          borderRadius: Corner.chip, // 20 — rounder pill
         };
       case 'reference':
         return {
-          backgroundColor: alpha(colors.accent, 0.05),
+          backgroundColor: alpha(colors.accent, Tint.whisper),
           borderWidth: 0,
           borderColor: 'transparent',
-          borderRadius: Radius.sm, // 6 — compact tag
+          borderRadius: Corner.chipSmall, // 6 — compact tag
         };
       default:
         return {
           backgroundColor: colors.buttonBackground,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
-          borderRadius: Radius.lg,
+          borderRadius: Corner.chipPanel,
         };
     }
   };

@@ -8,7 +8,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xs,
     borderTopRightRadius: Radius.card,
     borderBottomRightRadius: Radius.card,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
   },
   page: {
     position: 'relative',

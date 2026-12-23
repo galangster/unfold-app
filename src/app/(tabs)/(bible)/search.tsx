@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useCallback, useRef } from 'react';
 import { View, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -5,12 +6,12 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -77,7 +78,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
   if (isPrompt) {
     return (
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
         style={[PAGE_FRAME, styles.prompt]}
       >
         <Text accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
@@ -88,7 +89,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
       style={styles.emptyContainer}
     >
       <EmptyState icon={MagnifyingGlassIcon} title="Nothing turned up" message={description}>
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
   resultItem: {
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3.5'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   resultRef: {
     fontFamily: FontFamily.uiMedium,

@@ -6,15 +6,16 @@
 
 import React, { useCallback } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from './utils';
 import { LockIcon } from '@/components/icons';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 interface OptionCardProps {
   label: string;
@@ -46,7 +47,7 @@ export function OptionCard({ label, description, example, selected, icon, detail
   const { fontScale } = useWindowDimensions();
 
   const handlePress = useCallback(() => {
-    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (haptic) Touch.tap();
     onPress();
   }, [haptic, onPress]);
 
@@ -63,12 +64,12 @@ export function OptionCard({ label, description, example, selected, icon, detail
         styles.card,
         compact && styles.compact,
         {
-          backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground,
+          backgroundColor: selected ? alpha(colors.accent, Tint.fill) : colors.inputBackground,
           borderColor: selected ? colors.accent : colors.border,
         },
       ]}
     >
-      {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, 0.1) }]}>{icon}</View> : null}
+      {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>{icon}</View> : null}
       <View style={[styles.copy, compact && styles.compactCopy]}>
         <View style={styles.titleRow}>
           <Text key={`label-${fontScale}`} style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
@@ -79,7 +80,7 @@ export function OptionCard({ label, description, example, selected, icon, detail
         ) : null}
         {example ? <Text key={`example-${fontScale}`} style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
       </View>
-      {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight="light" /> : compact ? null : <View
+      {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} /> : compact ? null : <View
         style={[
           styles.mark,
           {
@@ -101,11 +102,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: Spacing[4],
     paddingHorizontal: Spacing[5],
-    borderRadius: Radius.card,
-    borderWidth: 1.5,
+    borderRadius: Corner.card,
+    borderWidth: Stroke.strong,
   },
   compact: { width: '48%', minHeight: 72, alignItems: 'flex-start', paddingVertical: Spacing[3], paddingHorizontal: Spacing['3.5'] },
-  icon: { width: 40, height: 40, borderRadius: Radius.chip, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
+  icon: { width: Size.medium, height: Size.medium, borderRadius: Corner.wellSmall, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
   copy: { flex: 1, marginRight: Spacing[3] },
   compactCopy: { marginRight: 0 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing[3] },
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
     width: MARK_SIZE,
     height: MARK_SIZE,
     borderRadius: Radius.full,
-    borderWidth: 2,
+    borderWidth: Stroke.ring,
     justifyContent: 'center',
     alignItems: 'center',
   },

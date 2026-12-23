@@ -10,8 +10,8 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, Stroke, Page, Size } from '@/constants/spacing';
 import {
   cancelGiftIntent,
   claimGiftCode,
@@ -316,8 +316,8 @@ export default function GiftsScreen() {
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
         buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle[isDark ? 'WHITE' : 'BLACK']}
-        cornerRadius={Radius.lg}
-        style={{ width: '100%', height: 52 }}
+        cornerRadius={Corner.button}
+        style={{ width: '100%', height: Size.field }}
         onPress={signIn}
       />
       {feedback('signin')}
@@ -416,7 +416,7 @@ export default function GiftsScreen() {
         <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
           {gifts.length === 0 && <Text style={[smallText, { color: colors.textMuted }]}>No confirmed gifts yet.</Text>}
           {gifts.map((gift) => (
-            <View key={gift.transactionId} style={{ gap: Spacing['3'], paddingBottom: Spacing['4'], borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <View key={gift.transactionId} style={{ gap: Spacing['3'], paddingBottom: Spacing['4'], borderBottomWidth: Stroke.line, borderBottomColor: colors.border }}>
               <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>
                 {gift.status === 'available'
                   ? `${gift.environment === 'SANDBOX' ? 'Test code · ' : ''}${gift.code}`
@@ -439,7 +439,7 @@ export default function GiftsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="gifts-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
-        <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
+        <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingBottom: Spacing[24] }]}>
           {/* The page is already titled, so the invitation is a line, not a second title. A gift link's news is one. */}
           <Text
             accessibilityRole={linkCode ? 'header' : 'text'}

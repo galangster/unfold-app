@@ -1,16 +1,16 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -49,14 +49,13 @@ import {
   type BibleHubView,
 } from '@/lib/bible-hub-view-preference';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
@@ -64,6 +63,7 @@ import { Fixed } from '@/constants/colors';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
+import { Touch } from '@/lib/haptics';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -182,7 +182,7 @@ export default function BibleHomeScreen() {
   }, [viewMode]);
 
   const handleBookPress = useCallback((book: BibleBookInfo) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (book.chapterCount === 1) {
       router.push(`/(tabs)/(bible)/reader?bookId=${book.id}&chapter=1&verse=1`);
     } else {
@@ -192,14 +192,14 @@ export default function BibleHomeScreen() {
 
   const handleChapterPress = useCallback((chapter: number) => {
     if (!selectedBook) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setSelectedBook(null);
     router.push(`/(tabs)/(bible)/reader?bookId=${selectedBook.id}&chapter=${chapter}&verse=1`);
   }, [selectedBook, router]);
 
   const handleContinueReading = useCallback(() => {
     if (!lastPosition) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push(`/(tabs)/(bible)/reader?bookId=${lastPosition.bookId}&chapter=${lastPosition.chapter}&verse=${lastPosition.verse ?? 1}`);
   }, [lastPosition, router]);
 
@@ -414,7 +414,7 @@ export default function BibleHomeScreen() {
         ) : (
           <>
         {lastPosition && (
-          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
             <TouchableOpacity
               onPress={handleContinueReading}
               style={[styles.continueCard, {
@@ -427,7 +427,7 @@ export default function BibleHomeScreen() {
               <Text key={fontScale} style={[styles.continueRef, { color: colors.text }]}>
                 {citationBookName(lastPosition.bookName)} {lastPosition.chapter}
               </Text>
-              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
+              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -462,7 +462,7 @@ export default function BibleHomeScreen() {
           onPress={() => setSelectedBook(null)}
         >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             onAccessibilityEscape={() => setSelectedBook(null)}
             style={[styles.chapterModal, elevated('lg', isDark), {
               backgroundColor: colors.backgroundElevated,
@@ -481,7 +481,7 @@ export default function BibleHomeScreen() {
                   hitSlop={8}
                   style={styles.closeButton}
                 >
-                  <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                  <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
                 </PressScale>
               </View>
 
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
     paddingBottom: Spacing['3'],
     gap: Spacing['3'],
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     maxWidth: '100%',
   },
-  searchBar: { marginHorizontal: Spacing[6], marginBottom: Spacing[5] },
+  searchBar: { marginHorizontal: Page.gutter, marginBottom: Spacing[5] },
   searchStatus: {
     marginTop: Spacing['8'],
   },
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   },
   searchResult: {
     paddingVertical: Spacing['3.5'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   searchResultRef: {
     fontFamily: FontFamily.uiMedium,
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[22],
   },
   scrollContent: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   continueCard: {
     flexDirection: 'row',
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     marginBottom: Spacing['7'],
   },
   continueRef: {
@@ -615,8 +615,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.sm,
-    borderWidth: 1,
+    borderRadius: Corner.chipSmall,
+    borderWidth: Stroke.line,
   },
   bookName: {
     fontFamily: FontFamily.ui,
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
     paddingVertical: Spacing[1],
-    borderRadius: Radius.sm,
+    borderRadius: Corner.rowTight,
     borderWidth: BIBLE_HUB_OVERVIEW_TILE_BORDER,
   },
   overviewAbbrev: {
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     padding: Spacing['7'],
   },
   chapterModal: {
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['5'],
     width: '100%',
     maxWidth: 520,
@@ -672,8 +672,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: Spacing[2],
     paddingVertical: Spacing[2],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     alignItems: 'center',
     justifyContent: 'center',
   },

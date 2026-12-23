@@ -29,7 +29,7 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 
@@ -98,7 +98,7 @@ export function AmbientQuietEnding({
         >
           <View style={styles.symbol}>
             {quiet ? (
-              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
             ) : (
               <CheckIcon size={IconSize['3xl']} color={colors.accent} />
             )}
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -239,10 +239,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[2],
-    minHeight: 48,
+    minHeight: Size.large,
     marginTop: Spacing['2.5'],
   },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
-  finish: { minHeight: 48, justifyContent: 'center', marginTop: Spacing[5] },
+  finish: { minHeight: Size.large, justifyContent: 'center', marginTop: Spacing[5] },
   primary: { width: '100%', maxWidth: 360 },
 });

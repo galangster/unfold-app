@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 
 export function StepAside({ away, children }: { away: boolean; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
@@ -14,7 +14,7 @@ export function StepAside({ away, children }: { away: boolean; children: React.R
 
   useEffect(() => {
     const target = away ? 0 : 1;
-    opacity.value = reducedMotion ? target : withTiming(target, { duration: Duration.normal, easing: Ease.out });
+    opacity.value = reducedMotion ? target : withTiming(target, Move.arrive);
   }, [away, opacity, reducedMotion]);
 
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));

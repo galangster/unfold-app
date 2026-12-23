@@ -5,21 +5,22 @@
  *
  * ANIMATION: Fade + slide up on entrance (200ms, ease-out).
  */
+import { Arrive } from '@/lib/arrive';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { ArrowClockwiseIcon } from '@/components/icons';
 import { Typography } from '@/constants/typography';
 import { buildBubblePath } from '@/lib/bubble-path';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
+import { Tint } from '@/constants/tint';
 
 /* ─────────────────────────────────────────────────────────
  * ANIMATION STORYBOARD — User Message Send
@@ -28,14 +29,14 @@ import type { CompanionMessage } from '@/lib/companion-chat-store';
  *         duration 200ms, ease-out cubic
  * ───────────────────────────────────────────────────────── */
 
-const ENTERING = FadeInDown.duration(Duration.normal).easing(Ease.out);
+const ENTERING = Arrive.rise();
 const USER_BUBBLE_TAIL_WIDTH = Spacing['2.5'];
 const USER_BUBBLE_TAIL_HEIGHT = 20;
 const USER_BUBBLE_RADIUS = {
-  topLeft: Radius.xl,
-  topRight: Radius.xl,
-  bottomRight: Radius.sm,
-  bottomLeft: Radius.xl,
+  topLeft: Corner.bubble,
+  topRight: Corner.bubble,
+  bottomRight: Corner.bubbleTail,
+  bottomLeft: Corner.bubble,
 };
 
 /** From the row's right edge to the bubble's, past the tail. */
@@ -55,7 +56,7 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null);
-  const bubbleFill = alpha(colors.accent, 0.15);
+  const bubbleFill = alpha(colors.accent, Tint.wash);
   const bubblePath = bubbleSize
     ? buildBubblePath({
         width: bubbleSize.width,
@@ -126,7 +127,7 @@ export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
           shape="pill"
           label="Send again"
           accessibilityHint="Asks for a reply to this message"
-          icon={<ArrowClockwiseIcon weight="regular" />}
+          icon={<ArrowClockwiseIcon weight={IconWeight.firm} />}
           onPress={onSendAgain}
           style={{ marginTop: Spacing['3'], marginRight: USER_BUBBLE_TAIL_WIDTH }}
         />

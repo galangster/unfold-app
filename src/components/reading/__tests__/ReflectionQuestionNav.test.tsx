@@ -52,7 +52,7 @@ describe('ReflectionQuestionNav', () => {
       join(__dirname, '../ReflectionQuestionNav.tsx'),
       'utf8'
     );
-    expect(source).toContain('minWidth: 44');
-    expect(source).toContain('minHeight: 44');
+    expect(source).toContain('minWidth: Size.touch');
+    expect(source).toContain('minHeight: Size.touch');
   });
 });

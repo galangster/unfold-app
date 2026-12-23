@@ -17,13 +17,13 @@ import {
 } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Stroke, Page } from '@/constants/spacing';
 import { SheetHandle } from './SheetHandle';
 import { SheetFrame } from './SheetFrame';
 import { useSheetDrag, useSheetMotion } from './useSheetMotion';
+import { Touch } from '@/lib/haptics';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,7 +49,7 @@ export function Sheet({
   visible,
   onClose,
   children,
-  contentPadding = Spacing['6'],
+  contentPadding = Page.gutter,
   bottomPadding = 200,
   footer,
 }: SheetProps) {
@@ -67,7 +67,7 @@ export function Sheet({
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
 
@@ -113,6 +113,6 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: Spacing['4'],
     paddingTop: Spacing['4'],
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
   },
 });

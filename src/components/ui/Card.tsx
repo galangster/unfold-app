@@ -18,12 +18,13 @@ import {
   TouchableOpacityProps,
   StyleSheet,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { elevated } from '@/constants/shadows';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { alpha } from './utils';
+import { Tint } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -64,21 +65,21 @@ export function Card({
       case 'default':
         return {
           backgroundColor: colors.backgroundElevated,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
           ...elevated('sm', isDark),
         };
       case 'subtle':
         return {
           backgroundColor: colors.inputBackground,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
         };
       case 'accent':
         return {
-          backgroundColor: alpha(colors.accent, 0.08),
-          borderWidth: 1,
-          borderColor: alpha(colors.accent, 0.19),
+          backgroundColor: alpha(colors.accent, Tint.soft),
+          borderWidth: Stroke.line,
+          borderColor: alpha(colors.accent, Tint.line),
         };
       case 'elevated':
         return {
@@ -90,7 +91,7 @@ export function Card({
       default:
         return {
           backgroundColor: colors.backgroundElevated,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
           ...elevated('sm', isDark),
         };
@@ -107,7 +108,7 @@ export function Card({
   if (onPress || onLongPress) {
     const handlePress = () => {
       if (haptic) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
       }
       onPress?.();
     };
@@ -138,7 +139,7 @@ export function Card({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     overflow: 'hidden',
   },
 });

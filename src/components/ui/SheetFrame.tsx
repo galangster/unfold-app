@@ -23,7 +23,7 @@ import {
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { PressOpacity } from '@/constants/spacing';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   space: { flex: 1, justifyContent: 'flex-end' },
   surface: {
     flexShrink: 1,
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
+    borderTopLeftRadius: Corner.sheet,
+    borderTopRightRadius: Corner.sheet,
   },
 });

@@ -20,7 +20,7 @@ describe('unfold/design-tokens', () => {
   it.each([
     ['a hex color', "export const s = { color: '#C8A55C' };"],
     ['an rgba color', "export const s = { backgroundColor: 'rgba(0, 0, 0, 0.5)' };"],
-    ['a color inside alpha()', "export const s = { borderColor: alpha('#fff', 0.2) };"],
+    ['a color inside alpha()', "export const s = { borderColor: alpha('#fff', Tint.line) };"],
     ['one side of a ternary', "export const s = (on) => ({ color: on ? theme.text : '#888' });"],
     ['a font size', 'export const s = { fontSize: 15 };'],
     ['a font name', "export const s = { fontFamily: 'Inter-Medium' };"],
@@ -42,6 +42,12 @@ describe('unfold/design-tokens', () => {
     ['a font size in CSS text', 'export const s = `font-size: 14px; color: ${ink};`;'],
     ['a step added to a token', 'export const s = { paddingTop: insets.top + 4 };'],
     ['a style passed as a prop', 'export const s = <Bar marginBottom={12} />;'],
+    ['a tint', 'export const s = { borderColor: alpha(colors.accent, 0.12) };'],
+    ['one side of a tint', 'export const s = (dark) => alpha(colors.accent, dark ? 0.2 : Tint.soft);'],
+    ['a line thickness', 'export const s = { borderBottomWidth: 1 };'],
+    ['a touch area', 'export const s = { minHeight: 44 };'],
+    ['an icon weight', 'export const s = <Gift weight="bold" />;'],
+    ['a vibration', "import * as Haptics from 'expo-haptics';"],
     ['an icon size', 'export const s = <CaretIcon size={18} />;'],
     ['the size of an icon named otherwise', "import { Gift } from '@/components/icons'; export const s = <Gift size={18} />;"],
     ['a press fade', 'export const s = <Row activeOpacity={0.7} />;'],
@@ -93,12 +99,12 @@ describe('unfold/design-tokens', () => {
   it('accepts tokens, zero and transparent', () => {
     expect(
       reports(`export const s = {
-        color: colors.text, backgroundColor: 'transparent', borderColor: alpha(colors.accent, 0.2),
+        color: colors.text, backgroundColor: 'transparent', borderColor: alpha(colors.accent, Tint.line), shadowColor: alpha(colors.accent, 0),
         fontSize: FontSize.base, padding: 0, marginTop: insets.top + Spacing[2], borderRadius: Radius.md,
-        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, half: { fontSize: size * 0.5 }, dim: { opacity: disabled ? DISABLED_OPACITY : 1 }, width: 44, height: 44, borderWidth: 1,
+        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, half: { fontSize: size * 0.5 }, dim: { opacity: disabled ? DISABLED_OPACITY : 1 }, width: 200, height: Size.touch, borderWidth: Stroke.line, borderTopWidth: 0,
       };
       export const t = [withDelay(beat(2), move), withDelay(16, move), FadeIn.delay(i * Delay.sm)];
-      export const u = <><CaretIcon size={IconSize.md} /><Avatar size={64} /><Row activeOpacity={PressOpacity.default} /></>;
+      export const u = <><CaretIcon size={IconSize.md} weight={IconWeight.base} /><Avatar size={64} /><Row activeOpacity={PressOpacity.default} /></>;
       export const css = \`color: \${ink}; font-size: \${FontSize.sm}px; margin: \${Spacing[1]}px; transition: opacity \${Duration.fast}ms;\`;`),
     ).toEqual([]);
   });
