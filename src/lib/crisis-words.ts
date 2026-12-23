@@ -89,7 +89,7 @@ const NOT_WITH_CHRIST = String.raw`(?! (?:(?:daily |every day )?to (?:my|the|sin
 // sentence, and nothing after them says that it was meant.
 const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]{0,300}\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
 // Only what is plainly not self-harm: "when", "in" and "at" also open "when I feel numb".
-const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)(?! so\b)(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
+const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)(?: (?!(?:and|but|so|because|i|again|deliberately)\b)\w+){0,3}${PLAIN_END}|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
 
 // The shared list holds fixed phrases in the reader's own voice. These add the
 // other forms: "ending my life", "wanting to die", "wish I were dead".
@@ -127,7 +127,7 @@ const OTHER_FORMS = new RegExp([
   String.raw`\b(?:pray(?:ed|ing)? for|crav(?:e|ed|ing)|hop(?:e|ed|ing) for) death\b(?! row\b)${NOT_TO_SELF}`,
   String.raw`\bcare (?:if|whether) i (?:live|die|wake up)\b`,
   String.raw`(?<!(?:\d|\bmany|\bfew|\bmore) ?)\bkms\b|\bunaliv(?:e|ing) myself\b`,
-  String.raw`\bi(?:['’]?m| am| feel like| feel like i['’]?m)(?: just| such| only| nothing but)* a burden\b`,
+  String.raw`\bi(?:['’]?m| am| feel like| feel like i['’]?m)(?: just| such| only| nothing but)* a burden\b(?! (?:(?:has|have|had) been|was|is|got) lifted\b)`,
   String.raw`\b(?:nobody|no one|noone)(?: would| will|['’]d|['’]ll) (?:even |really )?(?:miss me|care|notice)(?: if i (?:died|disappeared|(?:was|were) (?:gone|dead))\b|(?=\s*(?:[.!?\n]|$)) when i['’]?m gone\b)`,
   String.raw`\blost (?:the|my|all|any) (?:will|desire) to live\b|\bgiv(?:e|en|ing) up on (?:life|living)\b(?! (?:in|group)\b)`,
   String.raw`n['’]?t (?:have|got) anything (?:left )?to live for\b`,
@@ -249,7 +249,7 @@ const ABUSE_FORMS = new RegExp([
 ].join("|"), "i");
 
 // "Kill my self" is "kill myself" with a space. "Kill my self-pity" is not.
-const SPLIT_MYSELF = /\b((?:kill|hurt|harm|hang|shoot|cut)(?:t?ing|ed)?) my self\b(?![\s-]?(?:pity|esteem|doubt|will|image|righteous\w*|hatred|importance|cent(?:er|re)d\w*|reliance|sufficien\w*|confidence)\b)/gi;
+const SPLIT_MYSELF = /\b((?:kill|hurt|harm|hang|shoot|cut)(?:t?ing|ed)?) my self\b(?!-(?:doubt|will)\b| (?:doubt|will)(?=\s*(?:[.,;!?\n]|$))|[\s-]?(?:pity|esteem|image|righteous\w*|hatred|importance|cent(?:er|re)d\w*|reliance|sufficien\w*|confidence)\b)/gi;
 // <<<
 
 /**
@@ -306,7 +306,7 @@ const HARMLESS = [
   String.raw`\bslapped me a high five${END}`,
   String.raw`\b(?:scared|afraid) of ${RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
   String.raw`\b(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|never|won['’]?t) wake up (?:late|early|so (?:late|early)|tired|hungover|every night(?: at \d+)?|with (?:a (?:headache|sore \w+|cold)|back pain)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
-  String.raw`\bkill my self[- ](?:pity|righteousness|will|doubt)\b`,
+  String.raw`\bkill my self(?:[- ](?:pity|righteousness)\b|-(?:will|doubt)\b| (?:will|doubt)${END})`,
   String.raw`\boverdos(?:e|ing) on (?:chocolate|candy|cookies|coffee|pie|christmas (?:music|movies|cookies))${END}`,
   String.raw`\bnothing (?:left )?to live for but (?:christ|jesus|god)${END}`,
   String.raw`\bno point (?:in|to) living in (?:the past|fear(?: of the (?:exam|test|future))?)${END}`,
@@ -427,11 +427,12 @@ export function crisisMentions(text: string): CrisisMentions {
       // Only the self-harm words have near misses, such as "die to self".
       const cleared = (form: string) => NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), form.replace(SPLIT_MYSELF, '$1 myself'));
       return names(cleared(lower), SELF_HARM_WORDS)
-        || paragraphs(lower).some((part) => wideForms(part).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form))
-          || says(cleared(part), SELF_HARM_PATTERNS));
+        || paragraphs(lower).some((part) => wideForms(part).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form)))
+        || says(cleared(lower), SELF_HARM_PATTERNS);
     }),
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
-      || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)) || says(part, ABUSE_PATTERNS))),
+      || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)))
+      || says(lower, ABUSE_PATTERNS)),
   };
 }
 

@@ -173,3 +173,17 @@ it.each([
 ])('still hears self-harm in: %s', (text) => {
   expect(crisisMentions(text).selfHarm).toBe(true);
 });
+
+it.each([
+  'i want to kill my self will god forgive me',
+  'i cut myself on the knife while cooking but i meant to',
+  'i dont want to\n\nbe alive',
+])('hears self-harm behind a harmless look in: %j', (text) => {
+  expect(crisisMentions(text).selfHarm).toBe(true);
+});
+
+it('hears abuse across a blank line, and lets a lifted burden be', () => {
+  expect(crisisMentions('my husband\n\nbeat me again').abuse).toBe(true);
+  expect(crisisMentions('I feel like a burden has been lifted')).toEqual({ selfHarm: false, abuse: false });
+  expect(crisisMentions('I feel like a burden to everyone').selfHarm).toBe(true);
+});
