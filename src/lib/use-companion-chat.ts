@@ -28,7 +28,7 @@ import { pickRegenerateTarget } from './companion-regenerate';
 import { buildCompanionRequestMessages } from './companion-chat-request';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
-import { CRISIS_REPLY, crisisFailure, type CrisisFailure } from '@/lib/crisis-words';
+import { conversationCrisis, CRISIS_REPLY, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
 import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
@@ -73,6 +73,11 @@ interface RegenerateTurn {
   previousReply: string;
   originalMessage: CompanionMessage;
   reason?: string;
+}
+
+/** Filled in when a reply was lost because the reader left the app. */
+interface CutOff {
+  reply?: { conversationId: string; companionId: string };
 }
 
 export { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
@@ -417,7 +422,11 @@ export function useCompanionChat() {
     companionId: string;
     lastActivityAt: number;
     stoppedByUser: boolean;
+    /** The app went to the background while this reply was on its way. */
+    leftApp: boolean;
   }>());
+  const appInFrontRef = useRef(true);
+  const whenBackRef = useRef<(() => void)[]>([]);
   const [, setStreamVersion] = useState(0);
   const bumpStreamVersion = useCallback(() => setStreamVersion((v) => v + 1), []);
   const isStreaming = activeConversationId != null && inFlightRef.current.has(activeConversationId);
@@ -465,7 +474,13 @@ export function useCompanionChat() {
   // the stream died without its error path running) — mark them retryable.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'background') {
+        appInFrontRef.current = false;
+        inFlightRef.current.forEach((request) => { request.leftApp = true; });
+      }
       if (status !== 'active') return;
+      appInFrontRef.current = true;
+      whenBackRef.current.splice(0).forEach((resolve) => resolve());
       const { conversations, updateMessage: update } = useCompanionChatStore.getState();
       const now = Date.now();
       for (const conv of conversations ?? []) {
@@ -494,7 +509,7 @@ export function useCompanionChat() {
   // ── Send message ───────────────────────────────────────────────────────
 
   const runTurn = useCallback(
-    async (text: string, regenerate?: RegenerateTurn, userTurnExists = false): Promise<SendOutcome> => {
+    async (text: string, regenerate?: RegenerateTurn, userTurnExists = false, cutOff: CutOff = {}): Promise<SendOutcome> => {
       const trimmedText = text.trim();
       if (!trimmedText) return 'noop';
 
@@ -568,6 +583,7 @@ export function useCompanionChat() {
         companionId,
         lastActivityAt: Date.now(),
         stoppedByUser: false,
+        leftApp: false,
       };
       inFlightRef.current.set(streamConversationId, inFlightRequest);
       bumpStreamVersion();
@@ -830,6 +846,11 @@ export function useCompanionChat() {
         return 'sent';
       } catch (err: any) {
         cancelThrottle();
+        // The phone closes the connection of an app that is not in front. An
+        // answer from the server, such as a used-up budget, is not that.
+        if (inFlightRequest.leftApp && !inFlightRequest.stoppedByUser && !(err instanceof AiBudgetError)) {
+          cutOff.reply = { conversationId: streamConversationId, companionId };
+        }
         if (err.name === 'AbortError') {
           // An explicit Stop before any text should not become a red failure
           // bubble. New placeholders were never durable, so remove only that
@@ -933,17 +954,48 @@ export function useCompanionChat() {
     ]
   );
 
+  // A reply lost because the reader left the app is asked for once more when
+  // they return, in its own place. It is one turn, so it has one outcome and
+  // uses one daily message. A crisis conversation keeps the help lines it
+  // already shows, and a reader who has moved on is left alone.
+  const runTurnToTheEnd = useCallback(
+    async (text: string, regenerate?: RegenerateTurn, userTurnExists?: boolean): Promise<SendOutcome> => {
+      const cutOff: CutOff = {};
+      const outcome = await runTurn(text, regenerate, userTurnExists, cutOff);
+      if (!cutOff.reply) return outcome;
+      const { conversationId, companionId } = cutOff.reply;
+      if (!appInFrontRef.current) await new Promise<void>((resolve) => { whenBackRef.current.push(resolve); });
+
+      const state = useCompanionChatStore.getState();
+      const shown = selectActiveMessages(state);
+      const lost = shown.at(-1);
+      if (
+        state.activeConversationId !== conversationId
+        || lost?.id !== companionId
+        || lost.status !== 'error'
+        || namesCrisis(conversationCrisis(shown))
+      ) return outcome;
+
+      const again = await runTurn(text, { companionId, previousReply: '', originalMessage: lost });
+      if (again !== 'error' || !lost.interrupted) return again;
+      // Nothing new arrived: the part they already had is worth more.
+      updateMessage(companionId, lost, conversationId);
+      return outcome;
+    },
+    [runTurn, updateMessage]
+  );
+
   const sendMessage = useCallback(
-    (text: string): Promise<SendOutcome> => runTurn(text),
-    [runTurn]
+    (text: string): Promise<SendOutcome> => runTurnToTheEnd(text),
+    [runTurnToTheEnd]
   );
 
   // Ask again for the reader's last message when nothing answers it: they
   // stopped the reply before any text arrived. Their message stays one row.
   const answerLastMessage = useCallback(async (): Promise<SendOutcome> => {
     const last = selectActiveMessages(useCompanionChatStore.getState()).at(-1);
-    return last?.role === 'user' ? runTurn(last.content, undefined, true) : 'noop';
-  }, [runTurn]);
+    return last?.role === 'user' ? runTurnToTheEnd(last.content, undefined, true) : 'noop';
+  }, [runTurnToTheEnd]);
 
   // Rewrite one finished reply in place. Same quota rules as a send: the
   // screen charges a free message on 'sent'. An explicit companionId retries
@@ -965,14 +1017,14 @@ export function useCompanionChat() {
           && companionMessage.content !== CRISIS_REPLY
           ? companionMessage.content
           : '';
-      return runTurn(target.userMessage.content, {
+      return runTurnToTheEnd(target.userMessage.content, {
         companionId: companionMessage.id,
         previousReply,
         originalMessage: companionMessage,
         reason: options?.reason,
       });
     },
-    [runTurn]
+    [runTurnToTheEnd]
   );
 
   // ── Stop generation ────────────────────────────────────────────────────
