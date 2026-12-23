@@ -5,12 +5,11 @@
  * ANIMATION STORYBOARD — Chip Interactions
  *
  *   0ms   staggered entrance: fade + slide up (250ms, 60ms stagger)
- *   tap   pressed chip: scale 0.97 (spring, critically-damped)
- *   release: scale 1.0 (spring)
+ *   tap   shared press feedback (PressScale)
  *   unmount: all chips fade out (150ms)
  */
 import { useEffect } from 'react';
-import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   FadeOut,
@@ -25,10 +24,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, PRESS_SCALE } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
@@ -65,7 +65,6 @@ function AnimatedChip({
   const reducedMotion = useReducedMotion();
   const opacity = useSharedValue(reducedMotion ? 1 : 0);
   const translateY = useSharedValue(reducedMotion ? 0 : 16);
-  const scale = useSharedValue(1);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -79,12 +78,12 @@ function AnimatedChip({
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ translateY: translateY.value }, { scale: scale.value }],
+    transform: [{ translateY: translateY.value }],
   }));
 
   return (
     <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}>
-      <TouchableOpacity
+      <PressScale
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={smartQuotes(text)}
@@ -92,12 +91,6 @@ function AnimatedChip({
         // The chip stays its own height so the reserved row does not move, but
         // the tap area reaches the 44-point minimum.
         hitSlop={CHIP_HIT_SLOP}
-        onPressIn={() => {
-          scale.value = reducedMotion ? 1 : withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
-        }}
-        onPressOut={() => {
-          scale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
-        }}
         onPress={() => {
           Haptics.selectionAsync();
           onPress();
@@ -124,7 +117,7 @@ function AnimatedChip({
         >
           {smartQuotes(text)}
         </Text>
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   );
 }

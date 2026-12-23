@@ -14,7 +14,6 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Platform,
-  TouchableOpacity,
   useWindowDimensions,
   AccessibilityInfo,
 } from 'react-native';
@@ -741,7 +740,7 @@ export default function CompanionScreen() {
       {/* Daily limit — after a send, or the exhausted upgrade row. Idle
           full quota stays mute. */}
       {showDailyLimit && (dailyLimitExhausted ? (
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           onPress={() => {
@@ -752,7 +751,7 @@ export default function CompanionScreen() {
           accessibilityLabel={dailyLimitAccessibilityLabel}
         >
           {dailyLimitContent}
-        </TouchableOpacity>
+        </PressScale>
       ) : (
         <View
           accessible

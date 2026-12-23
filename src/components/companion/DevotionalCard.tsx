@@ -3,13 +3,14 @@
  * Shows day number, date, title, and scripture.
  * Tapping navigates to the referenced devotional day or journal.
  */
-import { Pressable, View, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from "expo-router";
 import { useTheme } from "@/lib/theme";
 import { alpha } from "@/components/ui";
+import { PressScale } from "@/components/ui/PressScale";
 import { Radius } from "@/constants/radius";
-import { Spacing } from "@/constants/spacing";
+import { PressOpacity, Spacing } from "@/constants/spacing";
 import { FontFamily, FontSize } from "@/constants/fonts";
 import type { DeepLinkData } from "@/lib/parse-deep-links";
 import { smartQuotes } from '@/lib/smart-quotes';
@@ -44,20 +45,21 @@ export function DevotionalCard({ data }: Props) {
     : "";
 
   return (
-    <Pressable
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`Open Day ${data.dayNumber} ${data.type === "journal" ? "journal entry" : "reading"}, ${data.preview.title}`}
-      style={({ pressed }) => ({
-        backgroundColor: alpha(colors.accent, pressed ? 0.12 : 0.06),
+      style={{
+        backgroundColor: alpha(colors.accent, 0.06),
         borderRadius: Radius.md,
         paddingHorizontal: Spacing['3'],
         paddingVertical: Spacing['2'],
         marginTop: Spacing['3'],
         minHeight: Spacing['11'],
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: alpha(colors.accent, pressed ? 0.35 : 0.22),
-      })}
+        borderColor: alpha(colors.accent, 0.22),
+      }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing['1.5'] }}>
         <Text
@@ -97,6 +99,6 @@ export function DevotionalCard({ data }: Props) {
           {data.preview.scripture}
         </Text>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
