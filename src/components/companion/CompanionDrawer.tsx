@@ -23,6 +23,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
@@ -274,7 +275,7 @@ function ConversationActionPanel({
               {title}
             </Text>
           </View>
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             onPress={onClose}
             style={styles.headerClose}
@@ -282,13 +283,13 @@ function ConversationActionPanel({
             accessibilityLabel="Close options"
           >
             <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         <View style={styles.actionScrollContent}>
           {mode === 'actions' && (
             <View style={styles.actionButtonGroup}>
-              <TouchableOpacity
+              <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={onPin}
                 style={[styles.actionButton, { borderColor: colors.border, backgroundColor: alpha(colors.accent, 0.08) }]}
@@ -301,9 +302,9 @@ function ConversationActionPanel({
                 <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>
                   {isPinned ? 'Move this chat out of Starred' : 'Keep this chat easy to find'}
                 </Text>
-              </TouchableOpacity>
+              </PressScale>
 
-              <TouchableOpacity
+              <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={onStartRename}
                 style={[styles.actionButton, { borderColor: colors.border }]}
@@ -311,10 +312,10 @@ function ConversationActionPanel({
                 accessibilityLabel="Rename conversation"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>Rename</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this thread a clearer title</Text>
-              </TouchableOpacity>
+                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this chat a clearer title</Text>
+              </PressScale>
 
-              <TouchableOpacity
+              <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={onStartDelete}
                 style={[styles.actionButton, { borderColor: alpha(colors.error, 0.35), backgroundColor: alpha(colors.error, 0.08) }]}
@@ -323,7 +324,7 @@ function ConversationActionPanel({
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.error }]}>Delete</Text>
                 <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this conversation permanently</Text>
-              </TouchableOpacity>
+              </PressScale>
             </View>
           )}
 
@@ -339,29 +340,23 @@ function ConversationActionPanel({
                 style={{ fontFamily: FontFamily.body }}
               />
               <View style={styles.actionFooterRow}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <Button
+                  variant="secondary"
+                  shape="pill"
+                  label="Cancel"
                   onPress={onClose}
-                  style={[styles.secondaryAction, { borderColor: colors.border }]}
-                  accessibilityRole="button"
+                  style={styles.footerButton}
                   accessibilityLabel="Cancel rename"
-                >
-                  <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={canSaveRename ? PressOpacity.default : PressOpacity.none}
-                  onPress={canSaveRename ? onConfirmRename : undefined}
+                />
+                <Button
+                  shape="pill"
+                  label="Save"
+                  haptic={false}
                   disabled={!canSaveRename}
-                  style={[
-                    styles.primaryAction,
-                    { backgroundColor: canSaveRename ? colors.accent : alpha(colors.textMuted, 0.25) },
-                  ]}
-                  accessibilityRole="button"
+                  onPress={onConfirmRename}
+                  style={styles.footerButton}
                   accessibilityLabel="Save conversation title"
-                  accessibilityState={{ disabled: !canSaveRename }}
-                >
-                  <Text style={[styles.primaryActionText, { color: colors.background }]}>Save</Text>
-                </TouchableOpacity>
+                />
               </View>
             </View>
           )}
@@ -370,24 +365,23 @@ function ConversationActionPanel({
             <View style={styles.actionButtonGroup}>
               <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This permanently removes the conversation from your history.</Text>
               <View style={styles.actionFooterRow}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <Button
+                  variant="secondary"
+                  shape="pill"
+                  label="Cancel"
                   onPress={onClose}
-                  style={[styles.secondaryAction, { borderColor: colors.border }]}
-                  accessibilityRole="button"
+                  style={styles.footerButton}
                   accessibilityLabel="Cancel delete"
-                >
-                  <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                />
+                <Button
+                  variant="destructive"
+                  shape="pill"
+                  label="Delete"
+                  haptic={false}
                   onPress={onConfirmDelete}
-                  style={[styles.primaryAction, { backgroundColor: colors.error }]}
-                  accessibilityRole="button"
+                  style={styles.footerButton}
                   accessibilityLabel="Permanently delete conversation"
-                >
-                  <Text style={[styles.primaryActionText, { color: colors.background }]}>Delete</Text>
-                </TouchableOpacity>
+                />
               </View>
             </View>
           )}
@@ -659,7 +653,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
               Chats
             </Text>
             {docked ? null : (
-              <TouchableOpacity
+              <PressScale
                 onPress={handleCloseHistory}
                 activeOpacity={PressOpacity.default}
                 style={styles.headerClose}
@@ -667,12 +661,12 @@ export const CompanionDrawer = memo(function CompanionDrawer({
                 accessibilityLabel="Close history"
               >
                 <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
-              </TouchableOpacity>
+              </PressScale>
             )}
           </View>
         )}
 
-        <TouchableOpacity
+        <PressScale
           onPress={handleDrawerNewChat}
           activeOpacity={PressOpacity.default}
           style={[styles.newChatButton, { borderBottomColor: colors.border }]}
@@ -683,7 +677,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           <Text style={[styles.newChatLabel, { color: colors.accent }]}>
             New Chat
           </Text>
-        </TouchableOpacity>
+        </PressScale>
 
         <View style={[styles.searchRow, { borderBottomColor: colors.border, backgroundColor: colors.inputBackground }]}>
           <MagnifyingGlassIcon size={IconSize.md} color={colors.textMuted} weight="light" />
@@ -700,14 +694,14 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             autoCapitalize="none"
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity
+            <PressScale
               onPress={() => setSearchQuery('')}
               style={styles.searchClear}
               accessibilityRole="button"
               accessibilityLabel="Clear search"
             >
               <XIcon size={IconSize.md} color={colors.textMuted} weight="bold" />
-            </TouchableOpacity>
+            </PressScale>
           )}
         </View>
 
@@ -994,28 +988,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  secondaryAction: {
+  footerButton: {
     flex: 1,
-    minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryAction: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
-  },
-  primaryActionText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
   },
   deleteCopy: {
     fontFamily: FontFamily.body,

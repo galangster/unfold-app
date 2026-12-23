@@ -30,7 +30,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(source).toContain('accessibilityLabel={`Conversation options for ${title}`}');
     expect(source).toContain('onLongPress={handleLongPress}');
     expect(actionPanel).toContain('accessibilityRole="button"');
-    expect(actionPanel).toContain('accessibilityState={{ disabled: !canSaveRename }}');
+    expect(actionPanel).toContain('disabled={!canSaveRename}');
     expect(actionPanel).toContain('accessibilityLabel="Permanently delete conversation"');
     expect(source).not.toContain('ActionSheetIOS');
     expect(source).not.toContain('Alert.prompt');
