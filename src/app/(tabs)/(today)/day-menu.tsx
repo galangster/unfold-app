@@ -296,6 +296,7 @@ function DayRow({
       ]}
     >
       <TouchableOpacity activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
+        accessibilityRole="button"
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}

@@ -258,6 +258,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                   const isLocked = !isPremium && theme.id !== 'gold';
                   return (
                     <TouchableOpacity activeOpacity={PressOpacity.default}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
                       key={theme.id}
                       onPress={() => {
                         if (isLocked) {
@@ -394,6 +396,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                 const isSelected = (user?.readingFont ?? 'source-serif') === font.id;
                 return (
                   <TouchableOpacity activeOpacity={PressOpacity.default}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
                     key={font.id}
                     onPress={() => {
                       if (!isPremium) {

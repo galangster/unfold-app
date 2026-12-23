@@ -246,7 +246,7 @@ export function ScriptureTapSheet({
     >
       <GestureHandlerRootView style={s.container}>
         {/* Backdrop */}
-        <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onClose} style={s.backdrop} />
+        <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={onClose} style={s.backdrop} />
 
         {/* Sheet shell owns mount/unmount layout animation; inner sheet owns gesture transform. */}
         <Animated.View

@@ -100,6 +100,7 @@ export function FolderChips({
       {breadcrumbs.length > 0 && (
         <View style={[styles.breadcrumbRow, compact && { paddingHorizontal: 0 }]}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onDrillInto?.(null);
@@ -116,6 +117,8 @@ export function FolderChips({
               <View key={crumb.id} style={styles.breadcrumbSegment}>
                 <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight="bold" />
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isLast }}
                   onPress={() => {
                     if (!isLast) {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

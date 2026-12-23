@@ -253,6 +253,7 @@ export function RemindersSection() {
             taps open the schedule screen and the inner toggle wins
             via RN's responder system (no bubble, no double-fire). */}
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={PressOpacity.default}
           onPress={handleOpenMiddaySchedule}
           style={{
@@ -325,6 +326,7 @@ export function RemindersSection() {
             no inner toggle (pure upsell); granted state has a nested
             toggle that wins via RN's responder system. */}
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={PressOpacity.default}
           onPress={handleOpenEveningSchedule}
           style={{

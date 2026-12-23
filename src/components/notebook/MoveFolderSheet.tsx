@@ -235,6 +235,8 @@ export function MoveFolderSheet({
       <GestureHandlerRootView style={styles.modalContainer}>
         {/* Transparent dismiss area (tap above sheet to close) */}
         <TouchableOpacity
+          accessibilityLabel="Close without moving"
+          accessibilityRole="button"
           style={styles.dismissArea}
           activeOpacity={PressOpacity.none}
           onPress={dismissSheet}

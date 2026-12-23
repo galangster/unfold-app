@@ -4493,7 +4493,7 @@ function OnboardingFlow() {
       {/* DEV: Floating step picker — jump to any onboarding screen */}
       {__DEV__ && (
         <>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => setDevStepPickerVisible(!devStepPickerVisible)}
             style={{
               position: 'absolute',
@@ -4527,7 +4527,7 @@ function OnboardingFlow() {
                 overflow: 'hidden',
               }}
             >
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
                   paddingVertical: Spacing[2],
@@ -4550,7 +4550,7 @@ function OnboardingFlow() {
                 {ALL_STEPS.map((s) => {
                   const isFiltered = !STEPS.find((fs) => fs.id === s.id);
                   return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={s.id}
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);
