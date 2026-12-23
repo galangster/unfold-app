@@ -591,6 +591,25 @@ describe('CheckInSheet keeps what the reader has given', () => {
     expect(value(tree)).toBe('Grateful anyway');
   });
 
+  it('offers Continue only to a reader who came back', async () => {
+    const continueButtons = (t: renderer.ReactTestRenderer) =>
+      t.root.findAll((node) => node.type === TouchableOpacity && node.findAllByProps({ children: 'Continue' }).length > 0);
+    const tree = await open();
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Good');
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Work stress');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain('Anything on your heart?');
+    await press(tree, 'Back');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain(props.question);
+  });
+
   it('asks before it closes over words that are not saved', async () => {
     const tree = await open();
     await press(tree, 'Good');

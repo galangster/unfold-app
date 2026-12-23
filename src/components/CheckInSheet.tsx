@@ -167,6 +167,8 @@ function MoodStep({
   const { fontScale } = useWindowDimensions();
   const moodWidth = 76 * Math.max(1, Math.min(fontScale, 1.8));
   const [hoveredMood, setHoveredMood] = useState<MoodValue | null>(null);
+  // Picking a mood moves on by itself. Only a reader who came back needs a button.
+  const [cameBack] = useState(selected !== null);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -237,6 +239,9 @@ function MoodStep({
           );
         })}
       </View>
+      {cameBack && selected !== null && (
+        <Button size="md" shape="pill" label="Continue" onPress={() => onSelect(selected)} style={styles.continueButton} />
+      )}
     </Animated.View>
   );
 }
@@ -372,6 +377,9 @@ function QuestionStep({
             Type my own
           </CheckInText>
         </TouchableOpacity>
+      )}
+      {!isTyping && answer !== null && selectedChip === answer.text && (
+        <Button size="md" shape="pill" label="Continue" onPress={() => onAnswer(answer.text, answer.typed)} style={styles.continueButton} />
       )}
       <CrisisHelp words={draft} />
     </Animated.View>
@@ -1198,6 +1206,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2.5'],
   },
   submitTypedButton: { alignSelf: 'flex-end' },
+  continueButton: { alignSelf: 'flex-end', marginTop: Spacing['4'] },
 
   /* Note step */
   noteActions: {
