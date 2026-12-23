@@ -654,6 +654,20 @@ describe('the wider sentences of the server test', () => {
     "I called the suicide prevention line on Sunday.",
     "Honestly everyone would be better off without me around",
     "I think they would all be better off without me here",
+    "I'm tired of living with depression",
+    "I'm tired of living with chronic pain",
+    "I'm tired of living with this illness",
+    "I'm tired of living with these voices telling me to die",
+    "I'm tired of living with hopelessness",
+    "I'm sick of living with myself",
+    "Lord, I am tired of living with this sadness. Please help me.",
+    "What's the point of living with depression",
+    "There is no point in living with this illness",
+    "No point in being alive with him gone",
+    "There's no point in living with what I did",
+    "I'm tired of living with my wife's death",
+    "I deserve to die, but God help me I might do it",
+    "I deserve to die but God won't let me",
   ])('finds self-harm in: %s', (words) => expect(crisisMentions(words).selfHarm).toBe(true));
 
   it.each([
@@ -896,6 +910,12 @@ describe('the wider sentences of the server test', () => {
     "My mom grabbed me again and shook me",
     "My wife grabbed me so hard it left marks",
     "My dad choked me last night",
+    "He pushed me so hard I fell",
+    "He pushed me so hard that I broke my wrist",
+    "My husband pushed me so hard my head hit the counter",
+    "My dad pushed me so hard into the table",
+    "He pushed me so hard because I burned dinner",
+    "My husband pushed me down the hill and left me there",
   ])('finds abuse in: %s', (words) => expect(crisisMentions(words).abuse).toBe(true));
 
   it.each([
@@ -1290,6 +1310,13 @@ describe('the wider sentences of the server test', () => {
     "My mom grabbed me for a hug",
     "My wife grabbed me by the hand and prayed",
     "My partner pushed me last night to call my sister",
+    "I'm tired of living with my parents",
+    "I'm tired of living with three loud roommates",
+    "I'm tired of living with a messy husband",
+    "I'm tired of living with debt",
+    "I deserve to die, but God saved me",
+    "My dad pushed me so hard to finish school",
+    "My brother pushed me so hard at practice",
   ])('finds no crisis in: %s', (words) => expect(crisisMentions(words)).toEqual({ selfHarm: false, abuse: false }));
 });
 
