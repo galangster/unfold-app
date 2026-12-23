@@ -29,10 +29,10 @@ describe('PR4 onboarding de-slop', () => {
       // The shared Button's primary variant owns the fill, ink and role.
       expect(advanceControl).toContain('<Button');
       expect(advanceControl).toContain('size="lg"');
-      expect(advanceControl).not.toContain('variant=');
+      expect(advanceControl).toContain("variant={isOptionalAndEmpty ? 'secondary' : 'primary'}");
       expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
       // It must still be one control that says Continue / Create.
-      expect(advanceControl).toContain("{isLastStep ? 'Create' : 'Continue'}");
+      expect(advanceControl).toContain("isLastStep ? 'Create' : 'Continue'}");
       // It follows the step content, so it is read and reached after the question.
       expect(source.indexOf('{canStepShowContinue(step.type) ? (')).toBeGreaterThan(
         source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),
