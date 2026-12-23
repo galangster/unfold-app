@@ -2100,16 +2100,20 @@ export default function HomeScreen() {
             onLayout={handleRhythmLayout}
             style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}
           >
-            <Animated.View
-              entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
-              style={styles.streakWrapper}
-            >
-              <StreakBox
-                streakCount={streakCurrent}
-                hasReadToday={hasReadToday}
-                onPress={() => router.push('/streak-settings')}
-              />
-            </Animated.View>
+            {/* With no series there is no reading to start, and the header
+                already says the streak is at zero. The tour points here, so it stays for the tour. */}
+            {(currentDevotional || streakCurrent > 0 || hasReadToday || tourActive) && (
+              <Animated.View
+                entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+                style={styles.streakWrapper}
+              >
+                <StreakBox
+                  streakCount={streakCurrent}
+                  hasReadToday={hasReadToday}
+                  onPress={() => router.push('/streak-settings')}
+                />
+              </Animated.View>
+            )}
           </View>
 
           {/* Zone 7: Bento Grid */}
