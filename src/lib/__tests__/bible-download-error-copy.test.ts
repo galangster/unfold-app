@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => ({
 
 describe('mapBibleDownloadError', () => {
   it('returns the generic fallback for null (no error)', () => {
-    expect(mapBibleDownloadError(null)).toBe('Something went wrong. Please try again.');
+    expect(mapBibleDownloadError(null)).toBe("The download didn't finish. Please try again.");
   });
 
   it.each([
@@ -51,7 +51,7 @@ describe('mapBibleDownloadError', () => {
 
   it('falls back to the generic message for an unrecognized error', () => {
     expect(mapBibleDownloadError('Something bizarre happened')).toBe(
-      'Something went wrong. Please try again.',
+      "The download didn't finish. Please try again.",
     );
   });
 });

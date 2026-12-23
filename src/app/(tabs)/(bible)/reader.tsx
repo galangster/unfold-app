@@ -1531,7 +1531,7 @@ export default function BibleReaderScreen() {
         ) : null}
         <View ref={verseContentRootRef} collapsable={false} style={[readerFrameStyle, styles.versesContent]}>
         {!isDbReady ? (
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
+          <View style={{ flex: 1 }}>
             <DownloadBibleSheet
               visible
               onComplete={() => {}}
