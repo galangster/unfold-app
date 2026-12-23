@@ -101,7 +101,7 @@ function LifeUpdateForm() {
                 writeDraft(value);
               }} />
               {readDraft() !== null && (
-                <Button variant="ghost" label="Discard unfinished edits" onPress={() => {
+                <Button variant="ghost" quiet label="Discard unfinished edits" onPress={() => {
                   Alert.alert('Discard these edits?', 'Your saved life context will stay unchanged.', [
                     { text: 'Keep editing', style: 'cancel' },
                     { text: 'Discard', style: 'destructive', onPress: () => {
@@ -123,7 +123,7 @@ function LifeUpdateForm() {
               <>
                 <Button size="lg" label={newSeries ? 'Save and create series' : 'Save update'} disabled={!canSaveLifeContext(text)} onPress={() => finish(true)} />
                 {/* Without a series to start, skipping is the same as Close. */}
-                {newSeries && <Button variant="ghost" label="Skip for now" accessibilityHint="Keeps your saved context and creates the series" onPress={() => finish(false)} />}
+                {newSeries && <Button variant="ghost" quiet label="Skip for now" accessibilityHint="Keeps your saved context and creates the series" onPress={() => finish(false)} />}
               </>
             )}
           </View>
