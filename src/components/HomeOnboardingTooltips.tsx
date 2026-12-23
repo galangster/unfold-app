@@ -560,6 +560,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
+                hitSlop={{ top: 10, bottom: 10, left: 8 }}
                 style={styles.skipButton}
               >
                 <Text
