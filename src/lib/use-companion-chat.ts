@@ -57,12 +57,14 @@ function announceWithCrisisLines(spoken: string, content: string) {
 /**
  * Outcome of a sendMessage call:
  *  'sent'  — a companion response was received (including a user-stopped partial)
+ *  'cut'   — part of a response arrived and then it broke off. The reader asks
+ *             again to get the rest, so it uses no daily message.
  *  'noop'  — early return (empty text or already streaming)
  *  'error' — no usable companion response was received
  *  'crisis' — no response arrived, and the app showed its own crisis reply.
  *             It is not a companion response, so it uses no daily message.
  */
-export type SendOutcome = 'sent' | 'noop' | 'error' | 'crisis';
+export type SendOutcome = 'sent' | 'cut' | 'noop' | 'error' | 'crisis';
 
 /**
  * A regenerate turn rewrites an existing companion reply under its own id
@@ -771,7 +773,7 @@ export function useCompanionChat() {
               setError(`${serverErrorMessage} Your reply may be incomplete.`);
             }
             announceWithCrisisLines(crisis.spoken, `Companion reply interrupted. ${serverErrorMessage}`);
-            return 'sent';
+            return 'cut';
           }
           if (failReply({
             status: 'error',
@@ -800,7 +802,7 @@ export function useCompanionChat() {
             setError(`${COMPANION_ERROR_CONNECTION} Your reply may be incomplete.`);
           }
           announceWithCrisisLines(crisis.spoken, accumulatedText);
-          streamSucceeded = true; // partial kept — skip the fallback below
+          return 'cut'; // partial kept, so no fallback request
         }
 
         // ── Fallback: non-streaming ──────────────────────────────────────
@@ -895,7 +897,7 @@ export function useCompanionChat() {
               ? undefined
               : COMPANION_ERROR_CONNECTION,
           });
-          if (hasPartial) return 'sent';
+          if (hasPartial) return inFlightRequest.stoppedByUser ? 'sent' : 'cut';
           return crisis.kind === 'reply' ? 'crisis' : 'error';
         } else {
           const analyzed = analyzeNetworkError(err);
@@ -920,7 +922,7 @@ export function useCompanionChat() {
               crisis.spoken,
               `Connection interrupted. ${userFriendlyMessage} Your reply may be incomplete.`,
             );
-            return 'sent';
+            return 'cut';
           }
           if (failReply({
             status: 'error',

@@ -5,6 +5,7 @@
  * keeps the daily limit.
  */
 import React from 'react';
+import { AppState } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 type Message = { id: string; role: 'user' | 'companion'; content: string; status: string };
@@ -164,6 +165,22 @@ describe('Ask crisis conversation past the daily limit', () => {
     expect(paywallShown(tree)).toBe(false);
   });
 
+  it('says when messages come back, and shows them once the new day starts', async () => {
+    const listeners: ((status: 'active') => void)[] = [];
+    const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (status: 'active') => void) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    }) as never);
+    const tree = render();
+    const words = () => JSON.stringify(tree.toJSON());
+    expect(words()).toContain("Today's 10 messages are used. More tomorrow, or upgrade.");
+
+    mockQuota.remaining = 10;
+    act(() => listeners.forEach((listener) => listener('active')));
+    expect(words()).not.toContain('messages are used');
+    listen.mockImplementation((() => ({ remove: jest.fn() })) as never);
+  });
+
   it('sends a later message in a crisis conversation after the limit', async () => {
     mockChat.messages = [
       { id: 'u1', role: 'user', content: CRISIS_TEXT, status: 'complete' },
@@ -216,5 +233,13 @@ describe('Ask crisis conversation past the daily limit', () => {
     render();
     expect(await send(PLAIN_TEXT)).toBe(true);
     expect(mockIncrement).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses no free message for a reply that broke off part way', async () => {
+    mockQuota.remaining = 3;
+    mockSend.mockResolvedValue('cut');
+    render();
+    expect(await send(PLAIN_TEXT)).toBe(true);
+    expect(mockIncrement).not.toHaveBeenCalled();
   });
 });

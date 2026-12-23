@@ -237,6 +237,25 @@ describe('CompanionMessageContent error rows', () => {
   });
 });
 
+describe('CompanionMessageContent crisis lines', () => {
+  const HELP = 'Please call or text 988 now.';
+  const shown = (message: CompanionMessage, isStreaming = false) => {
+    let tree: any;
+    act(() => { tree = renderer.create(liveMessageElement(message, { isStreaming })); });
+    return tree.root.findAllByProps({ testID: 'companion-crisis-lines' }).length > 0;
+  };
+
+  it('puts the buttons under a finished reply and under one cut off part way', () => {
+    expect(shown(companionMessage('complete', HELP))).toBe(true);
+    expect(shown({ ...companionMessage('error', HELP), interrupted: true })).toBe(true);
+    expect(shown(companionMessage('complete', 'Read Psalm 13.'))).toBe(false);
+  });
+
+  it('waits for the reply to finish, so nothing moves under a tap', () => {
+    expect(shown(companionMessage('streaming', HELP), true)).toBe(false);
+  });
+});
+
 describe('CompanionMessageContent streaming reply', () => {
   it('shows one static, hidden ellipsis while a reply is waiting for its first token', () => {
     let tree: any;

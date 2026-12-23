@@ -23,6 +23,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
 import { DevotionalCard } from './DevotionalCard';
+import { CrisisLineButtons } from './CrisisLineButtons';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
 import { settleStreamingText, splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
@@ -151,6 +152,7 @@ export function CompanionMessageContent({
               onVersePress={onVersePress ?? noopVersePress}
             />
           )}
+          <CrisisLineButtons text={interruptedReply} />
           {errorText.length > 0 && (
             <View accessibilityRole="alert" style={errorBoxStyle}>
               <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
@@ -198,6 +200,7 @@ export function CompanionMessageContent({
               )}
             </>
           )}
+          {isComplete && <CrisisLineButtons text={shownContent} />}
           {isComplete && deepLinkCards?.map((dl, i) => (
             <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
           ))}
