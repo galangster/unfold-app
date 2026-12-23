@@ -27,6 +27,7 @@ import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
 import { referenceToRoute } from '@/lib/bible-constants';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
+import { Fixed } from '@/constants/colors';
 
 export interface SavedScripturePassage {
   text: string;
@@ -389,7 +390,7 @@ export function ScriptureTapSheet({
                   <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
                   <View style={s.explainCtaTextGroup}>
                     <Text style={[s.explainCtaText, { color: colors.text }]}>Explain this passage</Text>
-                    <Text style={[s.explainCtaSubtext, { color: colors.textSubtle }]}>Meaning, context, and a prompt for prayer</Text>
+                    <Text style={[s.explainCtaSubtext, { color: colors.textMuted }]}>Meaning, context, and a prompt for prayer</Text>
                   </View>
                   <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
                 </TouchableOpacity>
@@ -445,7 +446,7 @@ const s = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: Fixed.scrim,
   },
   sheetShell: {
     position: 'absolute',

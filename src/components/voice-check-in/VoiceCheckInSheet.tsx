@@ -77,6 +77,7 @@ import {
   meterToLevel,
 } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'microphone' | 'recording' | 'send';
@@ -939,7 +940,7 @@ export function VoiceCheckInSheet({
               <Text style={[styles.secondaryButtonText, { color: colors.error }]}>Delete</Text>
             </TouchableOpacity>
           </View>
-          <Text style={[styles.retentionNote, { color: colors.textHint }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
+          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
         </View>
       ) : null}
       <TouchableOpacity
@@ -998,7 +999,7 @@ export function VoiceCheckInSheet({
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
           onPress={() => void closeSheet()}
-          style={[styles.backdrop, { backgroundColor: alpha('#000000', isDark ? 0.46 : 0.28) }]}
+          style={[styles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
           <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
@@ -1049,7 +1050,7 @@ export function VoiceCheckInSheet({
               {phase === 'saved' && renderSaved()}
               {phase === 'error' && renderError()}
 
-              <Text style={[styles.privacyLine, { color: colors.textHint }]}>
+              <Text style={[styles.privacyLine, { color: colors.textMuted }]}>
                 {demoMode ? 'Demo · microphone and network off' : 'Audio removed after saving · transcript stays until you delete it'}
               </Text>
             </ScrollView>

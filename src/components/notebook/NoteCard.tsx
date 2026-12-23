@@ -128,7 +128,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
 
             <View style={styles.metadataRow}>
               <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
-              <Text style={[styles.metadataText, { color: colors.textSubtle }]}>
+              <Text style={[styles.metadataText, { color: colors.textMuted }]}>
                 {`${categoryConfig.label} · ${relativeDate}`}
               </Text>
 
@@ -139,7 +139,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
               ))}
 
               {extraTagCount > 0 && (
-                <Text style={[styles.metadataText, { color: colors.textSubtle }]}>
+                <Text style={[styles.metadataText, { color: colors.textMuted }]}>
                   +{extraTagCount} more
                 </Text>
               )}

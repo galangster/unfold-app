@@ -34,6 +34,7 @@ import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
+import { Fixed } from '@/constants/colors';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
 function shortenSupportId(id: string): string {
@@ -296,12 +297,12 @@ export function SupportSection() {
                   paddingVertical: Spacing['1.5'],
                   borderRadius: Radius.full,
                   // The same neutral pill as the Bible reader's copy toast.
-                  backgroundColor: isDark ? '#3A3A3C' : 'rgba(30, 30, 30, 0.92)',
+                  backgroundColor: Fixed.toolbarDark,
                 },
                 elevated('md', isDark),
               ]}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, letterSpacing: Tracking.wide, color: '#FFFFFF' }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, letterSpacing: Tracking.wide, color: Fixed.white }}>
                 {COPIED_MESSAGE}
               </Text>
             </Animated.View>

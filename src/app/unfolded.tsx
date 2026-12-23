@@ -45,7 +45,7 @@ import { format } from 'date-fns';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Duration, Loop, Narrative } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -53,6 +53,9 @@ import { logger } from '@/lib/logger';
 import { computeRecapData, type RecapData } from '@/lib/recap-stats';
 import { recapClosingMessage, recapLongRhythmDays } from '@/lib/series-length-copy';
 import { SparkleBurst } from '@/components/SparkleBurst';
+import { DarkColors } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Glow } from '@/constants/shadows';
 
 const TOTAL_CARDS = 8;
 const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
@@ -67,18 +70,6 @@ const recapCardAccessibilityActions = [
 // ─── Color System ────────────────────────────────────────────
 // Each card has its own distinct mood — not just gold on black
 
-const PALETTE = {
-  black: '#08080A',
-  offBlack: '#0C0A08',
-  gold: '#C8A55C',
-  goldDim: 'rgba(200, 165, 92, 0.15)',
-  cream: '#F5F0EB',
-  warmWhite: 'rgba(255,255,255,0.85)',
-  mutedWhite: 'rgba(255,255,255,0.55)',
-  dimWhite: 'rgba(255,255,255,0.35)',
-  faintWhite: 'rgba(255,255,255,0.2)',
-  ghostWhite: 'rgba(255,255,255,0.08)',
-};
 
 // Full-screen gradient per card — dramatic, not subtle
 const CARD_BACKGROUNDS = [
@@ -102,14 +93,14 @@ const CARD_BACKGROUNDS = [
 
 // Accent colors per card — breaks the monotone gold
 const CARD_ACCENTS = [
-  PALETTE.gold,                // Hook
+  DarkColors.accent,                // Hook
   '#D4A84B',                   // Days: warmer gold
-  PALETTE.gold,                // Archetype: classic gold
+  DarkColors.accent,                // Archetype: classic gold
   '#6BB3C9',                   // Scripture: teal
   '#C97B8B',                   // Heart: rose
   '#7BC98B',                   // Journal: sage green
   '#D98B4B',                   // Streak: ember orange
-  PALETTE.gold,                // Closing: gold
+  DarkColors.accent,                // Closing: gold
 ];
 
 // ─── Animated Counter ─────────────────────────────────────────
@@ -215,7 +206,7 @@ const FloatingEmber = React.memo(function FloatingEmber({ index, color }: { inde
       index * 150,
       withRepeat(
         withSequence(
-          withTiming(0.3 + (index % 4) * 0.12, { duration: 1200, easing: Easing.out(Easing.ease) }),
+          withTiming(0.3 + (index % 4) * 0.12, { duration: Loop.breath, easing: Easing.out(Easing.ease) }),
           withTiming(0, { duration: riseDuration * 0.3, easing: Easing.in(Easing.ease) }),
         ),
         -1,
@@ -287,8 +278,8 @@ function PulsingRing({ delay, size, color }: { delay: number; size: number; colo
       delay,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: 2500, easing: Easing.out(Easing.ease) }),
-          withTiming(0.6, { duration: 2500, easing: Easing.in(Easing.ease) }),
+          withTiming(1, { duration: Loop.float, easing: Easing.out(Easing.ease) }),
+          withTiming(0.6, { duration: Loop.float, easing: Easing.in(Easing.ease) }),
         ),
         -1,
         true,
@@ -298,8 +289,8 @@ function PulsingRing({ delay, size, color }: { delay: number; size: number; colo
       delay,
       withRepeat(
         withSequence(
-          withTiming(0.4, { duration: 2500, easing: Easing.out(Easing.ease) }),
-          withTiming(0.08, { duration: 2500, easing: Easing.in(Easing.ease) }),
+          withTiming(0.4, { duration: Loop.float, easing: Easing.out(Easing.ease) }),
+          withTiming(0.08, { duration: Loop.float, easing: Easing.in(Easing.ease) }),
         ),
         -1,
         true,
@@ -348,8 +339,8 @@ function Reveal({
   const translateY = useSharedValue(from);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) }));
-    translateY.value = withDelay(delay, withTiming(0, { duration: 600, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) }));
+    translateY.value = withDelay(delay, withTiming(0, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) }));
   }, []);
 
   const animStyle = useAnimatedStyle(() => ({
@@ -370,8 +361,8 @@ function CardContent({ children, visible }: { children: React.ReactNode; visible
 
   useEffect(() => {
     if (visible) {
-      opacity.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
-      scale.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
+      opacity.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+      scale.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
     } else {
       opacity.value = 0;
       scale.value = 0.94;
@@ -408,16 +399,16 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 
   useEffect(() => {
     // Dramatic scale-in for title
-    titleOpacity.value = withDelay(300, withTiming(1, { duration: 1000, easing: Easing.out(Easing.cubic) }));
-    titleScale.value = withDelay(300, withTiming(1, { duration: 1000, easing: Easing.out(Easing.cubic) }));
+    titleOpacity.value = withDelay(300, withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }));
+    titleScale.value = withDelay(300, withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }));
     // Gold line expands
-    lineWidth.value = withDelay(1200, withTiming(60, { duration: 800, easing: Easing.out(Easing.cubic) }));
+    lineWidth.value = withDelay(1200, withTiming(60, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) }));
     // Name appears
-    nameOpacity.value = withDelay(1600, withTiming(1, { duration: 800 }));
+    nameOpacity.value = withDelay(1600, withTiming(1, { duration: Narrative.linger }));
     // Date
-    dateOpacity.value = withDelay(2200, withTiming(1, { duration: 800 }));
+    dateOpacity.value = withDelay(2200, withTiming(1, { duration: Narrative.linger }));
     // Teaser
-    teaserOpacity.value = withDelay(2800, withTiming(1, { duration: 1000 }));
+    teaserOpacity.value = withDelay(2800, withTiming(1, { duration: Narrative.sweep }));
   }, []);
 
   const titleStyle = useAnimatedStyle(() => ({
@@ -551,10 +542,10 @@ function ArchetypeCard({ data }: { data: RecapData }) {
   const revealOpacity = useSharedValue(0);
 
   useEffect(() => {
-    revealOpacity.value = withDelay(400, withTiming(1, { duration: 800 }));
+    revealOpacity.value = withDelay(400, withTiming(1, { duration: Narrative.linger }));
     revealScale.value = withDelay(
       400,
-      withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) }),
     );
   }, []);
 
@@ -573,7 +564,7 @@ function ArchetypeCard({ data }: { data: RecapData }) {
       </View>
 
       <Reveal delay={0}>
-        <Text style={[s.label, { color: PALETTE.dimWhite, zIndex: 1 }]}>YOU ARE</Text>
+        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: 1 }]}>YOU ARE</Text>
       </Reveal>
 
       {/* The big archetype name — this is THE moment */}
@@ -775,7 +766,7 @@ function HeartCard({ data }: { data: RecapData }) {
       ) : (
         <>
           <ScaleReveal delay={250}>
-            <HeartIcon size={IconSize['6xl']} color={PALETTE.dimWhite} weight="thin" />
+            <HeartIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
           </ScaleReveal>
           <Reveal delay={500}>
             <Text style={s.emptyText}>
@@ -857,7 +848,7 @@ function JournalCard({ data }: { data: RecapData }) {
       ) : (
         <>
           <ScaleReveal delay={250}>
-            <PencilLineIcon size={IconSize['6xl']} color={PALETTE.dimWhite} weight="thin" />
+            <PencilLineIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
           </ScaleReveal>
           <Reveal delay={500}>
             <Text style={s.emptyText}>
@@ -905,7 +896,7 @@ function StreakCard({ data }: { data: RecapData }) {
 
           {data.currentStreak > 0 && (
             <Reveal delay={750}>
-              <View style={[s.streakBadge, { backgroundColor: `${accent}20` }]}>
+              <View style={[s.streakBadge, { backgroundColor: alpha(accent, 0.13) }]}>
                 <FireIcon size={IconSize.sm} color={accent} weight="fill" />
                 <Text style={[s.streakBadgeText, { color: accent }]}>
                   {data.currentStreak} day streak right now
@@ -923,7 +914,7 @@ function StreakCard({ data }: { data: RecapData }) {
       ) : (
         <>
           <ScaleReveal delay={250}>
-            <FireIcon size={IconSize['6xl']} color={PALETTE.dimWhite} weight="thin" />
+            <FireIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
           </ScaleReveal>
           <Reveal delay={500}>
             <Text style={s.emptyText}>
@@ -1002,7 +993,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         <SparkleBurst
           trigger={showBurst}
           particleCount={32}
-          palette={[PALETTE.gold, PALETTE.cream, PALETTE.cream]}
+          palette={[DarkColors.accent, DarkColors.text, DarkColors.text]}
           style={s.finaleBurst}
         />
       )}
@@ -1028,7 +1019,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         style={s.shareButton}
         activeOpacity={PressOpacity.default}
       >
-        <ShareNetworkIcon size={IconSize.lg} color={PALETTE.black} weight="bold" />
+        <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
         <Text style={s.shareButtonText}>
           {isSharing ? 'Preparing...' : 'Share your story'}
         </Text>
@@ -1263,7 +1254,7 @@ export default function UnfoldedScreen() {
 
   const bg = CARD_BACKGROUNDS[currentCard] ?? CARD_BACKGROUNDS[0];
   const cardDuration = CARD_DURATIONS[currentCard] ?? 6000;
-  const emberColor = useMemo(() => CARD_ACCENTS[currentCard] ?? PALETTE.gold, [currentCard]);
+  const emberColor = useMemo(() => CARD_ACCENTS[currentCard] ?? DarkColors.accent, [currentCard]);
   const cardSurface = (
   <Animated.View
     style={[s.cardArea, swipeAnimStyle]}
@@ -1325,7 +1316,7 @@ export default function UnfoldedScreen() {
               accessibilityLabel="Close stories"
               accessibilityRole="button"
             >
-              <XIcon size={IconSize.lg} color="rgba(255,255,255,0.6)" weight="bold" />
+              <XIcon size={IconSize.lg} color={DarkColors.textMuted} weight="bold" />
             </TouchableOpacity>
           </View>
         </View>
@@ -1354,7 +1345,7 @@ export default function UnfoldedScreen() {
 const s = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: PALETTE.black,
+    backgroundColor: DarkColors.background,
   },
   safeArea: {
     flex: 1,
@@ -1375,7 +1366,7 @@ const s = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: DarkColors.buttonBackground,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1400,19 +1391,19 @@ const s = StyleSheet.create({
   hookLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     letterSpacing: Tracking.ornament,
   },
   hookTitle: {
     fontFamily: FontFamily.displayItalic,
     fontSize: 80,
-    color: PALETTE.cream,
+    color: DarkColors.text,
     letterSpacing: Tracking.display,
     textAlign: 'center',
   },
   hookLine: {
     height: 1,
-    backgroundColor: PALETTE.gold,
+    backgroundColor: DarkColors.accent,
     marginVertical: Spacing['6'],
     alignSelf: 'center',
   },
@@ -1420,21 +1411,21 @@ const s = StyleSheet.create({
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
     letterSpacing: Tracking.snug,
-    color: PALETTE.gold,
+    color: DarkColors.accent,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   hookDate: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     marginBottom: Spacing['4'],
   },
   hookTeaser: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.base,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[24],
     marginTop: Spacing['2'],
@@ -1459,7 +1450,7 @@ const s = StyleSheet.create({
   heroNumber: {
     fontFamily: FontFamily.display,
     fontSize: 107,
-    color: PALETTE.cream,
+    color: DarkColors.text,
     letterSpacing: Tracking.display,
     lineHeight: 134,
     textAlign: 'center',
@@ -1467,7 +1458,7 @@ const s = StyleSheet.create({
   heroUnit: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.lg,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     marginBottom: Spacing['6'],
     marginTop: -Spacing[1],
@@ -1494,20 +1485,20 @@ const s = StyleSheet.create({
   statLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
   statDivider: {
     width: 1,
     height: 28,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: DarkColors.fillSubtle,
   },
 
   // Insight + quote
   insight: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[22],
     marginTop: Spacing['4'],
@@ -1516,7 +1507,7 @@ const s = StyleSheet.create({
   quote: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.25)',
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[22],
     marginTop: Spacing['5'],
@@ -1526,7 +1517,7 @@ const s = StyleSheet.create({
   emptyText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.body,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[26],
     marginTop: Spacing['4'],
@@ -1541,26 +1532,26 @@ const s = StyleSheet.create({
   archetypeName: {
     fontFamily: FontFamily.displayItalic,
     fontSize: FontSize['6xl'],
-    color: PALETTE.gold,
+    color: DarkColors.accent,
     letterSpacing: Tracking.display,
     textAlign: 'center',
     marginTop: Spacing['2'],
     marginBottom: Spacing['3'],
-    textShadowColor: 'rgba(200, 165, 92, 0.4)',
+    textShadowColor: alpha(DarkColors.accent, 0.4),
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 40,
   },
   archetypeDivider: {
     width: 40,
     height: 1,
-    backgroundColor: PALETTE.gold,
+    backgroundColor: DarkColors.accent,
     opacity: 0.4,
     marginVertical: Spacing['4'],
   },
   archetypeDesc: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.body,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[28],
     paddingHorizontal: Spacing['4'],
@@ -1568,17 +1559,17 @@ const s = StyleSheet.create({
   },
   narrativePill: {
     marginTop: Spacing['7'],
-    backgroundColor: 'rgba(200, 165, 92, 0.08)',
+    backgroundColor: alpha(DarkColors.accent, 0.08),
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3'],
     borderRadius: Radius.xl,
     borderWidth: 1,
-    borderColor: 'rgba(200, 165, 92, 0.15)',
+    borderColor: alpha(DarkColors.accent, 0.15),
   },
   narrativeText: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.footnote,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[20],
   },
@@ -1591,7 +1582,7 @@ const s = StyleSheet.create({
   featureLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     marginBottom: Spacing['1'],
   },
   featureName: {
@@ -1602,7 +1593,7 @@ const s = StyleSheet.create({
   featureCount: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    color: 'rgba(255,255,255,0.25)',
+    color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
   barChart: {
@@ -1619,14 +1610,14 @@ const s = StyleSheet.create({
   barLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     width: 72,
     textAlign: 'right',
   },
   barTrack: {
     flex: 1,
     height: 6,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: DarkColors.fillSubtle,
     borderRadius: Radius.full,
     overflow: 'hidden',
   },
@@ -1637,7 +1628,7 @@ const s = StyleSheet.create({
   barCount: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
-    color: 'rgba(255,255,255,0.3)',
+    color: DarkColors.textMuted,
     width: 24,
   },
 
@@ -1649,7 +1640,7 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['1.5'],
     borderRadius: Radius.md,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: DarkColors.fillSubtle,
     marginBottom: Spacing['4'],
   },
   trendText: {
@@ -1673,7 +1664,7 @@ const s = StyleSheet.create({
   moodTrack: {
     width: '100%',
     height: '80%',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: DarkColors.fillSubtle,
     borderRadius: Radius.xs,
     overflow: 'hidden',
     justifyContent: 'flex-end',
@@ -1686,7 +1677,7 @@ const s = StyleSheet.create({
   moodLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
-    color: 'rgba(255,255,255,0.25)',
+    color: DarkColors.textMuted,
     marginTop: Spacing['1.5'],
   },
 
@@ -1700,7 +1691,7 @@ const s = StyleSheet.create({
   wordLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     marginTop: Spacing['1'],
     textAlign: 'center',
     lineHeight: Leading[18],
@@ -1735,7 +1726,7 @@ const s = StyleSheet.create({
   closingTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.wordmark,
-    color: PALETTE.cream,
+    color: DarkColors.text,
     letterSpacing: Tracking.display,
     marginTop: Spacing['5'],
     marginBottom: Spacing['1'],
@@ -1745,21 +1736,21 @@ const s = StyleSheet.create({
   closingName: {
     fontFamily: FontFamily.displayItalic,
     fontSize: FontSize.title,
-    color: PALETTE.gold,
+    color: DarkColors.accent,
     marginBottom: Spacing['1'],
     textAlign: 'center',
   },
   closingLine: {
     width: 40,
     height: 1,
-    backgroundColor: PALETTE.gold,
+    backgroundColor: DarkColors.accent,
     marginVertical: Spacing['5'],
     opacity: 0.4,
   },
   closingMessage: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.body,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     lineHeight: Leading[28],
     marginBottom: Spacing[9],
@@ -1769,19 +1760,17 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
-    backgroundColor: PALETTE.gold,
+    backgroundColor: DarkColors.accent,
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['4'],
     borderRadius: Radius['2xl'],
-    shadowColor: PALETTE.gold,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
+    shadowColor: DarkColors.accent,
+    ...Glow.strong,
   },
   shareButtonText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.subhead,
-    color: PALETTE.black,
+    color: DarkColors.background,
     letterSpacing: Tracking.snug,
   },
 
@@ -1804,27 +1793,27 @@ const s = StyleSheet.create({
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
     letterSpacing: Tracking.ornament,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     marginBottom: Spacing['3'],
   },
   shareCardTitle: {
     fontFamily: FontFamily.displayItalic,
     fontSize: FontSize['6xl'],
-    color: PALETTE.cream,
+    color: DarkColors.text,
     letterSpacing: Tracking.display,
     textAlign: 'center',
   },
   shareCardDivider: {
     width: 40,
     height: 1,
-    backgroundColor: PALETTE.gold,
+    backgroundColor: DarkColors.accent,
     opacity: 0.5,
     marginVertical: Spacing['4'],
   },
   shareCardName: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    color: PALETTE.gold,
+    color: DarkColors.accent,
     textAlign: 'center',
     marginBottom: Spacing['6'],
   },
@@ -1839,20 +1828,20 @@ const s = StyleSheet.create({
   shareCardStatNum: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.hero,
-    color: PALETTE.cream,
+    color: DarkColors.text,
     letterSpacing: Tracking.snug,
   },
   shareCardStatLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
-    color: PALETTE.dimWhite,
+    color: DarkColors.textMuted,
     letterSpacing: Tracking.label,
     marginTop: Spacing['0.5'],
   },
   shareCardArchetype: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.base,
-    color: PALETTE.mutedWhite,
+    color: DarkColors.textMuted,
     textAlign: 'center',
     marginTop: Spacing['1'],
   },
@@ -1863,7 +1852,7 @@ const s = StyleSheet.create({
   shareCardFooterText: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.2)',
+    color: DarkColors.textMuted,
     letterSpacing: Tracking.ornament,
   },
 });

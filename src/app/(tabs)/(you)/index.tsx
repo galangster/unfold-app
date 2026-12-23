@@ -19,7 +19,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { Shadow, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -218,10 +218,7 @@ export default function YouScreen() {
                     borderRadius: Radius.xl,
                     overflow: 'hidden',
                     shadowColor: colors.accent,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.2,
-                    shadowRadius: 16,
-                    elevation: 5,
+                    ...Glow.action,
                   }}
                 >
                   <LinearGradient

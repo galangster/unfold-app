@@ -24,6 +24,7 @@ import { NoteCard } from './NoteCard';
 import type { Note } from '@/lib/store';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 const ACTION_WIDTH = 56;
 
@@ -167,9 +168,9 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             accessibilityLabel={`Share note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.accent }]}>
-              <ArrowUpRightIcon size={IconSize.lg} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Share</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Share</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -182,7 +183,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             <View style={[styles.actionCircle, { backgroundColor: alpha(colors.text, 0.18) }]}>
               <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Move</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Move</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -193,9 +194,9 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             accessibilityLabel={`Delete note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={IconSize.lg} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Delete</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Delete</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

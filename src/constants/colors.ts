@@ -141,6 +141,12 @@ export const LightColors: ColorTheme = {
  * camera and video, modal scrims, and always-dark art.
  */
 export const Fixed = {
+  /** Words of Jesus. Theme pairs, because they sit on the reading page. */
+  redLetterDark: '#F56B5E',
+  redLetterLight: '#C0392B',
+  /** Verse that is currently selected, on the selection overlay. */
+  selectedVerseDark: '#221B12',
+  selectedVerseLight: '#FFFDF8',
   white: '#FFFFFF',
   black: '#000000',
   /** Behind sheets and dialogs. */

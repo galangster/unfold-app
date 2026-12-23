@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
+import { Narrative } from '@/constants/animations';
 
 // ─── Deterministic pseudo-random shuffle ─────────────────────────
 function shuffleOrder(length: number): number[] {
@@ -47,11 +48,11 @@ const ScatterChar = React.memo(function ScatterChar({
   useEffect(() => {
     opacity.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 600, easing: EASE }),
+      withTiming(1, { duration: Narrative.reveal, easing: EASE }),
     );
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }),
     );
 
     return () => {

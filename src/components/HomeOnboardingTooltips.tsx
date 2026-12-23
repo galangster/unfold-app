@@ -31,6 +31,7 @@ import {
   tabBarRowPaddingBottom,
   VISIBLE_TAB_GROUPS,
 } from '@/lib/visible-tabs';
+import { Fixed } from '@/constants/colors';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -299,8 +300,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
   const isLastStep = stepIndex === availableSteps.length - 1;
   const tooltipBg = colors.backgroundElevated;
-  const tooltipBodyColor = isDark ? 'rgba(245, 240, 235, 0.74)' : colors.textMuted;
-  const tooltipBorder = isDark ? 'rgba(245, 240, 235, 0.14)' : 'rgba(28, 23, 16, 0.08)';
+  const tooltipBodyColor = colors.textMuted;
+  const tooltipBorder = colors.border;
   const spotlightStroke = isDark ? 'rgba(220, 180, 96, 0.62)' : 'rgba(139, 99, 32, 0.34)';
   const spotlightHalo = isDark ? 'rgba(220, 180, 96, 0.14)' : 'rgba(139, 99, 32, 0.10)';
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
@@ -370,7 +371,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <Defs>
             <Mask id="spotlightMask">
               {/* White = backdrop visible (dimmed) */}
-              <Rect x="0" y="0" width={screenW} height={screenH} fill="white" />
+              <Rect x="0" y="0" width={screenW} height={screenH} fill={Fixed.white} />
               {/* Feathered rectangular hole — concentric rects */}
               <Rect
                 x={spotX - FEATHER_SIZE}
@@ -378,7 +379,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 2}
                 height={spotH + FEATHER_SIZE * 2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.6}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.2"
               />
               <Rect
@@ -387,7 +388,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 1.2}
                 height={spotH + FEATHER_SIZE * 1.2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.3}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.3"
               />
               <Rect
@@ -396,7 +397,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 0.6}
                 height={spotH + FEATHER_SIZE * 0.6}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.15}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.4"
               />
               {/* Solid hole matching target bounds */}
@@ -407,7 +408,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW}
                 height={spotH}
                 rx={stepTuning.cornerRadius}
-                fill="black"
+                fill={Fixed.black}
               />
             </Mask>
           </Defs>
@@ -517,9 +518,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                     backgroundColor:
                       index === stepIndex
                         ? colors.accent
-                        : isDark
-                          ? 'rgba(245, 240, 235, 0.15)'
-                          : 'rgba(28, 23, 16, 0.10)',
+                        : colors.buttonBackgroundPressed,
                     width: index === stepIndex ? 14 : 5,
                   },
                 ]}
@@ -540,7 +539,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                   style={{
                     fontFamily: FontFamily.ui,
                     fontSize: FontSize.footnote,
-                    color: colors.textSubtle,
+                    color: colors.textMuted,
                   }}
                 >
                   Skip

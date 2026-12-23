@@ -21,6 +21,7 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Loop } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Radius } from '@/constants/radius';
+import { alpha } from '@/components/ui/utils/alpha';
 
 interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
@@ -127,7 +128,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
           style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: isDark ? `${colors.accent}26` : `${colors.accent}1A`,
+          backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
           paddingLeft: config.padding,
           paddingRight: config.padding + 2,
           paddingVertical: config.padding * 0.6,
@@ -198,7 +199,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
             style={{
               fontFamily: FontFamily.uiMedium,
               fontSize: config.number * 0.75,
-              color: colors.textSubtle,
+              color: colors.textMuted,
             }}
           >
             {freezes}

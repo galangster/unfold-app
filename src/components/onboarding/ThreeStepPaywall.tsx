@@ -79,6 +79,7 @@ import {
   resolveRestoreOutcome,
   runGuardedPaywallFlow,
 } from '@/lib/paywall-guardrails';
+import { DarkColors } from '@/constants/colors';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -133,7 +134,7 @@ const SAVE_BADGE_DIMMED_OPACITY = 0.45;
 
 // Screens 1 and 2 follow the finger through the rubber-band in
 // computePaywallDragOffset and spring back with this on release.
-const DRAG_RETURN_SPRING = { damping: 30, stiffness: 300, mass: 1, overshootClamping: true };
+const DRAG_RETURN_SPRING = Spring.release;
 
 // Ember exclusion zones (normalized): benefit copy band + the stacked-card
 // dot indicators — stray embers next to the dots read as faux pagination.
@@ -336,7 +337,7 @@ function StackCard({
           style={{
             fontFamily: FontFamily.ui,
             fontSize: FontSize.xs,
-            color: colors.textSubtle,
+            color: colors.textMuted,
             marginTop: Spacing['0.5'],
           }}
         >
@@ -525,7 +526,7 @@ function ScreenProductInAction({
                     {
                       width: mockupSize.width,
                       height: mockupSize.height,
-                      borderColor: 'rgba(255,255,255,0.1)',
+                      borderColor: DarkColors.border,
                     },
                   ]}
                 >
@@ -858,7 +859,7 @@ function ScreenPricing({
             style={{
               fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
               fontSize: FontSize.micro,
-              color: selectedPlan === 'monthly' ? colors.accent : colors.textSubtle,
+              color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
             }}
           >
             Monthly
@@ -951,7 +952,7 @@ function ScreenPricing({
               style={{
                 fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
                 fontSize: FontSize.micro,
-                color: selectedPlan === 'yearly' ? colors.accent : colors.textSubtle,
+                color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
               }}
             >
               Yearly
@@ -1233,7 +1234,7 @@ function BottomCTA({
           style={{
             fontFamily: FontFamily.ui,
             fontSize: FontSize.xs,
-            color: colors.textSubtle,
+            color: colors.textMuted,
             textAlign: 'center',
             marginTop: Spacing['2.5'],
           }}
@@ -1796,7 +1797,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Restore purchases
@@ -1815,7 +1816,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Terms
@@ -1834,7 +1835,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Privacy
@@ -1931,7 +1932,7 @@ const styles = StyleSheet.create({
     // The bezel carries the computed width/height (9:19.5); fill it.
     width: '100%',
     height: '100%',
-    backgroundColor: '#0F0F0F',
+    backgroundColor: DarkColors.backgroundElevated,
     // overflow:hidden on the parent deviceBezel already clips to the 36px
     // radius, but Android can leak native video surfaces past rounded
     // borders — give the inner its own matching clip as defense in depth.

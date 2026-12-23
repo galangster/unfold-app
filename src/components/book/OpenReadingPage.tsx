@@ -14,6 +14,7 @@ import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 function PageEngraving({ color }: { color: string }) {
   return (
@@ -41,7 +42,7 @@ function PageTurnCorner({ page }: { page: BookPageColors }) {
             <Stop stopColor={page.light} /><Stop offset="0.7" stopColor={page.fold} /><Stop offset="1" stopColor={page.rim} />
           </LinearGradient>
         </Defs>
-        <Path d="M0 64Q43 55 64 0V64Z" fill="#000" opacity={0.12} />
+        <Path d="M0 64Q43 55 64 0V64Z" fill={Fixed.black} opacity={0.12} />
         <Path d="M0 64Q42 57 64 0Q61 61 0 64Z" fill="url(#book-page-fold)" />
       </Svg>
     </View>

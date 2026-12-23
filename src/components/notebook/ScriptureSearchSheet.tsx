@@ -46,7 +46,7 @@ import { Typography } from '@/constants/typography';
 // Animation config
 const OFFSCREEN = 500;
 const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = 180;
+const DISMISS_DURATION = Duration.fast;
 const SWIPE_THRESHOLD = 80;
 const VELOCITY_THRESHOLD = 500;
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -415,7 +415,7 @@ export function ScriptureSearchSheet({
                 {/* Quick-access pills for existing refs */}
                 {existingRefs.length > 0 && searchState === 'idle' && (
                   <View style={sheetStyles.pillSection}>
-                    <Text style={[sheetStyles.pillLabel, { color: colors.textHint }]}>
+                    <Text style={[sheetStyles.pillLabel, { color: colors.textMuted }]}>
                       Recent references
                     </Text>
                     <ScrollView
@@ -461,7 +461,7 @@ export function ScriptureSearchSheet({
                 {searchState === 'not-found' && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
                     <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
-                    <Text style={[sheetStyles.stateText, { color: colors.textHint }]}>
+                    <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
                       Verse not found. Try a reference like "John 3:16"
                     </Text>
                   </Animated.View>
@@ -470,7 +470,7 @@ export function ScriptureSearchSheet({
                 {searchState === 'error' && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
                     <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
-                    <Text style={[sheetStyles.stateText, { color: colors.textHint }]}>
+                    <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
                       Something went wrong. Please try again.
                     </Text>
                   </Animated.View>
@@ -484,7 +484,7 @@ export function ScriptureSearchSheet({
                     style={[
                       sheetStyles.previewCard,
                       {
-                        backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
+                        backgroundColor: colors.fillSubtle,
                         borderColor: colors.border,
                       },
                     ]}

@@ -37,6 +37,7 @@ import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Fixed } from '@/constants/colors';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
@@ -262,7 +263,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
-              color: isOverMessageLimit ? colors.error : colors.textHint,
+              color: isOverMessageLimit ? colors.error : colors.textMuted,
               marginLeft: Spacing['1.5'],
               minWidth: 74,
               textAlign: 'right',
@@ -284,7 +285,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               style={styles.actionFrame}
             >
               <View style={[styles.actionVisual, { backgroundColor: alpha(colors.error, 0.60) }]}>
-                <StopCircleIcon size={IconSize.lg} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="fill" />
+                <StopCircleIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="fill" />
               </View>
             </TouchableOpacity>
           ) : showMic ? (
@@ -312,7 +313,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
                 <ArrowUpIcon
                   size={IconSize.lg}
-                  color={isDark ? '#FFFFFF' : colors.backgroundPure}
+                  color={isDark ? Fixed.white : colors.backgroundPure}
                   weight="bold"
                 />
               </View>

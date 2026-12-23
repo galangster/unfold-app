@@ -23,6 +23,8 @@ import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { adaptiveSheetPlacement, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
+import { Fixed } from '@/constants/colors';
+import { Shadow } from '@/constants/shadows';
 
 export interface ReaderBottomSheetProps {
   visible: boolean;
@@ -40,7 +42,7 @@ const DISMISS_TRANSLATE_Y = 520;
 const DISMISS_DISTANCE = 72;
 const DISMISS_VELOCITY = 700;
 const ENTER_OFFSET = 36;
-const EXIT_DURATION = 180;
+const EXIT_DURATION = Duration.fast;
 const SHEET_TIMING = {
   duration: Duration.normal,
   easing: Easing.out(Easing.cubic),
@@ -173,7 +175,7 @@ export function ReaderBottomSheet({
               bottom: 0,
               backgroundColor: sheetBackground,
               borderColor: colors.border,
-              shadowColor: '#000',
+              shadowColor: Fixed.black,
             },
           ]}
         >
@@ -210,7 +212,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.36)',
+    backgroundColor: Fixed.scrim,
   },
   surface: {
     position: 'absolute',
@@ -220,10 +222,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.20,
-    shadowRadius: 24,
-    elevation: 18,
+    ...Shadow.sheet,
   },
   dragRegion: {
     paddingHorizontal: Spacing['5'],

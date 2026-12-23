@@ -60,7 +60,7 @@ import {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { Shadow, Glow } from '@/constants/shadows';
 import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -73,7 +73,7 @@ import type { NoteFolder } from '@/lib/store';
 
 const OFFSCREEN = 500;
 const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = 180;
+const DISMISS_DURATION = Duration.fast;
 const SWIPE_THRESHOLD = 80;
 const VELOCITY_THRESHOLD = 500;
 const ROW_HEIGHT = 46;
@@ -603,11 +603,7 @@ function DraggableFolderRow({
               : isSelected
                 ? alpha(colors.accent, 0.04)
                 : 'transparent',
-            shadowColor: isDragging ? '#000' : 'transparent',
-            shadowOffset: { width: 0, height: isDragging ? 2 : 0 },
-            shadowOpacity: isDragging ? 0.15 : 0,
-            shadowRadius: isDragging ? 8 : 0,
-            elevation: isDragging ? 8 : 0,
+            ...(isDragging ? Shadow.lg : Glow.none),
           },
         ]}
       >

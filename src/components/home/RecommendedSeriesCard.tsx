@@ -30,6 +30,7 @@ import { mmkvStorage } from '@/lib/mmkv-storage';
 import { cleanRecommendationReason } from '@/lib/recommendation-text';
 import type { NextPick } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { Glow } from '@/constants/shadows';
 
 /** The fields the backend serves and a stored pick carries. */
 interface RecommendationFields {
@@ -351,10 +352,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing['6'],
     position: 'relative',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.11,
-    shadowRadius: 24,
-    elevation: 5,
+    ...Glow.card,
   },
   loadingCard: {
     minHeight: 214,

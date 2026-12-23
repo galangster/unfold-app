@@ -1231,7 +1231,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       >
                         {/* Letter badge */}
                         <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : alpha(colors.border, 0.50) }]}>
-                          <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textSubtle }]}>
+                          <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textMuted }]}>
                             {section.letter}
                           </Text>
                         </View>

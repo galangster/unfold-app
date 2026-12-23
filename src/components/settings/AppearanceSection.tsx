@@ -300,7 +300,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                         style={{
                           fontFamily: FontFamily.ui,
                           fontSize: FontSize.micro,
-                          color: isSelected ? colors.text : (isLocked ? colors.textSubtle : colors.textMuted),
+                          color: isSelected ? colors.text : (isLocked ? colors.textMuted : colors.textMuted),
                           marginTop: Spacing['1.5'],
                         }}
                       >

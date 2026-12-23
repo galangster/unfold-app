@@ -34,13 +34,15 @@ import { Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
 import { getScripturePractice } from '@/constants/scripture-practices';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
+import { Fixed } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
 const SWIPE_THRESHOLD = 80;
-const DISMISS_DURATION = 150;
+const DISMISS_DURATION = Duration.fast;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -194,7 +196,7 @@ function DifficultyDots({ difficulty }: { difficulty: BibleStudyMethodCard['diff
           style={[
             smStyles.dot,
             {
-              backgroundColor: i <= level ? colors.accent : `${colors.textMuted}30`,
+              backgroundColor: i <= level ? colors.accent : alpha(colors.textMuted, 0.12),
             },
           ]}
         />
@@ -259,7 +261,7 @@ function NumberedStep({
 }) {
   return (
     <View style={smStyles.numberedRow}>
-      <View style={[smStyles.stepNumber, { backgroundColor: `${accentColor}18` }]}>
+      <View style={[smStyles.stepNumber, { backgroundColor: alpha(accentColor, 0.09) }]}>
         <Text style={[smStyles.stepNumberText, { color: accentColor }]}>{index + 1}</Text>
       </View>
       <Text style={[smStyles.stepText, { color: textColor }]}>{text}</Text>
@@ -269,7 +271,7 @@ function NumberedStep({
 
 function StyleBadge({ style, accentColor }: { style: string; accentColor: string }) {
   return (
-    <View style={[smStyles.styleBadge, { backgroundColor: `${accentColor}15` }]}>
+    <View style={[smStyles.styleBadge, { backgroundColor: alpha(accentColor, 0.08) }]}>
       <Text style={[smStyles.styleBadgeText, { color: accentColor }]}>{style}</Text>
     </View>
   );
@@ -354,7 +356,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
 
   if (!method || !guide) return null;
 
-  const cardBg = isDark ? '#1C1A17' : '#FAFAF8';
+  const cardBg = colors.backgroundElevated;
 
   return (
     <Modal
@@ -399,7 +401,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
               <TouchableOpacity
                 style={[
                   smStyles.closeButton,
-                  { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' },
+                  { backgroundColor: colors.buttonBackground },
                 ]}
                 onPress={handleClose}
                 activeOpacity={PressOpacity.default}
@@ -409,7 +411,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
               >
                 <XIcon
                   size={IconSize.sm}
-                  color={isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)'}
+                  color={colors.textMuted}
                   weight="bold"
                 />
               </TouchableOpacity>
@@ -436,7 +438,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 </Text>
 
                 {/* Divider */}
-                <View style={[smStyles.divider, { backgroundColor: `${colors.border}40` }]} />
+                <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05) }]} />
 
                 {/* What to Expect */}
                 <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
@@ -465,7 +467,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 {guide.steps.length > 0 && (
                   <>
                     <View
-                      style={[smStyles.divider, { backgroundColor: `${colors.border}40`, marginTop: Spacing[5] }]}
+                      style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05), marginTop: Spacing[5] }]}
                     />
 
                     <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
@@ -507,7 +509,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
 const smStyles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: Fixed.scrimStrong,
   },
   cardContainer: {
     flex: 1,

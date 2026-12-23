@@ -76,9 +76,9 @@ export function ReaderAppearanceControls({
   onLockedFontPress,
 }: ReaderAppearanceControlsProps) {
   const { colors, isDark } = useTheme();
-  const surfaceColor = isDark ? 'rgba(245, 240, 235, 0.055)' : 'rgba(28, 23, 16, 0.045)';
-  const selectedColor = isDark ? 'rgba(245, 240, 235, 0.16)' : 'rgba(28, 23, 16, 0.10)';
-  const disabledColor = isDark ? 'rgba(245, 240, 235, 0.035)' : 'rgba(28, 23, 16, 0.035)';
+  const surfaceColor = colors.fillSubtle;
+  const selectedColor = colors.fillSelected;
+  const disabledColor = colors.fillSubtle;
   const sliderValue = brightness ?? 0.5;
 
   const renderSegment = <T extends string>({
@@ -117,7 +117,7 @@ export function ReaderAppearanceControls({
       <Text style={[styles.groupTitle, { color: colors.text }]}>Appearance</Text>
 
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textSubtle }]}>Theme</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>Theme</Text>
         <View style={styles.segmentRow}>
           {THEME_OPTIONS.map((option) =>
             renderSegment({
@@ -133,7 +133,7 @@ export function ReaderAppearanceControls({
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionLabelRow}>
             <SunDimIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Brightness</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Brightness</Text>
           </View>
           {onResetBrightness ? (
             <TouchableOpacity
@@ -173,7 +173,7 @@ export function ReaderAppearanceControls({
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
           <View style={styles.sectionLabelRow}>
             <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Text size</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
           </View>
           <View style={styles.segmentRow}>
             {FONT_SIZE_OPTIONS.map((option) =>
@@ -192,7 +192,7 @@ export function ReaderAppearanceControls({
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionLabelRow}>
               <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
-              <Text style={[styles.label, { color: colors.textSubtle }]}>Text size</Text>
+              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
             </View>
             <View style={styles.bibleFontControls}>
               <TouchableOpacity
@@ -224,7 +224,7 @@ export function ReaderAppearanceControls({
       ) : null}
 
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textSubtle }]}>Reading font</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>Reading font</Text>
         <View style={styles.fontList}>
           {READING_FONTS.map((font) => {
             const selected = readingFont === font.id;

@@ -102,7 +102,7 @@ export default function BibleSearchScreen() {
   const renderResult = useCallback(({ item }: { item: BibleSearchResultWithMeta }) => (
     <TouchableOpacity
       onPress={() => handleResultPress(item)}
-      style={[styles.resultItem, { borderBottomColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}
+      style={[styles.resultItem, { borderBottomColor: colors.border }]}
       activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`${item.reference}. ${item.text}`}

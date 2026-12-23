@@ -200,7 +200,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             <Text
               style={[
                 Typography.caption,
-                { color: charCount >= maxLength ? colors.error : colors.textHint },
+                { color: charCount >= maxLength ? colors.error : colors.textMuted },
               ]}
             >
               {charCount}/{maxLength}

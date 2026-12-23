@@ -466,7 +466,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
             />
           ))}
         </View>
-        <Text style={[styles.timer, { color: colors.textSubtle }]}>
+        <Text style={[styles.timer, { color: colors.textMuted }]}>
           {formatTimer(elapsedSeconds)}
         </Text>
       </View>

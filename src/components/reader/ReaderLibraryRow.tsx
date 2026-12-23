@@ -26,7 +26,7 @@ export function ReaderLibraryRow({
   icon,
 }: ReaderLibraryRowProps) {
   const { colors, isDark } = useTheme();
-  const backgroundColor = isDark ? 'rgba(245, 240, 235, 0.06)' : 'rgba(28, 23, 16, 0.05)';
+  const backgroundColor = colors.fillSubtle;
 
   return (
     <TouchableOpacity

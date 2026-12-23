@@ -37,7 +37,8 @@ import { getReflectionTypography } from '@/lib/reflection-typography';
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Duration } from '@/constants/animations';
+import { Duration, Spring } from '@/constants/animations';
+import { alpha } from '@/components/ui/utils/alpha';
 
 /** Jump targets for the reader Contents sheet, in document order. */
 export type ReaderSection = 'scripture' | 'devotional' | 'reflection' | 'act' | 'prayer';
@@ -361,7 +362,7 @@ export function DevotionalContent({
 
   const handleBookmarkPress = useCallback(() => {
     bookmarkScale.value = 0.8;
-    bookmarkScale.value = withSpring(1, { damping: 20, stiffness: 300, overshootClamping: true });
+    bookmarkScale.value = withSpring(1, Spring.release);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onToggleBookmark?.({
       reference: day.scriptureReference,
@@ -377,8 +378,8 @@ export function DevotionalContent({
 
   // Editorial scripture frame: quiet horizontal rules instead of a side stripe.
   const scriptureRuleColor = isDark
-    ? `${colors.accent}2E`  // ~18% opacity on dark
-    : `${colors.accent}26`; // ~15% opacity on light
+    ? alpha(colors.accent, 0.18)  // ~18% opacity on dark
+    : alpha(colors.accent, 0.15); // ~15% opacity on light
 
   return (
     <View ref={contentRootRef} collapsable={false} {...readerTouchHandlers}>
@@ -415,8 +416,8 @@ export function DevotionalContent({
           style={[
             dcStyles.methodRow,
             {
-              backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.045)',
-              borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)',
+              backgroundColor: colors.buttonBackground,
+              borderColor: colors.borderFocused,
             },
           ]}
           onPress={() => onStudyMethodPress?.(day.studyMethod!)}

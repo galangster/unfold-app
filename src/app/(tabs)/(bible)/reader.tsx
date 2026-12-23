@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Loop } from '@/constants/animations';
+import { Duration, Ease, Loop, Spring } from '@/constants/animations';
 import { Shadow, elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -55,6 +55,7 @@ import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
+import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 // VerseShareModal removed — now uses share-card route
 
 const HEADER_HEIGHT = 52;
@@ -100,16 +101,16 @@ const SWIPE_VELOCITY_THRESHOLD = 500;
 // Rubber-band divisor when there's no chapter to navigate to
 const EDGE_RESISTANCE = 3;
 // Duration of the "slide off screen" exit after commit
-const NAV_EXIT_DURATION = 180;
-// Spring back when gesture ends without commit (clamped — raw config is ζ≈0.72, so no-bounce needs overshootClamping)
-const SWIPE_SPRING_BACK = { damping: 22, stiffness: 260, mass: 0.9, overshootClamping: true };
+const NAV_EXIT_DURATION = Duration.fast;
+// Spring back when gesture ends without commit (clamped, so it never overshoots)
+const SWIPE_SPRING_BACK = Spring.release;
 
 // ─── One-time chapter-swipe discoverability hint ──────────────────────────
 // Chapter swipe has no visible affordance, so the edge arrow briefly peeks
 // on its own the first time ever a chapter loads. Persisted so it shows once.
 const bibleReaderHints = new MMKV({ id: 'unfold-bible-reader-hints' });
 const HAS_SEEN_SWIPE_HINT_KEY = 'hasSeenChapterSwipeHint';
-const SWIPE_HINT_PEEK_DURATION = 260;
+const SWIPE_HINT_PEEK_DURATION = Duration.normal;
 
 /** Pure decision: should the one-time swipe hint play on this load? */
 export function shouldPlaySwipeHint(params: {
@@ -188,6 +189,7 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter,
   isDark,
   textColor,
+  accentColor,
   contentKey,
   layoutKey,
   contentRootRef,
@@ -216,6 +218,7 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter: boolean;
   isDark: boolean;
   textColor: string;
+  accentColor: string;
   contentKey: string;
   layoutKey: string;
   contentRootRef: React.RefObject<View | null>;
@@ -312,11 +315,11 @@ const VerseItem = React.memo(function VerseItem({
   const strokeFit = strokeFitFor(fontFamily);
 
   // Flash highlight color — white glow on dark, subtle gray on light
-  const flashBg = isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.10)';
+  const flashBg = (isDark ? DarkColors : LightColors).buttonBackgroundPressed;
 
   // Red-letter: bright warm red for Jesus's words
-  const redLetterColor = isDark ? '#F56B5E' : '#C0392B';
-  const selectedTextColor = isSelected ? (isDark ? '#221B12' : '#FFFDF8') : undefined;
+  const redLetterColor = isDark ? Fixed.redLetterDark : Fixed.redLetterLight;
+  const selectedTextColor = isSelected ? (isDark ? Fixed.selectedVerseDark : Fixed.selectedVerseLight) : undefined;
   const displayText = selectedTextColor ?? (isRedLetter ? redLetterColor : textColor);
 
   const handleTextLayout = useCallback((e: any) => {
@@ -428,7 +431,7 @@ const VerseItem = React.memo(function VerseItem({
                 fontSize: Math.max(8, Math.round(fontSize * 0.5)),
                 lineHeight,
                 fontFamily: FontFamily.uiMedium,
-                color: isDark ? '#F5B041' : '#C87F0A',
+                color: accentColor,
               }}
             >
               {'● '}
@@ -1545,6 +1548,7 @@ export default function BibleReaderScreen() {
                 isRedLetter={isRedLetterVerse(bookId, chapter, v.verse)}
                 isDark={isDark}
                 textColor={colors.text}
+                accentColor={colors.accent}
                 contentKey={readerContentKey}
                 layoutKey={readerLayoutKey}
                 contentRootRef={verseContentRootRef}
@@ -1585,7 +1589,7 @@ export default function BibleReaderScreen() {
                 {isCrossBook ? (
                   <View style={styles.crossBookPrompt}>
                     <Text style={[styles.nextChapterText, { color: colors.text }]}>Continue to {nextBookName}</Text>
-                    <Text style={[styles.crossBookSubtitle, { color: colors.textHint }]}>Chapter 1</Text>
+                    <Text style={[styles.crossBookSubtitle, { color: colors.textMuted }]}>Chapter 1</Text>
                   </View>
                 ) : (
                   <Text style={[styles.nextChapterText, { color: colors.text }]}>
@@ -1627,7 +1631,7 @@ export default function BibleReaderScreen() {
               // Near-opaque iOS system surface tone (not the app's warm text/border
               // palette) — chosen for max legibility under the action bar's
               // controls; alpha(colors.text, …) would tint it visibly warmer.
-              backgroundColor: isDark ? 'rgba(28, 28, 30, 0.98)' : 'rgba(255, 255, 255, 0.98)',
+              backgroundColor: colors.backgroundElevated,
               paddingBottom: showNoteInput && keyboardHeight > 0 ? Spacing[2] : Math.max(insets.bottom, 8),
               paddingLeft: insets.left,
               paddingRight: insets.right,
@@ -1643,9 +1647,9 @@ export default function BibleReaderScreen() {
               {existingHighlightColor && (
                 <TouchableOpacity onPress={handleRemoveHighlight} style={styles.contextColorButton} testID="bible-highlight-remove" accessibilityLabel="Remove highlight" accessibilityRole="button" hitSlop={8}>
                   <View style={[styles.contextRemoveCircle, {
-                    backgroundColor: HIGHLIGHT_COLORS.find((c) => c.key === existingHighlightColor)?.color ?? '#888',
+                    backgroundColor: HIGHLIGHT_COLORS.find((c) => c.key === existingHighlightColor)?.color ?? DarkColors.textSubtle,
                   }]}>
-                    <XIcon size={IconSize.xs} color="#FFF" weight="bold" />
+                    <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
                   </View>
                 </TouchableOpacity>
               )}
@@ -1671,7 +1675,7 @@ export default function BibleReaderScreen() {
                   >
                     <View style={[styles.contextColorDot, { backgroundColor: c.color, opacity: isLocked ? 0.4 : 1 }]}>
                       {isLocked && (
-                        <LockSimpleIcon size={IconSize.xs} color="#FFF" weight="fill" />
+                        <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
                       )}
                     </View>
                   </TouchableOpacity>
@@ -1797,7 +1801,7 @@ export default function BibleReaderScreen() {
             // Neutral near-black gray for contrast in both themes, not a tint
             // of the warm text/border palette — alpha(colors.text, …) reads
             // visibly warmer here, so this stays a raw token.
-            style={[styles.toastPill, elevated('lg', isDark), { backgroundColor: isDark ? '#3A3A3C' : 'rgba(30, 30, 30, 0.92)' }]}
+            style={[styles.toastPill, elevated('lg', isDark), { backgroundColor: Fixed.toolbarDark }]}
           >
             <Text style={styles.toastText}>{toast}</Text>
           </Animated.View>
@@ -2085,7 +2089,7 @@ const styles = StyleSheet.create({
     // strongest tier, matching this pill's original hand-tuned strength.
   },
   toastText: {
-    color: '#FFFFFF', fontFamily: FontFamily.uiMedium,
+    color: Fixed.white, fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.footnote, letterSpacing: Tracking.wide,
   },
 });

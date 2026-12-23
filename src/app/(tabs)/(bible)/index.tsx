@@ -59,6 +59,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { Fixed } from '@/constants/colors';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -355,7 +356,7 @@ export default function BibleHomeScreen() {
       </View>
 
       <View
-        style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}
+        style={[styles.searchBar, { backgroundColor: colors.fillSubtle }]}
       >
         <MagnifyingGlassIcon size={IconSize.md} color={colors.textHint} weight="light" />
         <TextInput
@@ -405,7 +406,7 @@ export default function BibleHomeScreen() {
               <TouchableOpacity
                 key={`${result.translation}-${result.bookId}-${result.chapter}-${result.verse}`}
                 onPress={() => handleSearchResultPress(result)}
-                style={[styles.searchResult, { borderBottomColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}
+                style={[styles.searchResult, { borderBottomColor: colors.border }]}
                 accessibilityRole="button"
                 accessibilityLabel={`${result.reference}. ${result.text}`}
                 accessibilityHint="Opens the chapter at this verse"
@@ -422,7 +423,7 @@ export default function BibleHomeScreen() {
             <TouchableOpacity
               onPress={handleContinueReading}
               style={[styles.continueCard, {
-                backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                backgroundColor: colors.fillSubtle,
               }]}
               activeOpacity={PressOpacity.default}
               accessibilityRole="button"
@@ -468,10 +469,7 @@ export default function BibleHomeScreen() {
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
             style={[styles.chapterModal, elevated('lg', isDark), {
-              // Light matches colors.backgroundElevated exactly; dark stays a
-              // raw iOS system gray — colors.backgroundElevated ('#141210')
-              // reads visibly darker/warmer for this modal surface.
-              backgroundColor: isDark ? '#1C1C1E' : colors.backgroundElevated,
+              backgroundColor: colors.backgroundElevated,
             }]}
           >
             <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={(e) => e.stopPropagation()} style={{ flexShrink: 1 }}>
@@ -502,7 +500,7 @@ export default function BibleHomeScreen() {
                       key={ch}
                       onPress={() => handleChapterPress(ch)}
                       style={[styles.chapterCell, {
-                        backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+                        backgroundColor: colors.fillSubtle,
                       }]}
                       activeOpacity={PressOpacity.default}
                       accessibilityLabel={`Chapter ${ch}`}
@@ -672,7 +670,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: Fixed.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing['7'],

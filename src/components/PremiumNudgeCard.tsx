@@ -31,6 +31,7 @@ import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { alpha } from '@/components/ui/utils/alpha';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
+import { Glow } from '@/constants/shadows';
 
 type IconWeight = 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
 
@@ -190,7 +191,7 @@ export function PremiumNudgeCard({
         </Text>
 
         <View style={[styles.footerRow, useCompactLayout && styles.footerRowCompact]}>
-          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textSubtle }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
             {tone.footnote}
           </Text>
 
@@ -235,10 +236,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     borderWidth: 1,
     padding: Spacing['5'],
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 22,
-    elevation: 4,
+    ...Glow.card,
   },
   glassBlur: {
     borderRadius: Radius.xl,
@@ -250,8 +248,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['4'],
-    shadowOpacity: 0,
-    elevation: 0,
+    ...Glow.none,
   },
   containerCompact: {
     padding: Spacing['4'],

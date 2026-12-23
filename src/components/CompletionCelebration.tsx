@@ -296,7 +296,7 @@ export function CompletionCelebration({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.footnote,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Tap anywhere to continue

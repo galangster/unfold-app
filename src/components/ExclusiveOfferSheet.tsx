@@ -43,6 +43,7 @@ import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -275,7 +276,7 @@ export function ExclusiveOfferSheet({
           <View
             style={[
               styles.giftIconContainer,
-              { backgroundColor: colors.accent + '26' },
+              { backgroundColor: alpha(colors.accent, 0.15) },
             ]}
           >
             <Gift size={32} color={colors.accent} weight="fill" />
@@ -294,7 +295,7 @@ export function ExclusiveOfferSheet({
           {/* Urgency line — the host leaves the one-time flag unburned when the
               offer failed, so this promise would not hold */}
           {!offeringFailed && (
-            <Text style={[styles.urgencyText, { color: colors.textSubtle }]}>
+            <Text style={[styles.urgencyText, { color: colors.textMuted }]}>
               You will not see this offer again.
             </Text>
           )}
@@ -306,7 +307,7 @@ export function ExclusiveOfferSheet({
                 styles.planPill,
                 {
                   borderColor: colors.accent,
-                  backgroundColor: colors.accent + '08',
+                  backgroundColor: alpha(colors.accent, 0.03),
                 },
               ]}
             >
@@ -314,7 +315,7 @@ export function ExclusiveOfferSheet({
                   sheet cannot flash the fallback 50% before the winback 25% lands */}
               {targetPackage && (
                 <View style={[styles.discountBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.discountBadgeText, { color: isDark ? '#0A0A0A' : '#FFFFFF' }]}>
+                  <Text style={[styles.discountBadgeText, { color: (colors.contrastText ?? colors.background) }]}>
                     {discountLabel}
                   </Text>
                 </View>
@@ -373,9 +374,9 @@ export function ExclusiveOfferSheet({
             ]}
           >
             {isPurchasing ? (
-              <ActivityIndicator color={isDark ? '#0A0A0A' : '#FFFFFF'} size="small" />
+              <ActivityIndicator color={(colors.contrastText ?? colors.background)} size="small" />
             ) : (
-              <Text style={[styles.acceptButtonText, { color: isDark ? '#0A0A0A' : '#FFFFFF' }]}>
+              <Text style={[styles.acceptButtonText, { color: (colors.contrastText ?? colors.background) }]}>
                 {offeringFailed ? 'View Plans' : isLoadingOfferings ? 'Loading...' : 'Accept Offer'}
               </Text>
             )}
@@ -390,7 +391,7 @@ export function ExclusiveOfferSheet({
             accessibilityLabel="No thanks"
             style={styles.dismissButton}
           >
-            <Text style={[styles.dismissText, { color: colors.textSubtle }]}>
+            <Text style={[styles.dismissText, { color: colors.textMuted }]}>
               No thanks
             </Text>
           </TouchableOpacity>
@@ -404,7 +405,7 @@ export function ExclusiveOfferSheet({
             accessibilityLabel="Restore purchases"
             style={styles.restoreButton}
           >
-            <Text style={[styles.restoreText, { color: colors.textSubtle }]}>
+            <Text style={[styles.restoreText, { color: colors.textMuted }]}>
               Restore purchases
             </Text>
           </TouchableOpacity>
@@ -422,7 +423,7 @@ export function ExclusiveOfferSheet({
                 )
               }
             >
-              <Text style={[styles.legalText, { color: colors.textHint }]}>Terms</Text>
+              <Text style={[styles.legalText, { color: colors.textMuted }]}>Terms</Text>
             </TouchableOpacity>
             <Text style={[styles.legalSeparator, { color: colors.textHint }]}>{'\u00B7'}</Text>
             <TouchableOpacity
@@ -432,7 +433,7 @@ export function ExclusiveOfferSheet({
               style={styles.legalLink}
               onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             >
-              <Text style={[styles.legalText, { color: colors.textHint }]}>Privacy</Text>
+              <Text style={[styles.legalText, { color: colors.textMuted }]}>Privacy</Text>
             </TouchableOpacity>
           </View>
         </View>

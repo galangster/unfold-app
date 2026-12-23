@@ -571,7 +571,7 @@ export default function EveningWindDownScreen() {
                       style={{
                         fontFamily: FontFamily.ui,
                         fontSize: FontSize.sm,
-                        color: colors.textSubtle,
+                        color: colors.textMuted,
                       }}
                     >
                       Reflect anyway
@@ -589,7 +589,7 @@ export default function EveningWindDownScreen() {
                   style={{
                     fontFamily: FontFamily.bodyItalic,
                     fontSize: FontSize.sm,
-                    color: colors.textSubtle,
+                    color: colors.textMuted,
                     marginTop: Spacing['4'],
                   }}
                 >
@@ -685,7 +685,7 @@ export default function EveningWindDownScreen() {
                       style={{
                         fontFamily: FontFamily.bodyItalic,
                         fontSize: FontSize.footnote,
-                        color: colors.textSubtle,
+                        color: colors.textMuted,
                       }}
                     >
                       {examen.closingLine}
@@ -741,7 +741,7 @@ export default function EveningWindDownScreen() {
                       style={{
                         fontFamily: FontFamily.bodyItalic,
                         fontSize: FontSize.sm,
-                        color: colors.textSubtle,
+                        color: colors.textMuted,
                         marginTop: Spacing['3'],
                       }}
                     >

@@ -133,7 +133,7 @@ function ResumeCard({
             </View>
 
             <View style={[styles.resumeFooterRow, useCompactFooter && styles.resumeFooterRowCompact]}>
-              <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textSubtle }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
+              <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
               <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, 0.22), backgroundColor: alpha(colors.accent, 0.08) }]}>
                 <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{actionLabel}</Text>
                 <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" />

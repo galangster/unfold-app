@@ -109,7 +109,7 @@ function NoteDraftDock() {
         style={[
           styles.draftDock,
             {
-            backgroundColor: isDark ? 'rgba(28, 24, 20, 0.96)' : 'rgba(255, 252, 247, 0.98)',
+            backgroundColor: colors.backgroundElevated,
           },
             // elevated() last: its dark ring must win the style merge (review #1)
             elevated('lg', isDark),

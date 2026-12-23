@@ -130,7 +130,7 @@ export function TodayCompanionBubble({
 
         {actionLabel ? (
           <View style={styles.actionLink}>
-            <Text style={[styles.actionText, { color: colors.textSubtle }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+            <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
               {actionLabel}
             </Text>
             <ArrowRightIcon size={IconSize.sm} color={accentColor} weight="light" />

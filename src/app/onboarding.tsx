@@ -171,6 +171,8 @@ import type { DevotionalLength } from '@/lib/series-length';
 import { useChapteredSeriesSwitch } from '@/hooks/useChapteredSeriesEnabled';
 import { useFrozenWhile } from '@/hooks/useFrozenWhile';
 import { trialLabelToDays } from '@/lib/trial-reminder-copy';
+import { DarkColors } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
 // the quiet layers legible: welcome letter copy + "Tap anywhere", and the
@@ -2551,7 +2553,7 @@ export default function OnboardingScreen() {
               >
                 <LinearGradient
                   colors={[
-                    isDark ? 'rgba(0,0,0,0)' : 'rgba(250,248,245,0)',
+                    alpha(colors.background, 0),
                     colors.background
                   ]}
                   style={{
@@ -3209,8 +3211,8 @@ export default function OnboardingScreen() {
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.sm,
-                // textMuted, not textHint: the caption is the only sighted
-                // explanation for the locked chips, and textHint sits at
+                // textMuted, not textMuted: the caption is the only sighted
+                // explanation for the locked chips, and textMuted sits at
                 // 2.0:1 dark / 2.5:1 light, under WCAG AA (WR-21 rule).
                 color: colors.textMuted,
                 marginTop: Spacing['3'],
@@ -3487,7 +3489,7 @@ export default function OnboardingScreen() {
                       paddingVertical: Spacing[5],
                       borderRadius: Radius.lg,
                       borderWidth: isSelected ? 1.5 : 1,
-                      borderColor: isSelected ? colors.accent : isLockedOption ? `${colors.border}80` : colors.border,
+                      borderColor: isSelected ? colors.accent : isLockedOption ? alpha(colors.border, 0.06) : colors.border,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -3629,7 +3631,7 @@ export default function OnboardingScreen() {
             <Text style={{
               fontFamily: FontFamily.bodyItalic,
               fontSize: FontSize.sm,
-              color: colors.textSubtle,
+              color: colors.textMuted,
               lineHeight: Leading[20],
               marginTop: Spacing['8'],
             }}>
@@ -4117,7 +4119,7 @@ export default function OnboardingScreen() {
                       <View style={{ flex: 1, marginRight: Spacing['3'] }}>
                         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{opt.label}</Text>
                         <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{opt.description}</Text>
-                        <Text style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, color: colors.textSubtle, marginTop: Spacing['1.5'] }}>{opt.example}</Text>
+                        <Text style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'] }}>{opt.example}</Text>
                       </View>
                       <View style={{
                         width: 20, height: 20, borderRadius: Radius.full, borderWidth: 2,
@@ -4265,10 +4267,7 @@ export default function OnboardingScreen() {
             borderRadius: Radius.lg,
             alignItems: 'center',
             shadowColor: colors.accent,
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: 0.4,
-            shadowRadius: 16,
-            elevation: 8,
+            ...Glow.strong,
           }}>
             <Text style={{
               fontFamily: FontFamily.uiSemiBold,
@@ -4373,7 +4372,7 @@ export default function OnboardingScreen() {
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
         <Animated.View entering={FadeIn.duration(Narrative.hold)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
           <LinearGradient
-            colors={['transparent', `${colors.accent}20`, `${colors.accent}40`]}
+            colors={['transparent', alpha(colors.accent, 0.13), alpha(colors.accent, 0.25)]}
             style={{ height: 350 }}
           />
         </Animated.View>
@@ -4620,7 +4619,7 @@ export default function OnboardingScreen() {
               width: 36,
               minHeight: 44,
               borderRadius: Radius.xl,
-              backgroundColor: 'rgba(200, 165, 92, 0.3)',
+              backgroundColor: alpha(DarkColors.accent, 0.3),
               alignItems: 'center',
               justifyContent: 'center',
               zIndex: 999,
@@ -4637,10 +4636,10 @@ export default function OnboardingScreen() {
                 right: 16,
                 width: 220,
                 maxHeight: 400,
-                backgroundColor: 'rgba(20, 18, 16, 0.95)',
+                backgroundColor: DarkColors.backgroundElevated,
                 borderRadius: Radius.md,
                 borderWidth: 1,
-                borderColor: 'rgba(200, 165, 92, 0.2)',
+                borderColor: alpha(DarkColors.accent, 0.2),
                 zIndex: 999,
                 overflow: 'hidden',
               }}
@@ -4651,7 +4650,7 @@ export default function OnboardingScreen() {
                   paddingVertical: Spacing[2],
                   paddingHorizontal: Spacing[3],
                   borderBottomWidth: 1,
-                  borderBottomColor: 'rgba(200, 165, 92, 0.15)',
+                  borderBottomColor: alpha(DarkColors.accent, 0.15),
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -4660,7 +4659,7 @@ export default function OnboardingScreen() {
                 <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.accent }}>
                   Show all steps
                 </Text>
-                <Text style={{ fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textHint }}>
+                <Text style={{ fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
                   {devShowAllSteps ? 'ON' : 'OFF'}
                 </Text>
               </TouchableOpacity>
@@ -4679,14 +4678,14 @@ export default function OnboardingScreen() {
                     style={{
                       paddingVertical: Spacing[2],
                       paddingHorizontal: Spacing[3],
-                      backgroundColor: currentStepId === s.id ? 'rgba(200, 165, 92, 0.15)' : 'transparent',
+                      backgroundColor: currentStepId === s.id ? alpha(DarkColors.accent, 0.15) : 'transparent',
                       opacity: isFiltered && !devShowAllSteps ? 0.35 : 1,
                     }}
                   >
                     <Text style={{
                       fontFamily: FontFamily.ui,
                       fontSize: FontSize.xs,
-                      color: currentStepId === s.id ? colors.accent : isFiltered ? colors.textHint : colors.textMuted,
+                      color: currentStepId === s.id ? colors.accent : isFiltered ? colors.textMuted : colors.textMuted,
                     }}>
                       {s.id}{isFiltered ? ' (skipped)' : ''}
                     </Text>

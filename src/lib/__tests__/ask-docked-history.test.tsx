@@ -216,7 +216,7 @@ function historyToggle(tree: renderer.ReactTestRenderer) {
 
 /** The glyph inside the toggle: the sidebar on a paired window, else the list. */
 function toggleGlyph(tree: renderer.ReactTestRenderer) {
-  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 22);
+  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 24);
   return glyph;
 }
 

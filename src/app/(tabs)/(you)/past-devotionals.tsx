@@ -25,6 +25,7 @@ import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { Spacing, IconSize } from '@/constants/spacing';
+import { LIBRARY_PALETTE } from '@/constants/library-palette';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTER_LABELS = { all: 'All series', progress: 'In progress', completed: 'Completed' };
@@ -117,9 +118,10 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
       if (next !== previous) runOnJS(setViewportIndex)(next);
     },
   );
-  const textColor = isDark ? '#D5C6AC' : colors.text;
-  const quietColor = isDark ? '#AEA596' : colors.textMuted;
-  const background = isDark ? '#11120F' : '#F5F0E7';
+  const room = isDark ? LIBRARY_PALETTE.dark : LIBRARY_PALETTE.light;
+  const textColor = room.text;
+  const quietColor = room.quiet;
+  const background = room.ground;
   const moveShelf = useCallback((x: number, animated: boolean) => {
     if (!list.current) return;
     runOnUI((offset: number, shouldAnimate: boolean) => {
@@ -178,7 +180,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     if (!rect || reducedMotion) { navigate(); return; }
     useShelfOpening.setState({ session: {
       id: `shelf-${Date.now()}`, book, rect, background, ready: false, committed: false, navigate,
-      paperColor: isDark ? '#1B1C17' : '#F5EEDF', inkColor: isDark ? '#E6DCC9' : '#302C22',
+      paperColor: room.paper, inkColor: room.ink,
     } });
   }, [background, dismissHint, hostTab, isDark, isFromHome, reducedMotion, router]);
   const exportBook = useCallback(async (book: Devotional) => {
@@ -272,8 +274,8 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             </AnimatedShelfScrollView>
           </View>
           <View pointerEvents="none" style={{ height: 24, marginTop: -Spacing['3.5'] }}>
-            <LinearGradient colors={isDark ? ['#B18C482A', '#66512C44', '#17181100'] : ['#B18C483A', '#AE936431', '#F5F0E700']} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
-            <View style={{ height: 1, backgroundColor: isDark ? '#B2985D70' : '#B29C6C80' }} />
+            <LinearGradient colors={room.shelfGlow} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
+            <View style={{ height: 1, backgroundColor: room.shelfEdge }} />
           </View>
           <View style={styles.caption}>
             {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}

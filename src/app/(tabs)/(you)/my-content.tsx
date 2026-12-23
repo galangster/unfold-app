@@ -30,6 +30,7 @@ import { useUnfoldStore, BibleHighlight, Devotional, Highlight } from '@/lib/sto
 import { BookmarkRow, SavedRow } from '@/components/saved/SavedRows';
 import { toBookmarkSavedItem, type SavedBookmarkItem } from '@/lib/saved-items';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { Glow } from '@/constants/shadows';
 
 
 type Tab = 'highlights' | 'bookmarks';
@@ -324,7 +325,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.micro,
-                color: isActive ? colors.background : colors.textSubtle,
+                color: isActive ? colors.background : colors.textMuted,
               }}
             >
               {f.count}
@@ -651,10 +652,7 @@ function EmptyState({
             paddingVertical: Spacing['3.5'],
             paddingHorizontal: Spacing[6],
             shadowColor: colors.accent,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.2,
-            shadowRadius: 12,
-            elevation: 4,
+            ...Glow.action,
           }}
         >
           <Text

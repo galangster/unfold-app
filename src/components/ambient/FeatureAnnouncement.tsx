@@ -31,6 +31,7 @@ import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLeas
 import { AmbientText } from './AmbientText';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -447,7 +448,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: Fixed.scrim,
   },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],

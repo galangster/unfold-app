@@ -7,6 +7,8 @@ import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Fixed } from '@/constants/colors';
+import { Shadow } from '@/constants/shadows';
 
 interface UndoToastProps {
   visible: boolean;
@@ -37,18 +39,16 @@ export function UndoToast({
       style={[
         styles.container,
         {
-          backgroundColor: isDark
-            ? 'rgba(30, 30, 30, 0.95)'
-            : 'rgba(255, 255, 255, 0.97)',
+          backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
           borderWidth: isDark ? 0 : StyleSheet.hairlineWidth,
           borderColor: isDark ? 'transparent' : colors.border,
-          shadowColor: '#000',
+          shadowColor: Fixed.black,
         },
       ]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
-      <Text style={[styles.message, { color: isDark ? '#FFFFFF' : colors.text }]} numberOfLines={1}>
+      <Text style={[styles.message, { color: isDark ? Fixed.white : colors.text }]} numberOfLines={1}>
         {message}
       </Text>
       <TouchableOpacity
@@ -76,10 +76,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
+    ...Shadow.lg,
     zIndex: 200,
   },
   message: {

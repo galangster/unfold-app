@@ -85,7 +85,7 @@ export function MultiSelectPills({ options, selected, onToggle, maxCount, colors
         <Text style={{
           fontFamily: FontFamily.ui,
           fontSize: FontSize.xs,
-          color: colors.textHint,
+          color: colors.textMuted,
           marginTop: Spacing['3'],
         }}>
           {selected.length} of {maxCount} selected

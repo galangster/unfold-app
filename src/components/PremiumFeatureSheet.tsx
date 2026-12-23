@@ -48,7 +48,9 @@ import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Spring } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -235,12 +237,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
         runOnJS(dismissSheet)();
       } else {
         // Spring back to rest — critically damped (no bounce)
-        translateY.value = withSpring(0, {
-          damping: 20,
-          stiffness: 300,
-          mass: 0.5,
-          overshootClamping: true,
-        });
+        translateY.value = withSpring(0, Spring.release);
       }
     });
 
@@ -299,7 +296,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={pfStyles.content}>
               {/* Icon + headline */}
               <View style={pfStyles.centerContent}>
-                <View style={[pfStyles.iconContainer, { backgroundColor: `${colors.accent}14` }]}>
+                <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
                   <IconComponent size={28} color={colors.accent} weight="light" />
                 </View>
 
@@ -331,7 +328,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               {/* Trial reassurance */}
               <View style={pfStyles.reassuranceRow}>
                 <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
-                <Text style={[pfStyles.reassuranceText, { color: colors.textSubtle }]}>
+                <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
                   Cancel anytime. No commitment.
                 </Text>
               </View>
@@ -343,7 +340,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
                 accessibilityLabel="Maybe later"
                 style={pfStyles.maybeLaterButton}
               >
-                <Text style={[pfStyles.maybeLaterText, { color: colors.textHint ?? colors.textSubtle }]}>
+                <Text style={[pfStyles.maybeLaterText, { color: colors.textMuted ?? colors.textMuted }]}>
                   Maybe later
                 </Text>
               </TouchableOpacity>
@@ -361,7 +358,7 @@ const pfStyles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: Fixed.scrim,
   },
   sheetGutter: {
     position: 'absolute',

@@ -89,8 +89,8 @@ const StepTabs = React.memo(function StepTabs({
   colors: any;
   isDark: boolean;
 }) {
-  const trackBg = isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
-  const pillBg = isDark ? 'rgba(245, 240, 235, 0.18)' : 'rgba(28, 23, 16, 0.12)';
+  const trackBg = colors.inputBackgroundFocused;
+  const pillBg = colors.fillSelected;
 
   return (
     <View style={[styles.tabBar, { backgroundColor: trackBg, padding: TAB_PADDING }]}>
@@ -110,7 +110,7 @@ const StepTabs = React.memo(function StepTabs({
             <Text
               style={[
                 styles.tabLabel,
-                { color: isActive ? colors.text : colors.textHint },
+                { color: isActive ? colors.text : colors.textMuted },
                 isActive && { fontFamily: FontFamily.uiMedium },
               ]}
             >
@@ -337,7 +337,7 @@ export function BookChapterNavigator({
   const hasSearchResults = shouldSearch && searchResults.length > 0;
   const showSearchLoading = shouldSearch && isSearching;
 
-  const chipBg = isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
+  const chipBg = colors.inputBackgroundFocused;
   const bookChipBg = alpha(colors.text, isDark ? 0.05 : 0.035);
 
   // ── Render: Search bar ────────────────────────────────────────────────
@@ -346,7 +346,7 @@ export function BookChapterNavigator({
     <View
       style={[
         styles.searchBarContainer,
-        { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)' },
+        { backgroundColor: colors.inputBackgroundFocused },
       ]}
     >
       <MagnifyingGlassIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
@@ -383,7 +383,7 @@ export function BookChapterNavigator({
         {parsedRef && (
           <TouchableOpacity
             onPress={handleGoToRef}
-            style={[styles.suggestionRow, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.04)' }]}
+            style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
             testID="bible-navigator-goto"
             accessibilityLabel={`Go to ${BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} ${parsedRef.chapter}`}
           >
@@ -400,7 +400,7 @@ export function BookChapterNavigator({
             <TouchableOpacity
               key={book.id}
               onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
-              style={[styles.suggestionRow, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.04)' }]}
+              style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
               accessibilityLabel={`Navigate to ${book.name}`}
             >
               <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight="light" style={styles.suggestionIcon} />
@@ -417,7 +417,7 @@ export function BookChapterNavigator({
                 Keyboard.dismiss();
                 onSelect(result.bookId, result.chapter, result.verse);
               }}
-              style={[styles.searchResultRow, { borderBottomColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.05)' }]}
+              style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
               accessibilityLabel={`${result.reference}: ${result.text}`}
             >
               <Text style={[styles.searchRef, { color: colors.accent }]}>{result.reference}</Text>
@@ -440,7 +440,7 @@ export function BookChapterNavigator({
 
   const renderBookChips = (books: BibleBookInfo[], sectionLabel: string) => (
     <View style={styles.bookSection}>
-      <Text style={[styles.sectionLabel, { color: colors.textSubtle }]}>{sectionLabel}</Text>
+      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
       <View style={styles.chipGrid} onLayout={handleBookGridLayout}>
         {books.map((book) => {
           const isCurrentBook = book.id === currentBookId;
@@ -598,7 +598,7 @@ export function BookChapterNavigator({
         <TouchableOpacity
           onPress={onClose}
           accessibilityLabel="Close navigator"
-          style={[styles.closeButton, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.10)' : 'rgba(28, 23, 16, 0.07)' }]}
+          style={[styles.closeButton, { backgroundColor: colors.inputBackgroundFocused }]}
           hitSlop={8}
         >
           <XIcon size={IconSize.md} color={colors.textSubtle} weight="bold" />

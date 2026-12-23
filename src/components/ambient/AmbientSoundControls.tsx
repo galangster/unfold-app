@@ -71,6 +71,7 @@ import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 export { AmbientMusicEntry };
 
@@ -725,7 +726,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['1.5'],
   },
   modalRoot: { flex: 1 },
-  backdrop: { backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { backgroundColor: Fixed.scrim },
   sheetChrome: { position: 'relative' },
   sheetHandleHit: { minHeight: 44 },
   sheetContent: { paddingHorizontal: Spacing[6] },

@@ -245,7 +245,7 @@ export class ErrorBoundary extends Component<Props, State> {
         {showDetails && (
           <Text
             selectable
-            style={[styles.errorDetail, { color: colors.textSubtle }]}
+            style={[styles.errorDetail, { color: colors.textMuted }]}
             testID="error-boundary-details"
           >
             {`${error.name}: ${error.message}`}

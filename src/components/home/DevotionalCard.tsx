@@ -56,6 +56,7 @@ import { progressFillMotion, shouldAnnounceReadingReady } from '@/lib/meaningful
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
 import { dayFraming, weekProgressLabel, type DayFraming } from '@/lib/series-weeks';
+import { Glow } from '@/constants/shadows';
 
 // ─── Props ──────────────────────────────────────────────────────
 
@@ -1584,9 +1585,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[5],
     paddingHorizontal: Spacing['12'],
     borderRadius: Radius['2xl'],
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
+    ...Glow.strong,
   },
   emptyCtaText: {
     fontFamily: FontFamily.uiMedium,
@@ -1845,16 +1844,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Spacing['6'],
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
+    ...Glow.card,
   },
   sacredHeroCard: {
     padding: Spacing['6'],
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 28,
+    ...Glow.card,
   },
   mainCardWash: {
     ...StyleSheet.absoluteFill,
@@ -1933,9 +1927,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   sacredPrimaryButton: {
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
+    ...Glow.action,
   },
   sacredSecondaryButton: {
     marginTop: 0,

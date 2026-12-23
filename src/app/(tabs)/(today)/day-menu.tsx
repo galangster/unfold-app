@@ -130,7 +130,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <Text
           style={{
             ...Typography.cardMeta,
-            color: colors.textSubtle,
+            color: colors.textMuted,
             textAlign: 'left',
           }}
         >
@@ -304,7 +304,7 @@ function DayRow({
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.xs,
-                color: colors.textSubtle,
+                color: colors.textMuted,
               }}
             >
               {dayNumber}
@@ -316,7 +316,7 @@ function DayRow({
           <Text
             style={{
               ...Typography.cardMeta,
-              color: colors.textSubtle,
+              color: colors.textMuted,
               marginBottom: Spacing['0.5'],
             }}
           >
@@ -337,7 +337,7 @@ function DayRow({
                 {
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.xs,
-                  color: colors.textSubtle,
+                  color: colors.textMuted,
                   marginTop: Spacing['0.5'],
                 },
                 captionStyle,

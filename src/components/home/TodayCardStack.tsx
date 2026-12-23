@@ -83,8 +83,8 @@ interface TodayCardStackProps {
 
 const ENTER_DURATION = Duration.normal;
 const EXIT_DURATION = Duration.fast;
-const SWIPE_EXIT_DURATION = 200;
-const SWIPE_SETTLE_DURATION = 220;
+const SWIPE_EXIT_DURATION = Duration.normal;
+const SWIPE_SETTLE_DURATION = Duration.normal;
 const BODY_TEXT_MAX_SCALE = 1.26;
 const LABEL_TEXT_MAX_SCALE = 1.14;
 

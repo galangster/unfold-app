@@ -24,6 +24,8 @@ import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { alpha } from '@/components/ui/utils/alpha';
+import { LIBRARY_PALETTE } from '@/constants/library-palette';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -58,7 +60,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   const now = useCalendarNow();
   const id = paramId ?? (chrome === 'tabRoot' ? currentDevotionalId : undefined);
   const devotional = useMemo(() => devotionals.find(d => d.id === id) ?? null, [devotionals, id]);
-  const paper = isDark ? '#1B1C17' : '#F5EEDF';
+  const paper = (isDark ? LIBRARY_PALETTE.dark : LIBRARY_PALETTE.light).paper;
   const cover = getSeriesCover(id ?? '');
   const openPastSeries = useCallback(() => {
     router.push({ pathname: resolveStackRoute('(study)', 'past-devotionals'), params: { from: 'study' } });
@@ -109,13 +111,13 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
         </View>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Spacing[6], paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
-          {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: 1, borderColor: cover.gold + '66', paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
+          {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: 1, borderColor: alpha(cover.gold, 0.4), paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
             {dateLabel ? <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton testID="study-profile-button" /> : undefined} />
-          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: cover.gold + '66', marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
+          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: alpha(cover.gold, 0.4), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
             <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.lg, color: colors.textMuted }}>Unfold</Text>
           </View>}
         </ScrollView>

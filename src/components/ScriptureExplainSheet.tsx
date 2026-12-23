@@ -27,6 +27,7 @@ import {
   type ScriptureExplainSource,
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
+import { Fixed } from '@/constants/colors';
 
 interface ScriptureExplainSheetProps {
   visible: boolean;
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.56)',
+    backgroundColor: Fixed.scrim,
   },
   sheet: {
     position: 'absolute',

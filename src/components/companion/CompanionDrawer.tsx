@@ -56,6 +56,8 @@ import {
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
 import { SpringConfig, Duration } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
+import { Shadow } from '@/constants/shadows';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -803,7 +805,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#000',
+    backgroundColor: Fixed.black,
     zIndex: 10,
   },
   drawer: {
@@ -812,11 +814,7 @@ const styles = StyleSheet.create({
     left: 0,
     bottom: 0,
     zIndex: 11,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 12,
+    ...Shadow.drawer,
   },
   docked: {
     flex: 1,

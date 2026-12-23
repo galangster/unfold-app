@@ -163,6 +163,7 @@ import { PremiumNudgeCard } from '@/components/PremiumNudgeCard';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
+import { Fixed } from '@/constants/colors';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -3482,7 +3483,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
             styles.toastContainer,
-            { backgroundColor: isDark ? 'rgba(40, 40, 40, 0.95)' : 'rgba(60, 60, 60, 0.95)' }
+            { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
           <Text style={styles.toastText}>{audioToast.message}</Text>
@@ -3496,7 +3497,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
             styles.toastContainer,
-            { backgroundColor: isDark ? 'rgba(40, 40, 40, 0.95)' : 'rgba(60, 60, 60, 0.95)' }
+            { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
           <Text style={styles.toastText}>
@@ -3567,7 +3568,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
             style={[
               styles.bookmarkToastContainer,
-              { backgroundColor: isDark ? 'rgba(30, 30, 30, 0.95)' : 'rgba(40, 40, 40, 0.95)' },
+              { backgroundColor: Fixed.toolbarDark },
             ]}
           >
             <BookmarkSimpleIcon size={IconSize.md} color={colors.accent} weight="fill" />
@@ -3642,7 +3643,7 @@ const styles = StyleSheet.create({
     ...Shadow.md,
   },
   toastText: {
-    color: '#fff',
+    color: Fixed.white,
     fontSize: FontSize.footnote,
     fontWeight: '500',
     textAlign: 'center',
@@ -3658,17 +3659,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
+    ...Shadow.lg,
     zIndex: 200,
   },
   bookmarkToastText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    color: '#FFFFFF',
+    color: Fixed.white,
     flex: 1,
   },
   bookmarkToastLink: {

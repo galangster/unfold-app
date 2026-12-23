@@ -51,6 +51,7 @@ import {
   snapTwinklePeriod,
   starFrame,
 } from '@/lib/evening-twinkle';
+import { DarkColors } from '@/constants/colors';
 
 // ─── Single twinkling star ───────────────────────────────────────────────────
 // A star owns no animation: it reads the shared sky clocks and derives its
@@ -155,10 +156,10 @@ export function EveningCelebration({
   // regardless of the user's theme preference. A white "evening" screen with
   // grey stars looked wrong — night is night. These values are hardcoded so
   // the celebration stays thematically consistent for light-mode users too.
-  const overlayBg = '#08080F';
-  const starColor = '#F5F0EB';
-  const messageColor = 'rgba(245, 240, 235, 0.85)';
-  const hintColor = 'rgba(245, 240, 235, 0.18)';
+  const overlayBg = DarkColors.background;
+  const starColor = DarkColors.text;
+  const messageColor = DarkColors.text;
+  const hintColor = DarkColors.textMuted;
 
   // Generate stars fresh each time celebration shows. Positions are fractions
   // of the window, so a resize moves the sky without reshuffling it.

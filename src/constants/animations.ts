@@ -63,6 +63,8 @@ export const Spring = {
   press: { damping: 35, stiffness: 300, mass: 0.8 },
   gentle: { damping: 20, stiffness: 100, mass: 1 },
   snappy: { damping: 22, stiffness: 200, mass: 0.6 },
+  /** A dragged surface returning to rest when the finger lets go. */
+  release: { damping: 30, stiffness: 300, mass: 1, overshootClamping: true },
 } as const;
 
 // Stagger delay between list items (ms)

@@ -73,6 +73,7 @@ import {
   meterToLevel,
 } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
 
 export type OnboardingVoiceAnswerPhase =
   | 'idle'
@@ -940,7 +941,7 @@ export function OnboardingVoiceAnswerSheet({
           pointerEvents="none"
           entering={FadeIn.duration(Duration.fast).easing(Easing.bezier(0.19, 1, 0.22, 1))}
           exiting={FadeOut.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))}
-          style={[styles.backdrop, { backgroundColor: alpha('#000000', isDark ? 0.46 : 0.28) }]}
+          style={[styles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
         <Pressable
           accessibilityRole="button"
@@ -1015,7 +1016,7 @@ export function OnboardingVoiceAnswerSheet({
               {phase === 'transcript' && renderTranscript()}
               {phase === 'error' && renderError()}
 
-              <Text style={[styles.privacyLine, { color: colors.textHint }]}>
+              <Text style={[styles.privacyLine, { color: colors.textMuted }]}>
                 {demoMode
                   ? 'Demo · microphone and network off'
                   : 'Audio is removed after you use or discard this answer'}

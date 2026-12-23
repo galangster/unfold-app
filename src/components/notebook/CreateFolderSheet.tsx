@@ -66,7 +66,7 @@ import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
 
 const OFFSCREEN = 500;
 const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = 180;
+const DISMISS_DURATION = Duration.fast;
 const SWIPE_THRESHOLD = 80;
 const VELOCITY_THRESHOLD = 500;
 
@@ -303,7 +303,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
 
                 {/* Color selection */}
                 <View style={styles.colorSection}>
-                  <Text style={[styles.colorLabel, { color: colors.textSubtle }]}>
+                  <Text style={[styles.colorLabel, { color: colors.textMuted }]}>
                     Color (optional)
                   </Text>
                   <View style={styles.colorRow}>

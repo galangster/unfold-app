@@ -60,6 +60,7 @@ import { copyVariationFor } from '@/lib/copy-variation';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { Fixed } from '@/constants/colors';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -618,7 +619,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
         style={{
           fontFamily: FontFamily.ui,
           fontSize: FontSize.xs,
-          color: colors.textHint,
+          color: colors.textMuted,
           marginTop: Spacing[7],
         }}
       >
@@ -973,7 +974,7 @@ export function CheckInSheet({
           <Animated.View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: alpha('#000000', 0.5) },
+              { backgroundColor: alpha(Fixed.black, 0.5) },
               backdropStyle,
             ]}
           />

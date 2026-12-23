@@ -17,6 +17,7 @@ import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Easing.out(Easing.cubic) };
@@ -121,9 +122,9 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
             accessibilityLabel={`Remove ${accessibilityLabel}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={IconSize.lg} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Remove</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Remove</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

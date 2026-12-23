@@ -9,6 +9,7 @@ import Animated, {
   interpolate,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { Loop, Narrative } from '@/constants/animations';
 
 const INTENSITY_RANGES = {
   subtle: { minRadius: 4, maxRadius: 8, minOpacity: 0.15, maxOpacity: 0.4 },
@@ -39,12 +40,12 @@ export function AccentGlow({
     if (active && !reducedMotion) {
       progress.value = 0;
       progress.value = withRepeat(
-        withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, { duration: Loop.float, easing: Easing.inOut(Easing.sin) }),
         -1,
         true,
       );
     } else {
-      progress.value = withTiming(0, { duration: 400 });
+      progress.value = withTiming(0, { duration: Narrative.settle });
     }
   }, [active, reducedMotion, progress]);
 

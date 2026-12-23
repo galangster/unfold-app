@@ -84,7 +84,7 @@ export const SavedRow = memo(function SavedRow({
             {item.color !== null && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1.5'] }}>
                 <View style={{ width: 7, height: 7, borderRadius: Radius.full, backgroundColor: accent }} />
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
+                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
                   Highlighted verse
                 </Text>
               </View>
@@ -157,7 +157,7 @@ export const BookmarkRow = memo(function BookmarkRow({
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, letterSpacing: Tracking.wider }}>
           {label}
         </Text>
-        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.textSubtle, letterSpacing: Tracking.wider }}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.textMuted, letterSpacing: Tracking.wider }}>
           · {reference}
         </Text>
       </View>

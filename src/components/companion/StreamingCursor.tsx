@@ -14,8 +14,9 @@ import Animated, {
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
+import { Loop } from '@/constants/animations';
 
-const HALF_CYCLE = 500;
+const HALF_CYCLE = Loop.pulse;
 
 export function StreamingCursor() {
   const { colors } = useTheme();

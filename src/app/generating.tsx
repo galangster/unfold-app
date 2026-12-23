@@ -100,6 +100,8 @@ import { Typography } from '@/constants/typography';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { generatingStatusLines } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
+import { DarkColors } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1231,7 +1233,7 @@ export default function GeneratingScreen() {
               accessibilityRole="button"
               style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1 }]}
             >
-              <Text style={[genStyles.startOverText, { color: colors.textSubtle }]}>
+              <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
                 Start over with new answers
               </Text>
             </TouchableOpacity>
@@ -1245,7 +1247,7 @@ export default function GeneratingScreen() {
             accessibilityRole="button"
             style={[genStyles.startOverButton, genStyles.startAligned, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
           >
-            <Text style={[genStyles.startOverText, { color: colors.textSubtle }]}>
+            <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
               Go home
             </Text>
           </TouchableOpacity>
@@ -1266,7 +1268,7 @@ export default function GeneratingScreen() {
               <Text
                 style={{
                   ...Typography.cardMeta,
-                  color: colors.textSubtle,
+                  color: colors.textMuted,
                   textAlign: 'left',
                 }}
               >
@@ -1307,7 +1309,7 @@ export default function GeneratingScreen() {
               style={{
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.base,
-                color: colors.textSubtle,
+                color: colors.textMuted,
                 textAlign: 'left',
                 lineHeight: Leading[24],
               }}
@@ -1679,12 +1681,12 @@ export default function GeneratingScreen() {
                     reader's blockquote treatment (no left sliver) */}
                 <View
                   style={{
-                    backgroundColor: 'rgba(200, 165, 92, 0.06)',
+                    backgroundColor: alpha(DarkColors.accent, 0.06),
                     borderRadius: Radius.md,
                     paddingVertical: Spacing['4'],
                     paddingHorizontal: Spacing['5'],
                     borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: 'rgba(200, 165, 92, 0.22)',
+                    borderColor: alpha(DarkColors.accent, 0.22),
                   }}
                 >
                   <Text
@@ -1715,7 +1717,7 @@ export default function GeneratingScreen() {
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.footnote,
-                  color: colors.textSubtle,
+                  color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['4'],
                   lineHeight: Leading[20],
@@ -1747,9 +1749,9 @@ const genStyles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(200, 165, 92, 0.08)',
+    backgroundColor: alpha(DarkColors.accent, 0.08),
     borderWidth: 1,
-    borderColor: 'rgba(200, 165, 92, 0.15)',
+    borderColor: alpha(DarkColors.accent, 0.15),
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['7'],

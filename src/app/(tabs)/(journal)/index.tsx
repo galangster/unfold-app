@@ -80,6 +80,7 @@ import {
   sortJournalItemsByDateDescending,
   type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
+import { Fixed } from '@/constants/colors';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -343,7 +344,7 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
           {
             backgroundColor: colors.backgroundElevated,
             borderColor: colors.border,
-            shadowColor: '#000',
+            shadowColor: Fixed.black,
           },
         ]}
       >
@@ -1698,7 +1699,7 @@ export default function JournalHubScreen() {
                   {
                     backgroundColor: colors.inputBackground,
                     borderColor: colors.border,
-                    shadowColor: '#000',
+                    shadowColor: Fixed.black,
                   },
                 ]}
               >

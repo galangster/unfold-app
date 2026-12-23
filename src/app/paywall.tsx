@@ -73,6 +73,7 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
+import { Fixed } from '@/constants/colors';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -824,8 +825,8 @@ export default function PaywallScreen() {
             style={{ flex: 1 }}
             colors={[
               'transparent',
-              'black',
-              'black',
+              Fixed.black,
+              Fixed.black,
               'transparent',
             ]}
             locations={[0, PAYWALL_FADE_BAND, 1 - PAYWALL_FADE_BAND, 1]}
@@ -894,7 +895,7 @@ export default function PaywallScreen() {
                       borderRadius: Radius.chip,
                       backgroundColor: alpha(colors.accent, 0.07),
                       borderWidth: 1,
-                      borderColor: `${colors.accent}18`,
+                      borderColor: alpha(colors.accent, 0.09),
                       justifyContent: 'center',
                       alignItems: 'center',
                       marginTop: Spacing.px,
@@ -939,9 +940,9 @@ export default function PaywallScreen() {
           <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(3)).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
             {/* Column headers */}
             <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
-              <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
+              <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               </Text>
-              <Text style={{ width: FREE_COLUMN_WIDTH, fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, color: colors.textSubtle, textAlign: 'center' }}>
+              <Text style={{ width: FREE_COLUMN_WIDTH, fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>
                 Free
               </Text>
               <Text style={{ width: 100, fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.accent, textAlign: 'center' }}>
@@ -1004,7 +1005,7 @@ export default function PaywallScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}20`, justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.13), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                   </View>
                   <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
@@ -1016,7 +1017,7 @@ export default function PaywallScreen() {
                 </View>
                 {/* Reminder */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}12`, justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.reminderDay != null ? (
@@ -1030,7 +1031,7 @@ export default function PaywallScreen() {
                 </View>
                 {/* Charge */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}12`, justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.chargeDay != null ? (
@@ -1407,7 +1408,7 @@ export default function PaywallScreen() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
+            backgroundColor: Fixed.scrim,
             justifyContent: 'center',
             alignItems: 'center',
           }}

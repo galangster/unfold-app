@@ -24,6 +24,7 @@ import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { useUnfoldStore, type BibleHighlightColor } from '@/lib/store';
 import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 interface ScriptureTextStyle {
   fontFamily: string;
@@ -185,7 +186,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
               accessibilityRole="button"
             >
               <View style={[styles.colorDot, { backgroundColor: mutedColor }]}>
-                <XIcon size={IconSize.xs} color="#FFF" weight="bold" />
+                <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
               </View>
             </TouchableOpacity>
           )}
@@ -203,7 +204,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
                 accessibilityRole="button"
               >
                 <View style={[styles.colorDot, { backgroundColor: c.color, opacity: locked ? 0.4 : 1 }]}>
-                  {locked && <LockSimpleIcon size={IconSize.xs} color="#FFF" weight="fill" />}
+                  {locked && <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />}
                 </View>
               </TouchableOpacity>
             );

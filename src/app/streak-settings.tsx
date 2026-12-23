@@ -27,6 +27,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
 import { STREAK_STARTS_TOMORROW_COPY, startsTomorrow } from '@/lib/streak-helpers';
+import { Fixed } from '@/constants/colors';
 
 // --- Streak Society Tiers ---
 
@@ -209,7 +210,7 @@ export default function StreakSettingsScreen() {
                 />
               </View>
               <View>
-                <Text style={[ssStyles.tierSocietyLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.tierSocietyLabel, { color: colors.textMuted }]}>
                   Streak Society
                 </Text>
                 <Text style={[ssStyles.tierName, { color: tierColor }]}>
@@ -238,10 +239,10 @@ export default function StreakSettingsScreen() {
                 />
               </View>
               <View style={ssStyles.progressLabelsRow}>
-                <Text style={[ssStyles.progressLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                   {nextTier.minDays - streak} days to {nextTier.name}
                 </Text>
-                <Text style={[ssStyles.progressLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                   {nextTier.minDays} days
                 </Text>
               </View>
@@ -255,7 +256,7 @@ export default function StreakSettingsScreen() {
           )}
 
           {/* Last read info */}
-          <Text style={[ssStyles.lastReadText, { color: colors.textHint }]}>
+          <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
             {lastReadDate
               ? `Last devotional: ${new Date(lastReadDate).toLocaleDateString()}`
               : startsTomorrow(streak, hasReadToday)
@@ -298,13 +299,13 @@ export default function StreakSettingsScreen() {
                     ssStyles.tierRoadmapName,
                     {
                       fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                      color: isActive ? colors.text : isPast ? colors.textMuted : colors.textHint,
+                      color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
                     },
                   ]}
                 >
                   {tier.name}
                 </Text>
-                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textHint }]}>
+                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
                   {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
                 </Text>
               </View>
@@ -365,7 +366,7 @@ export default function StreakSettingsScreen() {
               <Text style={[ssStyles.statValue, { color: colors.text }]}>
                 {freezes}
               </Text>
-              <Text style={[ssStyles.statLabel, { color: isPremium ? colors.textMuted : colors.textSubtle }]}>
+              <Text style={[ssStyles.statLabel, { color: isPremium ? colors.textMuted : colors.textMuted }]}>
                 {isPremium ? 'Freezes' : 'Premium'}
               </Text>
             </TouchableOpacity>
@@ -432,9 +433,9 @@ export default function StreakSettingsScreen() {
               value={weekendAmnesty}
               onValueChange={handleToggleAmnesty}
               trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor="#fff"
+              thumbColor={Fixed.white}
               // Web only: the ON thumb otherwise falls back to RN-web's teal.
-              activeThumbColor="#fff"
+              activeThumbColor={Fixed.white}
               accessibilityRole="switch"
               accessibilityLabel="Weekend amnesty"
               accessibilityState={{ checked: weekendAmnesty }}

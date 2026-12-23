@@ -142,7 +142,7 @@ function FilterChipRow<T extends string>({
             >
               {chip.label}
             </Text>
-            <Text style={[styles.chipCount, { color: isActive ? colors.background : colors.textSubtle }]}>
+            <Text style={[styles.chipCount, { color: isActive ? colors.background : colors.textMuted }]}>
               {count}
             </Text>
           </TouchableOpacity>

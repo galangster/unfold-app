@@ -41,12 +41,13 @@ import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { Fixed } from '@/constants/colors';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -126,12 +127,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       if (event.translationY > DISMISS_THRESHOLD) {
         runOnJS(dismiss)();
       } else {
-        translateY.value = withSpring(0, {
-          damping: 20,
-          stiffness: 300,
-          mass: 0.5,
-          overshootClamping: true,
-        });
+        translateY.value = withSpring(0, Spring.release);
       }
     });
 
@@ -218,7 +214,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               <Text style={[styles.reference, { color: colors.accent }]}>
                 {refStr} ({active.translation})
               </Text>
-              <Text style={[styles.verseText, { color: colors.textSubtle }]} numberOfLines={3}>
+              <Text style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
                 {active.text}
               </Text>
 
@@ -240,8 +236,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                     styles.input,
                     {
                       color: colors.text,
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
-                      borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                      backgroundColor: colors.fillSubtle,
+                      borderColor: colors.border,
                     },
                   ]}
                 />
@@ -299,7 +295,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: Fixed.scrim,
   },
   avoidingView: {
     flex: 1,

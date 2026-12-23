@@ -105,6 +105,8 @@ import {
   type AutosaveController,
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
+import { Fixed } from '@/constants/colors';
+import { Shadow } from '@/constants/shadows';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -1755,7 +1757,7 @@ export default function NoteDetailScreen() {
               {
                 backgroundColor: colors.backgroundElevated,
                 borderColor: colors.border,
-                shadowColor: '#000',
+                shadowColor: Fixed.black,
               },
             ]}
           >
@@ -1968,10 +1970,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: Spacing['1.5'],
     zIndex: 1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 8,
+    ...Shadow.lg,
   },
   menuItem: {
     flexDirection: 'row',

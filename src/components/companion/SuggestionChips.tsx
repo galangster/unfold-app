@@ -33,6 +33,7 @@ import { Duration, Spring } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
+import { Fixed } from '@/constants/colors';
 
 const EASE_OUT = Easing.out(Easing.cubic);
 
@@ -140,7 +141,7 @@ export function SuggestionChips({ suggestions, onSelect, visible }: Props) {
         maskElement={
           <LinearGradient
             style={{ flex: 1 }}
-            colors={['transparent', 'black', 'black', 'transparent']}
+            colors={['transparent', Fixed.black, Fixed.black, 'transparent']}
             locations={[0, CHIP_LEADING_FADE, 1 - CHIP_TRAILING_FADE, 1]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}

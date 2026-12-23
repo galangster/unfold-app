@@ -185,7 +185,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
             style={{
               fontFamily: FontFamily.display,
               fontSize: FontSize.title,
-              color: colors.textHint,
+              color: colors.textMuted,
             }}
           >
             Unfold
@@ -194,7 +194,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
-              color: colors.textHint,
+              color: colors.textMuted,
               marginTop: Spacing['1'],
             }}
           >
