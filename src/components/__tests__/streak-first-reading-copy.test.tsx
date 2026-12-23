@@ -86,7 +86,15 @@ jest.mock('@/components/ui/GlassSurface', () => ({
 
 jest.mock('@/components/ui', () => ({
   alpha: (color: string, opacity: number) => `${color}:${opacity}`,
+  Button: ({ label, onPress }: { label: string; onPress: () => void }) => require('react').createElement(
+    require('react-native').Text,
+    { onPress, accessibilityRole: 'button' },
+    label,
+  ),
 }));
+
+const mockDismissTo = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ dismissTo: mockDismissTo }) }));
 
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -272,5 +280,21 @@ describe('streak copy after the onboarding devotional', () => {
     expect(showsBeginLine(today.texts)).toBe(true);
     expect(today.label).toContain('Today is not complete yet.');
     expect(renderStreakSettings()).toContain('Start your streak by completing a devotional');
+  });
+
+  it('gives a reader with no streak a way to start, and no card of zeros', () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => {
+      tree = renderer.create(<StreakSettingsScreen />);
+    });
+    expect(texts(tree)).not.toContain('Best streak');
+    act(() => tree.root.findByProps({ accessibilityRole: 'button', children: 'Go to Today' }).props.onPress());
+    expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/(today)');
+    act(() => tree.unmount());
+  });
+
+  it('offers no start button once today is read', () => {
+    readFirstDevotionalInOnboarding();
+    expect(renderStreakSettings()).not.toContain('Go to Today');
   });
 });
