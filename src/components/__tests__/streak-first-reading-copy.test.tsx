@@ -208,6 +208,14 @@ describe('streak copy after the onboarding devotional', () => {
     expect(settingsAfter).toEqual(settingsBefore);
   });
 
+  it('names each streak fact in words, and offers no freeze countdown without Premium', () => {
+    useUnfoldStore.setState({ streakCurrent: 6, streakLongest: 1, streakFreezes: 0, streakLastReadDate: new Date().toISOString() });
+    const settings = renderStreakSettings();
+    expect(settings).toEqual(expect.arrayContaining(['1 day to Glow', 'Last reading: Today', 'Best streak', '1 day', 'Weekly grace day']));
+    expect(settings).not.toContain('Next freeze');
+    expect(settings).not.toContain('Freezes saved');
+  });
+
   // Streak Settings can stay mounted overnight. Yesterday's reading must not
   // keep the starts-tomorrow line once the local date moves on.
   it('drops the starts-tomorrow line in an open Streak Settings after local midnight', () => {
