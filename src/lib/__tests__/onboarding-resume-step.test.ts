@@ -10,7 +10,9 @@ const ALL_STEP_IDS = [
   'name',
   'aboutMe',
   'stylePreferences1',
+  'lifeStage',
   'stylePreferences2',
+  'contentDepth',
   'relationshipWithGod',
   'bibleFrequency',
   'shockStat',
@@ -151,7 +153,7 @@ describe('resolveOnboardingResumeStep', () => {
     // A returning user's filter drops the marketing steps and the name they
     // already gave; aboutMe is the nearest earlier step still on offer.
     const filtered = ALL_STEP_IDS.filter(
-      (id) => !['name', 'stylePreferences1', 'stylePreferences2'].includes(id),
+      (id) => !['name', 'stylePreferences1', 'lifeStage', 'stylePreferences2', 'contentDepth'].includes(id),
     );
     expect(
       resolveOnboardingResumeStep({

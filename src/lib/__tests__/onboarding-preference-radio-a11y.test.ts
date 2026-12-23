@@ -25,10 +25,11 @@ function expectRadioCards(block: string, includeExampleHint = false) {
 
 describe('VA-2 onboarding preference radio semantics', () => {
   it('exposes Faith, Season of life, Voice, and Depth cards as radios with checked state', () => {
-    const faith = blockBetween('{/* Faith Background */}', '{/* Life Stage */}');
-    const life = blockBetween('{/* Life Stage */}', "if (step.type === 'stylePreferences2')");
-    const voice = blockBetween('{/* Tone */}', '{/* Depth */}');
-    const depth = blockBetween('{/* Depth */}', "if (step.type === 'threeStepPaywall')");
+    // One question per page: each block is its own step.
+    const faith = blockBetween("if (step.type === 'stylePreferences1')", "if (step.type === 'lifeStage')");
+    const life = blockBetween("if (step.type === 'lifeStage')", "if (step.type === 'stylePreferences2')");
+    const voice = blockBetween("if (step.type === 'stylePreferences2')", "if (step.type === 'contentDepth')");
+    const depth = blockBetween("if (step.type === 'contentDepth')", "if (step.type === 'threeStepPaywall')");
 
     expectRadioCards(faith);
     expectRadioCards(life);

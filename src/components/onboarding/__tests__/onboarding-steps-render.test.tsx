@@ -53,7 +53,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = jest.requireActual('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
