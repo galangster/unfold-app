@@ -70,6 +70,8 @@ jest.mock('@/lib/theme', () => ({
       buttonBackgroundPressed: 'rgba(245,240,235,0.12)',
       border: 'rgba(245,240,235,0.08)',
       inputBackground: '#141210',
+      fillSubtle: '#1c1a18',
+      fillSelected: '#2a2724',
       accent: '#C8A55C',
     },
     isDark: true,
@@ -149,16 +151,16 @@ describe('AppearanceSection preference rows', () => {
     expect(shouldStackSettingsPreferenceRow(0, 1)).toBe(true);
   });
 
-  it('renders complete Theme, Reading font, and Font size labels at 402pt default text', () => {
+  it('renders complete Theme, Reading font, and Text size labels at 402pt default text', () => {
     const tree = createSection();
     expect(labelNode(tree, 'Theme').props.children).toBe('Theme');
     expect(labelNode(tree, 'Reading font').props.children).toBe('Reading font');
-    expect(labelNode(tree, 'Font size').props.children).toBe('Font size');
+    expect(labelNode(tree, 'Text size').props.children).toBe('Text size');
     expect(labelNode(tree, 'Source Serif').props.children).toBe('Source Serif');
     expect(labelNode(tree, 'Theme').props.numberOfLines).toBeUndefined();
-    expect(labelNode(tree, 'Font size').props.numberOfLines).toBeUndefined();
+    expect(labelNode(tree, 'Text size').props.numberOfLines).toBeUndefined();
     expect(chipRowStyle(tree, 'Theme').flexDirection).toBe('row');
-    expect(chipRowStyle(tree, 'Font size').flexDirection).toBe('row');
+    expect(chipRowStyle(tree, 'Text size').flexDirection).toBe('row');
     expect(flatten(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.style).flexDirection).toBe('row');
     expect(shouldStackSettingsPreferenceRow(402, 1)).toBe(false);
   });
@@ -166,15 +168,16 @@ describe('AppearanceSection preference rows', () => {
   it('keeps theme and font-size selection wired, including chip accessibility state', () => {
     const tree = createSection();
     const dark = tree.root.findByProps({ accessibilityLabel: 'Dark theme' });
-    const medium = tree.root.findByProps({ accessibilityLabel: 'Medium font size' });
+    const smaller = tree.root.findByProps({ accessibilityLabel: 'Decrease text size' });
     expect(dark.props.accessibilityRole).toBe('button');
     expect(dark.props.accessibilityState).toEqual({ selected: true });
-    expect(medium.props.accessibilityRole).toBe('button');
-    expect(medium.props.accessibilityState).toEqual({ selected: true });
+    expect(smaller.props.accessibilityRole).toBe('button');
+    expect(smaller.props.accessibilityValue).toEqual({ text: '17 points' });
+    expect(smaller.props.accessibilityState).toEqual({ disabled: false });
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Light theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Large font size' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
     });
 
     expect(mockAppearanceState.updateUser).toHaveBeenCalledWith({ themeMode: 'light' });
@@ -241,13 +244,13 @@ describe('AppearanceSection preference rows', () => {
       const tree = createSection();
       expect(shouldStackSettingsPreferenceRow(width, fontScale)).toBe(true);
       expect(chipRowStyle(tree, 'Theme').flexDirection).toBe('column');
-      expect(chipRowStyle(tree, 'Font size').flexDirection).toBe('column');
+      expect(chipRowStyle(tree, 'Text size').flexDirection).toBe('column');
       expect(flatten(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.style).flexDirection).toBe('column');
       expect(labelNode(tree, 'Theme').props.children).toBe('Theme');
-      expect(labelNode(tree, 'Font size').props.children).toBe('Font size');
+      expect(labelNode(tree, 'Text size').props.children).toBe('Text size');
       expect(labelNode(tree, 'Reading font').props.children).toBe('Reading font');
       expect(labelNode(tree, 'Theme').props.maxFontSizeMultiplier).toBe(1.4);
-      expect(labelNode(tree, 'Font size').props.maxFontSizeMultiplier).toBe(1.4);
+      expect(labelNode(tree, 'Text size').props.maxFontSizeMultiplier).toBe(1.4);
       expect(flatten(labelNode(tree, 'Theme').props.style).flexShrink).toBe(0);
       expect(flatten(labelNode(tree, 'Source Serif').props.style).flexShrink).toBe(1);
       expect(flatten(labelNode(tree, 'Source Serif').parent.props.style).minWidth).toBe(0);

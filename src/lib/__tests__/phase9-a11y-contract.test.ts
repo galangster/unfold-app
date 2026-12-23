@@ -57,12 +57,13 @@ describe('Phase 9 accessibility source contracts', () => {
 
   it('keeps touched reader/settings controls on the shared 44pt accessible-control contract', () => {
     const appearanceSource = readSource('src/components/reader/ReaderAppearanceControls.tsx');
+    const stepperSource = readSource('src/components/reader/TextSizeStepper.tsx');
     const libraryRowSource = readSource('src/components/reader/ReaderLibraryRow.tsx');
     const bibleSheetSource = readSource('src/components/bible/ReadingSettingsSheet.tsx');
 
     expect(appearanceSource).toContain('minHeight: 44');
-    expect(appearanceSource).toContain('width: 44');
-    expect(appearanceSource).toContain('height: 44');
+    expect(stepperSource).toContain('width: 44');
+    expect(stepperSource).toContain('height: 44');
     expect(appearanceSource).toContain('accessibilityRole="button"');
     expect(appearanceSource).toContain('accessibilityLabel={accessibilityLabel}');
     expect(appearanceSource).toContain('accessibilityState={{ selected }}');

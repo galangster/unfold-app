@@ -178,7 +178,7 @@ describe('DevotionalReaderPreferencesSheet', () => {
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Use light theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Use large text size' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
       tree.root.findByProps({ testID: 'reader-brightness-slider' }).props.onValueChange(0.72);
       tree.root.findByProps({ accessibilityLabel: 'Reset reader brightness to system level' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Garamond reading font' }).props.onPress();

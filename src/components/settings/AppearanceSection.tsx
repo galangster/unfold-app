@@ -21,24 +21,19 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import {
   useUnfoldStore,
-  FontSize as FontSizePreference,
   ThemeMode,
   ACCENT_THEMES,
   READING_FONTS,
 } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { loadAllReadingFonts, loadReadingFont } from '@/lib/reading-fonts-loader';
+import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
+import { TextSizeStepper } from '@/components/reader/TextSizeStepper';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import {
   settingsPreferenceEquivalentColumnWidth,
   shouldStackSettingsPreferenceRow,
 } from './preference-row-layout';
-
-const FONT_SIZES: { value: FontSizePreference; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-];
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -454,54 +449,22 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
           )}
         </View>
 
-        {/* Font size row */}
+        {/* Text size row */}
         <PreferenceChipRow
-          label="Font size"
+          label="Text size"
           stack={stackPreferenceRows}
           bordered={false}
           borderColor={colors.border}
           labelColor={colors.text}
         >
-          {FONT_SIZES.map((size) => (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              key={size.value}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                updateUser({ fontSize: size.value });
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${size.label} font size`}
-              accessibilityState={{ selected: user?.fontSize === size.value }}
-            >
-              <View
-                style={{
-                  backgroundColor:
-                    user?.fontSize === size.value
-                      ? colors.text
-                      : colors.buttonBackground,
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  paddingVertical: Spacing['2'],
-                  paddingHorizontal: Spacing['3.5'],
-                  borderRadius: Radius.sm,
-                  borderWidth: 1,
-                  borderColor: user?.fontSize === size.value ? colors.text : colors.border,
-                }}
-              >
-                <Text
-                  maxFontSizeMultiplier={SETTINGS_CHIP_MAX_SCALE}
-                  style={{
-                    fontFamily: FontFamily.uiMedium,
-                    fontSize: FontSize.footnote,
-                    lineHeight: Leading[18],
-                    color: user?.fontSize === size.value ? colors.background : colors.text,
-                  }}
-                >
-                  {size.label}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+          <TextSizeStepper
+            sizes={READING_BODY_SIZES}
+            value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body}
+            onChange={(body) => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              updateUser({ fontSize: fontSizeForBody(body) });
+            }}
+          />
         </PreferenceChipRow>
       </View>
     </>

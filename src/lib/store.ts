@@ -1,3 +1,6 @@
+import type { FontSize as ReadingSize } from './reading-size';
+// Stays above the other imports: some of them load this file again before it finishes.
+export { FONT_SIZE_VALUES } from './reading-size';
 import type { DevotionalLength } from './series-length';
 import { useState, useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -91,7 +94,7 @@ import {
 } from '@/constants/colors';
 
 // Types
-export type FontSize = 'small' | 'medium' | 'large';
+export type FontSize = ReadingSize;
 export type ThemeMode = 'dark' | 'light' | 'system';
 
 // Accent color themes (premium feature) live with the other colors.
@@ -122,12 +125,6 @@ export const READING_FONTS: ReadingFont[] = [
 
 // Re-export for convenience
 export type { ThemeCategory, DevotionalType };
-
-export const FONT_SIZE_VALUES: Record<FontSize, { body: number; scripture: number; title: number }> = {
-  small: { body: 15, scripture: 19, title: 28 },
-  medium: { body: 17, scripture: 21, title: 32 },
-  large: { body: 20, scripture: 24, title: 36 },
-};
 
 // Bible translation preferences
 export type BibleTranslation = 'BSB' | 'KJV';
@@ -1964,7 +1961,6 @@ export const useUnfoldStore = create<UnfoldState>()(
           if (existing) enqueuePersonalDataSyncChange('highlights', id, devotionalHighlightSyncData(existing), new Date().toISOString(), true);
           return { highlights: state.highlights.filter((h) => h.id !== id) };
         }),
-
 
       // Generation session actions
       startGenerationSession: ({ devotionalId, totalDays }) =>

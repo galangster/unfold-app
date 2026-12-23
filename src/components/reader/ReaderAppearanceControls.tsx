@@ -3,14 +3,14 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
 import {
   LockSimpleIcon,
-  MinusIcon,
-  PlusIcon,
   SunDimIcon,
   TextAaIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
+import { TextSizeStepper } from './TextSizeStepper';
 import { useTheme } from '@/lib/theme';
 import {
   READING_FONTS,
@@ -20,7 +20,6 @@ import {
 } from '@/lib/store';
 
 type ThemeOption = { label: string; value: ThemeMode; accessibilityLabel: string };
-type FontSizeOption = { label: string; value: FontSize; accessibilityLabel: string };
 
 interface ReaderAppearanceControlsProps {
   themeMode: ThemeMode;
@@ -49,14 +48,9 @@ const THEME_OPTIONS: ThemeOption[] = [
   { label: 'Dark', value: 'dark', accessibilityLabel: 'Use dark theme' },
 ];
 
-const FONT_SIZE_OPTIONS: FontSizeOption[] = [
-  { label: 'Small', value: 'small', accessibilityLabel: 'Use small text size' },
-  { label: 'Medium', value: 'medium', accessibilityLabel: 'Use medium text size' },
-  { label: 'Large', value: 'large', accessibilityLabel: 'Use large text size' },
-];
-
 const MIN_BIBLE_FONT_SIZE = 14;
 const MAX_BIBLE_FONT_SIZE = 28;
+const BIBLE_FONT_SIZES = Array.from({ length: MAX_BIBLE_FONT_SIZE - MIN_BIBLE_FONT_SIZE + 1 }, (_, i) => MIN_BIBLE_FONT_SIZE + i);
 const FREE_READING_FONT_ID: ReadingFontId = 'source-serif';
 
 export function ReaderAppearanceControls({
@@ -78,7 +72,6 @@ export function ReaderAppearanceControls({
   const { colors, isDark } = useTheme();
   const surfaceColor = colors.fillSubtle;
   const selectedColor = colors.fillSelected;
-  const disabledColor = colors.fillSubtle;
   const sliderValue = brightness ?? 0.5;
 
   const renderSegment = <T extends string>({
@@ -171,18 +164,16 @@ export function ReaderAppearanceControls({
 
       {fontSizeKind && onFontSizeKindChange ? (
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-          <View style={styles.sectionLabelRow}>
-            <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
-          </View>
-          <View style={styles.segmentRow}>
-            {FONT_SIZE_OPTIONS.map((option) =>
-              renderSegment({
-                ...option,
-                selected: fontSizeKind === option.value,
-                onPress: onFontSizeKindChange,
-              }),
-            )}
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionLabelRow}>
+              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
+            </View>
+            <TextSizeStepper
+              sizes={READING_BODY_SIZES}
+              value={FONT_SIZE_VALUES[fontSizeKind].body}
+              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body))}
+            />
           </View>
         </View>
       ) : null}
@@ -194,31 +185,12 @@ export function ReaderAppearanceControls({
               <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
               <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
             </View>
-            <View style={styles.bibleFontControls}>
-              <TouchableOpacity
-                style={[styles.roundControl, { backgroundColor: bibleFontSize <= MIN_BIBLE_FONT_SIZE ? disabledColor : selectedColor }]}
-                onPress={() => onBibleFontSizeChange(Math.max(MIN_BIBLE_FONT_SIZE, bibleFontSize - 1))}
-                disabled={bibleFontSize <= MIN_BIBLE_FONT_SIZE}
-                activeOpacity={PressOpacity.default}
-                accessibilityRole="button"
-                accessibilityLabel="Decrease Bible text size"
-                accessibilityState={{ disabled: bibleFontSize <= MIN_BIBLE_FONT_SIZE }}
-              >
-                <MinusIcon size={IconSize.md} color={bibleFontSize <= MIN_BIBLE_FONT_SIZE ? colors.textHint : colors.text} weight="bold" />
-              </TouchableOpacity>
-              <Text style={[styles.bibleFontValue, { color: colors.text }]}>{bibleFontSize}</Text>
-              <TouchableOpacity
-                style={[styles.roundControl, { backgroundColor: bibleFontSize >= MAX_BIBLE_FONT_SIZE ? disabledColor : selectedColor }]}
-                onPress={() => onBibleFontSizeChange(Math.min(MAX_BIBLE_FONT_SIZE, bibleFontSize + 1))}
-                disabled={bibleFontSize >= MAX_BIBLE_FONT_SIZE}
-                activeOpacity={PressOpacity.default}
-                accessibilityRole="button"
-                accessibilityLabel="Increase Bible text size"
-                accessibilityState={{ disabled: bibleFontSize >= MAX_BIBLE_FONT_SIZE }}
-              >
-                <PlusIcon size={IconSize.md} color={bibleFontSize >= MAX_BIBLE_FONT_SIZE ? colors.textHint : colors.text} weight="bold" />
-              </TouchableOpacity>
-            </View>
+            <TextSizeStepper
+              sizes={BIBLE_FONT_SIZES}
+              value={bibleFontSize}
+              onChange={onBibleFontSizeChange}
+              name="Bible text size"
+            />
           </View>
         </View>
       ) : null}
@@ -326,24 +298,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ui,
     fontSize: TypeSize.sm,
     lineHeight: Leading[20],
-  },
-  bibleFontControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
-  },
-  roundControl: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bibleFontValue: {
-    minWidth: 28,
-    textAlign: 'center',
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.base,
   },
   fontList: {
     gap: Spacing['2'],
