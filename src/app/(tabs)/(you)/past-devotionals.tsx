@@ -112,8 +112,6 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   // Follow the viewport during a drag, before the selected book settles.
   const bookCount = books.length;
   const windowCenter = Math.min(viewportIndex, Math.max(0, bookCount - 1));
-  const firstVisible = Math.max(0, windowCenter - 2);
-  const lastVisible = Math.min(bookCount, windowCenter + 3);
   const width = Math.min(windowWidth - insets.left - insets.right, 600);
   const coverMaxHeight = Math.max(240, areaHeight - 200 * Math.min(fontScale, 1.35));
   // A short window narrows the cover with it, so a book never turns squat or landscape.
@@ -121,8 +119,15 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const coverWidth = Math.min(fullCoverWidth, Math.round(coverMaxHeight / 1.25));
   // The shelf runs to the window's edges behind a centered page.
   const shelfBleed = -(windowWidth - width + Math.abs(insets.right - insets.left)) / 2;
-  const shelfStart = coverWidth < fullCoverWidth ? Math.round((width - coverWidth) / 2) : Spacing[6];
+  // So does the row of books, inside the safe area: a neighbor leaves at the
+  // edge of a wide window and not at the edge of the page.
+  const rowBleed = Math.max(0, (windowWidth - insets.left - insets.right - width) / 2);
+  const rowWidth = width + rowBleed * 2;
+  const shelfStart = rowBleed + (coverWidth < fullCoverWidth ? Math.round((width - coverWidth) / 2) : Spacing[6]);
   const stride = coverWidth + 22;
+  const neighbors = Math.max(2, Math.ceil(rowWidth / 2 / stride));
+  const firstVisible = Math.max(0, windowCenter - neighbors);
+  const lastVisible = Math.min(bookCount, windowCenter + neighbors + 1);
   const coverHeight = Math.round(Math.min(coverWidth * 1.4, coverMaxHeight));
   useAnimatedReaction(
     () => Math.max(0, Math.min(bookCount - 1, Math.round(scroll.value / stride))),
@@ -287,10 +292,10 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact />
           <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{[firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(' · ')}</Text>
         </TouchableOpacity>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
-          <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2] }}>
+          <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2], marginHorizontal: -rowBleed }}>
             <AnimatedShelfScrollView ref={list} horizontal
               showsHorizontalScrollIndicator={false} snapToInterval={stride} decelerationRate="fast" disableIntervalMomentum
-              contentContainerStyle={{ paddingLeft: shelfStart, paddingRight: Math.max(0, width - stride - shelfStart) }}
+              contentContainerStyle={{ paddingLeft: shelfStart, paddingRight: Math.max(0, rowWidth - stride - shelfStart) }}
               onScroll={onScroll} scrollEventThrottle={16} onScrollBeginDrag={dismissHint}
               onMomentumScrollEnd={event => {
                 if (opening.current) return;

@@ -15,7 +15,8 @@ import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
-import { PressScale } from '@/components/ui/PressScale';
+import { Button } from '@/components/ui/Button';
+import { ArrowRightIcon } from '@/components/icons';
 
 function PageEngraving({ color }: { color: string }) {
   return (
@@ -50,8 +51,8 @@ function PageTurnCorner({ page }: { page: BookPageColors }) {
   );
 }
 
-/** Space under the action for a one-line hint, and the gap kept above a taller one. */
-const HINT_ROOM = Spacing[11];
+/** Space under the button for the folded corner and a one-line hint beside it, and the gap kept above a taller hint. */
+const HINT_ROOM = Spacing[16];
 const HINT_BOTTOM = Spacing['3'];
 const HINT_GAP = Spacing['3.5'];
 
@@ -119,33 +120,34 @@ export function OpenReadingPage({
           </Text>
         ) : null}
         {actionLabel && page.canOpen ? (
-          <PressScale
-            testID="book-continue-reading"
-            accessibilityRole="button"
-            accessibilityLabel={actionLabel}
-            accessibilityHint={statusLine}
-            onPress={opening.open}
-            activeOpacity={PressOpacity.none}
-            style={[styles.readingTurn, { paddingBottom: hintRoom }]}
-          >
-            <View style={styles.turnLine}>
-              <Text style={[styles.turnLabel, { color: paper.ink, textDecorationColor: paper.accent }]}>{actionLabel}</Text>
-
-            </View>
+          <View testID="book-page-action" style={[styles.action, { paddingBottom: hintRoom }]}>
+            <Button
+              testID="book-continue-reading"
+              size="lg"
+              fullWidth
+              haptic={false}
+              label={actionLabel}
+              variant={page.action === 'read-again' ? 'secondary' : 'primary'}
+              icon={<ArrowRightIcon />}
+              iconPosition="right"
+              accessibilityHint={statusLine}
+              onPress={opening.open}
+            />
             {statusLine ? <Text style={[styles.savedPlace, { color: paper.muted }]}>{statusLine}</Text> : null}
-          </PressScale>
+          </View>
         ) : null}
         {(!actionLabel || !page.canOpen) && statusLine ? <Text style={[styles.place, { color: paper.muted }]}>{statusLine}</Text> : null}
       </View>
         {actionLabel && page.canOpen ? (
           <>
-            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Tap or drag the corner to read</Text> : null}
+            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Or drag the corner to turn the page</Text> : null}
             <GestureDetector gesture={opening.gesture}>
               <TouchableOpacity
                 testID="book-page-corner"
-                accessibilityRole="button"
-                accessibilityLabel={actionLabel}
-                accessibilityHint="Opens this reading. You can also drag this corner to the left."
+                // The button above says and does the same, so VoiceOver meets it once.
+                accessible={false}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 onPress={opening.open}
                 activeOpacity={PressOpacity.soft}
                 style={styles.cornerButton}
@@ -220,34 +222,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
     marginBottom: Spacing['4'],
   },
-  readingTurn: {
-    position: 'relative',
-    marginLeft: -Spacing['6'],
-    marginRight: -Spacing['5'],
-    marginBottom: -Spacing['3.5'],
-    paddingLeft: Spacing['6'],
-    paddingRight: Spacing['5'],
-    minHeight: 92,
-  },
-  turnLine: {
-    minHeight: 58,
-    paddingRight: Spacing[14],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing['4'],
-  },
-  turnLabel: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
-    textDecorationLine: 'underline',
-    textDecorationStyle: 'solid',
-    flex: 1,
-    flexShrink: 1,
-  },
+  action: { marginTop: Spacing['4'], marginBottom: -Spacing['3.5'] },
   savedPlace: {
-    paddingRight: Spacing[16],
+    marginTop: Spacing['1.5'],
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     lineHeight: Leading[18],
