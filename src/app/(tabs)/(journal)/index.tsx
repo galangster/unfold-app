@@ -32,7 +32,6 @@ import {
   PencilSimpleIcon,
   BookOpenIcon,
   MagnifyingGlassIcon,
-  CheckIcon,
   XIcon,
   PlusIcon,
   NotepadIcon,

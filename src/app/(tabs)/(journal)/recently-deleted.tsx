@@ -70,17 +70,15 @@ export default function RecentlyDeletedScreen() {
           contentContainerStyle={[PAGE_FRAME, styles.content]}
           showsVerticalScrollIndicator={false}
         >
-          {orderedDeletedNotes.length > 0 ? (
-            <Text style={[styles.retention, { color: colors.textMuted }]}>
-              {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
-            </Text>
-          ) : null}
+          <Text style={[styles.retention, { color: colors.textMuted }]}>
+            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+          </Text>
 
           {orderedDeletedNotes.length === 0 ? (
             <EmptyState
               icon={TrashIcon}
               title="Nothing here."
-              message={`Deleted notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+              message="If you delete a note, you can bring it back from here."
               style={styles.empty}
             />
           ) : (

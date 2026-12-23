@@ -60,9 +60,9 @@ function SoapSectionDisplay({
       <JournalText
         style={{
           fontFamily: FontFamily.body,
-          fontSize: FontSize.base,
+          fontSize: FontSize.body,
           color: colors.text,
-          lineHeight: Leading[26],
+          lineHeight: Leading[28],
         }}
       >
         {value}
@@ -118,6 +118,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
 
   const entryDate = format(new Date(entry.createdAt), 'MMMM d, yyyy');
   const dayTitle = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title ?? '';
+  const scripture = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.scriptureReference ?? '';
   const soapResponses = normalizeSoapResponses(entry.soapResponses);
   // The editor opens by series and day, so offer it only when that leads back
   // to this same entry.
@@ -164,50 +165,37 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
         >
           <View style={readableFrameStyle}>
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-            <View style={{ marginBottom: Spacing['6'] }}>
+            <View style={{ marginBottom: Spacing['8'] }}>
+              <JournalText
+                style={{
+                  ...Typography.cardMeta,
+                  color: colors.textMuted,
+                  marginBottom: Spacing['2'],
+                }}
+              >
+                {entryDate}
+              </JournalText>
               <JournalText
                 accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: FontSize.xl,
+                  fontSize: FontSize['2xl'],
+                  lineHeight: Leading[34],
                   color: colors.text,
-                  marginBottom: Spacing['1'],
+                  marginBottom: Spacing['2'],
                 }}
               >
-                {devotional?.title ?? 'Journal entry'}
+                {dayTitle || devotional?.title || 'Journal entry'}
               </JournalText>
-
-              {dayTitle ? (
-                <JournalText
-                  style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.sm,
-                    color: colors.textMuted,
-                    marginBottom: Spacing['2'],
-                  }}
-                >
-                  {dayTitle}
-                </JournalText>
-              ) : null}
-
               <JournalText
                 style={{
                   ...Typography.cardMeta,
                   color: colors.textMuted,
                 }}
               >
-                {`Day ${entry.dayNumber} · ${entryDate}`}
+                {[`Day ${entry.dayNumber}`, dayTitle ? devotional?.title : '', scripture].filter(Boolean).join(' · ')}
               </JournalText>
             </View>
-
-            <View
-              style={{
-                width: 40,
-                height: 1,
-                backgroundColor: colors.border,
-                marginBottom: Spacing['6'],
-              }}
-            />
 
             {entry.content.trim().length > 0 && (
               <JournalText
@@ -256,9 +244,9 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                       <JournalText
                         style={{
                           fontFamily: FontFamily.body,
-                          fontSize: FontSize.base,
+                          fontSize: FontSize.body,
                           color: colors.text,
-                          lineHeight: Leading[26],
+                          lineHeight: Leading[28],
                         }}
                       >
                         {qr.response}
