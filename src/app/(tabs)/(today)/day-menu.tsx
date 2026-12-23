@@ -265,8 +265,6 @@ function DayRow({
             : isPressed
             ? colors.glassBackground
             : 'transparent',
-          paddingVertical: Spacing['4'],
-          paddingHorizontal: Spacing['4'],
           borderRadius: Radius.card,
           flexDirection: 'row',
           alignItems: 'center',
@@ -283,7 +281,8 @@ function DayRow({
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
+        // The padding belongs to the touch area, so the whole row answers, edges included.
+        style={{ flexDirection: 'row', alignItems: 'center', flex: 1, padding: Spacing['4'] }}
       >
         {/* Completion / lock indicator */}
         <View
