@@ -1,23 +1,14 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Alert, Switch } from 'react-native';
+import { Switch } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import CheckInScheduleScreen from '@/app/(tabs)/(you)/checkin-schedule';
 
 const mockBack = jest.fn();
-const mockStore = {
-  middayCheckInTime: '12:30',
-  eveningWindDownTime: '20:30',
-  middayCheckInByDay: null,
-  eveningWindDownByDay: null,
-  setMiddayCheckInTime: jest.fn(),
-  setEveningWindDownTime: jest.fn(),
-  setMiddayCheckInByDay: jest.fn(),
-  setEveningWindDownByDay: jest.fn(),
-};
+let mockStore: { getState: () => any; setState: (next: object) => void };
+const days = () => mockStore.getState().middayCheckInByDay;
 
 jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn() }),
   useLocalSearchParams: () => ({ type: 'midday' }),
 }));
@@ -35,9 +26,20 @@ jest.mock('@/lib/theme', () => ({
 }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockBack }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'granted' }));
-jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (select: (state: typeof mockStore) => unknown) => select(mockStore),
-}));
+jest.mock('@/lib/store', () => {
+  const { create } = jest.requireActual('zustand');
+  const useUnfoldStore = create((set: (next: object) => void) => ({
+    middayCheckInTime: '12:30',
+    eveningWindDownTime: '20:30',
+    middayCheckInByDay: null,
+    eveningWindDownByDay: null,
+    setMiddayCheckInTime: (middayCheckInTime: string) => set({ middayCheckInTime }),
+    setEveningWindDownTime: (eveningWindDownTime: string) => set({ eveningWindDownTime }),
+    setMiddayCheckInByDay: (middayCheckInByDay: object | null) => set({ middayCheckInByDay }),
+    setEveningWindDownByDay: (eveningWindDownByDay: object | null) => set({ eveningWindDownByDay }),
+  }));
+  return { useUnfoldStore };
+});
 
 function render() {
   let tree!: renderer.ReactTestRenderer;
@@ -53,7 +55,11 @@ function render() {
 }
 
 describe('check-in schedule', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockStore = jest.requireMock('@/lib/store').useUnfoldStore;
+    mockStore.setState({ middayCheckInTime: '12:30', middayCheckInByDay: null });
+  });
 
   it('names the time, each day and what each control does', () => {
     const { tree, has } = render();
@@ -64,23 +70,29 @@ describe('check-in schedule', () => {
     expect(has('Skip Monday')).toBe(true);
   });
 
-  it('leaves at once when nothing changed', () => {
-    render().press('Go back');
+  it('saves each change as it is made, with nothing to confirm', () => {
+    const { tree, press, has } = render();
+    expect(has('Save')).toBe(false);
+    act(() => tree.root.findByType(Switch).props.onValueChange(true));
+    press('Skip Monday');
+    expect(days()).toEqual(expect.objectContaining({ Mon: null, Tue: '12:30' }));
+    press('Monday, skipped. Turn on');
+    expect(days().Mon).toBe('12:30');
+    press('Go back');
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('asks before dropping changes, and saves the days when told to', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('brings the days back when Customize by day goes off and on again', () => {
     const { tree, press } = render();
-    act(() => tree.root.findByType(Switch).props.onValueChange(true));
+    const toggle = (on: boolean) => act(() => tree.root.findByType(Switch).props.onValueChange(on));
+    toggle(true);
     press('Skip Monday');
-    press('Go back');
-    expect(mockBack).not.toHaveBeenCalled();
-    const buttons = alert.mock.calls[0][2]!;
-    expect(buttons.map((b) => b.text)).toEqual(['Save', 'Discard', 'Keep editing']);
-    act(() => buttons[0].onPress!());
-    expect(mockStore.setMiddayCheckInByDay).toHaveBeenCalledWith(expect.objectContaining({ Mon: null, Tue: '12:30' }));
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    toggle(false);
+    expect(days()).toBeNull();
+    press('Check-in time, 12:30 PM');
+    act(() => tree.root.findByType(DateTimePicker).props.onChange({}, new Date(2026, 11, 23, 13, 0)));
+    toggle(true);
+    expect(days()).toEqual(expect.objectContaining({ Mon: null, Tue: '13:00' }));
   });
 
   // The wheel reports every value it passes, so the days have to follow each one, not only the first.
@@ -93,8 +105,7 @@ describe('check-in schedule', () => {
       const picker = tree.root.findByType(DateTimePicker);
       act(() => picker.props.onChange({}, new Date(2026, 11, 23, 12, minute)));
     }
-    press('Save');
-    expect(mockStore.setMiddayCheckInTime).toHaveBeenCalledWith('12:32');
-    expect(mockStore.setMiddayCheckInByDay).toHaveBeenCalledWith(expect.objectContaining({ Mon: null, Tue: '12:32', Sun: '12:32' }));
+    expect(mockStore.getState().middayCheckInTime).toBe('12:32');
+    expect(days()).toEqual(expect.objectContaining({ Mon: null, Tue: '12:32', Sun: '12:32' }));
   });
 });

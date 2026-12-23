@@ -1,9 +1,9 @@
-import { useState, useCallback, useMemo } from 'react';
-import { Alert, View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
+import { useState, useCallback, useRef } from 'react';
+import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -80,88 +80,59 @@ export default function CheckInScheduleScreen() {
     isMidday ? s.setMiddayCheckInByDay : s.setEveningWindDownByDay
   );
 
-  const [customizeByDay, setCustomizeByDay] = useState(byDay !== null);
-  const [localDefaultTime, setLocalDefaultTime] = useState(defaultTime);
-  const [localByDay, setLocalByDay] = useState<Record<string, string | null>>(
-    () => {
-      if (byDay) return { ...byDay };
-      const initial: Record<string, string | null> = {};
-      DAYS.forEach((d) => { initial[d] = defaultTime; });
-      return initial;
-    }
-  );
+  // Every change is saved as it is made, as in Settings. useCheckInNotifications
+  // waits for the changes to settle before it reschedules.
+  const customizeByDay = byDay !== null;
+  // The days as they were before "Customize by day" went off, so that turning
+  // it back on brings them back while the screen is open.
+  const lastByDay = useRef<Record<string, string | null> | null>(byDay);
 
   // Which picker is open: 'default' or a day key
   const [activePicker, setActivePicker] = useState<string | null>(null);
 
-  const handleSave = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    setDefaultTime(localDefaultTime);
-
-    if (customizeByDay) {
-      setByDay(localByDay);
-    } else {
-      setByDay(null);
-    }
-
-    // Notification rescheduling is NOT called from here. `useCheckInNotifications`
-    // owns the OS queue and reacts to the time/byDay state change through its
-    // fingerprint watcher (one-owner-per-OS-resource). This screen only writes
-    // store state; the hook handles OS side-effects. See
-    // ~/vault/standards/one-owner-per-os-resource.md
-
-    guardedBack();
-  }, [localDefaultTime, customizeByDay, localByDay, setDefaultTime, setByDay, guardedBack]);
+  const saveDays = useCallback((days: Record<string, string | null>) => {
+    lastByDay.current = days;
+    setByDay(days);
+  }, [setByDay]);
 
   const handleToggleCustomize = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const next = !customizeByDay;
-    setCustomizeByDay(next);
-    if (next && !byDay) {
-      // Initialize per-day with the default time
-      const initial: Record<string, string | null> = {};
-      DAYS.forEach((d) => { initial[d] = localDefaultTime; });
-      setLocalByDay(initial);
-    }
     setActivePicker(null);
-  }, [customizeByDay, byDay, localDefaultTime]);
-
-  const handleDayTimeChange = useCallback((day: string, date: Date) => {
-    setLocalByDay((prev) => ({ ...prev, [day]: dateToTimeString(date) }));
-  }, []);
-
-  const handleToggleDaySkip = useCallback((day: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalByDay((prev) => ({
-      ...prev,
-      [day]: prev[day] === null ? localDefaultTime : null,
-    }));
-  }, [localDefaultTime]);
-
-  const hasChanges = useMemo(() => {
-    if (localDefaultTime !== defaultTime) return true;
-    if (customizeByDay !== (byDay !== null)) return true;
-    if (customizeByDay && byDay) {
-      return DAYS.some((d) => localByDay[d] !== byDay[d]);
-    }
-    return false;
-  }, [localDefaultTime, defaultTime, customizeByDay, byDay, localByDay]);
-
-  // Nothing here saves until Save, so leaving with changes asks first instead
-  // of dropping them.
-  const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (!hasChanges) {
-      guardedBack();
+    if (byDay) {
+      lastByDay.current = byDay;
+      setByDay(null);
       return;
     }
-    Alert.alert('Save your changes?', undefined, [
-      { text: 'Save', onPress: handleSave },
-      { text: 'Discard', style: 'destructive', onPress: guardedBack },
-      { text: 'Keep editing', style: 'cancel' },
-    ]);
-  }, [guardedBack, handleSave, hasChanges]);
+    saveDays(lastByDay.current ?? Object.fromEntries(DAYS.map((d) => [d, defaultTime])));
+  }, [byDay, defaultTime, saveDays, setByDay]);
+
+  const handleDefaultTimeChange = useCallback((date: Date) => {
+    const time = dateToTimeString(date);
+    // Days still on the default follow it, also while the wheel keeps turning
+    // and while "Customize by day" is off.
+    const days = byDay ?? lastByDay.current;
+    if (days) {
+      const moved = Object.fromEntries(DAYS.map((d) => [d, days[d] === defaultTime ? time : days[d] ?? null]));
+      if (byDay) saveDays(moved);
+      else lastByDay.current = moved;
+    }
+    setDefaultTime(time);
+  }, [byDay, defaultTime, saveDays, setDefaultTime]);
+
+  const handleDayTimeChange = useCallback((day: string, date: Date) => {
+    if (byDay) saveDays({ ...byDay, [day]: dateToTimeString(date) });
+  }, [byDay, saveDays]);
+
+  const handleToggleDaySkip = useCallback((day: string) => {
+    if (!byDay) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    saveDays({ ...byDay, [day]: byDay[day] === null ? defaultTime : null });
+  }, [byDay, defaultTime, saveDays]);
+
+  const handleBack = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    guardedBack();
+  }, [guardedBack]);
 
   const screenTitle = isMidday ? 'Midday check-in' : 'Evening wind-down';
 
@@ -202,22 +173,7 @@ export default function CheckInScheduleScreen() {
   // Granted — full schedule UI.
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
-      {/* The back swipe would skip the question about unsaved changes. */}
-      <Stack.Screen options={{ gestureEnabled: !hasChanges }} />
-      <ScreenHeader
-        title={screenTitle}
-        onBack={handleBack}
-        right={
-          <Button
-            variant="ghost"
-            size="sm"
-            haptic={false}
-            label="Save"
-            onPress={handleSave}
-            disabled={!hasChanges}
-          />
-        }
-      />
+      <ScreenHeader title={screenTitle} onBack={handleBack} />
 
       <ScrollView
         style={{ flex: 1 }}
@@ -243,7 +199,7 @@ export default function CheckInScheduleScreen() {
               setActivePicker(activePicker === 'default' ? null : 'default');
             }}
             accessibilityRole="button"
-            accessibilityLabel={`${isMidday ? 'Check-in time' : 'Wind-down time'}, ${formatReminderTime(localDefaultTime)}`}
+            accessibilityLabel={`${isMidday ? 'Check-in time' : 'Wind-down time'}, ${formatReminderTime(defaultTime)}`}
             accessibilityHint="Opens the time picker"
             accessibilityState={{ expanded: activePicker === 'default' }}
             style={[getSettingsCardStyle(colors), {
@@ -270,31 +226,18 @@ export default function CheckInScheduleScreen() {
                 color: colors.accent,
               }}
             >
-              {formatReminderTime(localDefaultTime)}
+              {formatReminderTime(defaultTime)}
             </Text>
           </TouchableOpacity>
 
           {activePicker === 'default' && (
             <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
               <DateTimePicker
-                value={timeStringToDate(localDefaultTime)}
+                value={timeStringToDate(defaultTime)}
                 mode="time"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(_, date) => {
-                  if (date) {
-                    setLocalDefaultTime(dateToTimeString(date));
-                    // Days still on the default follow it, also while the wheel keeps turning.
-                    if (!customizeByDay) return;
-                    setLocalByDay((prev) => {
-                      const next = { ...prev };
-                      DAYS.forEach((d) => {
-                        if (next[d] !== null && next[d] === localDefaultTime) {
-                          next[d] = dateToTimeString(date);
-                        }
-                      });
-                      return next;
-                    });
-                  }
+                  if (date) handleDefaultTimeChange(date);
                 }}
                 themeVariant={isDark ? 'dark' : 'light'}
                 style={{ marginTop: Spacing['2'] }}
@@ -351,14 +294,14 @@ export default function CheckInScheduleScreen() {
         </Animated.View>
 
         {/* Per-day schedule */}
-        {customizeByDay && (
+        {byDay && (
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
             style={[getSettingsCardStyle(colors), { paddingHorizontal: Spacing['5'] }]}
           >
             {DAYS.map((day, i) => {
-              const isSkipped = localByDay[day] === null;
-              const dayTime = localByDay[day] ?? localDefaultTime;
+              const isSkipped = byDay[day] === null;
+              const dayTime = byDay[day] ?? defaultTime;
 
               return (
                 <Animated.View
