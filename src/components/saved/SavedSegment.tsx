@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -18,6 +18,7 @@ import {
   savedUndoMessage,
   undoSavedDeletions,
   type SavedBookmarkItem,
+  type SavedCounts,
   type SavedEntry,
   type SavedSourceFilter,
   type SavedTypeFilter,
@@ -32,17 +33,16 @@ import {
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
+import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 
 const UNDO_DURATION_MS = 5000;
 
-const SOURCE_CHIPS: { id: SavedSourceFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
+const SOURCE_CHIPS: { id: Exclude<SavedSourceFilter, 'all'>; label: string }[] = [
   { id: 'devotional', label: 'Devotional' },
   { id: 'bible', label: 'Bible' },
 ];
-const TYPE_CHIPS: { id: SavedTypeFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
+const TYPE_CHIPS: { id: Exclude<SavedTypeFilter, 'all'>; label: string }[] = [
   { id: 'highlights', label: 'Highlights' },
   { id: 'notes', label: 'Notes' },
   { id: 'bookmarks', label: 'Bookmarks' },
@@ -97,39 +97,60 @@ export function useSavedUndo() {
   };
 }
 
-function FilterChipRow<T extends string>({
-  label,
-  chips,
-  active,
+const itemCount = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
+
+/**
+ * One row that holds both filters. "All" clears them. A kind (Highlights) and
+ * a source (Bible) can be on together, and tapping a chosen chip takes it off.
+ * A choice that would lead to nothing is left out, and so is a source or kind
+ * when everything saved shares it.
+ */
+function SavedFilterRow({
+  source,
+  type,
+  total,
   counts,
-  onSelect,
+  onChange,
 }: {
-  label: string;
-  chips: { id: T; label: string }[];
-  active: T;
-  counts: (id: T) => number;
-  onSelect: (id: T) => void;
+  source: SavedSourceFilter;
+  type: SavedTypeFilter;
+  total: number;
+  counts: SavedCounts;
+  onChange: (source: SavedSourceFilter, type: SavedTypeFilter) => void;
 }) {
+  const unfiltered = source === 'all' && type === 'all';
+  const types = TYPE_CHIPS.filter(({ id }) => counts.byType[id] > 0 || type === id);
+  const sources = SOURCE_CHIPS.filter(({ id }) => counts.bySource[id] > 0 || source === id);
+  const chip = (key: string, label: string, count: number, selected: boolean, onPress: () => void) => (
+    <Chip
+      key={key}
+      haptic={false}
+      label={label}
+      count={count}
+      selected={selected}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${itemCount(count)}`}
+      accessibilityState={{ selected }}
+    />
+  );
   return (
-    <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel={`${label} filter`}>
-      {chips.map((chip) => {
-        const isActive = active === chip.id;
-        const count = counts(chip.id);
-        return (
-          <Chip
-            key={chip.id}
-            haptic={false}
-            label={chip.label}
-            count={count}
-            selected={isActive}
-            onPress={() => onSelect(chip.id)}
-            accessibilityRole="radio"
-            accessibilityLabel={`${chip.label}, ${count} ${count === 1 ? 'item' : 'items'}`}
-            accessibilityState={{ selected: isActive, checked: isActive }}
-          />
-        );
-      })}
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.filters}
+      contentContainerStyle={styles.chipRow}
+    >
+      {chip('all', 'All', total, unfiltered, () => onChange('all', 'all'))}
+      {types.length > 1 || type !== 'all'
+        ? types.map(({ id, label }) =>
+            chip(id, label, counts.byType[id], type === id, () => onChange(source, type === id ? 'all' : id)))
+        : null}
+      {sources.length > 1 || source !== 'all'
+        ? sources.map(({ id, label }) =>
+            chip(id, label, counts.bySource[id], source === id, () => onChange(source === id ? 'all' : id, type)))
+        : null}
+    </ScrollView>
   );
 }
 
@@ -170,13 +191,15 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
   const visible = useMemo(() => filterSavedEntries(entries, filter), [entries, filter]);
   const counts = useMemo(() => countSavedEntries(entries, filter), [entries, filter]);
 
-  const selectSource = useCallback((id: SavedSourceFilter) => {
+  const total = useMemo(
+    () => filterSavedEntries(entries, { source: 'all', type: 'all', query: searchQuery }).length,
+    [entries, searchQuery],
+  );
+
+  const changeFilter = useCallback((nextSource: SavedSourceFilter, nextType: SavedTypeFilter) => {
     Haptics.selectionAsync();
-    setSource(id);
-  }, []);
-  const selectType = useCallback((id: SavedTypeFilter) => {
-    Haptics.selectionAsync();
-    setType(id);
+    setSource(nextSource);
+    setType(nextType);
   }, []);
 
   const openSavedItem = useCallback(
@@ -219,25 +242,13 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
     [router],
   );
 
-  const sourceCount = useCallback(
-    (id: SavedSourceFilter) => (id === 'all' ? counts.bySource.devotional + counts.bySource.bible : counts.bySource[id]),
-    [counts],
-  );
-  const typeCount = useCallback(
-    (id: SavedTypeFilter) =>
-      id === 'all' ? counts.byType.highlights + counts.byType.notes + counts.byType.bookmarks : counts.byType[id],
-    [counts],
-  );
-
-  const empty = emptyCopy(source, type, searchQuery.trim().length > 0);
+  const searching = searchQuery.trim().length > 0;
+  const empty = emptyCopy(source, type, searching);
 
   return (
     <View style={styles.container}>
       {entries.length > 0 && (
-        <View style={styles.filters}>
-          <FilterChipRow label="Source" chips={SOURCE_CHIPS} active={source} counts={sourceCount} onSelect={selectSource} />
-          <FilterChipRow label="Type" chips={TYPE_CHIPS} active={type} counts={typeCount} onSelect={selectType} />
-        </View>
+        <SavedFilterRow source={source} type={type} total={total} counts={counts} onChange={changeFilter} />
       )}
 
       {visible.length === 0 ? (
@@ -247,6 +258,9 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
           </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
+          {entries.length === 0 && !searching ? (
+            <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={styles.emptyAction} />
+          ) : null}
         </View>
       ) : (
         visible.map((entry) =>
@@ -281,8 +295,9 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: Spacing['6'] },
-  filters: { gap: Spacing['2'], marginBottom: Spacing['4'] },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'] },
+  // The row runs to both screen edges, so a cut-off chip shows there is more.
+  filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
+  chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
   empty: { alignItems: 'center', paddingVertical: Spacing[12], paddingHorizontal: Spacing['6'] },
   emptyIcon: {
     width: 64,
@@ -293,5 +308,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.xl, marginBottom: Spacing['2'], textAlign: 'center' },
+  emptyAction: { marginTop: Spacing['6'] },
   emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
 });
