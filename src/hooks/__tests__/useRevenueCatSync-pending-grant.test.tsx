@@ -16,6 +16,10 @@ let mockPendingPaywallGrant: {
   setAtMs: number;
 } | null = null;
 
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: { addEventListener: () => () => undefined },
+}));
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     prefetchQuery: jest.fn(() => Promise.resolve()),
