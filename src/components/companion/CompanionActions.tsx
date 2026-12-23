@@ -4,7 +4,7 @@
  * Staggered 80ms fade-in per Storyboard D.
  */
 import { useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
@@ -22,14 +22,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
 import { Duration, Ease, Stagger, SpringConfig } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { PressOpacity, Spacing } from '@/constants/spacing';
+import { PressScale } from '@/components/ui/PressScale';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 
 const HIT = 44;
 const ICON = 18;
-const PRESS_SCALE = 0.96;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
 const ICON_SWAP_SPRING = SpringConfig.standard;
 
@@ -154,57 +154,31 @@ function ActionButton({
   children: ReactNode;
 }) {
   const opacity = useSharedValue(motionActive && !reducedMotion ? 0 : 1);
-  const scale = useSharedValue(1);
 
   useEffect(() => {
     cancelAnimation(opacity);
     opacity.value = motionActive && !reducedMotion
       ? withDelay(delay, withTiming(1, { duration: Duration.fast, easing: Ease.out }))
       : 1;
-    if (reducedMotion) {
-      cancelAnimation(scale);
-      scale.value = 1;
-    }
-    return () => {
-      cancelAnimation(opacity);
-      cancelAnimation(scale);
-    };
-  }, [delay, motionActive, opacity, reducedMotion, scale]);
+    return () => cancelAnimation(opacity);
+  }, [delay, motionActive, opacity, reducedMotion]);
 
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ scale: scale.value }],
-  }));
-
-  const pressIn = () => {
-    if (reducedMotion) return;
-    cancelAnimation(scale);
-    scale.value = withTiming(PRESS_SCALE, { duration: Duration.fast, easing: Ease.out });
-  };
-
-  const pressOut = () => {
-    cancelAnimation(scale);
-    scale.value = reducedMotion
-      ? 1
-      : withTiming(1, { duration: Duration.fast, easing: Ease.out });
-  };
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <Animated.View style={style}>
-      <Pressable
+      <PressScale
+        activeOpacity={PressOpacity.default}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onPress();
         }}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
-        android_ripple={{ color: 'transparent' }}
         style={styles.hit}
       >
         {children}
-      </Pressable>
+      </PressScale>
     </Animated.View>
   );
 }

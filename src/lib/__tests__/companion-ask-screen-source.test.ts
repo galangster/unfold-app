@@ -39,7 +39,7 @@ describe('free quota chrome after a send, not at idle', () => {
 
   it('exposes upgrade touch semantics only when the quota is exhausted', () => {
     expect(source).toContain('showDailyLimit && (dailyLimitExhausted ? (');
-    expect(source).toMatch(/dailyLimitExhausted \? \(\s*<TouchableOpacity/);
+    expect(source).toMatch(/dailyLimitExhausted \? \(\s*<PressScale/);
     expect(source).toMatch(/: \(\s*<View\s+accessible/);
   });
 });
@@ -125,8 +125,8 @@ describe('Companion action row chrome', () => {
     expect(source).not.toContain('onSaveToJournal');
   });
 
-  it('uses skill press, copy swap, and 44pt hit targets', () => {
-    expect(actionsSource).toContain('const PRESS_SCALE = 0.96');
+  it('uses the shared press feedback, copy swap, and 44pt hit targets', () => {
+    expect(actionsSource).toContain('<PressScale');
     expect(actionsSource).toContain('duration: Duration.fast');
     expect(actionsSource).toContain('easing: Ease.out');
     expect(actionsSource).toContain('SpringConfig.standard');
@@ -136,7 +136,6 @@ describe('Companion action row chrome', () => {
     expect(actionsSource).toContain('[4, 0]');
     expect(actionsSource).toContain('BackdropBlur');
     expect(actionsSource).toContain("Platform.OS !== 'ios'");
-    expect(actionsSource).toContain('scale.value = reducedMotion');
     expect(actionsSource).toContain('const HIT = 44');
     expect(actionsSource).toMatch(/width: HIT/);
     expect(actionsSource).toMatch(/height: HIT/);
