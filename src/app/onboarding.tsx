@@ -3948,7 +3948,8 @@ function OnboardingFlow() {
           />
         </Animated.View>
       )}
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+      {/* Above the gradient, which would dim the button at the foot of the page. */}
+      <SafeAreaView style={{ flex: 1, zIndex: 2 }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
             {currentStepId === 'purchaseConfirmation' ? (
