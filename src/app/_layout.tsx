@@ -47,6 +47,7 @@ import { createSplashGate } from '@/lib/splash-gate';
 import { AudioPlayerOverlay } from '@/components/AudioPlayerOverlay';
 import { AmbientSoundOverlay } from '@/components/ambient/AmbientSoundOverlay';
 import { PrivacyShield } from '@/components/PrivacyShield';
+import { isAlwaysDarkPath } from '@/lib/always-dark-paths';
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -309,7 +310,7 @@ function RootLayoutNav() {
         <ShelfOpeningOverlay />
         <PrivacyShield />
       </View>
-      <StatusBar style={isDark || pathname === '/onboarding' ? 'light' : 'dark'} />
+      <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />
     </NavigationThemeProvider>
   );
 }
