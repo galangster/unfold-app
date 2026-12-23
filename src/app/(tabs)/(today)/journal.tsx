@@ -36,7 +36,7 @@ import {
   CheckCircleIcon,
   CaretDownIcon,
   CaretUpIcon,
-  ArrowRightIcon,
+  CaretRightIcon,
   PlusIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
@@ -912,6 +912,32 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     { insetBottom: adaptiveLayout.insetBottom, reducedMotion },
   );
 
+  // What this entry is about, and the way back to it. A quiet line, so the
+  // question and the words lead the page.
+  const sourceLink = currentDay ? (
+    <TouchableOpacity
+      activeOpacity={PressOpacity.default}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        router.push({
+          pathname: resolveStackRoute(hostTab, 'reading'),
+          params: {
+            dayNumber: String(dayNumber),
+            ...(devotionalId ? { devotionalId } : {}),
+          },
+        });
+      }}
+      style={jStyles.scriptureAnchor}
+      accessibilityLabel={`Return to reading: ${currentDay.title}`}
+      accessibilityRole="link"
+    >
+      <Text style={[jStyles.scriptureAnchorText, { color: colors.textMuted }]}>
+        {[currentDay.title, currentDay.scriptureReference].filter(Boolean).join(' · ')}
+      </Text>
+      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
+    </TouchableOpacity>
+  ) : null;
+
   return (
     <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
       <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
@@ -1013,41 +1039,16 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             bottomOffset={20}
             extraKeyboardSpace={120}
           >
-            {/* Scripture anchor — tappable link back to today's reading */}
-            {currentDay && (
-              <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.push({
-                      pathname: resolveStackRoute(hostTab, 'reading'),
-                      params: {
-                        dayNumber: String(dayNumber),
-                        ...(devotionalId ? { devotionalId } : {}),
-                      },
-                    });
-                  }}
-                  style={[jStyles.scriptureAnchor, { backgroundColor: colors.inputBackground }]}
-                  accessibilityLabel={`Return to reading: ${currentDay.title}`}
-                  accessibilityRole="link"
-                >
-                  <Text style={[jStyles.scriptureAnchorText, { color: colors.textMuted }]}>
-                    {currentDay.title}
-                    {currentDay.scriptureReference ? ` — ${currentDay.scriptureReference}` : ''}
-                  </Text>
-                  <ArrowRightIcon size={IconSize.sm} color={colors.textMuted} weight="light" style={{ marginLeft: Spacing[2] }} />
-                </TouchableOpacity>
-              </Animated.View>
-            )}
+            {activeMode === 'soap' && sourceLink}
 
             {/* ===== FREE WRITE MODE ===== */}
             {activeMode === 'freewrite' && (
               <>
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                  <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text }]}>
+                  <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text, marginBottom: sourceLink ? 0 : Spacing['6'] }]}>
                     What's stirring?
                   </Text>
+                  {sourceLink}
                 </Animated.View>
 
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
@@ -1501,15 +1502,15 @@ const jStyles = StyleSheet.create({
   scriptureAnchor: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing['6'],
-    borderRadius: Radius.md,
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['3'],
+    alignSelf: 'flex-start',
+    gap: Spacing['1'],
+    minHeight: 44,
+    marginBottom: Spacing['2'],
   },
   scriptureAnchorText: {
-    flex: 1,
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: FontSize.sm,
+    flexShrink: 1,
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.footnote,
     lineHeight: Leading[20],
   },
   freewriteTitle: {
@@ -1518,7 +1519,6 @@ const jStyles = StyleSheet.create({
     // "What's stirring?" is short enough not to wrap at common widths.
     fontSize: FontSize.headline,
     letterSpacing: Tracking.snug,
-    marginBottom: Spacing['8'],
   },
   freewriteInput: {
     minHeight: 160,
@@ -1702,9 +1702,9 @@ const jStyles = StyleSheet.create({
   addPrayerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    minHeight: 44,
     gap: Spacing['1.5'],
-    paddingVertical: Spacing['3'],
     marginTop: Spacing['1'],
   },
   addPrayerText: {
