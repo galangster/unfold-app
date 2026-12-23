@@ -197,7 +197,19 @@ const TITLE_KEEP_WORDS = new Set([
   'i', "i'm", "i'll", "i've", "i'd",
   'god', "god's", 'jesus', "jesus'", 'christ', "christ's", 'lord', "lord's",
   'holy', 'spirit', 'bible', 'scripture', 'scriptures', 'christian', 'christians',
+  'sabbath', 'advent', 'christmas', 'lent', 'easter', 'pentecost', 'thanksgiving',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  'january', 'february', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
 ]);
+
+// A capital on one of these mid-title is the mark of machine Title Case.
+const TITLE_SMALL_WORDS = new Set([
+  'a', 'about', 'after', 'and', 'as', 'at', 'before', 'by', 'for', 'from', 'how', 'in', 'is', 'my',
+  'of', 'on', 'or', 'our', 'the', 'through', 'to', 'when', 'with', 'without', 'your',
+]);
+
+// Everyday words that are never a name, so a lone one can still be lowered.
+const TITLE_PLAIN_WORDS = new Set(['daily', 'today', 'together', 'tonight', 'tomorrow']);
 
 /**
  * Display-side de-slop for stored/AI conversation titles (machine Title Case
@@ -205,26 +217,40 @@ const TITLE_KEEP_WORDS = new Set([
  * keeping likely proper nouns — Bible book names (via BOOK_NAME_TO_ID), faith
  * terms, "I" — plus acronyms (NIV), mixed-case words, anything with digits
  * (Psalm 23, 3:16), and the word after a numbered-book digit (1 Corinthians).
+ * A title that is not Title Case keeps its capitals, and so does any word the
+ * reader wrote as a name.
  */
-export function sentenceCaseTitle(title: string): string {
+export function sentenceCaseTitle(title: string, writtenByReader = ''): string {
   const words = title.split(' ');
+  const bareWord = (word: string) => word.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '');
+  const canLower = (word: string, index: number): boolean => {
+    if (index === 0 || /\d/.test(word)) return false;
+    // Only simple Title Case words (Xxxx…) are candidates; ALL-CAPS (NIV)
+    // and mixed-case (McRae) pass through untouched.
+    const letters = word.replace(/[^A-Za-z'’]+$/g, '');
+    if (!/^[A-Z][a-z'’]*$/.test(letters)) return false;
+    const bare = bareWord(word);
+    if (TITLE_KEEP_WORDS.has(bare)) return false;
+    if (BOOK_NAME_TO_ID[bare] !== undefined) return false;
+    // Numbered books: "1 Corinthians", "2 Timothy" — keyed with the digit
+    const prev = words[index - 1] ?? '';
+    if (/^[1-3]$/.test(prev) && BOOK_NAME_TO_ID[`${prev} ${bare}`] !== undefined) return false;
+    return !readerCapitalizes(letters, writtenByReader);
+  };
+
+  const candidates = words.filter(canLower).map(bareWord);
+  // One stray capital is more likely a name ("Praying for Sarah") than Title Case.
+  const isTitleCase = candidates.length > 1 || candidates.some((word) => TITLE_SMALL_WORDS.has(word));
   return words
-    .map((word, index) => {
-      if (index === 0) return word;
-      if (/\d/.test(word)) return word;
-      // Only simple Title Case words (Xxxx…) are candidates; ALL-CAPS (NIV)
-      // and mixed-case (McRae) pass through untouched.
-      const letters = word.replace(/[^A-Za-z'’]+$/g, '');
-      if (!/^[A-Z][a-z'’]*$/.test(letters)) return word;
-      const bare = word.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '');
-      if (TITLE_KEEP_WORDS.has(bare)) return word;
-      if (BOOK_NAME_TO_ID[bare] !== undefined) return word;
-      // Numbered books: "1 Corinthians", "2 Timothy" — keyed with the digit
-      const prev = words[index - 1] ?? '';
-      if (/^[1-3]$/.test(prev) && BOOK_NAME_TO_ID[`${prev} ${bare}`] !== undefined) return word;
-      return word.toLowerCase();
-    })
+    .map((word, index) =>
+      canLower(word, index) && (isTitleCase || TITLE_PLAIN_WORDS.has(bareWord(word))) ? word.toLowerCase() : word)
     .join(' ');
+}
+
+/** The reader wrote it with a capital in the middle of a sentence, so it is a name. */
+function readerCapitalizes(word: string, text: string): boolean {
+  const name = word.replace(/['’]s$/, '');
+  return text.includes(name) && new RegExp(`[a-z,;] ${name}\\b`).test(text);
 }
 
 export function generateTitle(conversation: Conversation): string {

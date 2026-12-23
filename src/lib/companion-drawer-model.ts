@@ -56,7 +56,10 @@ export function startOfLocalDayOffset(timestamp: number, dayOffset: number): num
 
 export function getFullConversationTitle(conversation: Conversation): string {
   if (conversation.title) {
-    const display = sentenceCaseTitle(conversation.title);
+    const display = sentenceCaseTitle(
+      conversation.title,
+      (conversation.messages ?? []).filter((message) => message.role === 'user').map((message) => message.content).join('\n'),
+    );
     if (display) return display;
   }
   const firstUser = (conversation.messages ?? []).find((message) => message.role === 'user');
