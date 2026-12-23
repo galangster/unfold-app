@@ -48,7 +48,8 @@ import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } fro
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { JournalSourcePage } from '@/components/journal/JournalSourcePage';
 import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
-import { crisisMentions, namesCrisis } from '@/lib/crisis-words';
+import { useCrisisMentions } from '@/hooks/useCrisisMentions';
+import { namesCrisis } from '@/lib/crisis-words';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersist, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
 import { isOnline } from '@/lib/network-error-handler';
@@ -895,16 +896,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const prayerRequests = existingEntry?.prayerRequests ?? [];
 
   // Every field the reader writes in on this screen, checked for crisis words.
-  const crisis = useMemo(
-    () => crisisMentions([
+  const ownWords = useMemo(
+    () => [
       content,
       ...questionResponses.values(),
       ...Object.values(soapValues),
       newPrayerText,
       ...(existingEntry?.prayerRequests ?? []).map((prayer) => prayer.text),
-    ].join('\n')),
+    ].join('\n'),
     [content, questionResponses, soapValues, newPrayerText, existingEntry?.prayerRequests],
   );
+  const crisis = useCrisisMentions(ownWords);
 
   // The writing desk (DESIGN.md, Journal, write): writing from a day's reading
   // puts that day on a source page beside the draft, or above it in a tall

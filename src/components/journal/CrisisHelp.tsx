@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { crisisMentions, namesCrisis } from '@/lib/crisis-words';
+import { useCrisisMentions } from '@/hooks/useCrisisMentions';
+import { namesCrisis } from '@/lib/crisis-words';
 import { CrisisResourcesCard } from './CrisisResourcesCard';
 
 /**
@@ -9,6 +9,6 @@ import { CrisisResourcesCard } from './CrisisResourcesCard';
  */
 export function CrisisHelp({ words }: { words: string | readonly (string | null | undefined)[] }) {
   const text = typeof words === 'string' ? words : words.filter(Boolean).join('\n');
-  const crisis = useMemo(() => crisisMentions(text), [text]);
+  const crisis = useCrisisMentions(text);
   return namesCrisis(crisis) ? <CrisisResourcesCard crisis={crisis} /> : null;
 }
