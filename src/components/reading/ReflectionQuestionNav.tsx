@@ -53,7 +53,7 @@ export function ReflectionQuestionNav({
         flexWrap: wrapActions ? 'wrap' : 'nowrap',
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+      {questionCount > 1 ? <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
         <NavTextButton
           testID="reflection-nav-previous"
           label="Previous"
@@ -70,7 +70,7 @@ export function ReflectionQuestionNav({
           onPress={onNext}
           color={canGoNext ? colors.text : colors.textSubtle}
         />
-      </View>
+      </View> : <View />}
       <NavTextButton
         testID="reflection-nav-done"
         label="Done"

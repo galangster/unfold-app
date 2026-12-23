@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize as FontSizeTokens, Tracking, } from '@/constants/fonts';
@@ -21,8 +22,7 @@ import { Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
 import { stripOuterQuotes } from '@/lib/cn';
-import { actOutcomeNote, completionVariation } from '@/constants/daily-copy';
-import { actNoteOrdinal, copySeed } from '@/lib/copy-variation';
+import { useActNote } from '@/hooks/useActNote';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
@@ -31,6 +31,9 @@ import { ScripturePracticeEntry } from './ScripturePracticeEntry';
 import { DevotionalWebView } from './DevotionalWebView';
 import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './DevotionalWebView';
 import { InlineReflectionJournal } from './InlineReflectionJournal';
+import { EndingPrayer, OneThingAct, OneThingLabel, RestToday } from './ReadingEnding';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
+import { withoutAmen, type OneThing } from '@/lib/reading-ending';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import type { SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflection-typography';
@@ -99,6 +102,20 @@ interface DevotionalContentProps {
   onStayWithPrayer?: () => void;
   /** Opens a full-screen session for the day's passage. */
   onStayWithPassage?: () => void;
+  /**
+   * What the reading ends with (lib/reading-ending): one thing, then the
+   * prayer, which the reader's Amen follows. Without it, every section shows,
+   * as in the first reading of onboarding.
+   */
+  oneThing?: OneThing;
+  /** When the act returns as a reminder, in words. */
+  actComesBack?: string | null;
+  /** The reader's answer to the one question, shown above the prayer. */
+  ownWords?: string;
+  /** Moves the page to the prayer. */
+  onGoToPrayer?: () => void;
+  /** How far down the page the reader is, 0 to 1. Brings up the light behind the prayer. */
+  readingProgress?: SharedValue<number>;
 }
 
 /**
@@ -174,6 +191,11 @@ export function DevotionalContent({
   reflectionAnimateEntrance,
   onStayWithPrayer,
   onStayWithPassage,
+  oneThing,
+  actComesBack,
+  ownWords,
+  onGoToPrayer,
+  readingProgress,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
   const actLocatedRef = useRef(false);
@@ -189,22 +211,7 @@ export function DevotionalContent({
   const reflectionTypography = getReflectionTypography(fontSize);
   const readingFont = useReadingFont();
 
-  // The act note is drawn for this day's completion, at the order this device
-  // holds for the day (actNoteOrdinal): the order its overlay took, or, for a
-  // day finished on another device, before this build, or in onboarding, the
-  // one it kept when its act was first marked here (its place in the history,
-  // or the next order when another day holds that place). Two days one after
-  // the other get different notes, on one day, across midnight, or with a
-  // series deleted between them, unless their orders end up two or more apart
-  // and meet across a lap of the bag. Worked out only once the act is marked,
-  // and again only when the day or the history changes.
-  const { readAt } = day;
-  const devotionals = useUnfoldStore((s) => s.devotionals);
-  const actNote = useMemo(() => {
-    if (!day.actOutcome) return null;
-    const ordinal = actNoteOrdinal(devotionals, { devotionalId, dayNumber, readAt });
-    return actOutcomeNote(day.actOutcome, completionVariation(copySeed(), ordinal));
-  }, [day.actOutcome, devotionals, devotionalId, dayNumber, readAt]);
+  const actNote = useActNote(day, devotionalId, dayNumber);
 
   // Fetch scripture with verse numbers from local DB, fallback to remote API.
   // The local result carries a per-verse `passage`, which makes the block
@@ -386,6 +393,49 @@ export function DevotionalContent({
     transform: [{ scale: bookmarkScale.value }],
   }));
 
+  // Only the first question ends the reading. Kept as one array, because the
+  // journal reloads its answers when the list changes.
+  const allQuestions = day.reflectionQuestions;
+  const shownQuestions = useMemo(
+    () => (oneThing ? allQuestions?.slice(0, 1) : allQuestions) ?? [],
+    [allQuestions, oneThing],
+  );
+  const goToPrayer = onGoToPrayer && day.closingPrayer && !day.isRead ? (
+    <Button
+      testID="reading-go-to-prayer"
+      variant="soft"
+      label="Go on to the prayer"
+      onPress={onGoToPrayer}
+      style={dcStyles.goToPrayer}
+    />
+  ) : null;
+  const actOutcome = day.isRead && onActOutcome && (
+            day.actOutcome ? (
+              <Text style={[dcStyles.actOutcomeNote, { color: colors.textMuted }]}>
+                {actNote}
+              </Text>
+            ) : (
+              <View style={dcStyles.actOutcomeRow}>
+                <Button
+                  size="md"
+                  shape="pill"
+                  haptic={false}
+                  label="I did it"
+                  onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
+                />
+                <Button
+                  variant="secondary"
+                  size="md"
+                  shape="pill"
+                  label="Not today"
+                  onPress={() => {
+                    onActOutcome('skipped');
+                  }}
+                />
+              </View>
+            )
+          );
+
   return (
     <View ref={contentRootRef} collapsable={false} {...readerTouchHandlers}>
       {/* Day title — fontSize is dynamic so keep inline */}
@@ -547,7 +597,7 @@ export function DevotionalContent({
       </View>
 
       {/* Cross References Section */}
-      {day.crossReferences && day.crossReferences.length > 0 && (
+      {!oneThing && day.crossReferences && day.crossReferences.length > 0 && (
         <View style={dcStyles.crossRefSection}>
           <View style={dcStyles.crossRefHeader}>
             <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
@@ -588,18 +638,23 @@ export function DevotionalContent({
       )}
 
       {/* Reflection Questions Section */}
-      {reflectionPlacement === 'inline' && day.reflectionQuestions && day.reflectionQuestions.length > 0 && (
+      {(!oneThing || oneThing === 'question') && reflectionPlacement === 'inline' && day.reflectionQuestions && day.reflectionQuestions.length > 0 && (
         <View
           ref={reflectionSectionRef}
           testID="reading-reflection-section"
           collapsable={false}
           onLayout={(event) => onSectionLayout?.('reflection', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
-          <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
+          {oneThing ? (
+            <View style={dcStyles.oneThing}><OneThingLabel /></View>
+          ) : (
+            <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
+          )}
 
           {devotionalId && dayNumber && onOpenJournal ? (
             <InlineReflectionJournal
-              questions={day.reflectionQuestions}
+              questions={shownQuestions}
+              single={Boolean(oneThing)}
               devotionalId={devotionalId}
               dayNumber={dayNumber}
               onOpenFullJournal={onOpenJournal}
@@ -615,7 +670,7 @@ export function DevotionalContent({
           ) : (
             <View>
               <ReaderSectionHeader typography={reflectionTypography} label="For reflection" textColor={colors.text} />
-              {day.reflectionQuestions.map((question, index) => (
+              {shownQuestions.map((question, index) => (
                 <View key={question} style={dcStyles.reflectionItem}>
                   <View style={dcStyles.reflectionRow}>
                     <Text
@@ -645,50 +700,40 @@ export function DevotionalContent({
               ))}
             </View>
           )}
+          {oneThing && ownWords ? <CrisisHelp words={ownWords} /> : null}
+          {oneThing ? goToPrayer : null}
         </View>
       )}
 
+      {oneThing === 'rest' ? <RestToday fontSize={fontSize} /> : null}
+
       {/* Act Section — the day's one concrete same-day act */}
-      {day.act && (
+      {day.act && (!oneThing || oneThing === 'act') && (
         <View ref={actSectionRef} testID="reading-act-section" collapsable={false} onLayout={handleActLayout}>
-          <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
-          <ReaderSectionHeader typography={reflectionTypography} label="Today" textColor={colors.text} />
-          <Text
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: fontSizes.body,
-              color: colors.text,
-              lineHeight: fontSizes.body * 1.8,
-              textAlign: 'left',
-            }}
-          >
-            {day.act}
-          </Text>
-          {day.isRead && onActOutcome && (
-            day.actOutcome ? (
-              <Text style={[dcStyles.actOutcomeNote, { color: colors.textMuted }]}>
-                {actNote}
+          {oneThing ? (
+            <View style={dcStyles.oneThing}>
+              <OneThingAct act={day.act} comesBack={day.isRead ? null : actComesBack} fontSize={fontSize}>
+                {actOutcome}
+              </OneThingAct>
+              {goToPrayer}
+            </View>
+          ) : (
+            <>
+              <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
+              <ReaderSectionHeader typography={reflectionTypography} label="Today" textColor={colors.text} />
+              <Text
+                style={{
+                  fontFamily: FontFamily.body,
+                  fontSize: fontSizes.body,
+                  color: colors.text,
+                  lineHeight: fontSizes.body * 1.8,
+                  textAlign: 'left',
+                }}
+              >
+                {day.act}
               </Text>
-            ) : (
-              <View style={dcStyles.actOutcomeRow}>
-                <Button
-                  size="md"
-                  shape="pill"
-                  haptic={false}
-                  label="I did it"
-                  onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
-                />
-                <Button
-                  variant="secondary"
-                  size="md"
-                  shape="pill"
-                  label="Not today"
-                  onPress={() => {
-                    onActOutcome('skipped');
-                  }}
-                />
-              </View>
-            )
+              {actOutcome}
+            </>
           )}
         </View>
       )}
@@ -702,6 +747,9 @@ export function DevotionalContent({
           style={dcStyles.prayerSection}
           onLayout={(event) => onSectionLayout?.('prayer', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
+          {oneThing ? (
+            <EndingPrayer prayer={day.isRead ? day.closingPrayer : withoutAmen(day.closingPrayer)} ownWords={ownWords} fontSize={fontSize} progress={readingProgress} />
+          ) : (<>
           <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: Spacing[8] }} />
           <ReaderSectionHeader typography={reflectionTypography} label="A prayer" textColor={colors.text} />
           <Text
@@ -715,9 +763,10 @@ export function DevotionalContent({
           >
             {day.closingPrayer}
           </Text>
+          </>)}
         </View>
       )}
-      {day.closingPrayer && onStayWithPrayer ? (
+      {!oneThing && day.closingPrayer && onStayWithPrayer ? (
         <Button
           variant="soft"
           size="md"
@@ -730,7 +779,7 @@ export function DevotionalContent({
       ) : null}
 
       {/* Carry line — what leaves the page with the reader */}
-      {day.carryLine && (
+      {!oneThing && day.carryLine && (
         <Text
           style={{
             fontFamily: readingFont.body,
@@ -750,6 +799,8 @@ export function DevotionalContent({
 }
 
 const dcStyles = StyleSheet.create({
+  oneThing: { marginTop: Spacing['16'] },
+  goToPrayer: { alignSelf: 'flex-start', marginTop: Spacing['4'] },
   actOutcomeRow: {
     flexDirection: 'row',
     gap: Spacing['2.5'],
