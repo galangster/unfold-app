@@ -113,7 +113,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
         </ScreenHeader>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
-          contentContainerStyle={{ paddingHorizontal: spread ? 0 : Spacing[6], paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
+          contentContainerStyle={{ paddingHorizontal: spread ? 0 : Page.gutter, paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
           {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: Stroke.line, borderColor: alpha(cover.gold, Tint.bold), paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
             {dateLabel ? <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
           </View>}

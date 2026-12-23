@@ -19,7 +19,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke, Page } from '@/constants/spacing';
 import { SheetHandle } from './SheetHandle';
 import { SheetFrame } from './SheetFrame';
 import { useSheetDrag, useSheetMotion } from './useSheetMotion';
@@ -49,7 +49,7 @@ export function Sheet({
   visible,
   onClose,
   children,
-  contentPadding = Spacing['6'],
+  contentPadding = Page.gutter,
   bottomPadding = 200,
   footer,
 }: SheetProps) {

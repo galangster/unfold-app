@@ -59,7 +59,7 @@ const SIZE_CONFIG = {
     paddingHorizontal: Spacing[4],
     paddingVertical: Spacing[4],
     iconSize: Spacing[6],
-    radius: Radius.full,
+    radius: Corner.buttonMain,
     typography: Typography.uiHero,
   },
   lg: {

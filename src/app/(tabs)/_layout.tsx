@@ -271,7 +271,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       const iconProps = {
         size: 22,
         color: currentColor,
-        weight: (isLit ? 'fill' : 'light') as 'fill' | 'light',
+        weight: isLit ? IconWeight.on : IconWeight.base,
       };
 
       switch (route.name) {

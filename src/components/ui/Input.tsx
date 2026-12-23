@@ -128,7 +128,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   const iconElement = renderIcon(icon, {
     size: IconSize.lg,
     color: focused ? colors.accent : colors.textMuted,
-    weight: 'light',
+    weight: IconWeight.base,
   });
 
   const showClear = clearable && value && value.length > 0;

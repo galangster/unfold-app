@@ -43,6 +43,8 @@ export const Corner = {
   /** The message field in the companion. */
   fieldRound: Radius['2xl'],
 
+  /** The main button on a screen: fully round. */
+  buttonMain: Radius.full,
   buttonLarge: Radius['2xl'],
   button: Radius.lg,
   buttonCompact: Radius.md,

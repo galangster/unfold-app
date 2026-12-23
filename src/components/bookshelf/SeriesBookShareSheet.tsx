@@ -12,7 +12,7 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
@@ -164,12 +164,12 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
+  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Page.gutter, paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
   title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, flex: 1 },
   close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[6], paddingBottom: CONTENT_BOTTOM_PADDING },
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingBottom: CONTENT_BOTTOM_PADDING },
   backgroundPicker: { flexShrink: 0, marginTop: BACKGROUND_GAP },
   backgroundLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing[3], rowGap: Spacing[1], marginBottom: Spacing['2.5'] },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
   swatchTarget: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: Stroke.strong },
   swatch: { flex: 1, borderRadius: Corner.cardLead, overflow: 'hidden' },
-  footer: { flexShrink: 0, paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
+  footer: { flexShrink: 0, paddingHorizontal: Page.gutter, paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
   share: { width: '100%', maxWidth: 400 },
 });

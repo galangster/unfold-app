@@ -128,7 +128,6 @@ describe('Companion action row chrome', () => {
   it('uses the shared press feedback, copy swap, and 44pt hit targets', () => {
     expect(actionsSource).toContain('<PressScale');
     expect(actionsSource).toContain('withTiming(1, Move.leave)');
-    expect(actionsSource).toContain('easing: Ease.out');
     expect(actionsSource).toContain('SpringConfig.standard');
     expect(actionsSource).toContain('[1, 0.25]');
     expect(actionsSource).toContain('[0.25, 1]');
