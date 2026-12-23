@@ -1406,7 +1406,8 @@ export default function JournalHubScreen() {
               {/* WR-07: reflections search results (non-virtualized — notebook
                   rows are the only FlatList-virtualized data by design) */}
               {isSearchingReflections && (
-                <View style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['5'] }}>
+                // Results open with a month heading, which brings its own space.
+                <View style={{ paddingHorizontal: Page.gutter, marginTop: filteredEntries.length === 0 ? Spacing['5'] : 0 }}>
                   {filteredEntries.length === 0 ? (
                     <JournalNoResults
                       message={`No reflections match “${searchQuery}”.`}
@@ -1534,7 +1535,8 @@ export default function JournalHubScreen() {
               {!isSearchingReflections && filteredEntries.length > 0 && (
                 <Animated.View
                   entering={reducedMotion ? undefined : Arrive.page(Delay.sm)}
-                  style={archiveStyles.archiveSection}
+                  // While searching nothing sits between the tabs and the list, so the month heading's own space is enough.
+                  style={[archiveStyles.archiveSection, showSearch && archiveStyles.archiveUnderSearch]}
                 >
                   {filteredEntries.map((entry, index) => {
                     const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
@@ -1895,6 +1897,7 @@ const archiveStyles = StyleSheet.create({
     paddingHorizontal: Page.gutter,
     marginTop: Spacing['7'],
   },
+  archiveUnderSearch: { marginTop: 0 },
   libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
   viewAllAction: {
     minHeight: Size.touch,

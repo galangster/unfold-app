@@ -233,15 +233,15 @@ export default function WelcomeScreen() {
         <View style={[styles.footer, welcomeFrameStyle]}>
           {returning ? (
             <>
-              <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
-                This series stays in your library either way.
-              </ReaderText>
               <ReturningReaderActions
                 freshLabel="Start something new"
                 busy={carryingOn}
                 onContinue={continueSeries}
                 onFresh={startFresh}
               />
+              <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
+                This series stays in your library either way.
+              </ReaderText>
             </>
           ) : (
             <Button size="hero" fullWidth label="Let's get started." onPress={() => router.replace('/onboarding')} />
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[5],
   },
   welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
-  freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginBottom: Spacing[4] },
+  freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginTop: Spacing[1] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
   footer: { paddingHorizontal: Page.gutter, paddingBottom: Spacing[4] },
 });

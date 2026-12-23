@@ -380,7 +380,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Timer. ${detail}`}
-      style={[styles.timerRow, { borderColor: colors.borderFocused }]}
+      style={[styles.timerRow, styles.timerAboveSongs, { borderColor: colors.borderFocused }]}
     >
       <ClockIcon size={IconSize.lg} color={colors.textMuted} />
       <AmbientText style={[styles.actionText, styles.flex, { color: colors.text }]}>
@@ -787,6 +787,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.line,
     marginTop: Spacing[2],
   },
+  // More than the gap between songs, so Timer doesn't read as one of them.
+  timerAboveSongs: { marginBottom: Spacing[5] },
   silence: {
     marginTop: Spacing[2],
   },

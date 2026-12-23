@@ -178,8 +178,24 @@ export default function CheckInScheduleScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingVertical: Spacing['5'] }]}
+        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingTop: Spacing['1'], paddingBottom: Spacing['5'] }]}
       >
+        {/* What it does, right under the title it explains */}
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ marginBottom: Spacing['8'] }}>
+          <Text
+            style={{
+              fontFamily: FontFamily.ui,
+              fontSize: FontSize.xs,
+              color: colors.textMuted,
+              lineHeight: Leading[18],
+            }}
+          >
+            {isMidday
+              ? 'Your midday check-in helps shape tomorrow\'s devotional based on how you\'re feeling today.'
+              : 'The evening wind-down is a moment of reflection to close your day with scripture and prayer.'}
+          </Text>
+        </Animated.View>
+
         {/* Default time */}
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
@@ -403,22 +419,6 @@ export default function CheckInScheduleScreen() {
             })}
           </Animated.View>
         )}
-
-        {/* Explanation text */}
-        <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)} style={{ marginTop: Spacing['6'] }}>
-          <Text
-            style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
-              color: colors.textMuted,
-              lineHeight: Leading[18],
-            }}
-          >
-            {isMidday
-              ? 'Your midday check-in helps shape tomorrow\'s devotional based on how you\'re feeling today.'
-              : 'The evening wind-down is a moment of reflection to close your day with scripture and prayer.'}
-          </Text>
-        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
