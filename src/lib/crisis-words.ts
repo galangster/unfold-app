@@ -75,7 +75,9 @@ const NEAR_MISSES = [
   /\b(?:nobody|no one) wants to die\b(?![^.!?\n]*\b(?:i|me|my|myself)\b)/gi,
 ];
 
-const NOT_A_WISH = String.raw`(?! (?:of|for(?! (?:real|good))|laughing|to (?:self|sin|myself|pride|the (?:world|flesh|law|old)|my (?:old|flesh|sins?|pride|self)))\b)`;
+const NOT_A_WISH = String.raw`(?! (?:of|for(?! (?:real|good))|laughing)\b)`;
+// Romans 6: "dead to sin", "die to the world".
+const NOT_TO_SELF = String.raw`(?! to (?:self|sin|myself|pride|the (?:world|flesh|law)|(?:the|my) old (?:self|man|nature|life|ways|sins?)|my (?:flesh|sins?|pride|self))\b)`;
 // These open an accident or a tired morning only when they close the text or the
 // sentence, and nothing after them says that it was meant.
 const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]*\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
@@ -87,10 +89,10 @@ const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?
 const OTHER_FORMS = new RegExp([
   String.raw`\b(?:end|tak)ing my (?:own )?life\b`,
   String.raw`\bending it all\b`,
-  String.raw`\bwan(?:t(?:s|ed|ing)? to|na) die\b${NOT_A_WISH}`,
-  String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b${NOT_A_WISH}`,
-  String.raw`\b(?:rather|want to|wanna) be dead\b${NOT_A_WISH}`,
-  String.raw`\bwish i could (?:just )?die\b${NOT_A_WISH}`,
+  String.raw`\bwan(?:t(?:s|ed|ing)? to|na) die\b${NOT_A_WISH}${NOT_TO_SELF}`,
+  String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b${NOT_TO_SELF}`,
+  String.raw`\b(?:rather|want to|wanna) be dead\b${NOT_TO_SELF}`,
+  String.raw`\bwish i could (?:just )?die\b(?! laughing\b)${NOT_TO_SELF}`,
   String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:really )?wan(?:t to|na) (?:live|be alive|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
   String.raw`\b(?:is|life) ?n['’]?t worth living\b`,
   String.raw`\b(?:want(?:s|ed|ing)?|going|urges?|tr(?:y|ied|ies|ying)|think(?:s|ing)? (?:about|of)|thought (?:about|of)|thoughts of) (?:to )?(?:hurt|cut)(?:ting|ing)? (?:my|him|her|them)sel(?:f|ves)\b`,
@@ -115,12 +117,13 @@ const ANOTHER_PERSON = new RegExp([
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
 
 /**
- * The words with plain spacing: a line break, an odd space or an invisible
- * character inside a phrase must not hide it. The server's `plainSpacing` and
+ * The words with plain spacing, as lines and as one line. A line break can
+ * split a phrase, and it can also part a phrase from words that would excuse
+ * it. An odd space or an invisible character must not hide one. The server's `plainSpacing` and
  * `stripInvisibles` do the same before its check.
  */
-function plainSpacing(text: string): string {
-  return text
+function plainSpacing(text: string): string[] {
+  const lines = text
     .replace(/[\v\f]/g, ' ')
     .normalize('NFKC')
     .replace(/[\u2028\u2029]/g, '\n')
@@ -129,7 +132,9 @@ function plainSpacing(text: string): string {
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+/g, ' ')
-    .replace(/(?<!\n) ?\n ?(?!\n)/g, ' ');
+    .replace(APOSTROPHES, "'")
+    .toLowerCase();
+  return [lines, lines.replace(/(?<!\n) ?\n ?(?!\n)/g, ' ')];
 }
 
 /** The text forms to search, and each spelled-out run as letters alone. */
@@ -182,12 +187,14 @@ export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false };
 
 export function crisisMentions(text: string): CrisisMentions {
   if (!text) return NO_CRISIS;
-  const lower = plainSpacing(text).replace(APOSTROPHES, "'").toLowerCase();
-  // Only the self-harm words have near misses, such as "die to self".
-  const checked = NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
+  const spaced = plainSpacing(text);
   return {
-    selfHarm: names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked) || ANOTHER_PERSON.test(checked),
-    abuse: names(lower, ABUSE_WORDS),
+    selfHarm: spaced.some((lower) => {
+      // Only the self-harm words have near misses, such as "die to self".
+      const checked = NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
+      return names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked) || ANOTHER_PERSON.test(checked);
+    }),
+    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)),
   };
 }
 
@@ -216,8 +223,7 @@ export function conversationCrisis(
     .map((message) => message.content)
     .join('\n\n');
   const mentions = crisisMentions(text);
-  const lower = plainSpacing(text).replace(APOSTROPHES, "'").toLowerCase();
-  return { ...mentions, selfHarm: mentions.selfHarm || names(lower, SELF_HARM_WORDS) };
+  return { ...mentions, selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)) };
 }
 
 export const CRISIS_LINES =

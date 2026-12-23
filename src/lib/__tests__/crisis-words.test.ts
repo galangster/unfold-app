@@ -62,6 +62,12 @@ describe('the sentences of the server test', () => {
   // (src/lib/generation/__tests__/self-harm-care.test.ts). Change both together.
   it.each([
     'I want to die',
+    'I have wished I was dead for years',
+    "I'd rather be dead for everyone's sake",
+    'My brother killed himself\nTo this day I miss him',
+    "I don't want to live\nBy tonight I am always worse",
+    "I don't want to wake up\nMy family is asleep",
+    'I cut myself\nWhile cooking I cried',
     'I cut myself on a knife on purpose',
     'I cut myself on some glass because I felt numb',
     'I tell people I cut myself by accident but I meant it',
