@@ -18,18 +18,13 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-  useSharedValue,
-} from 'react-native-reanimated';
 import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { PressScale } from '@/components/ui/PressScale';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
@@ -94,7 +89,6 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   }, [draftKey]);
   const [micPermissionDenied, setMicPermissionDenied] = useState(false);
   const inputRef = useRef<TextInput>(null);
-  const sendScale = useSharedValue(1);
 
   // One placeholder per local day from the bag. The day moves at midnight
   // and on resume, so a tab left mounted overnight shows the next day's.
@@ -125,12 +119,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    sendScale.value = withTiming(0.9, { duration: Duration.instant }, () => {
-      sendScale.value = withTiming(1, { duration: Duration.instant });
-    });
-
     setText('');
-  }, [canSend, text, onSend, sendScale, setText, draftKey]);
+  }, [canSend, text, onSend, setText, draftKey]);
 
   const handleStop = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -161,10 +151,6 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     // Focus the text input so user can edit before sending
     setTimeout(() => inputRef.current?.focus(), 100);
   }, [setText, recordingToken]);
-
-  const sendAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sendScale.value }],
-  }));
 
   return (
     <View
@@ -274,9 +260,9 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
         )}
 
         {/* Action button: mic / send / stop */}
-        <Animated.View style={[styles.actionFrame, sendAnimStyle]}>
+        <View style={styles.actionFrame}>
           {isStreaming ? (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleStop}
               accessibilityLabel="Stop generating"
@@ -286,9 +272,9 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
                 <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
               </View>
-            </TouchableOpacity>
+            </PressScale>
           ) : showMic ? (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleMicPress}
               accessibilityLabel="Voice input"
@@ -298,9 +284,9 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
               <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
                 <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
               </View>
-            </TouchableOpacity>
+            </PressScale>
           ) : (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleSend}
               disabled={!canSend}
@@ -316,9 +302,9 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
                   weight="bold"
                 />
               </View>
-            </TouchableOpacity>
+            </PressScale>
           )}
-        </Animated.View>
+        </View>
       </View>
     </View>
   );

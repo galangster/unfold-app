@@ -62,6 +62,7 @@ import {
   useDrawerGesture,
 } from '@/components/companion/CompanionDrawer';
 import { CompanionReadingPage } from '@/components/companion/CompanionReadingPage';
+import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
 import { CompanionInput } from '@/components/companion/CompanionInput';
@@ -618,7 +619,7 @@ export default function CompanionScreen() {
         <View style={{ width: TOOLBAR_SIDE_SLOT_WIDTH, alignItems: 'flex-start' }}>
           {/* Docked, the toggle hides and shows the history pane. Otherwise
               it opens the overlay drawer. */}
-          <TouchableOpacity
+          <PressScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               if (docked) setDockedHistoryHidden((hidden) => !hidden);
@@ -636,7 +637,7 @@ export default function CompanionScreen() {
             ) : (
               <List size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             )}
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         <View
@@ -664,7 +665,7 @@ export default function CompanionScreen() {
             justifyContent: 'flex-end',
           }}
         >
-          <TouchableOpacity
+          <PressScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               handleNewChat();
@@ -675,7 +676,7 @@ export default function CompanionScreen() {
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
             <NotePencil size={22} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
           <ProfileEntryButton testID="companion-profile-button" size={32} />
         </View>
       </View>

@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
+import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -156,7 +157,10 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
               <FadeSlideIn key={starter.kind} delay={FIRST_CARD_DELAY_MS + i * Stagger.fast}>
                 <PressScale
                   activeOpacity={PressOpacity.soft}
-                  onPress={() => onSelectStarter(starter.text)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onSelectStarter(starter.text);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={starter.text}
                   accessibilityHint="Sends this to your companion"
