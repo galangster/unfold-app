@@ -124,6 +124,8 @@ describe('waiting for the first reading', () => {
     expect(seen(tree)).toContain('We couldn’t finish that reading.');
     const labels = () => tree.root.findAll((n: any) => typeof n.type === 'string' && typeof n.props.children === 'string').map((n: any) => n.props.children);
     expect(labels()).not.toContain('Try again');
+    expect(seen(tree)).toContain('trying again won’t help');
+    expect(seen(tree)).toContain('Your answers are saved, and you can finish setting up without this reading.');
     const skip = tree.root.findAll((n: any) => n.props.onPress && n.props.children === 'Continue without it')[0];
     act(() => skip.props.onPress());
     expect(onContinueWithout).toHaveBeenCalledTimes(1);
