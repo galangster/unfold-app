@@ -126,6 +126,8 @@ export interface DayFraming {
   label: string;
   /** "Week 2, day 3 of 7", or today's "day 10 of 28". */
   spoken: string;
+  /** "Day 3", counted like the label: within the week, or within the series. */
+  short: string;
   /** The week's name once it is planned, else null: the caller shows the series title. */
   caption: string | null;
 }
@@ -146,6 +148,7 @@ export function dayFraming(
       inWeek: false,
       label: `Day ${dayNumber} of ${totalDays}`,
       spoken: `day ${dayNumber} of ${totalDays}`,
+      short: `Day ${dayNumber}`,
       caption: null,
     };
   }
@@ -154,6 +157,7 @@ export function dayFraming(
     inWeek: true,
     label: `Week ${week.index} · Day ${dayInWeek} of ${week.dayCount}`,
     spoken: `Week ${week.index}, day ${dayInWeek} of ${week.dayCount}`,
+    short: `Day ${dayInWeek}`,
     caption: week.name,
   };
 }

@@ -1,4 +1,4 @@
-import { computeRecapData, recapPages, RECAP_PAGE } from '../recap-stats';
+import { computeRecapData, recapOffer, recapPages, RECAP_PAGE } from '../recap-stats';
 import type { CheckIn, Devotional, JournalEntry } from '../store';
 
 const day = (dayNumber: number, isRead: boolean, scriptureReference: string) => ({
@@ -66,5 +66,15 @@ describe('recap check-ins by month', () => {
       ],
     });
     expect(data.moodByMonth.map((m) => [m.month, m.avg])).toEqual([['December', 2], ['January', 4], ['December', 5]]);
+  });
+});
+
+describe('recapOffer', () => {
+  const read = (count: number) => series([1, 2, 3, 4, 5, 6, 7].map((n) => day(n, n <= count, 'Psalm 27')));
+
+  it('waits for seven days read, across every series', () => {
+    expect(recapOffer([])).toBeNull();
+    expect(recapOffer([read(6)])).toBeNull();
+    expect(recapOffer([read(4), read(3)])).toBe('7 days so far');
   });
 });

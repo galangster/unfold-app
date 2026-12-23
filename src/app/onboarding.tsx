@@ -34,7 +34,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon } from '@/components/icons';
+import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
@@ -190,11 +190,14 @@ const ONBOARDING_MIRROR_VERSE_EXCLUSION: ReadonlyArray<ExclusionZone> = [
   { x: 0, y: 0.3, width: 1, height: 0.4 },
 ];
 
-// Slow-pulsing text — opacity breathes in and out gently
-/** Lowest fade that keeps muted text above 4.5:1 on the dark page. */
+/** Lowest fade that keeps the text above 4.5:1 on the dark page. */
 const PULSE_TEXT_FLOOR = 0.8;
 
-function PulsingText({ text, style }: { text: string; style: any }) {
+/**
+ * The only way on from the pages without a button, so it reads as something to
+ * press: full text color and an arrow, breathing gently.
+ */
+function TapPrompt({ color }: { color: string }) {
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
 
@@ -218,9 +221,12 @@ function PulsingText({ text, style }: { text: string; style: any }) {
   }));
 
   return (
-    <AnimatedText style={[style, animStyle]}>
-      {text}
-    </AnimatedText>
+    <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1'] }, animStyle]}>
+      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color, flexShrink: 1 }}>
+        Tap anywhere to continue
+      </Text>
+      <CaretRightIcon size={IconSize.sm} color={color} weight="bold" />
+    </Animated.View>
   );
 }
 
@@ -1989,10 +1995,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2045,10 +2048,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2085,10 +2085,7 @@ function OnboardingFlow() {
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
 
@@ -2139,10 +2136,7 @@ function OnboardingFlow() {
               />
 
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
-                <PulsingText
-                  text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-                />
+                <TapPrompt color={colors.text} />
               </View>
             </View>
           </TouchableOpacity>
@@ -2171,10 +2165,7 @@ function OnboardingFlow() {
             />
 
             <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Spacing['6'], opacity: screenReady ? 1 : 0 }}>
-              <PulsingText
-                text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-              />
+              <TapPrompt color={colors.text} />
             </View>
           </TouchableOpacity>
         </ScrollView>
@@ -2272,10 +2263,7 @@ function OnboardingFlow() {
 
             {/* Tap anywhere */}
             <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['8'] }}>
-              <PulsingText
-                text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
-              />
+              <TapPrompt color={colors.text} />
             </Animated.View>
           </TouchableOpacity>
         </ScrollView>

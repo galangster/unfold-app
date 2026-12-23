@@ -224,7 +224,6 @@ function renderTodayCard(
     onOpenBible: noop,
     onRenewPremium: noop,
     onReveal: noop,
-    ctaText: 'Begin',
   }), expectedType);
 }
 
@@ -311,7 +310,6 @@ describe('the first devotional on Today', () => {
       onOpenBible: noop,
       onRenewPremium: noop,
       onReveal: noop,
-      ctaText: '',
     }), 'journey-complete');
 
     expect(texts).toContain(

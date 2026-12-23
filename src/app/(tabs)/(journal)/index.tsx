@@ -757,6 +757,9 @@ export default function JournalHubScreen() {
     return byId;
   }, [notes]);
 
+  /** Before the first note, the empty page's own button is the one way to begin. */
+  const notebookUntouched = notes.length === 0 && folders.length === 0;
+
   const filteredNotes = useMemo(() => {
     let filtered = [...notes];
 
@@ -1350,7 +1353,7 @@ export default function JournalHubScreen() {
                   />
                 </PressScale>
               )}
-              <ProfileEntryButton testID="journal-profile-button" />
+              <ProfileEntryButton from="journal" testID="journal-profile-button" />
             </View>
           </Animated.View>
 
@@ -1607,6 +1610,7 @@ export default function JournalHubScreen() {
                 style={notebookSwipeStyle}
               >
                 {/* Folder filter chips */}
+                {!notebookUntouched && (
                 <View style={mainStyles.filterRow}>
                 <FolderChips
                   folders={folders}
@@ -1629,6 +1633,7 @@ export default function JournalHubScreen() {
                   }}
                 />
               </View>
+                )}
 
               {/* WR-15: Recently Deleted entry point — only when there is
                   something to recover. */}
@@ -1700,7 +1705,7 @@ export default function JournalHubScreen() {
         </GestureDetector>
 
         {/* FAB — only visible when Notebook segment is active */}
-        {activeSegment === 'notebook' && (
+        {activeSegment === 'notebook' && !notebookUntouched && (
           <FloatingActionButton
             onPress={handleCreateNote}
             visible={fabVisible && !anySheetOpen}

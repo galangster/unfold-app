@@ -330,7 +330,7 @@ describe('DevotionalCard composer integration', () => {
     const state: DevotionalCardState = {
       ...makeCompleteTodayState(), type: 'unread', dayLabel: 'Overdue',
       dayData: makeDayData({ dayNumber: 5, isRead: false, isRevealed: true }),
-      ctaText: 'Keep Going', onContinue,
+      onContinue,
     };
     const tree = renderInAct(<DevotionalCard state={state} />);
     const copy = textContent(tree.root);
@@ -357,7 +357,7 @@ describe('DevotionalCard composer integration', () => {
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-devotional-cta')).toHaveLength(0);
   });
 
-  it('renders the CTA pill with Read Again (not the composer) when reflectionStatus is complete', () => {
+  it('renders the CTA pill that reads the day again (not the composer) when reflectionStatus is complete', () => {
     const state = makeCompleteTodayState({ reflectionStatus: 'complete', freeWriteDraft: 'Finished thoughts.' });
     const tree = renderInAct(<DevotionalCard state={state} />);
 
@@ -365,7 +365,7 @@ describe('DevotionalCard composer integration', () => {
     expect(cta).toBeTruthy();
     expect(
       tree.root.findAll(
-        (node: any) => node.type === 'Text' && node.children?.includes('Read Again'),
+        (node: any) => node.type === 'Text' && /^Read Day \d+ again$/.test(node.children?.join('') ?? ''),
       ).length,
     ).toBeGreaterThan(0);
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
@@ -1088,7 +1088,6 @@ describe('DevotionalCard pending-initial-resume', () => {
           totalDays: 7,
           onContinue: noop,
           onCreateNew: noop,
-          ctaText: 'Begin Your Journey',
         }}
         nonblockingResume={{ onResume }}
       />,
@@ -1404,7 +1403,6 @@ describe('DevotionalCard meaningful motion', () => {
       totalDays: 7,
       onContinue: noop,
       onCreateNew: noop,
-      ctaText: 'Continue Reading',
       ...overrides,
     };
   }
