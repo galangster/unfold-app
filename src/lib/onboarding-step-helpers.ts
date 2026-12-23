@@ -66,7 +66,7 @@ const CONTEXTUAL_SITUATION_CHIPS: Record<string, string[]> = {
   parables: ['Confused by parables', 'Wanting fresh perspective', 'Familiar but shallow', 'Ready for depth', 'Seeking hidden meaning', 'Storyteller', 'Practical learner', 'Curious'],
 };
 
-const TOP_CONTINUE_HIDDEN_STEP_TYPES = new Set([
+const CONTINUE_HIDDEN_STEP_TYPES = new Set([
   'hook',
   'solution',
   'unfoldIntro',
@@ -152,14 +152,19 @@ export function getContextualSituationChips({
   return DEFAULT_DISCOVERY_CHIPS;
 }
 
-export function shouldShowOnboardingTopContinue({
+/** Whether this kind of step ever uses the shared Continue bar. Others advance on their own. */
+export function canStepShowContinue(stepType?: string): boolean {
+  return !CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
+}
+
+export function shouldShowOnboardingContinue({
   canProceed,
   stepType,
 }: {
   canProceed: boolean;
   stepType?: string;
 }): boolean {
-  return canProceed && !TOP_CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
+  return canProceed && canStepShowContinue(stepType);
 }
 
 export function isFullScreenOnboardingStepType(stepType?: string): boolean {

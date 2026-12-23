@@ -23,7 +23,8 @@ import {
   withKeyPersonIds,
   type KeyPersonRow,
   shapeUpcomingEvent,
-  shouldShowOnboardingTopContinue,
+  canStepShowContinue,
+  shouldShowOnboardingContinue,
   shouldStartOnboardingSampleGeneration,
 } from '../onboarding-step-helpers';
 
@@ -217,10 +218,14 @@ describe('onboarding step helpers', () => {
   });
 
   it('classifies onboarding chrome and full-screen step types', () => {
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'multiline' })).toBe(true);
-    expect(shouldShowOnboardingTopContinue({ canProceed: false, stepType: 'multiline' })).toBe(false);
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'choice' })).toBe(false);
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'threeStepPaywall' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'multiline' })).toBe(true);
+    expect(shouldShowOnboardingContinue({ canProceed: false, stepType: 'multiline' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'choice' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'threeStepPaywall' })).toBe(false);
+
+    // The bar holds its space before the step can proceed, so nothing moves when it appears.
+    expect(canStepShowContinue('multiline')).toBe(true);
+    expect(canStepShowContinue('choice')).toBe(false);
 
     expect(isFullScreenOnboardingStepType('hook')).toBe(true);
     expect(isFullScreenOnboardingStepType('featureSummary')).toBe(true);

@@ -22,20 +22,21 @@ describe('PR4 onboarding de-slop', () => {
   describe('#17 — one advance-affordance language', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    it('renders the top-right advance control as an accent-filled primary pill (not grey chrome)', () => {
-      // The single primary-advance vocabulary: an accent-filled pill with
-      // light text, gated on shouldShowOnboardingTopContinue.
-      const block = source.slice(
-        source.indexOf('shouldShowOnboardingTopContinue({ canProceed: canProceed()'),
-      );
-      const advanceControl = block.slice(0, block.indexOf('<View style={{ width: 40, height: 40 }} />'));
+    it('renders one accent-filled Continue under the step, within reach of the thumb', () => {
+      const bar = source.slice(source.indexOf('{canStepShowContinue(step.type) ? ('));
+      const advanceControl = bar.slice(0, bar.indexOf('</KeyboardStickyView>'));
 
       // The shared Button's primary variant owns the fill, ink and role.
       expect(advanceControl).toContain('<Button');
-      expect(advanceControl).toContain('shape="pill"');
+      expect(advanceControl).toContain('size="lg"');
       expect(advanceControl).not.toContain('variant=');
+      expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
       // It must still be one control that says Continue / Create.
       expect(advanceControl).toContain("{isLastStep ? 'Create' : 'Continue'}");
+      // It follows the step content, so it is read and reached after the question.
+      expect(source.indexOf('{canStepShowContinue(step.type) ? (')).toBeGreaterThan(
+        source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),
+      );
     });
 
     it('keeps the cinematic "tap anywhere" affordance intact (brief §4 #5)', () => {

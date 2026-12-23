@@ -15,7 +15,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -116,7 +116,8 @@ import {
   renameKeyPerson,
   shapeKeyPeople,
   shapeUpcomingEvent,
-  shouldShowOnboardingTopContinue,
+  canStepShowContinue,
+  shouldShowOnboardingContinue,
   shouldStartOnboardingSampleGeneration,
   withKeyPersonIds,
   type KeyPersonRow,
@@ -370,6 +371,8 @@ const HOOK_HEADLINE = 'Ever open your Bible and not know where to start?';
 
 /** Bottom padding of the standard scrolling step layout. */
 const STANDARD_STEP_BOTTOM_PADDING = 120;
+/** Height of the Continue bar under a step, before the home indicator's inset. */
+const CONTINUE_BAR_HEIGHT = 68;
 /** Height of the fade above the pinned mirror-back actions. */
 const MIRROR_BACK_FADE_HEIGHT = 48;
 
@@ -642,6 +645,7 @@ function OnboardingFlow() {
   const reducedMotion = useReducedMotion();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const continueBarInset = Math.max(insets.bottom, Spacing['4']);
 
   const iconMap = useMemo(() => getIconMap(colors.accent), [colors.accent]);
 
@@ -2923,7 +2927,7 @@ function OnboardingFlow() {
 
     // Diagnostic round — 3 server-generated follow-up questions, answered one at a
     // time. Each question reuses the discovery chip + multiline input pattern, with
-    // its own Continue button (the header's top continue is hidden for this type).
+    // its own Continue button (the shared Continue bar is hidden for this type).
     if (step.type === 'diagnosticRound') {
       const currentQuestion = diagnosticQuestions?.[diagnosticIndex];
       if (!currentQuestion) return null;
@@ -4275,22 +4279,7 @@ function OnboardingFlow() {
               <View style={{ width: 40, height: 40 }} />
             )}
 
-            {/* Primary advance affordance — one vocabulary across onboarding: an
-                accent-filled pill that reads as clearly enabled (never grey chrome).
-                Only rendered once a step can proceed; self-navigating and cinematic
-                "tap anywhere" steps keep their own affordance. */}
-            {shouldShowOnboardingTopContinue({ canProceed: canProceed(), stepType: step.type }) ? (
-              <Button
-                size="md"
-                shape="pill"
-                haptic={false}
-                label={isLastStep ? 'Create' : 'Continue'}
-                onPress={handleNext}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              />
-            ) : (
-              <View style={{ width: 40, height: 40 }} />
-            )}
+            <View style={{ width: 40, height: 40 }} />
           </View>
 
           {/* Progress indicator — hidden on the paywall/celebration steps */}
@@ -4313,7 +4302,7 @@ function OnboardingFlow() {
                 {renderInput()}
               </View>
             ) : stepLayoutMode === 'selectionScroll' ? (
-              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={60}>
+              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={60 + CONTINUE_BAR_HEIGHT}>
                 <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'] }}>
                   <View>
                     <TypewriterText
@@ -4343,7 +4332,7 @@ function OnboardingFlow() {
                 </View>
               </KeyboardAwareScrollView>
             ) : (
-              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100}>
+              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100 + CONTINUE_BAR_HEIGHT}>
                 <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
                   <View>
                     {(isLoadingAdaptive && step?.adaptive) || (isLoadingDiagnostic && step?.id === 'diagnosticRound') ? (
@@ -4438,6 +4427,35 @@ function OnboardingFlow() {
             )}
             {showMirrorBackActions && renderMirrorBackActions()}
           </Animated.View>
+
+          {/* Primary advance affordance: one accent-filled button within reach of the
+              thumb, in the same place the full-screen steps keep theirs. It appears once
+              the step can proceed, and its space is held before that so nothing moves.
+              Self-navigating and cinematic "tap anywhere" steps keep their own. */}
+          {canStepShowContinue(step.type) ? (
+            <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
+              <View
+                style={{
+                  minHeight: CONTINUE_BAR_HEIGHT + continueBarInset,
+                  paddingTop: Spacing['3'],
+                  paddingBottom: continueBarInset,
+                  paddingHorizontal: Spacing['6'],
+                  backgroundColor: colors.background,
+                }}
+              >
+                {shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type }) ? (
+                  <Animated.View entering={FadeIn.duration(Duration.fast)}>
+                    <Button
+                      size="lg"
+                      haptic={false}
+                      label={isLastStep ? 'Create' : 'Continue'}
+                      onPress={handleNext}
+                    />
+                  </Animated.View>
+                ) : null}
+              </View>
+            </KeyboardStickyView>
+          ) : null}
         </View>
       </SafeAreaView>
 
