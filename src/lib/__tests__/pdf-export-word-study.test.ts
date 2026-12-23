@@ -1,7 +1,13 @@
 import type { Devotional } from '@/lib/store';
 import type { WordStudy } from '@/lib/word-study';
-import { generateDevotionalHTML } from '@/lib/pdf-export';
+import * as Print from 'expo-print';
+import { exportDevotionalToPDF, generateDevotionalHTML } from '@/lib/pdf-export';
 
+const mockScriptureWords = jest.fn(async (..._args: unknown[]): Promise<string | null> => null);
+jest.mock('@/lib/scripture-words', () => ({
+  MAX_RELATED_VERSES: 8,
+  scriptureWords: (...args: unknown[]) => mockScriptureWords(...args),
+}));
 jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(),
@@ -63,5 +69,27 @@ describe('PDF word-study rendering', () => {
       '<strong>rest</strong> <em class="export-emphasis">(anapausis)</em>',
     );
     expect(html).toContain('<p>Relief <span class="word-pair">and restoration.</span></p>');
+  });
+});
+
+describe('PDF passage words', () => {
+  it('prints the Bible’s own words, and the reading’s words when the device has no match', async () => {
+    mockScriptureWords.mockImplementation(async (reference) => (reference === 'Matthew 11:28' ? 'The real passage.' : null));
+    const print = (Print.printToFileAsync as jest.Mock).mockResolvedValue({ uri: 'file:///x.pdf' });
+    const devotional = makeDevotional('A word.');
+    devotional.days[0].crossReferences = [
+      { reference: 'Matthew 11:28', text: 'MISQUOTED' },
+      { reference: 'Tobit 1:1', text: '“Only here.”' },
+    ];
+
+    await exportDevotionalToPDF(devotional, { translation: 'KJV' });
+
+    const html = print.mock.calls[0][0].html as string;
+    expect(html).toContain('real');
+    expect(html).toContain('Only');
+    expect(html).not.toContain('““');
+    expect(html).not.toContain('MISQUOTED');
+    expect(html).not.toContain('all who are weary');
+    expect(mockScriptureWords).toHaveBeenCalledWith('Matthew 11:28', 'KJV', { localOnly: true, maxVerses: Infinity });
   });
 });

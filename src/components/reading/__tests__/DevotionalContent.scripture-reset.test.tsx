@@ -124,6 +124,34 @@ describe('DevotionalContent versed scripture (Greptile A8)', () => {
     expect(text).toContain('NEWAITEXT');
   });
 
+  it('shows related passages in the Bible’s own words, and the generated words only when no Bible has them', async () => {
+    mockFetchVerseLocal.mockImplementation(async (reference: string) => (
+      reference === 'Romans 8:28' ? { reference, translation: 'BSB', text: '²⁸ And we know the real words.', passage: { verses: [{ verse: 28, text: 'And we know the real words.' }] } } : null
+    ));
+    mockFetchVerse.mockImplementation(async (reference: string) => (
+      reference === 'Psalm 46:1' ? { reference, translation: 'web', text: '¹ God is our refuge.' } : null
+    ));
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<DevotionalContent
+        day={day({
+          crossReferences: [
+            { reference: 'Romans 8:28', text: 'MISQUOTED ROMANS' },
+            { reference: 'Psalm 46:1', text: 'MISQUOTED PSALM' },
+            { reference: 'Tobit 1:1', text: 'Only the reading has this.' },
+          ],
+        })}
+        fontSize="medium"
+      />);
+    });
+    const text = collectText(tree!.toJSON()).join(' ');
+    expect(text).toContain('“And we know the real words.”');
+    expect(text).toContain('“God is our refuge.”');
+    expect(text).toContain('“Only the reading has this.”');
+    expect(text).not.toContain('MISQUOTED');
+    act(() => tree!.unmount());
+  });
+
   it('passes the displayed passage text and translation to the Scripture bookmark control', async () => {
     mockFetchVerseLocal.mockResolvedValue({
       reference: 'John 3:16',
