@@ -1,18 +1,19 @@
 import { useState, useCallback, useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { Alert, View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, CheckIcon } from '@/components/icons';
+import { CaretLeftIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
+import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -37,6 +38,16 @@ function timeStringToDate(time: string): Date {
 function dateToTimeString(d: Date): string {
   return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
 }
+
+const DAY_NAMES: Record<(typeof DAYS)[number], string> = {
+  Mon: 'Monday',
+  Tue: 'Tuesday',
+  Wed: 'Wednesday',
+  Thu: 'Thursday',
+  Fri: 'Friday',
+  Sat: 'Saturday',
+  Sun: 'Sunday',
+};
 
 type CheckInType = 'midday' | 'evening';
 
@@ -82,11 +93,6 @@ export default function CheckInScheduleScreen() {
 
   // Which picker is open: 'default' or a day key
   const [activePicker, setActivePicker] = useState<string | null>(null);
-
-  const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    guardedBack();
-  }, [guardedBack]);
 
   const handleSave = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -142,6 +148,21 @@ export default function CheckInScheduleScreen() {
     return false;
   }, [localDefaultTime, defaultTime, customizeByDay, byDay, localByDay]);
 
+  // Nothing here saves until Save, so leaving with changes asks first instead
+  // of dropping them.
+  const handleBack = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!hasChanges) {
+      guardedBack();
+      return;
+    }
+    Alert.alert('Save your changes?', undefined, [
+      { text: 'Save', onPress: handleSave },
+      { text: 'Discard', style: 'destructive', onPress: guardedBack },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }, [guardedBack, handleSave, hasChanges]);
+
   // ─────────────────────────────────────────────────────────────────────
   // Policy-gated rendering (all hooks are above this line — Rules of Hooks)
   // ─────────────────────────────────────────────────────────────────────
@@ -153,7 +174,7 @@ export default function CheckInScheduleScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         </View>
@@ -167,7 +188,7 @@ export default function CheckInScheduleScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         </View>
@@ -187,6 +208,8 @@ export default function CheckInScheduleScreen() {
   // Granted — full schedule UI.
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+      {/* The back swipe would skip the question about unsaved changes. */}
+      <Stack.Screen options={{ gestureEnabled: !hasChanges }} />
       {/* Header */}
       <View
         style={[PAGE_FRAME, {
@@ -202,6 +225,8 @@ export default function CheckInScheduleScreen() {
         <TouchableOpacity
           activeOpacity={PressOpacity.default}
           onPress={handleBack}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={{ padding: Spacing['2'] }}
         >
@@ -209,6 +234,7 @@ export default function CheckInScheduleScreen() {
         </TouchableOpacity>
 
         <Text
+          accessibilityRole="header"
           style={{
             fontFamily: FontFamily.uiMedium,
             fontSize: FontSize.base,
@@ -222,6 +248,10 @@ export default function CheckInScheduleScreen() {
           activeOpacity={PressOpacity.default}
           onPress={handleSave}
           disabled={!hasChanges}
+          accessibilityRole="button"
+          accessibilityLabel="Save"
+          accessibilityState={{ disabled: !hasChanges }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={{ padding: Spacing['2'], opacity: hasChanges ? 1 : 0.3 }}
         >
           <Text
@@ -258,6 +288,10 @@ export default function CheckInScheduleScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setActivePicker(activePicker === 'default' ? null : 'default');
             }}
+            accessibilityRole="button"
+            accessibilityLabel={`${isMidday ? 'Check-in time' : 'Wind-down time'}, ${formatReminderTime(localDefaultTime)}`}
+            accessibilityHint="Opens the time picker"
+            accessibilityState={{ expanded: activePicker === 'default' }}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -328,17 +362,16 @@ export default function CheckInScheduleScreen() {
 
         {/* Customize by day toggle */}
         <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={handleToggleCustomize}
+          <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: Spacing['4'],
               paddingVertical: Spacing['2'],
             }}
           >
-            <View>
+            <View style={{ flex: 1 }}>
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
@@ -359,21 +392,18 @@ export default function CheckInScheduleScreen() {
                 Set different times or skip days
               </Text>
             </View>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: Radius.tag,
-                borderWidth: 1.5,
-                borderColor: customizeByDay ? colors.accent : colors.border,
-                backgroundColor: customizeByDay ? colors.accent : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {customizeByDay && <CheckIcon size={IconSize.sm} color={colors.background} weight="bold" />}
-            </View>
-          </TouchableOpacity>
+            <Switch
+              value={customizeByDay}
+              onValueChange={handleToggleCustomize}
+              trackColor={{ false: colors.border, true: colors.accent }}
+              thumbColor={Fixed.white}
+              // Web only: the ON thumb otherwise falls back to RN-web's teal.
+              activeThumbColor={Fixed.white}
+              accessibilityRole="switch"
+              accessibilityLabel="Customize by day"
+              accessibilityHint="Set different times or skip days"
+            />
+          </View>
         </Animated.View>
 
         {/* Per-day schedule */}
@@ -416,6 +446,8 @@ export default function CheckInScheduleScreen() {
                       <TouchableOpacity
                         activeOpacity={PressOpacity.default}
                         onPress={() => handleToggleDaySkip(day)}
+                        // The button beside it does the same and says so.
+                        accessible={false}
                         style={{
                           flex: 1,
                           alignItems: 'center',
@@ -439,6 +471,10 @@ export default function CheckInScheduleScreen() {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           setActivePicker(activePicker === day ? null : day);
                         }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${DAY_NAMES[day]}, ${formatReminderTime(dayTime)}`}
+                        accessibilityHint="Opens the time picker"
+                        accessibilityState={{ expanded: activePicker === day }}
                         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                         style={{
                           flex: 1,
@@ -460,7 +496,9 @@ export default function CheckInScheduleScreen() {
                     <TouchableOpacity
                       activeOpacity={PressOpacity.default}
                       onPress={() => handleToggleDaySkip(day)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={isSkipped ? `${DAY_NAMES[day]}, skipped. Turn on` : `Skip ${DAY_NAMES[day]}`}
+                      hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                       style={{ padding: Spacing[1] }}
                     >
                       <Text
