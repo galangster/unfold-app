@@ -46,7 +46,7 @@ import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Shadow } from '@/constants/shadows';
-import { Duration, Ease, Delay, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
@@ -574,7 +574,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
       pointerEvents={visible ? 'auto' : 'none'}
       style={[
         fabStyles.container,

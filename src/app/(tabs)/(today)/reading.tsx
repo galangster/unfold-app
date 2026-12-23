@@ -43,7 +43,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
-import { beat, Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
+import { Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
@@ -3113,7 +3113,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Complete action + labeled Share */}
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
+                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
                 style={{ marginTop: Spacing['4'] }}
               >
                 <View
@@ -3363,7 +3363,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {/* Tomorrow Preview — shown after completing today's reading */}
                   {isCompleted && !showCelebration && tomorrowDayData && tomorrowTeaser && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
                     >
                       <TomorrowPreview
                         title={tomorrowDayData.title}

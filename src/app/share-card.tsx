@@ -32,7 +32,7 @@ import {
 import { XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { beat, Delay, Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
@@ -503,7 +503,7 @@ export default function ShareCardScreen() {
 
       {/* Action buttons */}
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
         style={[s.actionsWrapper, { paddingBottom: insets.bottom + 16 }]}
       >
         <View style={s.actionsRow}>

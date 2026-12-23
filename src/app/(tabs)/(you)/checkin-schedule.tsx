@@ -10,7 +10,7 @@ import { CaretLeftIcon, CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, Delay, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -494,7 +494,7 @@ export default function CheckInScheduleScreen() {
         )}
 
         {/* Explanation text */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
+        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
           <Text
             style={{
               fontFamily: FontFamily.ui,

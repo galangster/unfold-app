@@ -9,7 +9,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { Typography } from '@/constants/typography';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -101,7 +101,7 @@ export function YourSeriesSection() {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
       style={styles.wrapper}
     >
       {/* Section header */}

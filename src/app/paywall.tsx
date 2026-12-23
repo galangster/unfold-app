@@ -75,6 +75,7 @@ import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -1058,7 +1059,7 @@ export default function PaywallScreen() {
       >
         {/* Plan selection — stacked full-width cards */}
         <View style={{ gap: Spacing['2'], marginBottom: Spacing['2.5'] }}>
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1140,9 +1141,9 @@ export default function PaywallScreen() {
                 </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
+          </PressScale>
 
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1183,7 +1184,7 @@ export default function PaywallScreen() {
                 {monthlyPrice}/mo
               </Text>
             ) : null}
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         {/* Billing disclosure — real charge amount and period (App Review 3.1.2).
