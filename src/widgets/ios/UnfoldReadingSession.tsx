@@ -118,7 +118,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 10 }),
-              foregroundStyle('rgba(245,240,235,0.4)'),
+              foregroundStyle('rgba(245,240,235,0.5)'),
             ]}
           >
             {progressPercent}%
@@ -210,7 +210,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.ui, size: 10 }),
-            foregroundStyle('rgba(245,240,235,0.4)'),
+            foregroundStyle('rgba(245,240,235,0.5)'),
           ]}
         >
           of {totalMin}m

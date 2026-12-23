@@ -112,7 +112,7 @@ export function strokeFitFor(nativeFont: string): { top: number; height: number 
   return HIGHLIGHT_STROKE_FIT[webFontNameFor(nativeFont)] ?? HIGHLIGHT_STROKE_FIT.Georgia;
 }
 
-/** Swatch colours for the picker. */
+/** Solid swatches: the pickers, the reading page's toolbar, and the dots in Saved and Contents. */
 export const HIGHLIGHT_COLORS: { key: BibleHighlightColor; color: string }[] = [
   { key: 'yellow', color: '#F0C850' },
   { key: 'green', color: '#6BBF7B' },

@@ -6,7 +6,6 @@ import {
   FlatList,
   Linking,
   Alert,
-  ActivityIndicator,
   StyleSheet,
   type ListRenderItem,
 } from 'react-native';
@@ -40,8 +39,10 @@ import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
 import { canUsePremiumFeature } from '@/lib/premium-access-helpers';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { Fixed } from '@/constants/colors';
+import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { VERSE_CARD } from '@/constants/palettes';
+import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -87,15 +88,26 @@ interface CardTheme {
 }
 
 const CARD_THEMES: CardTheme[] = [
-  { id: 'midnight', name: 'Midnight', bg: '#0A0A0A' },
-  { id: 'cream', name: 'Cream', bg: '#FAF7F2' },
-  { id: 'parchment', name: 'Parchment', bg: '#F5EEE0', premium: true },
-  { id: 'ocean', name: 'Ocean', bg: '#0A1628', premium: true },
-  { id: 'forest', name: 'Forest', bg: '#0D1A0D', premium: true },
-  { id: 'dusk', name: 'Dusk', bg: '#1A0F1E', premium: true },
-  { id: 'clay', name: 'Clay', bg: '#2C1E14', premium: true },
-  { id: 'slate', name: 'Slate', bg: '#1C2833', premium: true },
+  { id: 'midnight', name: 'Midnight', bg: VERSE_CARD.midnight },
+  { id: 'cream', name: 'Cream', bg: VERSE_CARD.cream },
+  { id: 'parchment', name: 'Parchment', bg: VERSE_CARD.parchment, premium: true },
+  { id: 'ocean', name: 'Ocean', bg: VERSE_CARD.ocean, premium: true },
+  { id: 'forest', name: 'Forest', bg: VERSE_CARD.forest, premium: true },
+  { id: 'dusk', name: 'Dusk', bg: VERSE_CARD.dusk, premium: true },
+  { id: 'clay', name: 'Clay', bg: VERSE_CARD.clay, premium: true },
+  { id: 'slate', name: 'Slate', bg: VERSE_CARD.slate, premium: true },
 ];
+
+/** At least 4.5:1 for the words on every card color. The mark stays quieter. */
+function cardInks(onDark: boolean) {
+  const ink = onDark ? DarkColors.text : LightColors.text;
+  return {
+    textColor: alpha(ink, onDark ? 0.92 : 0.88),
+    subtleColor: alpha(ink, 0.65),
+    markColor: alpha(ink, 0.35),
+    dividerColor: alpha(ink, onDark ? 0.08 : 0.06),
+  };
+}
 
 // ─── Dynamic font sizing (for preview) ───────────────────────────────────────
 
@@ -169,11 +181,7 @@ export default function ShareCardScreen() {
 
   const activeTheme = CARD_THEMES.find((t) => t.id === selectedTheme) ?? CARD_THEMES[0];
   const useWhite = shouldUseWhiteText(activeTheme.bg);
-  const textColor = useWhite ? 'rgba(245, 240, 235, 0.92)' : 'rgba(28, 23, 16, 0.88)';
-  // At least 4.5:1 on every card colour. The logo mark stays quieter than the text.
-  const subtleColor = useWhite ? 'rgba(245, 240, 235, 0.65)' : 'rgba(28, 23, 16, 0.65)';
-  const markColor = useWhite ? 'rgba(245, 240, 235, 0.35)' : 'rgba(28, 23, 16, 0.35)';
-  const dividerColor = useWhite ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
+  const { textColor, subtleColor, markColor, dividerColor } = cardInks(useWhite);
 
   // ─── Skia offscreen image generation ──────────────────────────────────────
   const generateImage = useCallback(async (): Promise<string | null> => {
@@ -185,18 +193,11 @@ export default function ShareCardScreen() {
     try {
       const theme = CARD_THEMES.find((t) => t.id === selectedTheme) ?? CARD_THEMES[0];
       const white = shouldUseWhiteText(theme.bg);
-      const mainColor = white
-        ? Skia.Color('rgba(245, 240, 235, 0.92)')
-        : Skia.Color('rgba(28, 23, 16, 0.88)');
-      const refColor = white
-        ? Skia.Color('rgba(245, 240, 235, 0.65)')
-        : Skia.Color('rgba(28, 23, 16, 0.65)');
-      const brandColor = white
-        ? Skia.Color('rgba(245, 240, 235, 0.35)')
-        : Skia.Color('rgba(28, 23, 16, 0.35)');
-      const divColor = white
-        ? Skia.Color('rgba(245, 240, 235, 0.08)')
-        : Skia.Color('rgba(28, 23, 16, 0.06)');
+      const inks = cardInks(white);
+      const mainColor = Skia.Color(inks.textColor);
+      const refColor = Skia.Color(inks.subtleColor);
+      const brandColor = Skia.Color(inks.markColor);
+      const divColor = Skia.Color(inks.dividerColor);
 
       const outFontSize = getOutputFontSize(displayText.length);
 
@@ -373,7 +374,7 @@ export default function ShareCardScreen() {
     const isLocked = Boolean(item.premium) && !isPremium;
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={() => {
           if (isLocked) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -513,46 +514,33 @@ export default function ShareCardScreen() {
       {/* Action buttons */}
       <Animated.View
         entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
-        style={[s.actionsWrapper, { paddingBottom: insets.bottom + 16 }]}
+        style={[s.actionsWrapper, { paddingBottom: insets.bottom + Spacing['4'] }]}
       >
         <View style={s.actionsRow}>
           {/* Save */}
-          <PressScale
-            activeOpacity={0.7}
-            onPress={handleSave}
+          <Button
+            variant="secondary"
+            size="lg"
+            shape="pill"
+            haptic={false}
+            icon={<DownloadSimpleIcon weight="light" />}
+            label={saved ? 'Saved' : 'Save image'}
+            loading={isSaving}
             disabled={isBusy}
-            accessibilityLabel={saved ? 'Saved' : 'Save image'}
-            accessibilityRole="button"
-            style={[s.actionButton, s.saveButton, { opacity: isBusy && !saved ? 0.6 : 1 }]}
-          >
-            {isSaving ? (
-              <ActivityIndicator size="small" color={Fixed.white} />
-            ) : (
-              <>
-                <DownloadSimpleIcon size={17} color={Fixed.white} weight="light" />
-                <Text style={s.actionText}>{saved ? 'Saved!' : 'Save'}</Text>
-              </>
-            )}
-          </PressScale>
+            onPress={handleSave}
+          />
 
           {/* Share */}
-          <PressScale
-            activeOpacity={0.7}
-            onPress={handleShare}
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            icon={<UploadSimpleIcon weight="light" />}
+            label="Share image"
+            loading={isSharing}
             disabled={isBusy}
-            accessibilityLabel="Share image"
-            accessibilityRole="button"
-            style={[s.actionButton, s.shareButton, { opacity: isBusy ? 0.6 : 1 }]}
-          >
-            {isSharing ? (
-              <ActivityIndicator size="small" color={Fixed.white} />
-            ) : (
-              <>
-                <UploadSimpleIcon size={17} color={Fixed.white} weight="light" />
-                <Text style={s.actionText}>Share</Text>
-              </>
-            )}
-          </PressScale>
+            onPress={handleShare}
+          />
         </View>
       </Animated.View>
     </View>
@@ -656,29 +644,5 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: Spacing['3'],
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['7'],
-    borderRadius: Radius.card,
-  },
-  saveButton: {
-    backgroundColor: alpha(Fixed.white, 0.12),
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.2),
-  },
-  shareButton: {
-    backgroundColor: alpha(Fixed.white, 0.15),
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.3),
-  },
-  actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
-    color: Fixed.white,
   },
 });

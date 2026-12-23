@@ -13,7 +13,10 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { isStructuredWordStudy, normalizeWordStudy } from '@/lib/word-study';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from '@/lib/display-font-base64';
 import { RANGY_BUNDLE } from './rangy-bundle';
-import { highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
+import { alpha } from '@/components/ui/utils/alpha';
+import { DarkColors, Fixed, LightColors } from '@/constants/colors';
+import { FontSize as TypeSize, WebFontStack } from '@/constants/fonts';
+import { HIGHLIGHT_COLORS, highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
 import { parseWebViewLayoutGeneration, parseWebViewParagraphYs, WEBVIEW_COLLECT_PARAGRAPH_YS_JS } from '@/lib/reader-scroll-anchor';
 import { useDevotionalWebFont } from '@/lib/devotional-web-fonts';
 import {
@@ -1303,11 +1306,12 @@ interface ThemeVars {
 function buildThemeVars(fontSize: FontSize, accentColor: string, isDark: boolean, fontScale: number): ThemeVars {
   const bodyFontSize = Math.round(FONT_SIZE_VALUES[fontSize].body * clampSystemFontScale(fontScale));
   const lineHeight = bodyFontSize * 1.75;
+  const theme = isDark ? DarkColors : LightColors;
   const vars: Record<string, string> = {
     '--body-font-size': `${bodyFontSize}px`,
     '--body-line-height': `${lineHeight}px`,
-    '--text': isDark ? '#E8E4DC' : '#1A1A1A',
-    '--muted': isDark ? '#E8E4DC' : '#5A534E',
+    '--text': theme.text,
+    '--muted': theme.textMuted,
     '--accent': accentColor,
     '--selection-bg': `${accentColor}40`,
     '--flash-ring': `${accentColor}66`,
@@ -1317,10 +1321,10 @@ function buildThemeVars(fontSize: FontSize, accentColor: string, isDark: boolean
     '--quote-border-top': isDark ? `${accentColor}24` : `${accentColor}2E`,
     '--quote-border-bottom': isDark ? `${accentColor}14` : `${accentColor}1F`,
     '--quote-bg': isDark ? `${accentColor}08` : `${accentColor}0F`,
-    '--box-bg': isDark ? '#1F1F1F' : '#EDE8E0', // warmer, visible surface separation
-    '--box-border': isDark ? 'rgba(245,240,235,0.07)' : 'rgba(0,0,0,0.06)',
-    '--toolbar-bg': isDark ? '#2a2a2a' : '#ffffff',
-    '--toolbar-fg': isDark ? '#E8E4DC' : '#3A3532',
+    '--box-bg': theme.inputBackground,
+    '--box-border': theme.border,
+    '--toolbar-bg': isDark ? Fixed.toolbarDark : theme.backgroundElevated,
+    '--toolbar-fg': theme.text,
     '--scripture-underline': `${accentColor}60`,
   };
   // Stroke in both themes; text keeps its own color. `currentColor`
@@ -1843,8 +1847,8 @@ export function DevotionalWebView({
     const webFont = devotionalWebFont?.family ?? webFontNameFor(readingFont.body);
     const readingFontCss = devotionalWebFont?.css ?? '';
     const strokeFit = HIGHLIGHT_STROKE_FIT[webFont] ?? HIGHLIGHT_STROKE_FIT.Georgia;
-    const uiFontStack = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
-    const displayFontStack = "'PP Editorial New', Georgia, serif";
+    const uiFontStack = WebFontStack.ui;
+    const displayFontStack = WebFontStack.display;
 
     const bodyText = day.bodyText || '';
 
@@ -1993,7 +1997,7 @@ export function DevotionalWebView({
     }
 
     body {
-      font-family: '${webFont}', Georgia, serif;
+      font-family: '${webFont}', ${WebFontStack.reading};
       font-size: var(--body-font-size);
       line-height: var(--body-line-height);
       color: var(--text);
@@ -2111,7 +2115,7 @@ export function DevotionalWebView({
     /* Body text -- generous paragraph spacing */
     p {
       margin-bottom: calc(var(--body-line-height) * 0.95);
-      font-family: '${webFont}', Georgia, serif;
+      font-family: '${webFont}', ${WebFontStack.reading};
     }
 
     p.first-paragraph {
@@ -2170,7 +2174,7 @@ export function DevotionalWebView({
     }
 
     .divider-dots {
-      font-size: 14px;
+      font-size: ${TypeSize.sm}px;
       color: var(--muted);
       opacity: 0.35;
       letter-spacing: 4px;
@@ -2190,7 +2194,7 @@ export function DevotionalWebView({
     .deco-quote {
       display: block;
       font-family: ${displayFontStack};
-      font-size: 57px;
+      font-size: ${TypeSize['5xl']}px;
       line-height: 28px;
       color: var(--accent);
       opacity: 0.12;
@@ -2208,7 +2212,7 @@ export function DevotionalWebView({
 
     blockquote cite {
       font-family: ${uiFontStack};
-      font-size: 12px;
+      font-size: ${TypeSize.xs}px;
       color: var(--muted);
       font-style: normal;
       letter-spacing: 0;
@@ -2229,7 +2233,7 @@ export function DevotionalWebView({
     
     h3 {
       font-family: ${uiFontStack};
-      font-size: 13px;
+      font-size: ${TypeSize.footnote}px;
       color: var(--muted);
       letter-spacing: 0;
       text-transform: none;
@@ -2240,7 +2244,7 @@ export function DevotionalWebView({
     .context-box p, .word-study-box p {
       font-size: calc(var(--body-font-size) - 1px);
       line-height: calc(var(--body-line-height) * 0.97);
-      color: var(--muted);
+      color: var(--text);
       margin: 0;
     }
     
@@ -2249,7 +2253,7 @@ export function DevotionalWebView({
     }
     
     .term {
-      font-family: Georgia, serif;
+      font-family: ${WebFontStack.reading};
       font-size: calc(var(--body-font-size) + 4px);
       color: var(--text);
       font-weight: 400;
@@ -2302,8 +2306,8 @@ export function DevotionalWebView({
       border-radius: 24px;
       background: var(--toolbar-bg);
       color: var(--toolbar-fg);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-      font-family: -apple-system, system-ui, sans-serif;
+      box-shadow: 0 4px 20px ${alpha(Fixed.black, 0.3)};
+      font-family: ${uiFontStack};
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
@@ -2371,7 +2375,7 @@ export function DevotionalWebView({
       box-shadow: inset 0 0 0 2px var(--accent);
     }
     #highlight-toolbar .lbl {
-      font-size: 11px;
+      font-size: ${TypeSize.micro}px;
       line-height: 1;
       white-space: nowrap;
       pointer-events: none;
@@ -2401,7 +2405,7 @@ export function DevotionalWebView({
       gap: 8px;
       min-height: 48px;
       padding: 0 12px 0 10px;
-      font-size: 14px;
+      font-size: ${TypeSize.sm}px;
       line-height: 1.2;
       white-space: nowrap;
     }
@@ -2428,15 +2432,11 @@ export function DevotionalWebView({
     .color-btn:active .dot,
     .color-btn.pressed .dot {
       transform: scale(0.96);
-      border-color: rgba(255,255,255,0.9);
-      box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+      border-color: ${alpha(Fixed.white, 0.9)};
+      box-shadow: 0 0 0 2px ${alpha(Fixed.white, 0.3)};
     }
 
-    .color-btn.yellow .dot { background: linear-gradient(135deg, #FFE066, #FFD43B); }
-    .color-btn.green .dot { background: linear-gradient(135deg, #69DB7C, #51CF66); }
-    .color-btn.blue .dot { background: linear-gradient(135deg, #74C0FC, #4DABF7); }
-    .color-btn.purple .dot { background: linear-gradient(135deg, #E599F7, #DA77F2); }
-    .color-btn.red .dot { background: linear-gradient(135deg, #FF8787, #FF6B6B); }
+    ${HIGHLIGHT_COLORS.map(({ key, color }) => `.color-btn.${key} .dot { background: ${color}; }`).join('\n    ')}
 
     /* Edit mode: tapping an existing highlight shows the colour step with an
        X on the current colour. The X removes the highlight; another colour
@@ -2450,9 +2450,9 @@ export function DevotionalWebView({
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 22px;
+      font-size: ${TypeSize.xl}px;
       font-weight: 600;
-      color: rgba(0, 0, 0, 0.75);
+      color: ${alpha(Fixed.black, 0.75)};
       line-height: 1;
       pointer-events: none;
     }

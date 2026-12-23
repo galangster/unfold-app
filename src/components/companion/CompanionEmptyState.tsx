@@ -29,7 +29,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, Stagger } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
@@ -141,7 +141,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
               accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: FontSize.title,
+                fontSize: FontSize.xl,
                 color: colors.text,
                 textAlign: 'center',
                 maxWidth: 280,
@@ -158,7 +158,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
           {starters.map((starter, i) => {
             const Icon = STARTER_ICONS[starter.kind];
             return (
-              <FadeSlideIn key={starter.kind} delay={FIRST_CARD_DELAY_MS + i * Stagger.fast}>
+              <FadeSlideIn key={starter.kind} delay={FIRST_CARD_DELAY_MS + i * Delay.xs}>
                 <PressScale
                   activeOpacity={PressOpacity.soft}
                   onPress={() => {

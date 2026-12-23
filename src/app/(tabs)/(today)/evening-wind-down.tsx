@@ -51,6 +51,7 @@ import {
 } from '@/lib/evening-wind-down-state';
 import { localDayKey } from '@/lib/home-devotional-state';
 import { SideRailAmbient } from '@/components/SideRail';
+import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
@@ -127,7 +128,7 @@ function MovementCard({
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(200 + index * 150).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(1) + index * Delay.md).easing(Ease.out)}
       style={{
         marginBottom: Spacing['8'],
       }}
@@ -380,30 +381,8 @@ export default function EveningWindDownScreen() {
   // Goodnight closes the prayer page, or sits at the foot of the lower pane
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(600 + (examen?.movements.length ?? 5) * 150).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
-      <PressScale activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
-        onPress={handleShowCelebration}
-      >
-        <View
-          style={{
-            backgroundColor: colors.accent,
-            borderRadius: Radius.card,
-            paddingVertical: Spacing['4'],
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.subhead,
-              color: colors.background,
-            }}
-          >
-            Goodnight
-          </Text>
-        </View>
-      </PressScale>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3) + (examen?.movements.length ?? 5) * Delay.md).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
+      <Button size="lg" fullWidth haptic={false} label="Goodnight" onPress={handleShowCelebration} />
     </Animated.View>
   ) : null;
   // A tall window stacks only when there is an action to pin below the fold.
@@ -523,10 +502,11 @@ export default function EveningWindDownScreen() {
                     : "Tonight's reflection looks back on the day's reading.\nYou haven't finished"
                       + (currentDay?.title ? ' ' + currentDay.title : ' Day ' + eveningDayNumber) + ' yet.'}
                 </Text>
-                <PressScale
-                  activeOpacity={PressOpacity.default}
+                <Button
+                  size="lg"
+                  haptic="medium"
+                  label={readingActionLabel}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     if (!currentDevotional) return;
                     router.replace({
                       pathname: '/(tabs)/(today)/reading',
@@ -536,29 +516,7 @@ export default function EveningWindDownScreen() {
                       },
                     });
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={readingActionLabel}
-                >
-                  <View
-                    style={{
-                      backgroundColor: colors.accent,
-                      borderRadius: Radius.card,
-                      paddingVertical: Spacing['4'],
-                      paddingHorizontal: Spacing['7'],
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: FontFamily.uiMedium,
-                        fontSize: FontSize.subhead,
-                        color: colors.background,
-                      }}
-                    >
-                      {readingActionLabel}
-                    </Text>
-                  </View>
-                </PressScale>
+                />
                 {readiness === 'unread' && (
                   <TouchableOpacity
                     activeOpacity={PressOpacity.default}
@@ -679,7 +637,7 @@ export default function EveningWindDownScreen() {
                 {/* Closing ornament: the night's line from the bag, or none. */}
                 {examen.closingLine ? (
                   <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(420 + examen.movements.length * 150).easing(Ease.out)}
+                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2) + examen.movements.length * Delay.md).easing(Ease.out)}
                     style={{
                       alignItems: 'center',
                       paddingTop: Spacing['2'],
@@ -712,8 +670,11 @@ export default function EveningWindDownScreen() {
                 >
                   {entryDecision === 'gate'
                     ? 'Evening prayers are part of Unfold Premium.'
-                    : `Start a devotional to unlock\npersonalized evening prayers.`}
+                    : `Evening prayers grow out of your series.\nStart one on Today.`}
                 </Text>
+                {entryDecision !== 'gate' && (
+                  <Button size="lg" label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={{ marginTop: Spacing['5'] }} />
+                )}
               </View>
             )}
 

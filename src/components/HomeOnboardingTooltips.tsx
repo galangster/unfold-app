@@ -318,8 +318,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const tooltipBg = colors.backgroundElevated;
   const tooltipBodyColor = colors.textMuted;
   const tooltipBorder = colors.border;
-  const spotlightStroke = isDark ? 'rgba(220, 180, 96, 0.62)' : 'rgba(139, 99, 32, 0.34)';
-  const spotlightHalo = isDark ? 'rgba(220, 180, 96, 0.14)' : 'rgba(139, 99, 32, 0.10)';
+  const spotlightStroke = alpha(colors.accent, isDark ? 0.62 : 0.34);
+  const spotlightHalo = alpha(colors.accent, isDark ? 0.14 : 0.1);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
 
   // Calculate tooltip position

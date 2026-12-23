@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { ACCENT_THEMES } from '@/lib/store';
 import { createThemedColors, DarkColors, LightColors } from '@/constants/colors';
-import { accentFillInk, contrastRatio, BIBLE_HUB_MIN_TEXT_CONTRAST } from '../bible-hub-category-palette';
+import { accentFillInk, contrastRatio, BIBLE_HUB_MIN_TEXT_CONTRAST } from '@/constants/bible-hub-category-palette';
 import WelcomeScreen from '../../app/index';
 
 const mockRouter = { replace: jest.fn() };

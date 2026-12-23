@@ -168,7 +168,7 @@ export default function BibleSearchScreen() {
       {/* Results */}
       {isSearching && query.length > 0 ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} />
         </View>
       ) : query.length === 0 ? (
         <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   emptyHeadline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },

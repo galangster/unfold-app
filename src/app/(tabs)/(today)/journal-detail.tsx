@@ -189,7 +189,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                 accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: FontSize.title,
+                  fontSize: FontSize.xl,
                   color: colors.text,
                   marginBottom: Spacing['1'],
                 }}

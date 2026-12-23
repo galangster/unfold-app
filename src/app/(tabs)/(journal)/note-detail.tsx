@@ -229,7 +229,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     strong { font-weight: 700; }
     em { font-style: italic; }
     .tiptap p.is-editor-empty:first-child::before {
-      color: ${colors.textHint};
+      color: ${colors.textMuted};
       content: attr(data-placeholder);
       float: left;
       height: 0;

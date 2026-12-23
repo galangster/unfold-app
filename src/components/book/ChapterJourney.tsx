@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
   headingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     lineHeight: Leading[26],
     flexShrink: 1,
   },

@@ -38,7 +38,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
@@ -281,7 +281,7 @@ export function ExclusiveOfferSheet({
               { backgroundColor: alpha(colors.accent, 0.15) },
             ]}
           >
-            <Gift size={32} color={colors.accent} weight="fill" />
+            <Gift size={IconSize['4xl']} color={colors.accent} weight="fill" />
           </View>
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}

@@ -44,7 +44,7 @@ export const BEAT_MS = 200;
 /** Entrance delay on the shared 200ms rhythm: `beat(3)` starts on the third beat. */
 export const beat = (count: number) => count * BEAT_MS;
 
-/** Short entrance delays (ms), for cascades tighter than one beat. */
+/** Short entrance delays (ms), for cascades tighter than one beat and for the gap between list items. */
 export const Delay = {
   xs: 40,
   sm: 80,
@@ -78,32 +78,10 @@ export const Spring = {
   release: { damping: 30, stiffness: 300, mass: 1, overshootClamping: true },
 } as const;
 
-// Stagger delay between list items (ms)
-export const Stagger = {
-  fast: 40,
-  normal: 80,
-  slow: 120,
-} as const;
-
 // Duration-based spring configs — critically-damped only (no bounce)
 export const SpringConfig = {
-  /** Button press, micro-interactions */
-  quick: { duration: 150, dampingRatio: 1 },
   /** Card transitions, standard UI */
   standard: { duration: 280, dampingRatio: 1 },
   /** Sheets, modals, large elements */
   smooth: { duration: 340, dampingRatio: 1 },
-} as const;
-
-// Ambient art timing constants
-export const AmbientTiming = {
-  /** Shader breathing cycle (ms) */
-  breathCycle: 5000,
-  /** Full ring rotation (ms) */
-  ringRotation: 60000,
-  /** Particle float duration range */
-  particleMin: 7000,
-  particleMax: 12000,
-  /** Time loop total (ms) — 10 minutes */
-  timeLoop: 600000,
 } as const;

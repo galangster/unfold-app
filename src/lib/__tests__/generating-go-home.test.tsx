@@ -156,11 +156,9 @@ let mockLightAccent: string | undefined;
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     isDark: !mockLightAccent,
-    colors: mockLightAccent ? { ...jest.requireActual('@/constants/colors').LightColors, accent: mockLightAccent } : {
-      accent: '#C8A55C',
-      backgroundElevated: '#181614',
-      text: '#f5f0e8',
-    },
+    colors: mockLightAccent
+      ? { ...jest.requireActual('@/constants/colors').LightColors, accent: mockLightAccent }
+      : jest.requireActual('@/constants/colors').DarkColors,
   }),
 }));
 

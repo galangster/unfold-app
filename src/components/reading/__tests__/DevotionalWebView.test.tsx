@@ -1,4 +1,5 @@
 import React from 'react';
+import { DarkColors, Fixed, LightColors } from '@/constants/colors';
 import * as ReactNative from 'react-native';
 import { AccessibilityInfo, PixelRatio, Platform, Share } from 'react-native';
 
@@ -801,9 +802,9 @@ describe('DevotionalWebView Aa / theme updates without remounting', () => {
     const rootStyle = rootTag![1];
     expect(rootStyle).toContain('--body-font-size: 18px;');
     expect(rootStyle).toContain('--body-line-height: 31.5px;');
-    expect(rootStyle).toContain('--text: #E8E4DC;');
+    expect(rootStyle).toContain(`--text: ${DarkColors.text};`);
     expect(rootStyle).toContain('--accent: #C8A55C;');
-    expect(rootStyle).toContain('--toolbar-bg: #2a2a2a;');
+    expect(rootStyle).toContain(`--toolbar-bg: ${Fixed.toolbarDark};`);
     expect(html).toMatch(/\n\s*body\s*\{[^}]*font-size: var\(--body-font-size\);/);
     expect(html).toMatch(/\n\s*body\s*\{[^}]*line-height: var\(--body-line-height\);/);
     expect(html).toMatch(/\n\s*body\s*\{[^}]*color: var\(--text\);/);
@@ -815,7 +816,7 @@ describe('DevotionalWebView Aa / theme updates without remounting', () => {
     expect(afterRoot).toContain('</style>');
     expect(afterRoot).not.toContain('font-size: 18px');
     expect(afterRoot).not.toContain('31.5px');
-    expect(afterRoot).not.toContain('#E8E4DC');
+    expect(afterRoot).not.toContain(DarkColors.text);
     expect(afterRoot).not.toContain('#C8A55C');
     expect(afterRoot).not.toContain('#2a2a2a');
     expect(afterRoot).not.toContain('#FFE86A');
@@ -1287,9 +1288,9 @@ describe('DevotionalWebView Aa / theme updates without remounting', () => {
 
     expect(mockInjectJavaScript).toHaveBeenCalledTimes(1);
     const script = mockInjectJavaScript.mock.calls[0][0] as string;
-    expect(script).toContain('"--text":"#1A1A1A"');
-    expect(script).toContain('"--muted":"#5A534E"');
-    expect(script).toContain('"--toolbar-bg":"#ffffff"');
+    expect(script).toContain(`"--text":"${LightColors.text}"`);
+    expect(script).toContain(`"--muted":"${LightColors.textMuted}"`);
+    expect(script).toContain(`"--toolbar-bg":"${LightColors.backgroundElevated}"`);
     expect(script).toContain('"--hl-yellow-bg":"linear-gradient(100deg, rgba(255, 236, 80, 0.34), rgba(255, 236, 80, 0.72) 12%, rgba(255, 236, 80, 0.63) 88%, rgba(255, 236, 80, 0.30))"');
     expect(script).toContain('"--hl-yellow-color":"currentColor"');
     expect(script).toContain('"--body-font-size":"18px"');

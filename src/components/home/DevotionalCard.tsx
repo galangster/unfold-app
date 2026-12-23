@@ -28,7 +28,7 @@ import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, PRESS_SCALE, Ease, Delay } from '@/constants/animations';
+import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -148,7 +148,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
   return (
     <Animated.View style={containerStyle}>
       <Animated.Text
-        style={[{ fontFamily: FontFamily.display, fontSize: FontSize.wordmark, letterSpacing: Tracking.display }, textColorStyle]}
+        style={[{ fontFamily: FontFamily.display, fontSize: FontSize['5xl'], letterSpacing: Tracking.display }, textColorStyle]}
       >
         {char}
       </Animated.Text>
@@ -269,33 +269,21 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
 
         <AnimatedText
           entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime).easing(Ease.out))}
-          style={[styles.emptySubtitle, { color: alpha(colors.accent, 0.72) }, textCap]}
+          style={[styles.emptySubtitle, { color: colors.accent }, textCap]}
         >
           Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
         </AnimatedText>
       </HeroGround>
 
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
-        <PressScale
-          activeOpacity={PressOpacity.default}
-          onPress={onCreateNew}
-          accessibilityRole="button"
+      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + beat(2)).easing(Ease.out))}>
+        <Button
+          size="hero"
+          label="Start a new series"
           accessibilityLabel="Start a new devotional series"
-        >
-          <View
-            style={[
-              styles.emptyCta,
-              {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accent,
-              },
-            ]}
-          >
-            <Text style={[styles.emptyCtaText, { color: colors.background }]}>
-              Start a new series
-            </Text>
-          </View>
-        </PressScale>
+          haptic={false}
+          onPress={onCreateNew}
+          style={[styles.emptyCta, { shadowColor: colors.accent }]}
+        />
       </Animated.View>
     </View>
   );
@@ -1580,15 +1568,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[8],
   },
   emptyCta: {
-    paddingVertical: Spacing[5],
     paddingHorizontal: Spacing['12'],
-    borderRadius: Radius['2xl'],
     ...Glow.strong,
-  },
-  emptyCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.body,
-    letterSpacing: Tracking.wide,
   },
 
   // Returning user empty state

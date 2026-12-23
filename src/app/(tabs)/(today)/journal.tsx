@@ -132,7 +132,7 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
     }
     if (isAnswered) {
       fillProgress.value = withTiming(1, { duration: Duration.slow });
-      checkScale.value = withDelay(100, withSpring(1, Spring.press));
+      checkScale.value = withDelay(Delay.sm, withSpring(1, Spring.press));
     } else {
       fillProgress.value = withTiming(0, { duration: Duration.normal });
       checkScale.value = withTiming(0, { duration: Duration.fast });
@@ -1509,7 +1509,7 @@ const jStyles = StyleSheet.create({
   },
   freewriteTitle: {
     fontFamily: FontFamily.display,
-    // Rescaled from 30 (ex-FontSize['3xl']) for the display serif's larger optical size.
+    // Rescaled from 30 (ex-FontSize.headline) for the display serif's larger optical size.
     // "What's stirring?" is short enough not to wrap at common widths.
     fontSize: FontSize.headline,
     letterSpacing: Tracking.snug,

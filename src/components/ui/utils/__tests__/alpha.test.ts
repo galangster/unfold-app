@@ -8,7 +8,7 @@ describe('alpha', () => {
   });
 
   it('keeps rgb from rgba tokens and applies the given opacity', () => {
-    expect(alpha(LightColors.error, 0.1)).toBe('rgba(204, 25, 38, 0.1)');
+    expect(alpha(LightColors.error, 0.1)).toBe('rgba(184, 18, 30, 0.1)');
     expect(alpha(DarkColors.error, 0.1)).toBe('rgba(248, 113, 113, 0.1)');
     expect(alpha('rgb(245, 240, 235)', 0.6)).toBe('rgba(245, 240, 235, 0.6)');
     expect(alpha('  rgba(28, 23, 16, 0.68)  ', 0.4)).toBe('rgba(28, 23, 16, 0.4)');

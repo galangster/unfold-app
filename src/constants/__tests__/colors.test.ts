@@ -62,7 +62,7 @@ describe('theme contrast primitives', () => {
   });
 
   it('keeps error text at AA on the page background', () => {
-    expect(LightColors.error).toBe('rgba(204, 25, 38, 0.9)');
+    expect(LightColors.error).toBe('rgba(184, 18, 30, 0.95)');
     expect(contrastOnBackground(LightColors.error, LightColors.background)).toBeGreaterThanOrEqual(AA_TEXT);
     expect(contrastOnBackground(DarkColors.error, DarkColors.background)).toBeGreaterThanOrEqual(AA_TEXT);
   });

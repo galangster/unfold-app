@@ -248,7 +248,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               {/* Icon + headline */}
               <View style={pfStyles.centerContent}>
                 <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
-                  <IconComponent size={28} color={colors.accent} weight="light" />
+                  <IconComponent size={IconSize['3xl']} color={colors.accent} weight="light" />
                 </View>
 
                 <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
@@ -326,7 +326,7 @@ const pfStyles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },

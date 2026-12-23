@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Delay, Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
+import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { Shadow, elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -63,6 +63,8 @@ import { PressScale } from '@/components/ui/PressScale';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
+/** A section heading is one point above the reader's own text size. */
+const HEADING_STEP = 1;
 const HEADER_HEIGHT = 52;
 
 // Header overlap: content has paddingTop for the header, but onLayout Y is relative
@@ -194,6 +196,7 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter,
   isDark,
   textColor,
+  numberColor,
   accentColor,
   contentKey,
   layoutKey,
@@ -223,6 +226,8 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter: boolean;
   isDark: boolean;
   textColor: string;
+  /** Verse numbers: quieter than the words, still readable. */
+  numberColor: string;
   accentColor: string;
   contentKey: string;
   layoutKey: string;
@@ -350,6 +355,8 @@ const VerseItem = React.memo(function VerseItem({
 
   const verseNumSize = Math.max(11, Math.round(fontSize * 0.55));
 
+  const headingSize = fontSize + HEADING_STEP;
+
   return (
     <View ref={rowRef} collapsable={false} onLayout={handleLayout}>
       {/* Section heading before this verse */}
@@ -359,8 +366,8 @@ const VerseItem = React.memo(function VerseItem({
           {
             color: textColor,
             fontFamily,
-            fontSize: fontSize + 1,
-            lineHeight: Math.round((fontSize + 1) * 1.4),
+            fontSize: headingSize,
+            lineHeight: Math.round(headingSize * 1.4),
           },
         ]}>
           {sectionHeading}
@@ -425,8 +432,7 @@ const VerseItem = React.memo(function VerseItem({
             fontSize: verseNumSize,
             lineHeight,
             fontFamily: FontFamily.uiMedium,
-            color: displayText,
-            opacity: isSelected ? 0.6 : 0.5,
+            color: isSelected ? displayText : numberColor,
           }}>
             {verse.verse}{' '}
           </Text>
@@ -1356,7 +1362,7 @@ export default function BibleReaderScreen() {
 
     const peekTarget = nextChapter ? -arrowRevealDistance : arrowRevealDistance;
     dragX.value = withDelay(
-      500,
+      beat(3),
       withSequence(
         withTiming(peekTarget, { duration: SWIPE_HINT_PEEK_DURATION, easing: EASE_OUT_QUART }),
         withTiming(0, { duration: SWIPE_HINT_PEEK_DURATION, easing: EASE_OUT_QUART }),
@@ -1478,7 +1484,7 @@ export default function BibleReaderScreen() {
       {/* Header — hidden when navigator is open to prevent double-header jitter */}
       {sideRail ? null : (
       <View onLayout={(event) => setMeasuredHeaderHeight(event.nativeEvent.layout.height)} style={[styles.header, {
-        paddingTop: insets.top + 4,
+        paddingTop: insets.top + Spacing['1'],
         paddingLeft: Math.max(insets.left, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
         paddingRight: Math.max(insets.right, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
         borderBottomColor: alpha(colors.text, 0.04),
@@ -1550,7 +1556,7 @@ export default function BibleReaderScreen() {
         // halve the time window each threshold is measured over.
         scrollEventThrottle={16}
         style={styles.flex}
-        contentContainerStyle={{ paddingTop: sideRail ? insets.top + Spacing['16'] : (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + 16, paddingBottom: tabBarHeight + 80, paddingLeft: insets.left, paddingRight: insets.right }}
+        contentContainerStyle={{ paddingTop: sideRail ? insets.top + Spacing['16'] : (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + Spacing['4'], paddingBottom: tabBarHeight + Spacing['20'], paddingLeft: insets.left, paddingRight: insets.right }}
         showsVerticalScrollIndicator={false}
       >
         {sideRail ? (
@@ -1595,6 +1601,7 @@ export default function BibleReaderScreen() {
                 isRedLetter={isRedLetterVerse(bookId, chapter, v.verse)}
                 isDark={isDark}
                 textColor={colors.text}
+                numberColor={colors.textMuted}
                 accentColor={colors.accent}
                 contentKey={readerContentKey}
                 layoutKey={readerLayoutKey}

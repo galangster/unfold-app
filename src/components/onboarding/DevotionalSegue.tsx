@@ -857,7 +857,7 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: FontSize['3xl'],
+              fontSize: FontSize.headline,
               color: colors.text,
               lineHeight: Math.round(30 * 1.25),
               letterSpacing: Tracking.snug,

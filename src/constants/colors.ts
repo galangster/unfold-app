@@ -132,8 +132,9 @@ export const LightColors: ColorTheme = {
 
   // Status
   success: 'rgba(34, 197, 94, 0.9)',
-  // 4.70:1 on #FAF7F2 — same hue as #EF4444, darker lightness
-  error: 'rgba(204, 25, 38, 0.9)',
+  // 5.90:1 on the page and 4.58:1 on a 15% wash of itself, which is how the
+  // Delete action uses it.
+  error: 'rgba(184, 18, 30, 0.95)',
 };
 
 /**

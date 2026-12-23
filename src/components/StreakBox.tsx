@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   },
   streakNumber: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize['3xl'],
+    fontSize: FontSize.headline,
     lineHeight: Leading[34],
     letterSpacing: Tracking.snug,
   },

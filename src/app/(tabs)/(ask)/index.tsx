@@ -769,7 +769,7 @@ export default function CompanionScreen() {
             accessibilityRole="button"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <NotePencil size={22} color={colors.textMuted} weight="light" />
+            <NotePencil size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </PressScale>
           <ProfileEntryButton testID="companion-profile-button" size={32} />
         </View>

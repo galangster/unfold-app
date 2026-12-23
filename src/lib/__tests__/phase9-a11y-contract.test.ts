@@ -42,7 +42,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(source).toContain('Chats');
     expect(source).toContain('New Chat');
     expect(source).toContain('numberOfLines={2}');
-    expect(source).toContain('searchClear');
+    expect(source).toContain('clearLabel="Clear search"');
     expect(source).toContain('width: 44');
     expect(source).toContain('height: 44');
     expect(source).toContain('accessibilityElementsHidden={activeActionConversation != null}');

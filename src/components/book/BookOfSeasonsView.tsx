@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: FontFamily.display,
-    fontSize: FontSize['3xl'],
+    fontSize: FontSize.headline,
     lineHeight: Leading[36],
     letterSpacing: Tracking.tight,
   },

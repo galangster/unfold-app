@@ -388,7 +388,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           style={[
             smStyles.cardContainer,
             adaptiveSafeGutterStyle(insets.left, insets.right),
-            { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + Spacing['10'], paddingBottom: insets.bottom + Spacing['5'] },
           ]}
           pointerEvents="box-none"
         >
@@ -544,7 +544,7 @@ const smStyles = StyleSheet.create({
   },
   methodTitle: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['2.5'],
     paddingRight: Spacing['8'],
   },

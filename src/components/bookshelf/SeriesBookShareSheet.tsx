@@ -14,6 +14,7 @@ import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 
 type Book = SeriesBookCoverProps['devotional'];
@@ -21,12 +22,12 @@ const BACKGROUND_GAP = 22;
 const CONTENT_BOTTOM_PADDING = 20;
 const BACKGROUND_KEY = 'unfold.book-share-background.v1';
 const BACKGROUNDS = [
-  { id: 'parchment', name: 'Parchment', colors: ['#FBF7EF', '#F1E4D0', '#D7C1A0'] },
-  { id: 'sage', name: 'Sage', colors: ['#EEF3EA', '#CAD7C8', '#91A99A'] },
-  { id: 'rose', name: 'Rose', colors: ['#FBF0E8', '#E8C8BD', '#B98888'] },
-  { id: 'mist', name: 'Mist', colors: ['#EEF3F8', '#CFDCE7', '#91ABC3'] },
-  { id: 'dusk', name: 'Dusk', colors: ['#F1EBF5', '#D5C6E1', '#9D8DAF'] },
-  { id: 'midnight', name: 'Midnight', colors: ['#617487', '#344457', '#142233'] },
+  { id: 'parchment', name: 'Parchment', colors: COVER_CARD.parchment },
+  { id: 'sage', name: 'Sage', colors: COVER_CARD.sage },
+  { id: 'rose', name: 'Rose', colors: COVER_CARD.rose },
+  { id: 'mist', name: 'Mist', colors: COVER_CARD.mist },
+  { id: 'dusk', name: 'Dusk', colors: COVER_CARD.dusk },
+  { id: 'midnight', name: 'Midnight', colors: COVER_CARD.midnight },
 ] as const;
 type Background = typeof BACKGROUNDS[number];
 
@@ -162,7 +163,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], flex: 1 },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, flex: 1 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },

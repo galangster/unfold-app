@@ -14,7 +14,7 @@ import { stripOuterQuotes } from '@/lib/cn';
 
 type ThemeColors = ReturnType<typeof useTheme>['colors'];
 
-export { HIGHLIGHT_COLORS, type HighlightKey } from '@/lib/highlight-palette';
+export { type HighlightKey } from '@/lib/highlight-palette';
 
 /** Card radius shared with the swipe-action tray so the tray clips to the card. */
 export const SAVED_CARD_RADIUS = Radius.lg;
@@ -42,7 +42,7 @@ export const SavedRow = memo(function SavedRow({
   onPress: (item: SavedItem) => void;
   accessibilityElementsHidden?: boolean;
 }) {
-  const accent = highlightSwatch(item.color, isDark);
+  const accent = highlightSwatch(item.color);
 
   return (
     <TouchableOpacity

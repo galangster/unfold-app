@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
 
@@ -104,7 +104,7 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
     // Shimmer — gentle brightness pulse after appearing
     if (shimmer) {
       shimmerOpacity.value = withDelay(
-        800,
+        beat(4),
         withRepeat(
           withSequence(
             withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),

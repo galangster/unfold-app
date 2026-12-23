@@ -22,7 +22,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/bible-hub-category-palette';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';

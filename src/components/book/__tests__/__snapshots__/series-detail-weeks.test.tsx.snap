@@ -27,7 +27,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           {
             "flexShrink": 1,
             "fontFamily": "PPEditorialNew-Light",
-            "fontSize": 21,
+            "fontSize": 20,
             "lineHeight": 26,
           },
           {

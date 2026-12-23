@@ -425,7 +425,7 @@ export function BookChapterNavigator({
 
         {showSearchLoading && (
           <View style={styles.searchLoadingRow}>
-            <ActivityIndicator size="small" color={colors.textSubtle} />
+            <ActivityIndicator accessible accessibilityLabel="Searching" size="small" color={colors.textSubtle} />
           </View>
         )}
       </View>
@@ -537,7 +537,7 @@ export function BookChapterNavigator({
     if (!selectedBook || verseCount === 0) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.textSubtle} />
+          <ActivityIndicator accessible accessibilityLabel="Loading verses" size="small" color={colors.textSubtle} />
         </View>
       );
     }
@@ -575,7 +575,7 @@ export function BookChapterNavigator({
         {
           // Dark matches colors.background exactly; light matches colors.backgroundPure.
           backgroundColor: isDark ? colors.background : colors.backgroundPure,
-          paddingTop: insets.top + 4,
+          paddingTop: insets.top + Spacing['1'],
           paddingBottom: insets.bottom,
           // This layer covers the whole window, side strip included.
           paddingLeft: insets.left + Spacing['4'],

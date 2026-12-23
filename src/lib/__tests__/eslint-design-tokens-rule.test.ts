@@ -35,6 +35,18 @@ describe('unfold/design-tokens', () => {
     ['an animation curve', 'export const s = Easing.bezier(0.2, 0, 0, 1);'],
     ['a nested curve, once', 'export const s = Easing.out(Easing.back(2));'],
     ['an icon color', 'export const s = <Icon color="#ffffff" />;'],
+    ['a color under any other key', "export const s = { bg: '#0A1628' };"],
+    ['a color in a gradient', "export const s = ['#0A1628'];"],
+    ['a color passed to a function', "export const s = Skia.Color('rgba(0, 0, 0, 0.4)');"],
+    ['a color in CSS text', 'export const s = `box-shadow: 0 0 2px rgba(0,0,0,0.3);`;'],
+    ['a font size in CSS text', 'export const s = `font-size: 14px; color: ${ink};`;'],
+    ['a step added to a token', 'export const s = { paddingTop: insets.top + 4 };'],
+    ['a style passed as a prop', 'export const s = <Bar marginBottom={12} />;'],
+    ['an icon size', 'export const s = <CaretIcon size={18} />;'],
+    ['the size of an icon named otherwise', "import { Gift } from '@/components/icons'; export const s = <Gift size={18} />;"],
+    ['a press fade', 'export const s = <Row activeOpacity={0.7} />;'],
+    ['an entrance delay', 'export const s = FadeIn.delay(300);'],
+    ['a delay before a move', 'export const s = withDelay(400, move);'],
     ['className', 'export const s = <View className="p-4" />;'],
   ])('rejects %s', (_name, code) => {
     expect(reports(code)).toEqual([RULE]);
@@ -45,8 +57,11 @@ describe('unfold/design-tokens', () => {
       reports(`export const s = {
         color: colors.text, backgroundColor: 'transparent', borderColor: alpha(colors.accent, 0.2),
         fontSize: FontSize.base, padding: 0, marginTop: insets.top + Spacing[2], borderRadius: Radius.md,
-        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, width: 44, height: 44, borderWidth: 1,
-      };`),
+        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, half: { fontSize: size * 0.5 }, width: 44, height: 44, borderWidth: 1,
+      };
+      export const t = [withDelay(beat(2), move), withDelay(16, move), FadeIn.delay(i * Delay.sm)];
+      export const u = <><CaretIcon size={IconSize.md} /><Avatar size={64} /><Row activeOpacity={PressOpacity.default} /></>;
+      export const css = \`color: \${ink}; font-size: \${FontSize.sm}px; margin: 4px;\`;`),
     ).toEqual([]);
   });
 

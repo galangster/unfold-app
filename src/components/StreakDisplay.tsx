@@ -140,7 +140,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           alignItems: 'center',
           backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
           paddingLeft: config.padding,
-          paddingRight: config.padding + 2,
+          paddingRight: config.padding + Spacing['0.5'],
           paddingVertical: config.padding * 0.6,
           borderRadius: Radius.xl,
           gap: Spacing['1.5'],

@@ -30,7 +30,7 @@ import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/b
 import {
   bibleHubBookChrome,
   bibleHubContrastInk,
-} from '@/lib/bible-hub-category-palette';
+} from '@/constants/bible-hub-category-palette';
 import {
   BIBLE_HUB_OVERVIEW_MIN_TILE,
   BIBLE_HUB_OVERVIEW_TILE_BORDER,
@@ -387,7 +387,7 @@ export default function BibleHomeScreen() {
               </Text>
             )}
             {isSearching ? (
-              <ActivityIndicator color={colors.accent} style={styles.searchStatus} />
+              <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} style={styles.searchStatus} />
             ) : searchError ? (
               <View style={styles.searchFailed}>
                 <Text accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work just now.</Text>

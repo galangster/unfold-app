@@ -162,7 +162,7 @@ export function ReaderOutlineSheet({
           />
         ) : (
           sortedHighlights.map((h) => {
-            const ink = highlightSwatch(h.color, isDark);
+            const ink = highlightSwatch(h.color);
             return (
               <TouchableOpacity
                 key={h.id}
@@ -251,7 +251,7 @@ function EmptyRow({
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
   tabs: {
     flexDirection: 'row',

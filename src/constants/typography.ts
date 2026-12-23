@@ -4,92 +4,77 @@
  * Named "Typography" to avoid collision with React Native's TextStyle type.
  */
 
-import { FontFamily, FontSize, LineHeight } from './fonts';
+import { FontFamily, FontSize, Leading, Tracking } from './fonts';
 
 export const Typography = {
   // Display — PP Editorial New for headings
   wordmark: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.wordmark,
-    letterSpacing: -0.5,
+    fontSize: FontSize['5xl'],
+    letterSpacing: Tracking.display,
   },
   displayLg: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.hero, // 32
-    lineHeight: 38,
-    letterSpacing: -0.15,
+    fontSize: FontSize.hero,
+    lineHeight: Leading['38'],
+    letterSpacing: Tracking.snug,
   },
   displayMd: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title, // 21
-    lineHeight: 25,
-  },
-  displaySm: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg, // 18
-    lineHeight: 22,
+    fontSize: FontSize.xl,
+    lineHeight: Leading['26'],
   },
 
   // Body — Inter for reading content
-  bodyLg: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg, // 18
-    lineHeight: Math.round(FontSize.lg * LineHeight.normal), // 27
-  },
   bodyMd: {
     fontFamily: FontFamily.body,
-    fontSize: FontSize.base, // 16
-    lineHeight: Math.round(FontSize.base * LineHeight.normal), // 24
-  },
-  bodySm: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm, // 14
-    lineHeight: Math.round(FontSize.sm * LineHeight.normal), // 21
+    fontSize: FontSize.base,
+    lineHeight: Leading['24'],
   },
 
   // UI — Inter for buttons, labels, controls
   uiHero: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.body, // 17
-    lineHeight: 22,
-    letterSpacing: 0.3,
+    fontSize: FontSize.body,
+    lineHeight: Leading['22'],
+    letterSpacing: Tracking.wide,
   },
   uiLg: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base, // 16
-    lineHeight: Math.round(FontSize.base * LineHeight.tight), // 19
+    fontSize: FontSize.base,
+    lineHeight: Leading['20'],
   },
   uiMd: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm, // 14
-    lineHeight: Math.round(FontSize.sm * LineHeight.tight), // 17
+    fontSize: FontSize.sm,
+    lineHeight: Leading['18'],
   },
   uiSm: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs, // 12
-    lineHeight: Math.round(FontSize.xs * LineHeight.tight), // 14
+    fontSize: FontSize.xs,
+    lineHeight: Leading['14'],
   },
 
   // Caption — smallest text
   caption: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro, // 11
-    lineHeight: Math.round(11 * LineHeight.normal), // 17
+    fontSize: FontSize.micro,
+    lineHeight: Leading['16'],
   },
 
   // Section header — sentence case, replaces label+rule eyebrows above content groups
   sectionHeader: {
     fontFamily: FontFamily.uiSemiBold, // Inter_600SemiBold
-    fontSize: FontSize.xl, // 20
-    lineHeight: Math.round(FontSize.xl * LineHeight.tight), // 24
-    letterSpacing: 0,
+    fontSize: FontSize.xl,
+    lineHeight: Leading['24'],
+    letterSpacing: Tracking.none,
   },
   // Card metadata — category/type info demoted BELOW card titles, Calm-style
   cardMeta: {
     fontFamily: FontFamily.ui, // Inter_400Regular
-    fontSize: FontSize.xs, // 12
-    lineHeight: Math.round(FontSize.xs * LineHeight.normal), // 18
-    letterSpacing: 0,
+    fontSize: FontSize.xs,
+    lineHeight: Leading['18'],
+    letterSpacing: Tracking.none,
   },
 
   // Onboarding question headline — the single scale for every step question.
@@ -97,18 +82,18 @@ export const Typography = {
   // against each other across ~30 steps.)
   onboardingHeadline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.headline, // 28
-    lineHeight: 37,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading['36'],
+    letterSpacing: Tracking.snug,
   },
 
   // Relaxed reading body for conversational surfaces (companion thread).
   // One vertical rhythm for user AND assistant bubbles.
   bodyRelaxed: {
     fontFamily: FontFamily.body,
-    fontSize: FontSize.base, // 16
-    lineHeight: 26,
-    letterSpacing: 0,
+    fontSize: FontSize.base,
+    lineHeight: Leading['26'],
+    letterSpacing: Tracking.none,
   },
 
 } as const;

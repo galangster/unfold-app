@@ -48,7 +48,6 @@ describe('Phase 9 design source contracts', () => {
     expect(drawerSource).toContain('Conversation options');
     expect(drawerSource).toContain('Rename conversation');
     expect(drawerSource).toContain('Delete conversation');
-    expect(drawerSource).toContain('selectionColor={colors.accent}');
-    expect(drawerSource).toContain('cursorColor={colors.accent}');
+    expect(drawerSource).toContain('<Input\n          value={searchQuery}');
   });
 });

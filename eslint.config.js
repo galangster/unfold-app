@@ -63,6 +63,7 @@ const ROUTER_BACK_SELECTORS = [
 const DESIGN_TOKEN_EXEMPT = [
   // The tokens themselves.
   "src/constants/**",
+  "src/components/ui/utils/alpha.ts",
   "src/**/__tests__/**",
   // Developer-only screens that never ship to readers.
   "src/app/dev/**",
@@ -75,7 +76,6 @@ const DESIGN_TOKEN_EXEMPT = [
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.
-  "src/app/how-it-works.tsx",
   "src/app/unfolded.tsx",
   "src/components/CompanionOrb.tsx",
   "src/components/EmberSystem.tsx",

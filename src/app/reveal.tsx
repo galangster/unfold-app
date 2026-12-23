@@ -46,8 +46,8 @@ import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
-import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Loop, Narrative, Spring, beat, Delay } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 
 // Gesture thresholds
 const APPROACH_THRESHOLD = -40;
@@ -193,7 +193,7 @@ export default function RevealScreen() {
     }
     // Eyebrow fades in at 200ms
     eyebrowOpacity.value = withDelay(
-      200,
+      beat(1),
       withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, eyebrowOpacity, promptOpacity]);
@@ -203,12 +203,12 @@ export default function RevealScreen() {
     if (reducedMotion) return; // Already shown immediately
     // Day counter fades in ~100ms after title completes
     dayCounterOpacity.value = withDelay(
-      100,
+      Delay.md,
       withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
     // Swipe prompt fades in ~300ms after title completes
     promptOpacity.value = withDelay(
-      300,
+      beat(2),
       withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, promptOpacity]);
@@ -515,7 +515,7 @@ export default function RevealScreen() {
             ) : <ScatterTitle
               text={dayTitle ?? "Today's reading"}
               color={colors.text}
-              fontSize={42}
+              fontSize={FontSize.display}
               baseDelay={500}
               stagger={80}
               onComplete={onScatterComplete}
@@ -542,7 +542,7 @@ export default function RevealScreen() {
         <GestureDetector gesture={promptPanGesture}>
         <Animated.View style={[styles.swipePrompt, promptStyle]}>
           <Animated.View style={chevronStyle}>
-            <CaretUp size={24} color={colors.text} weight="light" />
+            <CaretUp size={IconSize['2xl']} color={colors.text} weight="light" />
           </Animated.View>
 
           {reducedMotion || !focused ? (

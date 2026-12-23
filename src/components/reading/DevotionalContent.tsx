@@ -37,10 +37,13 @@ import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflec
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Duration, Ease, Spring } from '@/constants/animations';
+import { Duration, Ease, Spring, beat } from '@/constants/animations';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
+
+/** Reflection numbers sit a little above the reader's own text size. */
+const REFLECTION_NUMBER_RATIO = 1.1;
 
 /** Jump targets for the reader Contents sheet, in document order. */
 export type ReaderSection = 'scripture' | 'devotional' | 'reflection' | 'act' | 'prayer';
@@ -356,7 +359,7 @@ export function DevotionalContent({
     }
     accentLineWidth.value = 0;
     accentLineWidth.value = withDelay(
-      200,
+      beat(1),
       withTiming(36, { duration: Duration.slow, easing: Ease.out })
     );
   }, [accentLineWidth, reducedMotion]);
@@ -630,7 +633,7 @@ export function DevotionalContent({
                       style={[
                         dcStyles.reflectionNumber,
                         {
-                          fontSize: fontSizes.body + 2,
+                          fontSize: fontSizes.body * REFLECTION_NUMBER_RATIO,
                           color: colors.accent,
                         },
                       ]}

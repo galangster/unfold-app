@@ -969,7 +969,7 @@ export function CheckInSheet({
                 bottomInset={insets.bottom}
               />
             ) : (
-              <ScrollView key={showCelebration ? 'celebration' : currentStep} style={{ flex: 1 }} contentContainerStyle={[styles.stepContainer, { paddingBottom: 24 + insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+              <ScrollView key={showCelebration ? 'celebration' : currentStep} style={{ flex: 1 }} contentContainerStyle={[styles.stepContainer, { paddingBottom: Spacing['6'] + insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
                 {showCelebration ? (
                   // Help stays on screen after saving, in place of the celebration.
                   namesCrisis(crisisMentions(savedWords))
@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   stepTitle: {
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing[1],
   },
   stepSubtitle: {

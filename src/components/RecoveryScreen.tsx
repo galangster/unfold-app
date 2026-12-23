@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['8'],
     letterSpacing: Tracking.label,
   },

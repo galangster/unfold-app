@@ -1165,11 +1165,11 @@ function OnboardingFlow() {
       false
     );
     ripple2.value = withDelay(
-      550,
+      Loop.drift / 3,
       withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
     ripple3.value = withDelay(
-      1100,
+      (Loop.drift * 2) / 3,
       withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
   }, [isLoadingAdaptive, reducedMotion, ripple1, ripple2, ripple3]);
@@ -2049,7 +2049,7 @@ function OnboardingFlow() {
               <View accessible accessibilityLabel={HOOK_HEADLINE}>
                 <ScatterTitle
                   text={HOOK_HEADLINE}
-                  fontSize={32}
+                  fontSize={FontSize.hero}
                   baseDelay={400}
                   stagger={60}
                   color={colors.text}
@@ -2095,7 +2095,7 @@ function OnboardingFlow() {
                 text="All that noise. The searching. The not knowing. You just want to be... still."
                 style={{ ...Typography.onboardingHeadline, color: colors.text }}
                 charDelay={40}
-                delay={300}
+                delay={beat(2)}
                 lastWordColor={colors.accent}
                 lastWordPause={800}
                 onLastWordStart={() => {
@@ -2147,7 +2147,7 @@ function OnboardingFlow() {
                 text="That's why we built Unfold. God's word, written into your story — so every time you open it, you're already home."
                 style={{ ...Typography.onboardingHeadline, color: colors.text }}
                 charDelay={35}
-                delay={400}
+                delay={beat(2)}
                 highlightWord="Unfold"
                 highlightColor={colors.accent}
                 onComplete={() => setScreenReady(true)}
@@ -2202,7 +2202,7 @@ function OnboardingFlow() {
                 text={confirmation.text}
                 style={{ fontSize: FontSize.headline, lineHeight: Leading[38], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
                 charDelay={34}
-                delay={350}
+                delay={beat(2)}
                 highlightWord={confirmation.highlightWord}
                 highlightColor={colors.accent}
                 onComplete={() => setScreenReady(true)}
@@ -2665,7 +2665,6 @@ function OnboardingFlow() {
                     borderRadius: Radius.md,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    opacity: 0.7,
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
@@ -3084,29 +3083,15 @@ function OnboardingFlow() {
           />
           <CrisisHelp words={diagnosticDraft} />
 
-          <PressScale activeOpacity={PressOpacity.none}
-            onPress={submitDiagnosticAnswer}
+          <Button
+            size="lg"
+            fullWidth
+            haptic={false}
+            label="Continue"
             disabled={!diagnosticDraft.trim()}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !diagnosticDraft.trim() }}
+            onPress={submitDiagnosticAnswer}
             style={{ marginTop: Spacing['5'] }}
-          >
-            <View style={{
-              backgroundColor: diagnosticDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-              paddingVertical: Spacing[5],
-              paddingHorizontal: Spacing['6'],
-              borderRadius: Radius.lg,
-              alignItems: 'center',
-            }}>
-              <Text style={{
-                fontFamily: FontFamily.uiSemiBold,
-                fontSize: FontSize.base,
-                color: diagnosticDraft.trim() ? colors.background : alpha(colors.background, 0.8),
-              }}>
-                Continue
-              </Text>
-            </View>
-          </PressScale>
+          />
         </View>
       );
     }
@@ -3673,55 +3658,24 @@ function OnboardingFlow() {
                 </View>
                 <CrisisHelp words={mirrorCorrectionDraft} />
 
-                <PressScale activeOpacity={PressOpacity.none}
+                <Button
+                  size="lg"
+                  fullWidth
+                  haptic="medium"
+                  label="Continue"
                   disabled={!mirrorCorrectionDraft.trim()}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !mirrorCorrectionDraft.trim() }}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     setData((prev) => ({ ...prev, mirrorCorrection: mirrorCorrectionDraft.trim() }));
                     advanceToNextStep();
                   }}
-                >
-                  <View style={{
-                    backgroundColor: mirrorCorrectionDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-                    paddingVertical: Spacing[5],
-                    paddingHorizontal: Spacing['6'],
-                    borderRadius: Radius.lg,
-                    alignItems: 'center',
-                  }}>
-                    <Text style={{
-                      fontFamily: FontFamily.uiSemiBold,
-                      fontSize: FontSize.base,
-                      color: mirrorCorrectionDraft.trim() ? colors.background : alpha(colors.background, 0.8),
-                    }}>
-                      Continue
-                    </Text>
-                  </View>
-                </PressScale>
+                />
 
-                <PressScale activeOpacity={PressOpacity.none}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    handleBack();
-                  }}
-                >
-                  <View style={{
-                    paddingVertical: Spacing['3.5'],
-                    paddingHorizontal: Spacing['6'],
-                    borderRadius: Radius.lg,
-                    alignItems: 'center',
-                  }}>
-                    <Text style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.sm,
-                      color: colors.textMuted,
-                    }}>
-                      Take me back to my answers instead
-                    </Text>
-                  </View>
-                </PressScale>
+                <Button
+                  variant="ghost"
+                  fullWidth
+                  label="Take me back to my answers instead"
+                  onPress={handleBack}
+                />
               </Animated.View>
             )}
           </Animated.View>
@@ -4134,34 +4088,19 @@ function OnboardingFlow() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
+        <Button
+          size="lg"
+          fullWidth
+          haptic="medium"
+          label="Yes, this feels right"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setData((prev) => ({ ...prev, mirrorBackCommitted: true }));
-            // Advance immediately — the feature summary is a full-screen step
-            // that replaces the entire view, so no need for input fade-out
+            // Advance immediately: the feature summary is a full-screen step that
+            // replaces the entire view, so the inputs need no fade-out.
             advanceToNextStep();
           }}
-        >
-          <View style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing[5],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-            shadowColor: colors.accent,
-            ...Glow.strong,
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.base,
-              color: colors.background,
-            }}>
-              Yes, this feels right
-            </Text>
-          </View>
-        </PressScale>
+          style={{ shadowColor: colors.accent, ...Glow.strong }}
+        />
 
         <PressScale activeOpacity={PressOpacity.none}
           accessibilityRole="button"
