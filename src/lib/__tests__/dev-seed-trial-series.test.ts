@@ -115,7 +115,6 @@ describe('L5 buildTrialSeriesSeed', () => {
       onOpenBible: jest.fn(),
       onRenewPremium: jest.fn(),
       onReveal: jest.fn(),
-      ctaText: '',
       autoTrialActive: true,
     });
     expect(paused.type).toBe('premium-paused');

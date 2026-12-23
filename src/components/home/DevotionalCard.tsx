@@ -934,15 +934,6 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? (quotable || 'Today’s reading is tucked into your rhythm.')
     : (quotable || (scripturePreview ? `${scripturePreview}…` : 'A personalized reading is ready for this part of your story.'));
 
-  const ctaText = hasCompletedToday
-    ? 'Read Again'
-    : isTomorrowLocked
-      ? 'Return to Today’s Reading'
-      : isEarlierReading
-        ? 'Continue Reading'
-        : state.type === 'unread'
-          ? state.ctaText
-          : 'Continue Reading';
   const lockedState = state.type === 'tomorrow-locked' ? state : null;
   const lockedCompletedDay = lockedState?.completedDayData ?? null;
   const continueDayNumber = isTomorrowLocked
@@ -987,6 +978,8 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
   const continueFraming = continueDayNumber === dayData.dayNumber
     ? framing
     : dayFraming(state.weeks, continueDayNumber, totalDays);
+  // The button names the day it opens, and says "again" once that day is read.
+  const ctaText = `Read ${continueFraming.short}${hasCompletedToday || isTomorrowLocked ? ' again' : ''}`;
   const accessibilityLabel = `${ctaText}. ${seriesTitle}, ${continueFraming.spoken}.${lockedNote}`;
 
   return (
