@@ -1,4 +1,4 @@
-import { findScriptureQuotes, renderDevotionalInline } from '../devotional-text-html';
+import { findScriptureQuotes, renderDevotionalInline, isScripturePassage } from '../devotional-text-html';
 import { parseScriptureReferences } from '@/lib/scripture-parser';
 
 const day = {
@@ -119,5 +119,26 @@ describe('renderDevotionalInline', () => {
     const html = renderDevotionalInline('Fear & trembling: “Come to <me>” (Matthew 11:28)', day);
     expect(html).toContain('Fear &amp; trembling');
     expect(html).toContain('“Come to &lt;me&gt;”');
+  });
+});
+
+describe('isScripturePassage', () => {
+  it.each([
+    '“The Lord is near to the brokenhearted; He saves the contrite in spirit.” (Psalm 34:18)',
+    '"Be still, and know that I am God." (Psalm 46:10).',
+    '“Then Jesus told him, ‘Because you have seen Me, you have believed.’” (John 20:29)',
+    '*“Come to me”* (Matthew 11:28-30)',
+  ])('takes a paragraph that is only a passage and its reference: %s', (text) => {
+    expect(isScripturePassage(text, {})).toBe(true);
+  });
+
+  it.each([
+    'Paul wrote, “Rejoice always” (1 Thessalonians 5:16).',
+    '“Come to me” (Matthew 11:28), He says, and means it.',
+    '“I never asked for this,” she said.',
+    'Read Psalm 34:18 slowly.',
+    '“One” (Psalm 1:1) and “two” (Psalm 1:2)',
+  ])('leaves prose as prose: %s', (text) => {
+    expect(isScripturePassage(text, {})).toBe(false);
   });
 });
