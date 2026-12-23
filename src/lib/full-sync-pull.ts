@@ -676,7 +676,7 @@ function mapMessage(
   };
 }
 
-function applyMainStoreChanges(payload: SyncPullResponse): void {
+function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: boolean): void {
   const changes = payload.changes;
   const pendingByRecord = pendingClientUpdatedAtsByRecord();
   const pendingByChapter = pendingBibleReadingByChapter();
@@ -789,7 +789,7 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         next: devotionals,
         pulled: pulledCreation,
         isFinished: isSeriesComplete,
-        holdsEverySeries: true,
+        holdsEverySeries,
       }),
       // Journal rows the server minted before entry ids were day-derived still
       // carry random ids, so upserting them by id alone re-creates exactly the
@@ -987,8 +987,8 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
   });
 }
 
-export function applyPulledUserData(payload: SyncPullResponse): void {
-  applyMainStoreChanges(payload);
+export function applyPulledUserData(payload: SyncPullResponse, { holdsEverySeries = true } = {}): void {
+  applyMainStoreChanges(payload, holdsEverySeries);
   applyCompanionChanges(payload);
 }
 
@@ -1016,7 +1016,15 @@ export function applyServerConflictRecords(results: SyncPushResult[]): void {
     if (result.serverUpdatedAt > timestamp) timestamp = result.serverUpdatedAt;
   }
   if (Object.keys(changes).length === 0) return;
-  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() });
+  // These rows answer one push. A series started on another device can still be
+  // missing here, so they cannot prove which held series the server writes:
+  // Today would settle on an older live series and stay there.
+  const before = useUnfoldStore.getState().currentDevotionalId;
+  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() }, { holdsEverySeries: false });
+  // The answer ended the series Today showed. Only a full sync can name the next one.
+  if (before && !useUnfoldStore.getState().currentDevotionalId) {
+    void triggerUserDataPullAfterInFlight('current-series-ended');
+  }
 }
 
 export async function pullAllUserData(options: PullAllUserDataOptions = {}): Promise<SyncPullResponse> {
