@@ -66,6 +66,14 @@ export function useSheetMotion({
   return { translateY, reducedMotion, slideOut, sheetMotionStyle };
 }
 
+interface SheetDragOptions {
+  /**
+   * Wait for a clearly vertical drag. Use when the drag region sits beside
+   * buttons or above a scroll view.
+   */
+  verticalOnly?: boolean;
+}
+
 /**
  * Drag the surface down to dismiss it. `onDismiss` runs once the drag passes the
  * dismiss distance or speed; call `slideOut` from it.
@@ -73,10 +81,13 @@ export function useSheetMotion({
 export function useSheetDrag(
   { translateY, reducedMotion }: Pick<ReturnType<typeof useSheetMotion>, 'translateY' | 'reducedMotion'>,
   onDismiss: () => void,
+  { verticalOnly = false }: SheetDragOptions = {},
 ) {
   return useMemo(
-    () =>
-      Gesture.Pan()
+    () => {
+      const pan = Gesture.Pan();
+      if (verticalOnly) pan.activeOffsetY([-8, 8]).failOffsetX([-28, 28]);
+      return pan
         .onUpdate((event) => {
           translateY.value =
             event.translationY > 0 ? event.translationY : event.translationY * RUBBER_BAND;
@@ -87,7 +98,8 @@ export function useSheetDrag(
             return;
           }
           translateY.value = reducedMotion ? 0 : withTiming(0, SHEET_SLIDE_IN);
-        }),
-    [onDismiss, reducedMotion, translateY],
+        });
+    },
+    [onDismiss, reducedMotion, translateY, verticalOnly],
   );
 }

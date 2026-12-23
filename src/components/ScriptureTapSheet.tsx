@@ -1,16 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Modal, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  FadeInDown,
-  FadeOut,
-  runOnJS,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -22,6 +14,7 @@ import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useUnfoldStore } from '@/lib/store';
 import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
 import { referenceToRoute } from '@/lib/bible-constants';
@@ -45,9 +38,6 @@ interface ScriptureTapSheetProps {
   savedPassage?: SavedScripturePassage;
 }
 
-const SWIPE_DISMISS_THRESHOLD = 72;
-const SWIPE_DISMISS_VELOCITY = 850;
-const SWIPE_DISMISS_OFFSCREEN = 520;
 
 /** Parse "Romans 8:28" into { bookId, chapter, verse } for Bible reader navigation */
 function parseReferenceForNav(reference: string): { bookId: number; chapter: number; verse: number } | null {
@@ -109,51 +99,14 @@ export function ScriptureTapSheet({
   const alreadyBookmarked = Boolean(existingBookmark);
 
   const canNavigate = parseReferenceForNav(reference) !== null;
-  const translateY = useSharedValue(0);
-  const dismissDuration = reducedMotion ? 1 : Duration.fast;
-
-  const handleSwipeDismiss = useCallback(() => {
+  // The shell plays the entrance, so the drag surface starts at rest.
+  const motion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
+  const { slideOut, sheetMotionStyle } = motion;
+  const dismissBySwipe = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  }, [onClose]);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.value = 0;
-    }
-  }, [translateY, visible]);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetY([-8, 8])
-        .failOffsetX([-24, 24])
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_DISMISS_THRESHOLD || e.velocityY > SWIPE_DISMISS_VELOCITY) {
-            translateY.value = withTiming(
-              SWIPE_DISMISS_OFFSCREEN,
-              { duration: dismissDuration },
-              (finished) => {
-                if (finished) {
-                  runOnJS(handleSwipeDismiss)();
-                }
-              },
-            );
-          } else {
-            translateY.value = withTiming(0, { duration: Duration.fast });
-          }
-        }),
-    [dismissDuration, handleSwipeDismiss, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+    slideOut(onClose);
+  }, [onClose, slideOut]);
+  const panGesture = useSheetDrag(motion, dismissBySwipe, { verticalOnly: true });
 
   useEffect(() => {
     setLoadedVerse(null);
@@ -274,7 +227,7 @@ export function ScriptureTapSheet({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={s.sheetShell}
         >
-          <Animated.View style={[s.sheet, sheetAnimatedStyle, { backgroundColor: colors.background }]}>
+          <Animated.View style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.background }]}>
           <GestureDetector gesture={panGesture}>
             <View testID="scripture-sheet-swipe-dismiss-region" style={s.dragRegion}>
               <SheetHandle />

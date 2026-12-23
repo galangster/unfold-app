@@ -571,12 +571,11 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(source).toContain('react-native-gesture-handler');
     expect(source).toContain('GestureHandlerRootView');
     expect(source).toContain('GestureDetector');
-    expect(source).toContain('Gesture.Pan()');
+    expect(source).toContain('useSheetDrag(motion, dismissBySwipe, { verticalOnly: true })');
     expect(source).toContain('testID="scripture-sheet-swipe-dismiss-region"');
-    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetAnimatedStyle,/);
-    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetAnimatedStyle,/s);
+    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetMotionStyle,/);
+    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetMotionStyle,/s);
     expect(source).toMatch(/<GestureDetector gesture=\{panGesture\}>[\s\S]*scripture-sheet-swipe-dismiss-region[\s\S]*<\/GestureDetector>[\s\S]*<ScrollView/);
-    expect(source).toMatch(/translationY > SWIPE_DISMISS_THRESHOLD \|\| e\.velocityY > SWIPE_DISMISS_VELOCITY/);
   });
 });
 

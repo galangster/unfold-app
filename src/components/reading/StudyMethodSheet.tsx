@@ -22,6 +22,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   runOnJS,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { XIcon } from '@/components/icons';
@@ -42,7 +43,6 @@ import { alpha } from '@/components/ui/utils/alpha';
 // ---------------------------------------------------------------------------
 
 const SWIPE_THRESHOLD = 80;
-const DISMISS_DURATION = Duration.fast;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -292,6 +292,10 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
   const method = methodId ? BIBLE_STUDY_METHODS[methodId] : undefined;
   const guide = useMemo(() => (method ? parseMethodGuide(method) : null), [method]);
 
+  const reducedMotion = useReducedMotion();
+  const enterMs = reducedMotion ? 0 : Duration.normal;
+  const dismissMs = reducedMotion ? 0 : Duration.fast;
+
   // --- Fade/scale animation ---
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.95);
@@ -302,28 +306,28 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
   useEffect(() => {
     if (visible) {
       translateX.value = 0;
-      opacity.value = withTiming(1, { duration: Duration.normal });
-      scale.value = withTiming(1, { duration: Duration.normal });
+      opacity.value = withTiming(1, { duration: enterMs });
+      scale.value = withTiming(1, { duration: enterMs });
     }
-  }, [visible, opacity, scale, translateX]);
+  }, [enterMs, visible, opacity, scale, translateX]);
 
   const handleClose = useCallback(() => {
-    opacity.value = withTiming(0, { duration: DISMISS_DURATION });
-    scale.value = withTiming(0.95, { duration: DISMISS_DURATION }, () => {
+    opacity.value = withTiming(0, { duration: dismissMs });
+    scale.value = withTiming(0.95, { duration: dismissMs }, () => {
       runOnJS(onClose)();
     });
-  }, [onClose, opacity, scale]);
+  }, [dismissMs, onClose, opacity, scale]);
 
   const dismissWithSwipe = useCallback(
     (direction: number) => {
       'worklet';
       const target = direction > 0 ? dismissDistance : -dismissDistance;
-      translateX.value = withTiming(target, { duration: DISMISS_DURATION });
-      opacity.value = withTiming(0, { duration: DISMISS_DURATION }, () => {
+      translateX.value = withTiming(target, { duration: dismissMs });
+      opacity.value = withTiming(0, { duration: dismissMs }, () => {
         runOnJS(onClose)();
       });
     },
-    [onClose, translateX, opacity, dismissDistance],
+    [dismissDistance, dismissMs, onClose, opacity, translateX],
   );
 
   // --- Gesture: horizontal pan to dismiss ---
@@ -339,10 +343,10 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           if (Math.abs(e.translationX) > SWIPE_THRESHOLD) {
             dismissWithSwipe(e.translationX);
           } else {
-            translateX.value = withTiming(0, { duration: Duration.fast });
+            translateX.value = withTiming(0, { duration: dismissMs });
           }
         }),
-    [translateX, dismissWithSwipe],
+    [dismissMs, dismissWithSwipe, translateX],
   );
 
   const backdropStyle = useAnimatedStyle(() => ({
