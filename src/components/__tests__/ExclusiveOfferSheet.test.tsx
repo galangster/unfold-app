@@ -295,7 +295,7 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     const onPurchaseSuccess = jest.fn();
 
     const tree = await renderSheet({ onDismiss, onPurchaseSuccess });
-    await pressByLabel(tree, 'Accept offer');
+    await pressByLabel(tree, 'Choose yearly');
     await waitFor(() => onPurchaseSuccess.mock.calls.length > 0, 'purchase to settle');
 
     expect(mockPurchasePackage).toHaveBeenCalledTimes(1);
@@ -316,6 +316,19 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     expect(mockUpdateUser).toHaveBeenCalledWith({ isPremium: true });
     expect(onPurchaseSuccess).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('states what a year saves against paying monthly, and claims no discount', async () => {
+    mockGetOfferings.mockResolvedValue({ ok: true, data: { all: {}, current: { availablePackages: [
+      { identifier: '$rc_annual', product: { priceString: '$59.99', price: 59.99 } },
+      { identifier: '$rc_monthly', product: { priceString: '$9.99', price: 9.99 } },
+    ] } } });
+    const tree = await renderSheet({ onDismiss: jest.fn() });
+    expect(textOf(tree)).toContain('Save 50%');
+    expect(textOf(tree)).toContain('costs 50% less than paying monthly');
+    for (const claim of ['Exclusive offer', '% OFF', 'You will not see this offer again.']) {
+      expect(textOf(tree)).not.toContain(claim);
+    }
   });
 
   it('tells a restore that failed apart from having no subscription', async () => {
@@ -348,7 +361,7 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     const onDismiss = jest.fn();
 
     const tree = await renderSheet({ onDismiss });
-    await pressByLabel(tree, 'Accept offer');
+    await pressByLabel(tree, 'Choose yearly');
     await waitFor(() => onDismiss.mock.calls.length > 0, 'purchase to settle');
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -394,11 +407,12 @@ describe('ExclusiveOfferSheet churned winback path', () => {
     const tree = await renderSheet({ onDismiss, context: 'churned', expectPrice: '$59.99' });
 
     expect(textOf(tree)).not.toContain('View plans');
-    // The badge has to follow the package on sale, not the context.
-    expect(textOf(tree)).toContain('50% OFF');
-    expect(textOf(tree)).not.toContain('25% OFF');
+    // The standard plan at its standard price is no offer.
+    for (const claim of ['Exclusive offer', '% OFF', 'You will not see this offer again.']) {
+      expect(textOf(tree)).not.toContain(claim);
+    }
 
-    await pressByLabel(tree, 'Accept offer');
+    await pressByLabel(tree, 'Choose yearly');
     await waitFor(() => mockPurchasePackage.mock.calls.length > 0, 'purchase to be attempted');
     expect(mockPurchasePackage).toHaveBeenCalledWith(ANNUAL_PACKAGE);
   });
@@ -471,7 +485,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
     const onPurchaseSuccess = jest.fn();
 
     const purchaseTree = await renderSheet({ onDismiss: jest.fn(), onPurchaseSuccess });
-    await pressByLabel(purchaseTree, 'Accept offer');
+    await pressByLabel(purchaseTree, 'Choose yearly');
     await waitFor(() => onPurchaseSuccess.mock.calls.length > 0, 'purchase to settle');
     expect(onPurchaseSuccess).toHaveBeenCalledWith({
       source: 'offer',
@@ -497,7 +511,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
     const onPurchaseSuccess = jest.fn();
 
     const tree = await renderSheet({ onDismiss: jest.fn(), onPurchaseSuccess });
-    await pressByLabel(tree, 'Accept offer');
+    await pressByLabel(tree, 'Choose yearly');
     await waitFor(
       () => textOf(tree).includes('Purchase completed but premium was not activated'),
       'not-activated copy',
@@ -526,7 +540,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
       surface: 'churned_sheet',
       context: 'churned',
     });
-    await pressByLabel(tree, 'Accept offer');
+    await pressByLabel(tree, 'Choose yearly');
     await waitFor(
       () => textOf(tree).includes('Purchase completed but premium was not activated'),
       'not-activated copy',
