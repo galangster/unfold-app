@@ -51,6 +51,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Button } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -176,6 +177,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
       onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={styles.modalContainer}>
+        <SheetScrim motion={sheetMotion} />
         <KeyboardAvoidingView
           style={styles.modalContainer}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -199,6 +201,8 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}
           >
           <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={dismissSheet}
             style={[
               styles.sheet,
               sheetMotionStyle,

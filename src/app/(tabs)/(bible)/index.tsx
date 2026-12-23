@@ -457,6 +457,7 @@ export default function BibleHomeScreen() {
         >
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            onAccessibilityEscape={() => setSelectedBook(null)}
             style={[styles.chapterModal, elevated('lg', isDark), {
               backgroundColor: colors.backgroundElevated,
             }]}

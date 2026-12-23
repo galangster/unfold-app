@@ -820,7 +820,7 @@ export function OnboardingVoiceAnswerSheet({
           pointerEvents="none"
           entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
           exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
+          style={[voiceSheetStyles.backdrop, { backgroundColor: Fixed.scrim }]}
         />
         <Pressable
           accessibilityRole="button"
@@ -839,6 +839,7 @@ export function OnboardingVoiceAnswerSheet({
               ? FadeOut.duration(Duration.fast).easing(Ease.out)
               : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
             accessibilityViewIsModal
+            onAccessibilityEscape={() => void closeSheet()}
             style={[
               voiceSheetStyles.sheet,
               voiceSheetStyles.keyboardFit,

@@ -26,7 +26,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
@@ -36,14 +36,8 @@ import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { SheetHandle } from './SheetHandle';
-import { SHEET_DISMISS_MS, SHEET_SLIDE_IN, useSheetDrag, useSheetMotion } from './useSheetMotion';
-import { Fixed } from '@/constants/colors';
-
-// ---------------------------------------------------------------------------
-// Animation config
-// ---------------------------------------------------------------------------
-
-const SCRIM_OPACITY = 0.4;
+import { SheetScrim } from './SheetScrim';
+import { useSheetDrag, useSheetMotion } from './useSheetMotion';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -78,35 +72,20 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
   const { slideOut, sheetMotionStyle } = sheetMotion;
-  const backdropOpacity = useSharedValue(0);
   const dismissing = useRef(false);
 
-  // Fade the scrim in with the surface. Reduced motion snaps both.
   useEffect(() => {
-    if (visible) {
-      dismissing.current = false;
-      if (reducedMotion) {
-        backdropOpacity.value = SCRIM_OPACITY;
-        return;
-      }
-      backdropOpacity.value = 0;
-      backdropOpacity.value = withTiming(SCRIM_OPACITY, SHEET_SLIDE_IN);
-    }
-  }, [visible, backdropOpacity, reducedMotion]);
+    if (visible) dismissing.current = false;
+  }, [visible]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    backdropOpacity.value = reducedMotion ? 0 : withTiming(0, { duration: SHEET_DISMISS_MS });
     slideOut(onClose);
-  }, [onClose, slideOut, backdropOpacity, reducedMotion]);
+  }, [onClose, slideOut]);
 
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
-
-  const backdropAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: backdropOpacity.value,
-  }));
 
   return (
     <Modal
@@ -122,14 +101,13 @@ export function Sheet({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* Backdrop — tap to dismiss */}
-          <Animated.View style={[styles.dismissArea, styles.scrim, backdropAnimatedStyle]}>
-            <TouchableOpacity
-              style={styles.dismissArea}
-              activeOpacity={PressOpacity.none}
-              onPress={dismissSheet}
-              accessible={false}
-            />
-          </Animated.View>
+          <SheetScrim motion={sheetMotion} />
+          <TouchableOpacity
+            style={styles.dismissArea}
+            activeOpacity={PressOpacity.none}
+            onPress={dismissSheet}
+            accessible={false}
+          />
 
           {/* Sheet surface */}
           <View
@@ -189,11 +167,6 @@ const styles = StyleSheet.create({
   },
   dismissArea: {
     flex: 1,
-  },
-  scrim: {
-    // Behind the sheet as well as above it, so a sheet narrower than the window leaves nothing undimmed beside it.
-    ...StyleSheet.absoluteFill,
-    backgroundColor: Fixed.black,
   },
   sheetGutter: {
     width: '100%',

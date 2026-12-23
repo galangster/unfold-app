@@ -293,6 +293,7 @@ export function ScripturePracticeSheet({
         adaptiveSafeGutterStyle(insets.left, insets.right),
       ]}
       testID="scripture-practice-sheet"
+      onAccessibilityEscape={onClose}
     >
       {/* Refresh native text bounds after Dynamic Type changes. Session state stays above this boundary. */}
       <KeyboardAvoidingView

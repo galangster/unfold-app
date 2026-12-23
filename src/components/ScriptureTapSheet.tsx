@@ -257,8 +257,10 @@ export function ScriptureTapSheet({
           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[s.sheetShell, placement]}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
         >
-          <Animated.View style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.background }]}>
+          <Animated.View style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
           <GestureDetector gesture={panGesture}>
             <View testID="scripture-sheet-swipe-dismiss-region" style={s.dragRegion}>
               <SheetHandle />

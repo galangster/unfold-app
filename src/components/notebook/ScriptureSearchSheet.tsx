@@ -60,6 +60,7 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { parseScriptureReferences } from '@/lib/scripture-parser';
 import { referenceToRoute } from '@/lib/bible-constants';
@@ -285,6 +286,7 @@ export function ScriptureSearchSheet({
       onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={sheetStyles.modalContainer}>
+        <SheetScrim motion={sheetMotion} />
         <KeyboardAvoidingView
           style={sheetStyles.modalContainer}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -307,6 +309,8 @@ export function ScriptureSearchSheet({
             style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}
           >
             <Animated.View
+              accessibilityViewIsModal
+              onAccessibilityEscape={dismissSheet}
               style={[
                 sheetStyles.sheet,
                 sheetMotionStyle,

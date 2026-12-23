@@ -14,6 +14,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { adaptiveSheetPlacement, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
 import { Fixed } from '@/constants/colors';
@@ -89,6 +90,7 @@ export function ReaderBottomSheet({
             dismiss via onAccessibilityEscape (two-finger scrub). Flows should
             dismiss by swiping reader-bottom-sheet-grabber down — swiping the
             surface itself just scrolls the sheet's ScrollView. */}
+        <SheetScrim motion={motion} />
         <TouchableOpacity
           testID="reader-bottom-sheet-backdrop"
           style={styles.backdrop}
@@ -150,7 +152,6 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Fixed.scrim,
   },
   surface: {
     position: 'absolute',

@@ -903,7 +903,7 @@ export function VoiceCheckInSheet({
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
           onPress={() => void closeSheet()}
-          style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
+          style={[voiceSheetStyles.backdrop, { backgroundColor: Fixed.scrim }]}
         />
         {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
@@ -911,6 +911,7 @@ export function VoiceCheckInSheet({
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
             accessibilityViewIsModal
+            onAccessibilityEscape={() => void closeSheet()}
             style={[
               voiceSheetStyles.sheet,
               voiceSheetStyles.keyboardFit,

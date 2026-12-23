@@ -63,7 +63,12 @@ export function useSheetMotion({
     transform: [{ translateY: translateY.value }],
   }));
 
-  return { translateY, reducedMotion, slideOut, sheetMotionStyle };
+  /** For `SheetScrim`: full while the sheet is up, gone once it is off screen. */
+  const scrimStyle = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, Math.max(0, translateY.value / SHEET_OFFSCREEN)),
+  }));
+
+  return { translateY, reducedMotion, slideOut, sheetMotionStyle, scrimStyle };
 }
 
 interface SheetDragOptions {

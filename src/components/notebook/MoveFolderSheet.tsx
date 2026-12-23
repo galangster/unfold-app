@@ -64,6 +64,7 @@ import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
@@ -85,7 +86,7 @@ interface MoveFolderSheetProps {
   folders: NoteFolder[];
   currentFolderId?: string;
   onSelect: (folderId: string | null) => void;
-  /** Override sheet title (default: "Move to Folder") */
+  /** Override sheet title (default: "Move to folder") */
   title?: string;
   /** Show "All Notes" option at top (for folder picker/filter mode) */
   showAllNotes?: boolean;
@@ -109,7 +110,7 @@ export function MoveFolderSheet({
   folders,
   currentFolderId,
   onSelect,
-  title = 'Move to Folder',
+  title = 'Move to folder',
   showAllNotes = false,
   onCreateFolder,
   onReorder,
@@ -234,6 +235,7 @@ export function MoveFolderSheet({
       onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={styles.modalContainer}>
+        <SheetScrim motion={sheetMotion} />
         {/* Transparent dismiss area (tap above sheet to close) */}
         <TouchableOpacity
           accessibilityLabel="Close without moving"
@@ -250,6 +252,8 @@ export function MoveFolderSheet({
         >
         <GestureDetector gesture={panGesture}>
           <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={dismissSheet}
             style={[
               styles.sheet,
               sheetMotionStyle,
