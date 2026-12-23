@@ -9,18 +9,20 @@
  * (TouchableOpacity can't be nested inside Text in RN).
  */
 import { memo, useMemo, useState, useRef, useCallback } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing } from '@/constants/spacing';
+import { PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
 import { parseCitationSpans } from '@/lib/bible-constants';
 import { smartQuotes } from '@/lib/smart-quotes';
+import { useReadingFont } from '@/lib/useReadingFont';
 
 interface Props {
   text: string;
@@ -65,6 +67,15 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   listContent: { flex: 1 },
+  quote: {
+    paddingVertical: Spacing['4'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  quoteWithReference: { paddingBottom: 0 },
+  quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[28] },
+  quoteReference: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  quoteReferenceLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
 });
 
 // ── Pre-process full text: strip markdown line-level syntax ──────────────
@@ -305,6 +316,19 @@ function parseInlineMarkdown(text: string): InlineSegment[] {
 }
 
 /**
+ * The reference that closes a quote ("… sees me. — [Genesis 16:13]"), apart
+ * from its words. A reference anywhere else is part of the sentence.
+ */
+export function splitQuoteReference(text: string): { words: string; reference?: string } {
+  const last = extractVerseRefs(text).at(-1);
+  if (!last || !/^[\s).*]*$/.test(text.slice(last.endIndex))) return { words: text };
+  const before = text.slice(0, last.startIndex);
+  const words = before.replace(/(?:\s*[—–-]\s*|\s*\(|\s*\n\s*)[*]*$/, '');
+  if (words === before || !words.trim()) return { words: text };
+  return { words, reference: last.reference };
+}
+
+/**
  * A reply as it reads on screen, for pasting or sending to someone: the same
  * paragraphs, lists and quotes, without the marks that style them.
  */
@@ -330,12 +354,13 @@ export function plainReply(text: string): string {
 function InlineText({
   text,
   onVersePress,
-  isBlockquote,
+  quoteFont,
   isHeader,
 }: {
   text: string;
   onVersePress: (ref: string) => void;
-  isBlockquote?: boolean;
+  /** Sets the words as a quoted passage, in this font. */
+  quoteFont?: string;
   isHeader?: boolean;
 }) {
   const { colors } = useTheme();
@@ -366,7 +391,7 @@ function InlineText({
             lineIndex={lineIndex}
             onVersePress={handleVersePress}
             flashKey={flashKey}
-            isBlockquote={isBlockquote}
+            quoteFont={quoteFont}
             isHeader={isHeader}
             colors={colors}
           />
@@ -392,12 +417,60 @@ function InlineText({
   );
 }
 
+/**
+ * A quoted passage, set the way the day's reading sets its own: the reader's
+ * reading font between two fine gold rules. The reference stands under the
+ * words, because a reply writes it last and nothing above it should move.
+ */
+function QuotedPassage({
+  text,
+  onVersePress,
+  style,
+}: {
+  text: string;
+  onVersePress: (reference: string) => void;
+  style?: ViewStyle;
+}) {
+  const { colors } = useTheme();
+  const readingFont = useReadingFont();
+  const { words, reference } = useMemo(() => splitQuoteReference(text), [text]);
+
+  return (
+    <View
+      testID="companion-quote"
+      style={[
+        styles.quote,
+        // The reference's touch area is the space below it.
+        reference ? styles.quoteWithReference : null,
+        { borderTopColor: alpha(colors.accent, 0.3), borderBottomColor: alpha(colors.accent, 0.3) },
+        style,
+      ]}
+    >
+      <InlineText text={words} onVersePress={onVersePress} quoteFont={readingFont.body} />
+      {reference && (
+        <PressScale
+          activeOpacity={PressOpacity.default}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onVersePress(reference);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${reference}`}
+          style={styles.quoteReference}
+        >
+          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{reference}</Text>
+        </PressScale>
+      )}
+    </View>
+  );
+}
+
 function MessageLine({
   text,
   lineIndex,
   onVersePress,
   flashKey,
-  isBlockquote,
+  quoteFont,
   isHeader,
   colors,
 }: {
@@ -405,7 +478,8 @@ function MessageLine({
   lineIndex: number;
   onVersePress: (key: string, reference: string) => void;
   flashKey: string | null;
-  isBlockquote?: boolean;
+  /** Sets the words as a quoted passage, in this font. */
+  quoteFont?: string;
   isHeader?: boolean;
   colors: { text: string; textMuted: string; accent: string };
 }) {
@@ -415,10 +489,11 @@ function MessageLine({
     <Text
       style={{
         ...Typography.bodyRelaxed,
-        fontFamily: isBlockquote ? FontFamily.bodyMedium : FontFamily.body,
+        fontFamily: FontFamily.body,
         color: colors.text,
         fontStyle: 'normal',
         ...(isHeader && styles.header),
+        ...(quoteFont ? { ...styles.quoteWords, fontFamily: quoteFont } : null),
       }}
     >
       {segments.map((seg, i) => {
@@ -532,27 +607,15 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
 
         if (block.type === 'blockquote') {
           return (
-            <View
+            <QuotedPassage
               key={i}
+              text={block.content}
+              onVersePress={onVersePress}
               style={{
-                paddingHorizontal: Spacing['4'],
-                paddingVertical: Spacing['3'],
                 marginTop: i > 0 ? Spacing['4'] : 0,
                 marginBottom: i < blocks.length - 1 ? Spacing['1'] : 0,
-                borderRadius: Radius.sm,
-                backgroundColor: alpha(colors.accent, 0.05),
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderTopColor: alpha(colors.accent, 0.24),
-                borderBottomColor: alpha(colors.accent, 0.14),
               }}
-            >
-              <InlineText
-                text={block.content}
-                onVersePress={onVersePress}
-                isBlockquote
-              />
-            </View>
+            />
           );
         }
 

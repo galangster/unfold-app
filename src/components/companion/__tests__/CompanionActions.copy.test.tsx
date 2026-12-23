@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { CheckIcon, CopyIcon } from '@/components/icons';
 import { CompanionActions } from '../CompanionActions';
 
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
