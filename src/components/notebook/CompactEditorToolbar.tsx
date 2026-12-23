@@ -2,7 +2,7 @@ import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-n
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookBookmarkIcon, TextAaIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   container: {
     minHeight: Size.touch,
     marginHorizontal: Spacing['3'],
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     borderWidth: Stroke.line,
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   divider: {
-    width: StyleSheet.hairlineWidth,
+    width: Stroke.hair,
     marginVertical: Spacing['2'],
   },
   label: {

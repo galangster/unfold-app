@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
-import { IconSize, PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // A 20-point icon in a 44-point touch area.
   searchButton: { padding: Spacing['3'] },
-  search: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['3'] },
-  list: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] },
+  search: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['3'] },
+  list: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['6'] },
 });

@@ -13,8 +13,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Stroke, Page } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -1296,7 +1296,7 @@ export default function GeneratingScreen() {
             </AnimatedText>
           </View>
 
-          <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['4'] }}>
+          <View style={{ paddingHorizontal: Page.gutter, paddingBottom: Spacing['4'] }}>
             <Button
               size="hero"
               haptic={false}
@@ -1562,7 +1562,7 @@ export default function GeneratingScreen() {
 
               {/* Preview card */}
               <GlassSurface
-                radius={Radius.lg}
+                radius={Corner.cardPanel}
                 style={{
                   width: '100%',
                   padding: Spacing['6'],
@@ -1623,7 +1623,7 @@ export default function GeneratingScreen() {
                 <View
                   style={{
                     backgroundColor: alpha(DarkColors.accent, Tint.faint),
-                    borderRadius: Radius.md,
+                    borderRadius: Corner.cardNested,
                     paddingVertical: Spacing['4'],
                     paddingHorizontal: Spacing['5'],
                     borderWidth: Stroke.hair,

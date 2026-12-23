@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
@@ -117,7 +117,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
         style={{
           flexGrow: 1,
           justifyContent: 'center',
-          paddingHorizontal: Spacing['6'],
+          paddingHorizontal: Page.gutter,
           paddingVertical: Spacing['8'],
           gap: Spacing['8'],
         }}

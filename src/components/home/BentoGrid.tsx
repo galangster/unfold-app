@@ -5,8 +5,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -53,7 +53,7 @@ export function BentoGrid() {
             accessibilityHint="Opens this section from the Today tab"
             style={styles.pressable}
           >
-            <GlassSurface radius={Radius.lg} style={styles.box}>
+            <GlassSurface radius={Corner.cardPanel} style={styles.box}>
               <Text
                 style={[styles.label, { color: colors.text }]}
                 numberOfLines={2}
@@ -72,7 +72,7 @@ export function BentoGrid() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   row: {
     flexDirection: 'row',

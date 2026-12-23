@@ -27,9 +27,9 @@ import {
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Duration, Ease, Delay } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { companionStarters, type StarterKind } from '@/lib/companion-starters';
@@ -125,7 +125,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
         style={{ flex: 1 }}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: Spacing['6'],
+          paddingHorizontal: Page.gutter,
           paddingTop: Spacing['4'],
           paddingBottom: Spacing['4'],
         }}
@@ -174,7 +174,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                     backgroundColor: colors.inputBackground,
                     borderWidth: Stroke.line,
                     borderColor: colors.border,
-                    borderRadius: Radius.card,
+                    borderRadius: Corner.card,
                     paddingHorizontal: Spacing['4'],
                     paddingVertical: Spacing['3.5'],
                     minHeight: Size.touch,

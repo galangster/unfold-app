@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
@@ -290,7 +290,7 @@ export function RecommendedSeriesCard({
     return (
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
         <GlassSurface
-          radius={Radius.xl}
+          radius={Corner.cardLead}
           style={[
             styles.card,
             styles.loadingCard,
@@ -345,7 +345,7 @@ export function RecommendedSeriesCard({
   return (
     <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
       <GlassSurface
-        radius={Radius.xl}
+        radius={Corner.cardLead}
         style={[
           styles.card,
           { shadowColor: colors.accent },

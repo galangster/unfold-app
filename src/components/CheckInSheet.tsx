@@ -39,8 +39,8 @@ import {
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
@@ -1068,8 +1068,8 @@ const styles = StyleSheet.create({
 
   /* Sheet card */
   sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
+    borderTopLeftRadius: Corner.sheet,
+    borderTopRightRadius: Corner.sheet,
     overflow: 'hidden',
   },
   /* Header */
@@ -1077,13 +1077,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
     paddingBottom: Spacing[1],
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.full,
@@ -1115,7 +1115,7 @@ const styles = StyleSheet.create({
   stepContainer: {
     flexGrow: 1,
     paddingBottom: Spacing[6],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   stepContent: {
@@ -1143,7 +1143,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['0.5'],
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     width: 76,
   },
   moodLabel: {
@@ -1197,7 +1197,7 @@ const styles = StyleSheet.create({
   doneButton: {
     paddingHorizontal: Spacing['7'],
     paddingVertical: Spacing['3'],
-    borderRadius: Radius['2xl'],
+    borderRadius: Corner.buttonLarge,
   },
   doneButtonText: {
     fontSize: FontSize.sm,
@@ -1210,7 +1210,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   keptWords: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     borderWidth: Stroke.line,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
@@ -1225,7 +1225,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     rowGap: Spacing['2'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['3'],
     borderTopWidth: Stroke.hair,
   },

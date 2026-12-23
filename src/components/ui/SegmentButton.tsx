@@ -1,6 +1,6 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from './AppText';
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: Stroke.hair,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['3'],
   },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, textAlign: 'center' },

@@ -20,8 +20,8 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { NoteCard } from './NoteCard';
 import type { Note } from '@/lib/store';
-import { PressOpacity, IconSize, Spacing, IconWeight } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 10, // match NoteCard's marginBottom
     overflow: 'hidden',
-    borderTopRightRadius: Radius.card,
-    borderBottomRightRadius: Radius.card,
+    borderTopRightRadius: Corner.card,
+    borderBottomRightRadius: Corner.card,
   },
   actionsContainer: {
     flex: 1,
@@ -243,8 +243,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[1],
   },
   actionCircle: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -3,7 +3,7 @@ import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
@@ -51,7 +51,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
   if (step === 'choose') {
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}>
         {/* Top spacer */}
         <View style={{ flex: 1 }} />
 
@@ -86,7 +86,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
   // 'affirm' mode
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}>
       {/* Top spacer */}
       <View style={{ flex: 1 }} />
 

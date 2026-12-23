@@ -8,9 +8,9 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { ListIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { IconSize, PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
@@ -28,7 +28,7 @@ export type SideRailTab = {
 };
 
 /** Padding plus hairline on each side of a group. */
-const GROUP_EDGE = Spacing['0.5'] + StyleSheet.hairlineWidth;
+const GROUP_EDGE = Spacing['0.5'] + Stroke.hair;
 const MENU_ENTER_SCALE = 0.96;
 
 const fadeIn = FadeIn.duration(Duration.fast).easing(Ease.out);
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['0.5'],
-    borderRadius: Radius.xl,
+    borderRadius: Corner.iconButtonLarge,
   },
   tabLabel: {
     alignSelf: 'stretch',
@@ -213,12 +213,12 @@ const styles = StyleSheet.create({
   menu: {
     position: 'absolute',
     minWidth: 208, // Grows with large text, so a long name never pushes into its icon.
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
   },
   menuRow: {
-    minHeight: 48,
+    minHeight: Size.large,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],

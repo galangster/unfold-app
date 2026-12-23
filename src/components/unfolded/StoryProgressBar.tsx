@@ -14,7 +14,7 @@ import Animated, {
 import { Duration, Ease, Narrative } from '@/constants/animations';
 import { Colors, DarkColors } from '@/constants/colors';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 
 const GOLD = Colors.accent;
 
@@ -165,11 +165,11 @@ const styles = StyleSheet.create({
   progressSegment: {
     flex: 1,
     backgroundColor: DarkColors.buttonBackgroundPressed,
-    borderRadius: Radius.bar,
+    borderRadius: Corner.track,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: Radius.bar,
+    borderRadius: Corner.track,
   },
 });

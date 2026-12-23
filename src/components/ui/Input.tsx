@@ -26,7 +26,7 @@ import { alpha, renderIcon } from './utils';
 import { PressScale } from './PressScale';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
 import { Tint } from '@/constants/tint';
 
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: Stroke.line,
-    borderRadius: Radius.md, // 12
+    borderRadius: Corner.field, // 12
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing['3.5'], // 14
   },

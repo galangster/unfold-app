@@ -5,7 +5,7 @@ import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-nat
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
@@ -70,7 +70,7 @@ export function UndoToast({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.toastSmall,
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing[5],
     flexDirection: 'row',

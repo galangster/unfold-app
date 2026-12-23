@@ -36,8 +36,8 @@ import {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Page, Size } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
@@ -262,16 +262,16 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
 const pfStyles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   centerContent: {
     alignItems: 'center',
   },
   iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: Radius.lg,
+    width: Size.action,
+    height: Size.action,
+    borderRadius: Corner.wellLarge,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['4'],

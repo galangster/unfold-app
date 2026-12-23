@@ -2,7 +2,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import {
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   rowWrap: {},
   row: {
-    minHeight: 56,
+    minHeight: Size.action,
     paddingVertical: Spacing['4'],
     flexDirection: 'row',
     alignItems: 'center',

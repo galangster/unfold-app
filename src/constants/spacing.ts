@@ -72,12 +72,31 @@ export const Stroke = {
   /** Something chosen or focused. */
   strong: 1.5,
   ring: 2,
+  /** The ring around a chosen color, which has to show on any color. */
+  swatch: 3,
+  /** The edge of a drawn book. */
+  fine: 0.5,
 } as const;
 
 /** Fixed sizes of controls in pt. */
 export const Size = {
   /** The smallest area a finger can hit. Never lower it. */
   touch: 44,
+  /** Icon wells, small round buttons and compact controls. */
+  small: 32,
+  compact: 36,
+  medium: 40,
+  /** Rows and fields. */
+  large: 48,
+  field: 52,
+  /** The main button on a screen. */
+  action: 56,
+} as const;
+
+/** The frame every screen shares. */
+export const Page = {
+  /** Space between content and the sides of the screen. */
+  gutter: Spacing['6'],
 } as const;
 
 /** Room under a writing surface so the last line clears the keyboard. */

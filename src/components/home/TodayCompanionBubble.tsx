@@ -12,8 +12,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -115,7 +115,7 @@ export function TodayCompanionBubble({
   const bubbleContent = (
     <View style={styles.bubbleHost}>
       <GlassSurface
-        radius={Radius.lg}
+        radius={Corner.cardPanel}
         blurTestID="today-companion-glass-blur"
         style={[styles.bubble, onDismiss && styles.bubbleWithDismiss]}
       >
@@ -152,7 +152,7 @@ export function TodayCompanionBubble({
           d={BUBBLE_TAIL_PATH}
           fill={tailFill}
           stroke={tailStroke}
-          strokeWidth={StyleSheet.hairlineWidth}
+          strokeWidth={Stroke.hair}
         />
       </Svg>
     </View>
@@ -211,7 +211,7 @@ export function TodayCompanionBubble({
 const styles = StyleSheet.create({
   wrapper: {
     position: 'relative',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['3'],
   },
   row: {
@@ -221,12 +221,12 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     alignItems: 'center',
-    height: 32,
+    height: Size.small,
     justifyContent: 'center',
     position: 'absolute',
     top: -4,
     right: -4,
-    width: 32,
+    width: Size.small,
     zIndex: 4,
   },
   orbWrap: {

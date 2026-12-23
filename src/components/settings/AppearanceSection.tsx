@@ -162,7 +162,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
                           height: Size.touch,
                           borderRadius: Radius.full,
                           backgroundColor: swatchColor,
-                          borderWidth: isSelected ? 3 : Stroke.line,
+                          borderWidth: isSelected ? Stroke.swatch : Stroke.line,
                           borderColor: isSelected ? colors.text : colors.border,
                           justifyContent: 'center',
                           alignItems: 'center',

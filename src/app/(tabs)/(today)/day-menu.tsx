@@ -19,7 +19,7 @@ import Animated, {
 import { Duration, Ease, stagger } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -223,7 +223,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             accessibilityLabel={`Days ${listedDays + 1} to ${dayCount}. ${GENERIC_UNLOCK_LABEL}`}
             style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'] }}
           >
-            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Radius.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
+            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Corner.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
               <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
             </View>
             <View style={{ flex: 1 }}>
@@ -321,7 +321,7 @@ function DayRow({
             : isPressed
             ? colors.glassBackground
             : 'transparent',
-          borderRadius: Radius.card,
+          borderRadius: Corner.card,
           flexDirection: 'row',
           alignItems: 'center',
           marginBottom: Spacing['1.5'],
@@ -344,7 +344,7 @@ function DayRow({
           style={{
             minWidth: 28,
             minHeight: 28,
-            borderRadius: Radius.card,
+            borderRadius: Corner.card,
             backgroundColor: isDayRead ? colors.text : colors.inputBackground,
             justifyContent: 'center',
             alignItems: 'center',

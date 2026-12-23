@@ -8,7 +8,7 @@ import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } fro
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
@@ -2197,7 +2197,7 @@ const styles = StyleSheet.create({
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToOptionalStack,
   },
   streakWrapper: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   rhythmAfterHero: {
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToRhythm,

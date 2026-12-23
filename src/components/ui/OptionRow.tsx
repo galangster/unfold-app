@@ -9,7 +9,7 @@ import { StyleSheet, TouchableOpacity, View, type StyleProp, type TextStyle } fr
 import { AppText as Text } from '@/components/ui/AppText';
 import { CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { IconSize, PressOpacity, Spacing, IconWeight, Stroke } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface OptionRowProps {
@@ -52,7 +52,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing[3], minHeight: 52, paddingVertical: Spacing[3] },
+  row: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing[3], minHeight: Size.field, paddingVertical: Spacing[3] },
   inset: { paddingHorizontal: Spacing[4] },
   copy: { flex: 1 },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.base, lineHeight: Leading[22] },

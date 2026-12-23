@@ -38,8 +38,8 @@ import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'stretch',
     borderWidth: Stroke.line,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['5'],
     marginHorizontal: Spacing['2'],
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     right: Spacing['4'],
     paddingHorizontal: Spacing['2'],
     paddingVertical: Spacing['0.5'],
-    borderRadius: Radius.sm,
+    borderRadius: Corner.chipSmall,
   },
   discountBadgeText: {
     fontFamily: FontFamily.uiSemiBold,

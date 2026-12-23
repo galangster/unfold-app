@@ -15,7 +15,7 @@ import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
-import { Spacing, IconSize, PressOpacity, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size } from '@/constants/spacing';
 import type { VersePassage } from '@/lib/bible-api';
 import { toSuperscript } from '@/lib/superscript';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -243,8 +243,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   hintDismiss: {
-    width: 32,
-    height: 32,
+    width: Size.small,
+    height: Size.small,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   colorButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     marginLeft: 'auto',
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },

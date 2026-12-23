@@ -3,7 +3,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['3'],
     borderWidth: Stroke.hair,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
   },
   label: {
     flex: 1,

@@ -34,13 +34,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import NetInfo from '@react-native-community/netinfo';
-import * as Haptics from 'expo-haptics';
 import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, CheckIcon, UploadSimpleIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
@@ -203,7 +202,7 @@ function ReadingProgressBar({ progress, accentColor }: { progress: SharedValue<n
   }));
   return (
     <View style={{ height: READING_PROGRESS_BAR_HEIGHT, backgroundColor: 'transparent' }}>
-      <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, borderRadius: Radius.bar, backgroundColor: accentColor }, barStyle]} />
+      <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, borderRadius: Corner.track, backgroundColor: accentColor }, barStyle]} />
     </View>
   );
 }
@@ -231,7 +230,7 @@ function ReaderSkeletonBlock({
   return (
     <Animated.View
       style={[
-        { width, height, borderRadius: Radius.tag, backgroundColor: color, marginBottom },
+        { width, height, borderRadius: Corner.badge, backgroundColor: color, marginBottom },
         style,
       ]}
     />
@@ -264,7 +263,7 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
     <View
       accessibilityRole="progressbar"
       accessibilityLabel="Loading reading"
-      style={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'] }}
+      style={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}
     >
       {/* Display title — two lines, matches display-serif title rhythm */}
       <ReaderSkeletonBlock width="86%" height={30} color={block} pulse={pulse} marginBottom={Spacing['3']} />
@@ -279,7 +278,7 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
       <ReaderSkeletonBlock width="70%" height={15} color={block} pulse={pulse} marginBottom={Spacing['7']} />
 
       {/* Divider rhythm */}
-      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: alpha(colors.textMuted, Tint.bold), marginBottom: Spacing[7] }} />
+      <View style={{ height: Stroke.hair, backgroundColor: alpha(colors.textMuted, Tint.bold), marginBottom: Spacing[7] }} />
 
       {/* Body paragraph — four lines */}
       <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
@@ -1460,7 +1459,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           runOnJS(handleNext)();
         } else {
           // Rubber-band snap back with subtle haptic
-          runOnJS(Haptics.selectionAsync)();
+          runOnJS(Touch.select)();
           // A deliberate forward swipe with no day left to advance to is the
           // locked-day case — surface why nothing happened instead of just
           // the haptic.
@@ -3056,7 +3055,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <View
                 testID="reading-ending-rule"
                 style={{
-                  height: StyleSheet.hairlineWidth,
+                  height: Stroke.hair,
                   backgroundColor: colors.border,
                   marginTop: Spacing['6'],
                 }}
@@ -3120,7 +3119,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     style={{
                       minHeight: Size.touch,
                       paddingHorizontal: Spacing['4'],
-                      borderRadius: Radius.md,
+                      borderRadius: Corner.cardNested,
                       borderWidth: Stroke.hair,
                       borderColor: colors.border,
                       alignItems: 'center',
@@ -3549,7 +3548,7 @@ const styles = StyleSheet.create({
     right: '10%',
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.xl,
+    borderRadius: Corner.toast,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -3565,7 +3564,7 @@ const styles = StyleSheet.create({
     bottom: 100,
     left: 24,
     right: 24,
-    borderRadius: Radius.card,
+    borderRadius: Corner.toastSmall,
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing[5],
     flexDirection: 'row',

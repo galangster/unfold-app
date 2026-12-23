@@ -41,7 +41,6 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import {
   FolderSimpleIcon,
   FolderSimplePlusIcon,
@@ -55,8 +54,8 @@ import {
   XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { Ease, Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -507,7 +506,7 @@ function DraggableFolderRow({
           cumulativeSwap.current = 0;
           rowScale.value = withTiming(1.02, { duration: Duration.instant, easing: Ease.out });
           runOnJS(onDragStart)();
-          runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
+          runOnJS(Touch.press)();
         })
         .onUpdate((e) => {
           dragOffsetY.value = e.translationY;
@@ -670,7 +669,7 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginBottom: Spacing['2'],
   },
   // The icon lines up with the edge of the content below it.
@@ -696,7 +695,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
     minHeight: Size.touch,
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
   },
   folderName: {
     fontSize: FontSize.subhead,
@@ -723,7 +722,7 @@ const styles = StyleSheet.create({
     marginRight: -Spacing['1.5'],
   },
   divider: {
-    height: StyleSheet.hairlineWidth,
+    height: Stroke.hair,
     marginHorizontal: Spacing['4'],
     marginVertical: Spacing[1],
   },
@@ -740,7 +739,7 @@ const styles = StyleSheet.create({
   breadcrumbRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['3'],
   },
   backButton: {

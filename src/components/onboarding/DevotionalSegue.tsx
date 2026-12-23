@@ -17,7 +17,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { Loop, beat, Duration, Ease } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
@@ -919,7 +919,7 @@ export function DevotionalSegue({
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['4'],
   },
   flex1: {

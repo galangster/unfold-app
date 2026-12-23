@@ -18,9 +18,9 @@ import Animated, {
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
@@ -495,7 +495,7 @@ export function TodayCardStack({
 
 const styles = StyleSheet.create({
   outer: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   stackStage: {
     minHeight: 176,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   topCard: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     borderWidth: Stroke.hair,
     minHeight: 150,
     overflow: 'hidden',
@@ -512,18 +512,18 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   cardBlur: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     overflow: 'hidden',
   },
   backCard: {
     ...StyleSheet.absoluteFill,
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     borderWidth: Stroke.hair,
     minHeight: 150,
     top: Spacing['3'],
   },
   pressableBody: {
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
   },
   content: {
     gap: Spacing['2.5'],
@@ -589,12 +589,12 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     alignItems: 'center',
-    height: 32,
+    height: Size.small,
     justifyContent: 'center',
     position: 'absolute',
     right: Spacing['2'],
     top: Spacing['2'],
-    width: 32,
+    width: Size.small,
     zIndex: 4,
   },
   moreCountLabel: {

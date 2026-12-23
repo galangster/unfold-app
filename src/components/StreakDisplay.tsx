@@ -18,7 +18,7 @@ import { useTheme } from '@/lib/theme';
 import { IconSize, Spacing, PressOpacity, IconWeight } from '@/constants/spacing';
 import { Ease, Loop, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
@@ -98,7 +98,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             backgroundColor: colors.inputBackground,
             paddingHorizontal: config.padX,
             paddingVertical: config.padY,
-            borderRadius: Radius.xl,
+            borderRadius: Corner.cardLead,
             gap: Spacing['1.5'],
           }}
         >
@@ -141,7 +141,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           paddingLeft: config.padX,
           paddingRight: config.padX + Spacing['0.5'],
           paddingVertical: config.padY,
-          borderRadius: Radius.xl,
+          borderRadius: Corner.cardLead,
           gap: Spacing['1.5'],
         }}
       >
@@ -181,7 +181,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             backgroundColor: colors.inputBackground,
             paddingHorizontal: config.freezePadX,
             paddingVertical: config.padY,
-            borderRadius: Radius.xl,
+            borderRadius: Corner.cardLead,
             gap: Spacing[1],
           }}
         >

@@ -1,3 +1,4 @@
+import { Stroke } from '@/constants/spacing';
 import { Image, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     overflow: "hidden",
-    borderWidth: 0.5,
+    borderWidth: Stroke.fine,
     borderColor: alpha(Fixed.white, Tint.soft),
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },

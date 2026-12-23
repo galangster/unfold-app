@@ -41,7 +41,7 @@ import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Button } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -292,7 +292,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   headerRow: {
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   colorCircle: {
     width: 28,
     height: 28,
-    borderRadius: Radius.card,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { resolveStackRoute } from '@/lib/tab-stack-routes';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     minHeight: Size.touch,
-    borderRadius: Radius.xl,
+    borderRadius: Corner.toast,
     borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',

@@ -47,7 +47,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui';
 import {
   useCompanionChatStore,
@@ -188,7 +188,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         styles.conversationRow,
         isCurrent && {
           backgroundColor: alpha(colors.accent, Tint.wash),
-          borderRadius: Radius.sm,
+          borderRadius: Corner.rowTight,
         },
       ]}
     >
@@ -926,7 +926,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing['4'],
   },
   helpRow: {
-    minHeight: 48,
+    minHeight: Size.large,
     justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
     // Large text wraps to two lines.
@@ -959,7 +959,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['1'],
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['3'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.cardNested,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -1031,7 +1031,7 @@ const styles = StyleSheet.create({
   actionButton: {
     minHeight: 58,
     borderWidth: Stroke.hair,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.iconButton,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
     justifyContent: 'center',

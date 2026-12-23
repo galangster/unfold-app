@@ -30,7 +30,7 @@ import { Fixed } from '@/constants/colors';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { OptionRow } from '@/components/ui/OptionRow';
 import { Touch } from '@/lib/haptics';
 
@@ -280,7 +280,7 @@ export function RemindersSection() {
             marginBottom: Spacing['6'],
             paddingVertical: Spacing['3'],
             paddingHorizontal: Spacing['4'],
-            borderRadius: Radius.chip,
+            borderRadius: Corner.wellSmall,
             backgroundColor: colors.inputBackground,
           }}
         >

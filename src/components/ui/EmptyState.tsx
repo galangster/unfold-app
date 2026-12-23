@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import type { WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { IconSize, Spacing, IconWeight } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Page, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Tint } from '@/constants/tint';
 
@@ -50,7 +50,7 @@ export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, 
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', paddingHorizontal: Spacing['6'] },
+  container: { alignItems: 'center', paddingHorizontal: Page.gutter },
   icon: {
     width: 64,
     height: 64,
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
-  iconCompact: { width: 52, height: 52, marginBottom: Spacing['3'] },
+  iconCompact: { width: Size.field, height: Size.field, marginBottom: Spacing['3'] },
   title: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],

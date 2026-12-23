@@ -10,7 +10,7 @@ import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
 import { IconSize, PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: Radius.tag,
+    borderRadius: Corner.badge,
     gap: Spacing[1],
   },
   text: {

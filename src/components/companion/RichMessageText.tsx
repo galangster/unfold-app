@@ -17,7 +17,7 @@ import { alpha } from '@/components/ui';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
 import { parseCitationSpans } from '@/lib/bible-constants';
 import { smartQuotes } from '@/lib/smart-quotes';
@@ -521,7 +521,7 @@ function MessageLine({
                 lineHeight: Typography.bodyRelaxed.lineHeight,
                 color: colors.accent,
                 backgroundColor: alpha(colors.accent, flashKey === key ? Tint.ring : Tint.fill),
-                borderRadius: Radius.tag,
+                borderRadius: Corner.badge,
                 paddingHorizontal: Spacing['1.5'],
                 paddingVertical: Spacing[1],
               }}

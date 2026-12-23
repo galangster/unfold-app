@@ -9,7 +9,7 @@ import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -48,7 +48,7 @@ import {
   type BibleHubView,
 } from '@/lib/bible-hub-view-preference';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
     paddingBottom: Spacing['3'],
     gap: Spacing['3'],
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     maxWidth: '100%',
   },
-  searchBar: { marginHorizontal: Spacing[6], marginBottom: Spacing[5] },
+  searchBar: { marginHorizontal: Page.gutter, marginBottom: Spacing[5] },
   searchStatus: {
     marginTop: Spacing['8'],
   },
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[22],
   },
   scrollContent: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   continueCard: {
     flexDirection: 'row',
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     marginBottom: Spacing['7'],
   },
   continueRef: {
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.sm,
+    borderRadius: Corner.chipSmall,
     borderWidth: Stroke.line,
   },
   bookName: {
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
     paddingVertical: Spacing[1],
-    borderRadius: Radius.sm,
+    borderRadius: Corner.rowTight,
     borderWidth: BIBLE_HUB_OVERVIEW_TILE_BORDER,
   },
   overviewAbbrev: {
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     padding: Spacing['7'],
   },
   chapterModal: {
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['5'],
     width: '100%',
     maxWidth: 520,
@@ -672,8 +672,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: Spacing[2],
     paddingVertical: Spacing[2],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     alignItems: 'center',
     justifyContent: 'center',
   },

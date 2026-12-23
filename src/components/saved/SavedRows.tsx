@@ -3,7 +3,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -19,7 +19,7 @@ type ThemeColors = ReturnType<typeof useTheme>['colors'];
 export { type HighlightKey } from '@/lib/highlight-palette';
 
 /** Card radius shared with the swipe-action tray so the tray clips to the card. */
-export const SAVED_CARD_RADIUS = Radius.lg;
+export const SAVED_CARD_RADIUS = Corner.cardPanel;
 export const SAVED_CARD_GAP = Spacing['3'];
 
 export function savedItemAccessibilityLabel(item: SavedItem): string {
@@ -40,7 +40,7 @@ function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: s
     <View
       style={tint ? {
         backgroundColor: alpha(tint, Tint.soft),
-        borderRadius: Radius.tag,
+        borderRadius: Corner.badge,
         paddingHorizontal: Spacing['2.5'],
         paddingVertical: Spacing[2],
       } : undefined}

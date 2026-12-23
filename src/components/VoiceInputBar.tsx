@@ -26,8 +26,8 @@ import {
 import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -60,7 +60,7 @@ const BAR_MAX_H = 26;
 const BAR_MIN_SCALE = BAR_MIN_H / BAR_MAX_H;
 const BAR_STATIC_SCALES = [0.38, 0.72, 1, 0.55, 0.88] as const;
 const FINAL_RESULT_FLUSH_MS = 200;
-const HIT_TARGET = 44;
+const HIT_TARGET = Size.touch;
 const MIC_VISUAL = 36;
 const ACTION_VISUAL = 34;
 const INLINE_MIC_INSET = 8;
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   fullRow: { width: '100%' },
   recordingBar: {
     marginTop: Spacing['2.5'],
-    borderRadius: Radius.lg,
+    borderRadius: Corner.fieldLarge,
     borderWidth: Stroke.line,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['1.5'],
-    height: 32,
+    height: Size.small,
   },
   bar: {
     width: 4,

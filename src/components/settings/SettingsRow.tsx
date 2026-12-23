@@ -7,8 +7,8 @@ import { CaretDownIcon, CaretRightIcon, LockIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
-import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 
@@ -20,7 +20,7 @@ export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy
   return (
     <View
       style={{
-        width: 36, height: 36, flexShrink: 0, borderRadius: Radius.chip,
+        width: Size.compact, height: Size.compact, flexShrink: 0, borderRadius: Corner.wellSmall,
         backgroundColor: colors.buttonBackground,
         justifyContent: 'center', alignItems: 'center',
       }}

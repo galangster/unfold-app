@@ -8,7 +8,7 @@ import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Ease, Narrative, beat } from '@/constants/animations';
 import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -60,7 +60,7 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
 }
 
 const styles = StyleSheet.create({
-  button: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], minHeight: 68, padding: Spacing[3], borderWidth: Stroke.line, borderRadius: Radius.lg, borderCurve: 'continuous', marginTop: Spacing[3] },
+  button: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], minHeight: 68, padding: Spacing[3], borderWidth: Stroke.line, borderRadius: Corner.button, borderCurve: 'continuous', marginTop: Spacing[3] },
   microphone: { width: Size.touch, height: Size.touch, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   shine: { position: 'absolute', width: 16, top: -8, bottom: -8, left: 0 },
   copy: { flex: 1, gap: Spacing[1] },

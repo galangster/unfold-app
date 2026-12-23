@@ -9,7 +9,7 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
 import { Delay, Duration, Ease, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
@@ -177,7 +177,7 @@ export default function CheckInScheduleScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingVertical: Spacing['5'] }]}
+        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingVertical: Spacing['5'] }]}
       >
         {/* Default time */}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
@@ -313,7 +313,7 @@ export default function CheckInScheduleScreen() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: Spacing['4'],
-                      minHeight: 52,
+                      minHeight: Size.field,
                       paddingVertical: Spacing['2'],
                       borderBottomWidth: i < DAYS.length - 1 ? Stroke.line : 0,
                       borderBottomColor: colors.border,

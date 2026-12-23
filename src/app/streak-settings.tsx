@@ -17,8 +17,8 @@ import {
   StarIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
 import { accentFillInk } from '@/constants/contrast';
@@ -437,7 +437,7 @@ const ssStyles = StyleSheet.create({
     paddingBottom: Spacing[24],
   },
   tierCard: {
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     borderWidth: Stroke.line,
     padding: Spacing['6'],
     marginBottom: Spacing['6'],
@@ -451,9 +451,9 @@ const ssStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tierIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius['2xl'],
+    width: Size.large,
+    height: Size.large,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -485,7 +485,7 @@ const ssStyles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    borderRadius: Radius.bar,
+    borderRadius: Corner.track,
   },
   progressLabelsRow: {
     flexDirection: 'row',
@@ -517,7 +517,7 @@ const ssStyles = StyleSheet.create({
   tierRoadmapItem: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     paddingVertical: Spacing['2.5'],
   },
   tierRoadmapName: {
@@ -540,7 +540,7 @@ const ssStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['4'],
-    minHeight: 52,
+    minHeight: Size.field,
     paddingVertical: Spacing['3.5'],
   },
   factLabel: {

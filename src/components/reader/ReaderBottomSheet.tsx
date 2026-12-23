@@ -9,7 +9,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '@/constants/typography';
-import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   dragRegion: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   header: {
     flexDirection: 'row',
@@ -140,12 +140,12 @@ const styles = StyleSheet.create({
     marginRight: -Spacing['3'],
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['5'],
   },
   footer: {
     borderTopWidth: Stroke.hair,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['4'],
   },
 });

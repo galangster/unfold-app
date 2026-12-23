@@ -12,7 +12,7 @@ import { Button } from '@/components/ui';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 52,
+    minHeight: Size.field,
     paddingHorizontal: Spacing['3.5'],
   },
   back: { paddingLeft: Spacing['1'], paddingRight: Spacing['2.5'] },

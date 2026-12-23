@@ -24,7 +24,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing[9],
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   reference: {
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
   input: { minHeight: 110, marginBottom: Spacing[4] },
   actionRow: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['3'],
     flexDirection: 'row',
     alignItems: 'center',

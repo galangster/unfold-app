@@ -33,7 +33,7 @@ import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock'
 import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Tint, Veil } from '@/constants/tint';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
@@ -376,7 +376,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           top: 0,
           left: 0,
           right: 0,
-          height: StyleSheet.hairlineWidth,
+          height: Stroke.hair,
           backgroundColor: alpha(colors.text, Tint.fill),
         }}
       />
@@ -527,8 +527,8 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   draftDock: {
-    minHeight: 56,
-    borderRadius: Radius.xl,
+    minHeight: Size.action,
+    borderRadius: Corner.cardLead,
     borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -538,8 +538,8 @@ const styles = StyleSheet.create({
     // Shadow comes from elevated('lg', isDark) at the call site.
   },
   draftDockIcon: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

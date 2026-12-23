@@ -21,7 +21,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
@@ -67,9 +67,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionVisual: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
+    width: Size.small,
+    height: Size.small,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -264,7 +264,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           borderWidth: Stroke.line,
           borderColor: colors.border,
           // A pill at one line. Fixed, so taller text stays inside the corners.
-          borderRadius: Radius['2xl'],
+          borderRadius: Corner.fieldRound,
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['0.5'],
           minHeight: Size.touch,

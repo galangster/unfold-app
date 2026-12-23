@@ -30,6 +30,11 @@ export const Tint = {
 /** How much of the page a surface hides when content runs beneath it. */
 export const Veil = {
   half: 0.5,
+  /** A frosted panel, which blurs what is under it as well. */
+  glassDark: 0.56,
+  /** Quieter words over a picture. */
+  muted: 0.65,
+  glass: 0.8,
   strong: 0.85,
   dense: 0.9,
   nearly: 0.95,

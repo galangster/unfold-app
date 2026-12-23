@@ -9,7 +9,6 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { XIcon, PaletteIcon, BookOpenTextIcon, InfinityIcon, PencilLineIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BooksIcon, ChatCircleDotsIcon } from '@/components/icons';
@@ -22,7 +21,7 @@ import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -559,11 +558,8 @@ export default function PaywallScreen() {
           : { ok: false, reason: result.reason, error: summarizeRevenueCatError(result.error) },
       }), result.ok ? 'warn' : 'error');
       setSubscribeError(restoreErrorMessage);
-      Haptics.notificationAsync(
-        result.ok
-          ? Haptics.NotificationFeedbackType.Warning
-          : Haptics.NotificationFeedbackType.Error,
-      );
+      if (result.ok) Touch.warning();
+      else Touch.error();
     },
     onError: (error, variables) => {
       const session = lifecycleSessionRef.current;
@@ -906,9 +902,9 @@ export default function PaywallScreen() {
                 >
                   <View
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: Radius.chip,
+                      width: Size.compact,
+                      height: Size.compact,
+                      borderRadius: Corner.wellSmall,
                       backgroundColor: alpha(colors.accent, Tint.faint),
                       borderWidth: Stroke.line,
                       borderColor: alpha(colors.accent, Tint.soft),
@@ -1021,7 +1017,7 @@ export default function PaywallScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   </View>
                   <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
@@ -1033,7 +1029,7 @@ export default function PaywallScreen() {
                 </View>
                 {/* Reminder */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.reminderDay != null ? (
@@ -1047,7 +1043,7 @@ export default function PaywallScreen() {
                 </View>
                 {/* Charge */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.chargeDay != null ? (
@@ -1093,7 +1089,7 @@ export default function PaywallScreen() {
               justifyContent: 'space-between',
               paddingVertical: Spacing['3.5'],
               paddingHorizontal: Spacing[5],
-              borderRadius: Radius.md,
+              borderRadius: Corner.cardNested,
               backgroundColor: selectedPlan === 'yearly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'yearly' ? Stroke.ring : Stroke.strong,
               borderColor: selectedPlan === 'yearly' ? colors.accent : colors.border,
@@ -1119,7 +1115,7 @@ export default function PaywallScreen() {
                     backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,
                     paddingHorizontal: Spacing['1.5'],
                     paddingVertical: Spacing['0.5'],
-                    borderRadius: Radius.xs,
+                    borderRadius: Corner.trackThick,
                   }}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
@@ -1179,7 +1175,7 @@ export default function PaywallScreen() {
               justifyContent: 'space-between',
               paddingVertical: Spacing['3.5'],
               paddingHorizontal: Spacing[5],
-              borderRadius: Radius.md,
+              borderRadius: Corner.cardNested,
               backgroundColor: selectedPlan === 'monthly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'monthly' ? Stroke.ring : Stroke.strong,
               borderColor: selectedPlan === 'monthly' ? colors.accent : colors.border,
@@ -1386,7 +1382,7 @@ export default function PaywallScreen() {
           <View
             style={{
               backgroundColor: colors.backgroundElevated,
-              borderRadius: Radius.lg,
+              borderRadius: Corner.cardPanel,
               padding: Spacing[7],
               alignItems: 'center',
             }}

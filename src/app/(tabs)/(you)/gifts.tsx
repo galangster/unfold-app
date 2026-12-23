@@ -10,8 +10,8 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, Stroke, Page, Size } from '@/constants/spacing';
 import {
   cancelGiftIntent,
   claimGiftCode,
@@ -350,7 +350,7 @@ export default function GiftsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="gifts-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
-        <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
+        <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingBottom: Spacing[24] }]}>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['5'] }}>
             {linkCode ? 'A year of Unfold is yours.' : 'Give them a year to unfold.'}
           </Text>
@@ -370,8 +370,8 @@ export default function GiftsScreen() {
                   <AppleAuthentication.AppleAuthenticationButton
                     buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
                     buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle[isDark ? 'WHITE' : 'BLACK']}
-                    cornerRadius={Radius.md}
-                    style={{ width: '100%', height: 48 }}
+                    cornerRadius={Corner.buttonCompact}
+                    style={{ width: '100%', height: Size.large }}
                     onPress={signIn}
                   />
                 ) : (

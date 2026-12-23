@@ -13,11 +13,11 @@ import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
 import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
@@ -61,7 +61,7 @@ import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideR
 import { PressScale } from '@/components/ui/PressScale';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 // VerseShareModal removed — now uses share-card route
 
@@ -374,7 +374,7 @@ const VerseItem = React.memo(function VerseItem({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: flashBg, borderRadius: Radius.tag, marginHorizontal: -Spacing['1.5'], marginVertical: -Spacing['0.5'] },
+            { backgroundColor: flashBg, borderRadius: Corner.badge, marginHorizontal: -Spacing['1.5'], marginVertical: -Spacing['0.5'] },
             flashStyle,
           ]}
           pointerEvents="none"
@@ -1482,7 +1482,7 @@ export default function BibleReaderScreen() {
         backgroundColor: colors.background,
         opacity: showNavigator ? 0 : 1,
       }]}>
-        <View style={[styles.headerActions, { width: chapterNotebookNotes.length > 0 ? 88 : 44 }]} testID="reader-header-leading">
+        <View style={[styles.headerActions, { width: chapterNotebookNotes.length > 0 ? 88 : Size.touch }]} testID="reader-header-leading">
           {params.fromSearch === 'true' && (
             <PressScale
               onPress={guardedBack}
@@ -1627,7 +1627,7 @@ export default function BibleReaderScreen() {
                   styles.nextChapterPrompt,
                   {
                     borderColor: alpha(colors.accent, Tint.edge),
-                    backgroundColor: alpha(colors.backgroundElevated, isDark ? 0.56 : 0.8),
+                    backgroundColor: alpha(colors.backgroundElevated, isDark ? Veil.glassDark : Veil.glass),
                   },
                 ]}
                 activeOpacity={PressOpacity.default}
@@ -2019,7 +2019,7 @@ const styles = StyleSheet.create({
   // Verses
   versesContent: { paddingHorizontal: Spacing['8'] },
   loadingContainer: { paddingTop: Spacing[2], gap: Spacing[3] },
-  loadingLine: { height: 18, borderRadius: Radius.xs },
+  loadingLine: { height: 18, borderRadius: Corner.trackThick },
   verseRow: { paddingVertical: Spacing['2'] },
 
   // Section headings
@@ -2043,7 +2043,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing[6],
     borderWidth: Stroke.line,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
   },
   nextChapterText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   crossBookPrompt: { alignItems: 'center' },
@@ -2072,7 +2072,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingTop: Spacing['2'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   contextIconButton: {
     flex: 1,
@@ -2112,7 +2112,7 @@ const styles = StyleSheet.create({
   contextRemoveCircle: {
     width: 24,
     height: 24,
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2122,9 +2122,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['0.5'],
   },
   contextColorDot: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
+    width: Size.small,
+    height: Size.small,
+    borderRadius: Radius.full,
     justifyContent: 'center' as const,
     alignItems: 'center' as const,
   },
@@ -2145,7 +2145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', zIndex: 200,
   },
   toastPill: {
-    paddingHorizontal: Spacing['5'], paddingVertical: Spacing['2.5'], borderRadius: Radius.xl,
+    paddingHorizontal: Spacing['5'], paddingVertical: Spacing['2.5'], borderRadius: Corner.toast,
     // Shadow comes from elevated('lg', isDark) at the call site — the
     // strongest tier, matching this pill's original hand-tuned strength.
   },

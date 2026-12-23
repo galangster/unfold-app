@@ -23,8 +23,8 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 import { Tint } from '@/constants/tint';
@@ -300,9 +300,9 @@ export const voiceSheetStyles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill },
   keyboardFit: { flexShrink: 1 },
   sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-    paddingHorizontal: Spacing['6'],
+    borderTopLeftRadius: Corner.sheet,
+    borderTopRightRadius: Corner.sheet,
+    paddingHorizontal: Page.gutter,
     overflow: 'hidden',
   },
   sheetHandle: { paddingBottom: Spacing['1'] },
@@ -347,7 +347,7 @@ export const voiceSheetStyles = StyleSheet.create({
   waveform: {
     width: '100%',
     height: 72,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     flexDirection: 'row',
@@ -359,7 +359,7 @@ export const voiceSheetStyles = StyleSheet.create({
   playbackCard: {
     width: '100%',
     minHeight: 68,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',

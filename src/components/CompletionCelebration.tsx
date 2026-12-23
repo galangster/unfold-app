@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Page } from '@/constants/spacing';
 import { Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -283,7 +283,7 @@ export function CompletionCelebration({
             style={[
               {
                 paddingTop: Spacing['8'],
-                paddingHorizontal: Spacing['6'],
+                paddingHorizontal: Page.gutter,
                 alignSelf: 'center',
               },
               hintStyle,

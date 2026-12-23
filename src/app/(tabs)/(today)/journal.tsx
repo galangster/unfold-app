@@ -38,8 +38,8 @@ import {
   PlusIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Delay, Duration, Ease, Spring, stagger } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
@@ -1418,10 +1418,10 @@ const jStyles = StyleSheet.create({
   doneButton: { minHeight: Size.touch, minWidth: Size.touch, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
   saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
-  modeSelector: { marginHorizontal: Spacing['6'], marginBottom: Spacing['2'] },
+  modeSelector: { marginHorizontal: Page.gutter, marginBottom: Spacing['2'] },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['6'],
     paddingBottom: KEYBOARD_CLEARANCE,
   },
@@ -1499,7 +1499,7 @@ const jStyles = StyleSheet.create({
     marginTop: Spacing['2.5'],
   },
   questionInputCard: {
-    borderRadius: Radius.md,
+    borderRadius: Corner.field,
     borderWidth: Stroke.line,
     padding: Spacing['3.5'],
   },
@@ -1524,13 +1524,13 @@ const jStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3.5'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.cardNested,
     borderWidth: Stroke.line,
   },
   soapLetterBadge: {
     minWidth: 28,
     minHeight: 28,
-    borderRadius: Radius.sm,
+    borderRadius: Corner.chipSmall,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing['3'],
@@ -1549,7 +1549,7 @@ const jStyles = StyleSheet.create({
     paddingHorizontal: Spacing[1],
   },
   soapInputCard: {
-    borderRadius: Radius.md,
+    borderRadius: Corner.field,
     borderWidth: Stroke.line,
     padding: Spacing['3.5'],
   },
@@ -1577,7 +1577,7 @@ const jStyles = StyleSheet.create({
     gap: Spacing['2.5'],
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     borderWidth: Stroke.line,
   },
   // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
@@ -1591,7 +1591,7 @@ const jStyles = StyleSheet.create({
     marginTop: Spacing[1],
   },
   prayerInputCard: {
-    borderRadius: Radius.md,
+    borderRadius: Corner.field,
     borderWidth: Stroke.line,
     padding: Spacing['3'],
   },

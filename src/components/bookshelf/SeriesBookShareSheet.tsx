@@ -13,7 +13,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing[2] },
   swatchTarget: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: Stroke.strong },
-  swatch: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden' },
+  swatch: { flex: 1, borderRadius: Corner.cardLead, overflow: 'hidden' },
   footer: { flexShrink: 0, paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
   share: { width: '100%', maxWidth: 400 },
 });

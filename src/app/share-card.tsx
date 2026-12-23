@@ -23,7 +23,7 @@ import {
 } from '@shopify/react-native-skia';
 import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
@@ -90,8 +90,8 @@ const CARD_THEMES: CardTheme[] = [
 function cardInks(onDark: boolean) {
   const ink = onDark ? DarkColors.text : LightColors.text;
   return {
-    textColor: alpha(ink, onDark ? 0.92 : 0.88),
-    subtleColor: alpha(ink, 0.65),
+    textColor: alpha(ink, Veil.dense),
+    subtleColor: alpha(ink, Veil.muted),
     markColor: ink,
     dividerColor: alpha(ink, onDark ? Tint.wash : Tint.firm),
   };
@@ -311,7 +311,7 @@ export default function ShareCardScreen() {
         <Text
           style={[
             s.themeLabel,
-            { color: isActive ? Fixed.white : alpha(Fixed.white, 0.65) },
+            { color: isActive ? Fixed.white : alpha(Fixed.white, Veil.muted) },
           ]}
         >
           {item.name}
@@ -336,7 +336,7 @@ export default function ShareCardScreen() {
           accessibilityLabel="Close share card"
           accessibilityRole="button"
         >
-          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, 0.7)} weight={IconWeight.base} />
+          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, Veil.glass)} weight={IconWeight.base} />
         </PressScale>
       </View>
 
@@ -513,7 +513,7 @@ const s = StyleSheet.create({
     marginHorizontal: Spacing[6],
   },
   card: {
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     overflow: 'hidden',
     // Drawn outside the layout, so dark cards stand out and the words still
     // wrap exactly where they do in the image.
@@ -561,7 +561,7 @@ const s = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: Radius.full,
-    backgroundColor: alpha(Fixed.black, 0.6),
+    backgroundColor: alpha(Fixed.black, Veil.muted),
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },

@@ -21,7 +21,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { elevated } from '@/constants/shadows';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { alpha } from './utils';
 import { Tint } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
@@ -139,7 +139,7 @@ export function Card({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     overflow: 'hidden',
   },
 });

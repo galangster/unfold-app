@@ -45,7 +45,7 @@ import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
 import { PressOpacity, Spacing, IconSize, Size } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 function EndedTimerNotice({
@@ -67,7 +67,7 @@ function EndedTimerNotice({
         justifyContent: 'space-between',
         paddingHorizontal: Spacing['3.5'],
         paddingVertical: Spacing['2.5'],
-        borderRadius: Radius.card,
+        borderRadius: Corner.card,
         backgroundColor: colors.backgroundElevated,
       }}
     >
@@ -247,7 +247,7 @@ function EnabledAmbientSoundOverlay() {
             left: 16 + insets.left,
             padding: Spacing['3.5'],
             backgroundColor: colors.backgroundElevated,
-            borderRadius: Radius.card,
+            borderRadius: Corner.card,
           }}
         >
           <AmbientText style={{ fontFamily: FontFamily.ui, color: colors.accent }}>

@@ -31,7 +31,7 @@ import {
   type BibleBookInfo,
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
@@ -300,7 +300,7 @@ export function BookChapterNavigator({
   const showSearchLoading = shouldSearch && isSearching;
 
   const chipBg = colors.inputBackgroundFocused;
-  const bookChipBg = alpha(colors.text, isDark ? Tint.whisper : Tint.whisper);
+  const bookChipBg = alpha(colors.text, Tint.whisper);
 
   // ── Render: Search bar ────────────────────────────────────────────────
 
@@ -613,9 +613,9 @@ const styles = StyleSheet.create({
     padding: Spacing[1],
   },
   closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
+    width: Size.small,
+    height: Size.small,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3'],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     marginBottom: Spacing[1],
   },
   suggestionIcon: { marginRight: Spacing['2.5'] },
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
     minHeight: Size.touch,
     paddingVertical: Spacing[3],
     paddingHorizontal: Spacing['2'],
-    borderRadius: Radius.sm,
+    borderRadius: Corner.chipSmall,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing[1],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.chipCell,
     alignItems: 'center',
     justifyContent: 'center',
   },

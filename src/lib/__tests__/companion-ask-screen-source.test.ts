@@ -136,7 +136,7 @@ describe('Companion action row chrome', () => {
     expect(actionsSource).toContain('[4, 0]');
     expect(actionsSource).toContain('BackdropBlur');
     expect(actionsSource).toContain("Platform.OS !== 'ios'");
-    expect(actionsSource).toContain('const HIT = 44');
+    expect(actionsSource).toContain('const HIT = Size.touch');
     expect(actionsSource).toMatch(/width: HIT/);
     expect(actionsSource).toMatch(/height: HIT/);
   });

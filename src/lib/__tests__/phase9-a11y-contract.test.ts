@@ -43,8 +43,8 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(source).toContain('New chat');
     expect(source).toContain('numberOfLines={2}');
     expect(source).toContain('clearLabel="Clear search"');
-    expect(source).toContain('width: 44');
-    expect(source).toContain('height: 44');
+    expect(source).toContain('width: Size.touch');
+    expect(source).toContain('height: Size.touch');
     expect(source).toContain('accessibilityElementsHidden={activeActionConversation != null}');
     expect(source).toContain("importantForAccessibility={activeActionConversation ? 'no-hide-descendants' : 'auto'}");
     expect(source).toContain('keyboardShouldPersistTaps="handled"');
@@ -63,16 +63,16 @@ describe('Phase 9 accessibility source contracts', () => {
 
     const segmentSource = readSource('src/components/ui/SegmentButton.tsx');
 
-    expect(segmentSource).toContain('minHeight: 44');
-    expect(stepperSource).toContain('width: 44');
-    expect(stepperSource).toContain('height: 44');
+    expect(segmentSource).toContain('minHeight: Size.touch');
+    expect(stepperSource).toContain('width: Size.touch');
+    expect(stepperSource).toContain('height: Size.touch');
     expect(appearanceSource).toContain('accessibilityRole="button"');
     expect(appearanceSource).toContain('accessibilityLabel={accessibilityLabel}');
     expect(segmentSource).toContain('accessibilityState={{ selected }}');
     expect(appearanceSource).toContain('accessibilityState={{ disabled: false }}');
     expect(appearanceSource).toContain('accessibilityRole="adjustable"');
 
-    expect(libraryRowSource).toContain('minHeight: 44');
+    expect(libraryRowSource).toContain('minHeight: Size.touch');
     expect(libraryRowSource).toContain('accessibilityRole="button"');
     expect(libraryRowSource).toContain('accessibilityLabel={accessibilityLabel');
     expect(libraryRowSource).toContain('accessibilityState={{ disabled: false }}');

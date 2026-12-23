@@ -36,8 +36,8 @@ import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { Duration, Ease, Spring, Narrative, Loop } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -783,7 +783,7 @@ function ScreenPricing({
       <View style={styles.screen3Header}>
         <ExpoImage
           source={require('../../../assets/icon-paywall.png')}
-          style={{ width: 32, height: 32, opacity: 0.9 }}
+          style={{ width: Size.small, height: Size.small, opacity: 0.9 }}
           contentFit="contain"
           tintColor={colors.accent}
           cachePolicy="memory-disk"
@@ -1906,7 +1906,7 @@ const styles = StyleSheet.create({
   screen2Root: {
     flexGrow: 1,
     paddingVertical: Spacing['6'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1958,7 +1958,7 @@ const styles = StyleSheet.create({
   // ------- Screen 3 -------
   screen3Content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['3'],
     paddingBottom: Spacing['4'],
     gap: Spacing['5'],
@@ -1996,7 +1996,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     padding: Spacing['4'],
   },
   stackDotsRow: {
@@ -2022,7 +2022,7 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   pricingCard: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
     justifyContent: 'center',
@@ -2048,7 +2048,7 @@ const styles = StyleSheet.create({
 
   // ------- Bottom CTA -------
   bottomSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   ctaContainer: {
@@ -2073,7 +2073,7 @@ const styles = StyleSheet.create({
   ctaButton: {
     minHeight: Size.touch,
     paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.buttonCompact,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',

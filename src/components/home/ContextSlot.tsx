@@ -8,8 +8,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
@@ -95,7 +95,7 @@ function ResumeCard({
           styles.resumeContainer, elevated('md', isDark),
           {
             backgroundColor: Platform.OS === 'ios'
-              ? alpha(colors.backgroundElevated, isDark ? 0.8 : Veil.dense)
+              ? alpha(colors.backgroundElevated, isDark ? Veil.glass : Veil.dense)
               : alpha(colors.backgroundElevated, Veil.nearly),
             borderColor: alpha(colors.accent, isDark ? Tint.ring : Tint.edge),
             shadowColor: colors.accent,
@@ -249,19 +249,19 @@ export function ContextSlot({
 
 const styles = StyleSheet.create({
   cardPadding: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['3'],
   },
   resumeContainer: {
     position: 'relative',
     overflow: 'visible',
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     borderWidth: Stroke.strong,
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['4'],
   },
   resumeBlur: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     overflow: 'hidden',
   },
   resumeContent: {

@@ -34,8 +34,8 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { Ease, Duration, Spring } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -378,10 +378,10 @@ export function AudioPlayerSheet() {
 
 const styles = StyleSheet.create({
   sheetBackground: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['1'],
     paddingBottom: Spacing['6'],
   },
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   scrubberTouchArea: {
-    height: Spacing['8'],
+    height: Size.small,
     justifyContent: 'center',
   },
   scrubberTrack: {

@@ -16,9 +16,9 @@ import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     gap: Spacing['4'],
   },
   reference: {
@@ -949,7 +949,7 @@ const styles = StyleSheet.create({
   },
   choice: {
     minHeight: Size.touch,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     borderWidth: Stroke.line,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
   pickerRow: {
     minHeight: Size.touch,
     borderWidth: Stroke.hair,
-    borderRadius: Radius.md,
+    borderRadius: Corner.cardNested,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     justifyContent: 'center',

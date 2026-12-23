@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, TextAaIcon } from '@/components/icons';
-import { Spacing } from '@/constants/spacing';
+import { Page } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import { areNotificationsEnabled } from '@/lib/notifications';
@@ -77,5 +77,5 @@ export function SettingsDoors() {
 }
 
 const styles = StyleSheet.create({
-  block: { paddingHorizontal: Spacing['6'] },
+  block: { paddingHorizontal: Page.gutter },
 });

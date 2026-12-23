@@ -40,8 +40,8 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -238,7 +238,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
 
 const verseNoteStyles = StyleSheet.create({
   card: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     padding: Spacing['4'],
     marginBottom: Spacing['2.5'],
     borderWidth: Stroke.line,
@@ -357,8 +357,8 @@ const FAB_EDGE_OFFSET = 24;
 const fabStyles = StyleSheet.create({
   container: {
     position: 'absolute',
-    width: 52,
-    height: 52,
+    width: Size.field,
+    height: Size.field,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -366,8 +366,8 @@ const fabStyles = StyleSheet.create({
     zIndex: 100,
   },
   touchable: {
-    width: 52,
-    height: 52,
+    width: Size.field,
+    height: Size.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1406,7 +1406,7 @@ export default function JournalHubScreen() {
               {/* WR-07: reflections search results (non-virtualized — notebook
                   rows are the only FlatList-virtualized data by design) */}
               {isSearchingReflections && (
-                <View style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['5'] }}>
+                <View style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['5'] }}>
                   {filteredEntries.length === 0 ? (
                     <JournalNoResults
                       message={`No reflections match “${searchQuery}”.`}
@@ -1649,7 +1649,7 @@ export default function JournalHubScreen() {
                     alignItems: 'center',
                     alignSelf: 'flex-end',
                     gap: Spacing[1],
-                    paddingHorizontal: Spacing['6'],
+                    paddingHorizontal: Page.gutter,
                     marginTop: Spacing['2'],
                   }}
                 >
@@ -1666,7 +1666,7 @@ export default function JournalHubScreen() {
                   footer) so "no notes match" never contradicts visible rows. */}
               {filteredNotes.length === 0 && !(searchQuery.trim() && verseNoteMatches.length > 0) && (
                     !searchQuery.trim() && activeFolderId === null && currentParentId === null ? (
-                      <View style={{ paddingHorizontal: Spacing['6'] }}>
+                      <View style={{ paddingHorizontal: Page.gutter }}>
                         <NotebookEmptyState onCreateNote={handleCreateNote} />
                       </View>
                     ) : searchQuery.trim() ? (
@@ -1824,7 +1824,7 @@ export default function JournalHubScreen() {
 
 const mainStyles = StyleSheet.create({
   headerRow: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['2'],
     flexDirection: 'row',
@@ -1865,7 +1865,7 @@ const mainStyles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   segmentContainer: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['4'],
     marginBottom: Spacing['4'],
   },
@@ -1875,12 +1875,12 @@ const mainStyles = StyleSheet.create({
   empty: { paddingVertical: Spacing['8'] },
   clearSearch: { marginTop: Spacing['5'] },
   notesListContainer: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
 });
 
 const todayCardStyles = StyleSheet.create({
-  card: { marginHorizontal: Spacing['6'], marginTop: Spacing['5'], borderRadius: Radius.md, borderWidth: Stroke.line, overflow: 'hidden' },
+  card: { marginHorizontal: Page.gutter, marginTop: Spacing['5'], borderRadius: Corner.cardNested, borderWidth: Stroke.line, overflow: 'hidden' },
   row: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
   text: { flex: 1, gap: Spacing['1'] },
   title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
@@ -1892,7 +1892,7 @@ const todayCardStyles = StyleSheet.create({
 
 const archiveStyles = StyleSheet.create({
   archiveSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['7'],
   },
   libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
@@ -1908,7 +1908,7 @@ const archiveStyles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   monthHeader: {
-    minHeight: 48,
+    minHeight: Size.large,
     paddingTop: Spacing['5'],
     paddingBottom: Spacing['2'],
     flexDirection: 'row',

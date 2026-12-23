@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { GLASS } from '@/constants/today-surfaces';
 import { alpha } from './utils';
 import { Fixed } from '@/constants/colors';
@@ -19,7 +19,7 @@ type Props = {
 export function GlassSurface({
   children,
   style,
-  radius = Radius.xl,
+  radius = Corner.cardLead,
   testID,
   blurTestID = 'glass-surface-blur',
   ...rest

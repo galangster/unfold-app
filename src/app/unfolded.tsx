@@ -41,8 +41,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page } from '@/constants/spacing';
 import { Duration, Loop, Narrative, Ease, Delay, beat } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
@@ -1294,7 +1294,7 @@ const s = StyleSheet.create({
   // ─── Card area ───
   cardArea: {
     flex: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   cardContent: {
     flexGrow: 1,
@@ -1471,7 +1471,7 @@ const s = StyleSheet.create({
     backgroundColor: alpha(DarkColors.accent, Tint.soft),
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3'],
-    borderRadius: Radius.xl,
+    borderRadius: Corner.chip,
     borderWidth: Stroke.line,
     borderColor: alpha(DarkColors.accent, Tint.wash),
   },
@@ -1532,7 +1532,7 @@ const s = StyleSheet.create({
   },
   barFill: {
     height: '100%',
-    borderRadius: Radius.xs,
+    borderRadius: Corner.trackThick,
   },
   barCount: {
     fontFamily: FontFamily.ui,
@@ -1560,7 +1560,7 @@ const s = StyleSheet.create({
     width: '100%',
     height: '80%',
     backgroundColor: DarkColors.fillSubtle,
-    borderRadius: Radius.xs,
+    borderRadius: Corner.trackThick,
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -1580,7 +1580,7 @@ const s = StyleSheet.create({
   wordBlock: {
     alignItems: 'center',
     paddingVertical: Spacing['4'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginVertical: Spacing['3'],
   },
   wordLabel: {
@@ -1600,7 +1600,7 @@ const s = StyleSheet.create({
     gap: Spacing['1.5'],
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['2'],
-    borderRadius: Radius.xl,
+    borderRadius: Corner.chip,
     marginTop: Spacing['2'],
   },
   streakBadgeText: {
@@ -1613,7 +1613,7 @@ const s = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   finaleBurst: {
     top: '40%',

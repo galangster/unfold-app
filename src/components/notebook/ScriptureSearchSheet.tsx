@@ -48,8 +48,8 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Delay, Duration, Ease } from '@/constants/animations';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
@@ -425,7 +425,7 @@ export function ScriptureSearchSheet({
 
 const sheetStyles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing[1],
   },
   header: {
@@ -435,7 +435,7 @@ const sheetStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   headerPad: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing[1],
   },
   headerTitle: {
@@ -445,8 +445,8 @@ const sheetStyles = StyleSheet.create({
     flex: 1,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -478,7 +478,7 @@ const sheetStyles = StyleSheet.create({
   },
   previewCard: {
     borderWidth: Stroke.hair,
-    borderRadius: Radius.md,
+    borderRadius: Corner.cardNested,
     padding: Spacing['4'],
     marginBottom: Spacing['4'],
   },

@@ -70,8 +70,8 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
-import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
@@ -620,8 +620,8 @@ export function AmbientSoundSheet({
           ...placement,
           height: sheetHeight,
           backgroundColor: colors.backgroundElevated,
-          borderTopLeftRadius: Radius['2xl'],
-          borderTopRightRadius: Radius['2xl'],
+          borderTopLeftRadius: Corner.sheet,
+          borderTopRightRadius: Corner.sheet,
           overflow: 'hidden',
           ...elevated('sheet', isDark),
         }}
@@ -737,12 +737,12 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: Fixed.scrim },
   sheetChrome: { position: 'relative' },
   sheetHandleHit: { minHeight: Spacing[6] },
-  sheetContent: { paddingHorizontal: Spacing[6] },
+  sheetContent: { paddingHorizontal: Page.gutter },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: Size.touch,
-    paddingHorizontal: Spacing[6],
+    paddingHorizontal: Page.gutter,
   },
   // Both line up with the edges of the list below.
   headerBack: { marginLeft: -Spacing['2.5'] },
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[3],
-    minHeight: 52,
+    minHeight: Size.field,
     paddingVertical: Spacing[2],
   },
   songNumber: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, flexShrink: 0 },

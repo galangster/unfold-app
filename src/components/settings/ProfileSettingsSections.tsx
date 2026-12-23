@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
@@ -241,7 +241,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
 
 const styles = StyleSheet.create({
   sectionBlock: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing['5'], marginTop: Spacing['2'] },
   legalLink: { minHeight: Size.touch, justifyContent: 'center' },

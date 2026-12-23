@@ -11,16 +11,16 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { logger } from '@/lib/logger';
 import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
 import { alpha, renderIcon } from './utils';
+import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
 
 const SIZE_CONFIG = {
   hero: {
-    height: Spacing[14],
+    height: Size.action,
     paddingHorizontal: Spacing[4],
     paddingVertical: Spacing[4],
     iconSize: Spacing[6],
@@ -63,11 +63,11 @@ const SIZE_CONFIG = {
     typography: Typography.uiHero,
   },
   lg: {
-    height: 52,
+    height: Size.field,
     paddingHorizontal: Spacing[6], // 24
     paddingVertical: Spacing[3], // 12
     iconSize: IconSize.xl,
-    radius: Radius.lg, // 16
+    radius: Corner.button, // 16
     typography: Typography.uiLg,
   },
   md: {
@@ -75,15 +75,15 @@ const SIZE_CONFIG = {
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing[2], // 8
     iconSize: IconSize.lg,
-    radius: Radius.md, // 12
+    radius: Corner.buttonCompact, // 12
     typography: Typography.uiMd,
   },
   sm: {
-    height: 32,
+    height: Size.small,
     paddingHorizontal: Spacing[3], // 12
     paddingVertical: Spacing[1], // 4
     iconSize: IconSize.sm,
-    radius: Radius.sm, // 8
+    radius: Corner.buttonSmall, // 8
     typography: Typography.uiSm,
   },
 } as const;
@@ -210,11 +210,8 @@ export function Button({
   const handlePress = useCallback(
     (e: any) => {
       if (haptic) {
-        Haptics.impactAsync(
-          haptic === 'medium'
-            ? Haptics.ImpactFeedbackStyle.Medium
-            : Haptics.ImpactFeedbackStyle.Light,
-        );
+        if (haptic === 'medium') Touch.press();
+        else Touch.tap();
       }
       onPress?.(e);
     },

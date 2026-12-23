@@ -19,7 +19,7 @@ import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
 import { Ease, Duration, Spring } from '@/constants/animations';
 import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 
 type PlayerDisplay = {
   selectedTrackId: ReturnType<typeof useAmbientAudioState.getState>['selectedTrackId'];
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 68,
     borderWidth: Stroke.line,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     paddingRight: Spacing[1],
   },
   detail: {

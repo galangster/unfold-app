@@ -35,7 +35,7 @@ import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { escapeHtml, renderDevotionalInline } from './devotional-text-html';
 import { Delay, EASE_OUT_CSS, Narrative, Duration } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { TAP_MAX_MS, TAP_SLOP_PX } from './useSelectionBarOutsideTap';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
@@ -2212,7 +2212,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       margin-top: ${Spacing['11']}px;
       background: var(--box-bg);
       border: 1px solid var(--box-border);
-      border-radius: ${Radius.lg}px;
+      border-radius: ${Corner.cardPanel}px;
       padding: ${Spacing['5']}px;
       position: relative;
     }
@@ -2369,7 +2369,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     .action-btn,
     .back-btn {
       gap: ${Spacing['1']}px;
-      border-radius: ${Radius.xl}px;
+      border-radius: ${Corner.iconButtonLarge}px;
     }
     .action-btn { min-width: 60px; }
     .back-btn { width: 44px; }
@@ -2409,7 +2409,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     .color-btn .dot {
       width: 28px;
       height: 28px;
-      border-radius: ${Radius.card}px;
+      border-radius: ${Corner.card}px;
       border: 2.5px solid transparent;
       transition: transform ${Duration.fast}ms ${EASE_OUT_CSS}, border-color ${Duration.fast}ms ${EASE_OUT_CSS}, box-shadow ${Duration.fast}ms ${EASE_OUT_CSS};
       pointer-events: none;
@@ -2437,7 +2437,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       transform: translate(-50%, -50%);
       font-size: ${TypeSize.xl}px;
       font-weight: 600;
-      color: ${alpha(Fixed.black, 0.75)};
+      color: ${alpha(Fixed.black, Veil.glass)};
       line-height: 1;
       pointer-events: none;
     }

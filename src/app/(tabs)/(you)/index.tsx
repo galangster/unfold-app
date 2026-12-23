@@ -1,3 +1,4 @@
+import { Veil } from '@/constants/tint';
 import { useState, useCallback } from 'react';
 import { View, useWindowDimensions, TextInput } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -18,7 +19,7 @@ import {
   ClockCounterClockwiseIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -28,7 +29,7 @@ import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
@@ -148,7 +149,7 @@ export default function YouScreen() {
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
             style={{
-              paddingHorizontal: Spacing['6'],
+              paddingHorizontal: Page.gutter,
               paddingTop: Spacing['4'],
               paddingBottom: Spacing['5'],
               alignItems: 'center',
@@ -235,7 +236,7 @@ export default function YouScreen() {
           </Animated.View>
 
           {!isPremium && (
-            <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['5'] }}>
+            <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['5'] }}>
               <TouchableOpacity
                 accessibilityRole="button"
                 activeOpacity={PressOpacity.default}
@@ -247,7 +248,7 @@ export default function YouScreen() {
               >
                 <View
                   style={{
-                    borderRadius: Radius.xl,
+                    borderRadius: Corner.cardLead,
                     overflow: 'hidden',
                     shadowColor: colors.accent,
                     ...Glow.action,
@@ -257,7 +258,7 @@ export default function YouScreen() {
                     style={{
                       backgroundColor: colors.accent,
                       padding: Spacing[6],
-                      borderRadius: Radius.xl,
+                      borderRadius: Corner.cardLead,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -275,7 +276,7 @@ export default function YouScreen() {
                           Upgrade to Premium
                         </Text>
                       </View>
-                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, 0.67)} weight={IconWeight.on} />
+                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, Veil.muted)} weight={IconWeight.on} />
                     </View>
                   </View>
                 </View>
@@ -283,11 +284,11 @@ export default function YouScreen() {
             </View>
           )}
 
-          <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['6'] }}>
+          <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['6'] }}>
             <View
               style={{
                 backgroundColor: colors.backgroundElevated,
-                borderRadius: Radius.lg,
+                borderRadius: Corner.cardPanel,
                 borderWidth: Stroke.line,
                 borderColor: colors.border,
                 ...elevated('sm', isDark),
@@ -317,9 +318,9 @@ export default function YouScreen() {
                   >
                     <View
                       style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: Radius.chip,
+                        width: Size.compact,
+                        height: Size.compact,
+                        borderRadius: Corner.wellSmall,
                         backgroundColor: colors.buttonBackground,
                         alignItems: 'center',
                         justifyContent: 'center',

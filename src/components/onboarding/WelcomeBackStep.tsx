@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { getGreeting, getReassurance } from '@/lib/onboarding-welcome-back-copy';
@@ -49,7 +49,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
     <View
       style={{
         flex: 1,
-        paddingHorizontal: Spacing['6'],
+        paddingHorizontal: Page.gutter,
         backgroundColor: colors.background,
       }}
     >

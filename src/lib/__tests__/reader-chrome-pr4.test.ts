@@ -28,8 +28,8 @@ describe('Reader loading skeleton (#24)', () => {
 
   it('matches the reader type rhythm (title → reference → body blocks)', () => {
     // An accent-toned reference block + neutral title/body blocks.
-    expect(source).toContain('alpha(colors.accent, 0.1)');
-    expect(source).toContain('alpha(colors.text, 0.07)');
+    expect(source).toContain('alpha(colors.accent, Tint.fill)');
+    expect(source).toContain('alpha(colors.text, Tint.faint)');
   });
 
   it('is reduce-motion aware — static poster, no shimmer when reduced', () => {

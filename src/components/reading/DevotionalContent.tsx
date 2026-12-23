@@ -16,7 +16,7 @@ import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
 import { stripOuterQuotes } from '@/lib/cn';
@@ -805,7 +805,7 @@ const dcStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: Radius.sm,
+    borderRadius: Corner.rowTight,
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
     marginBottom: Spacing['5'],

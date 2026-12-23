@@ -1,4 +1,4 @@
-import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';

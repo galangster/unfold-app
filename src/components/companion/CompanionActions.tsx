@@ -22,7 +22,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
 import { Duration, Ease, Delay, SpringConfig } from '@/constants/animations';
-import { PressOpacity, Spacing, IconWeight } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { plainReply } from '@/components/companion/RichMessageText';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
@@ -31,7 +31,7 @@ import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { USER_BUBBLE_INSET } from './UserMessageBubble';
 import { Touch } from '@/lib/haptics';
 
-const HIT = 44;
+const HIT = Size.touch;
 const ICON = 18;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
 const ICON_SWAP_SPRING = SpringConfig.standard;

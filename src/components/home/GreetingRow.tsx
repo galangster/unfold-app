@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { StreakDisplay } from '@/components/StreakDisplay';
@@ -46,7 +46,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
   return (
     <View
       style={{
-        paddingHorizontal: Spacing['6'],
+        paddingHorizontal: Page.gutter,
         paddingTop: Spacing['5'],
         paddingBottom: Spacing['3'],
         flexDirection: 'row',

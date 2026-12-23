@@ -9,7 +9,7 @@ import {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -160,7 +160,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
         </View>
 
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['6'], paddingBottom: Spacing[10] }}
+          contentContainerStyle={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['6'], paddingBottom: Spacing[10] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={readableFrameStyle}>
@@ -284,7 +284,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                         style={{
                           width: 16,
                           height: 16,
-                          borderRadius: Radius.sm,
+                          borderRadius: Radius.full,
                           borderWidth: Stroke.strong,
                           borderColor: colors.textHint,
                           marginTop: Spacing[1],

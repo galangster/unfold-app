@@ -10,7 +10,7 @@ import { WarningCircleIcon, XIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   translationPill: {
     paddingHorizontal: Spacing[2],
     paddingVertical: Spacing[1],
-    borderRadius: Radius.md,
+    borderRadius: Corner.badgeLarge,
   },
   translationPillText: {
     fontFamily: FontFamily.uiMedium,
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   iconButton: {
     width: Size.touch,
     height: Size.touch,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.iconButton,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: Spacing['3'],

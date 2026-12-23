@@ -17,7 +17,7 @@ import { useHasHydrated, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_INVITATION, LIFE_CONTEXT_QUESTION } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Page } from '@/constants/spacing';
 
 /** Below this the text field would start under the main button. */
 const SHORT_SCREEN_HEIGHT = 740;
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 600, alignSelf: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3] },
   close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
-  footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingVertical: Spacing[3], gap: Spacing[1] },
-  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[8], gap: Spacing[3] },
+  footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingVertical: Spacing[3], gap: Spacing[1] },
+  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingTop: Spacing[3], paddingBottom: Spacing[8], gap: Spacing[3] },
   eyebrow: { flexShrink: 1, fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
   title: { ...Typography.onboardingHeadline },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[28] },

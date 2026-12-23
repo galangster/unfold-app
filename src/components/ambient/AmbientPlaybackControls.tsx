@@ -74,5 +74,5 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   time: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[7], marginTop: Spacing[2] },
-  button: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  button: { minWidth: Size.large, minHeight: Size.large, alignItems: 'center', justifyContent: 'center' },
 });

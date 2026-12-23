@@ -13,7 +13,7 @@ describe('onboarding selection styling', () => {
 
     const card = readSource('src/components/ui/OptionCard.tsx');
     expect(source).toContain('<OptionCard');
-    expect(card).toContain('backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground');
+    expect(card).toContain('backgroundColor: selected ? alpha(colors.accent, Tint.fill) : colors.inputBackground');
     expect(card).toContain('borderColor: selected ? colors.accent : colors.border');
     expect(source).not.toContain('colors.buttonBackgroundPressed');
     expect(source).not.toContain('colors.borderFocused');

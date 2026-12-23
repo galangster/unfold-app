@@ -7,7 +7,7 @@ import {
   TextAaIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   block: {
     gap: Spacing['3'],
     borderWidth: Stroke.hair,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['3.5'],
   },
   sectionHeaderRow: {
@@ -279,12 +279,12 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   fontRow: {
-    minHeight: 52,
+    minHeight: Size.field,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
     borderWidth: Stroke.hair,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2'],
   },

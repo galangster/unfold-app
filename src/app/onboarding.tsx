@@ -11,7 +11,6 @@ import {
   NativeScrollEvent,
   Keyboard,
   ActivityIndicator,
-  StyleSheet,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -41,8 +40,8 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
@@ -175,7 +174,7 @@ import { OptionCard } from '@/components/ui/OptionCard';
 import { PressScale } from '@/components/ui/PressScale';
 import { easeLayout } from '@/lib/ease-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
@@ -1987,7 +1986,7 @@ function OnboardingFlow() {
               Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             {/* Heading — left-aligned, scatter letter animation */}
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
@@ -2032,7 +2031,7 @@ function OnboardingFlow() {
               Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
@@ -2081,7 +2080,7 @@ function OnboardingFlow() {
               Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
@@ -2118,7 +2117,7 @@ function OnboardingFlow() {
               Touch.tap();
               advanceToNextStep();
             }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
+            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
           >
             <EmberSystem
               variant="ambient"
@@ -2181,7 +2180,7 @@ function OnboardingFlow() {
               onReady={() => setScreenReady(true)}
             />
 
-            <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Spacing['6'], opacity: screenReady ? 1 : 0 }}>
+            <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter, opacity: screenReady ? 1 : 0 }}>
               <TapPrompt color={colors.text} />
             </View>
           </TouchableOpacity>
@@ -2197,7 +2196,7 @@ function OnboardingFlow() {
           style={{ flex: 1 }}
           contentContainerStyle={{
             flexGrow: 1,
-            paddingHorizontal: Spacing['6'],
+            paddingHorizontal: Page.gutter,
             paddingTop: Spacing['4'],
             paddingBottom: Spacing['8'],
           }}
@@ -2313,7 +2312,7 @@ function OnboardingFlow() {
               }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
                     backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
@@ -2354,7 +2353,7 @@ function OnboardingFlow() {
               }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
                     backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
@@ -2392,7 +2391,7 @@ function OnboardingFlow() {
               <View style={{ paddingVertical: Spacing['7'] }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
-                    width: 56, height: 56, borderRadius: Radius.lg,
+                    width: Size.action, height: Size.action, borderRadius: Corner.cardPanel,
                     backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
@@ -2570,7 +2569,7 @@ function OnboardingFlow() {
                     marginTop: Spacing['6'],
                     padding: Spacing['4'],
                     backgroundColor: colors.inputBackground,
-                    borderRadius: Radius.md,
+                    borderRadius: Corner.cardNested,
                     borderWidth: Stroke.line,
                     borderColor: colors.border,
                   }}
@@ -2658,7 +2657,7 @@ function OnboardingFlow() {
             onEndEditing={(e) => commitName(e.nativeEvent.text)}
             placeholder={step.placeholder}
             style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
-            containerStyle={{ minHeight: 56, borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
+            containerStyle={{ minHeight: Size.action, borderRadius: Corner.fieldLarge, paddingHorizontal: Spacing['5'] }}
             autoFocus
             autoCapitalize="words"
             textContentType="givenName"
@@ -2784,7 +2783,7 @@ function OnboardingFlow() {
                 flex: isDiscoveryStep ? undefined : 1,
                 alignItems: 'stretch',
                 minHeight: isDiscoveryStep ? DISCOVERY_FIELD_HEIGHT : 200,
-                borderRadius: Radius.xl,
+                borderRadius: Corner.fieldLead,
                 ...(isDiscoveryStep
                   ? { paddingLeft: Spacing['5'], paddingRight: DISCOVERY_FIELD_HEIGHT }
                   : { padding: Spacing['5'] }),
@@ -2893,7 +2892,7 @@ function OnboardingFlow() {
 
           <View style={{
             backgroundColor: colors.inputBackground,
-            borderRadius: Radius.xl,
+            borderRadius: Corner.fieldLead,
             borderWidth: Stroke.line,
             borderColor: colors.border,
             padding: Spacing['5'],
@@ -3162,7 +3161,7 @@ function OnboardingFlow() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   backgroundColor: colors.inputBackground,
-                  borderRadius: Radius.lg,
+                  borderRadius: Corner.cardPanel,
                   borderWidth: Stroke.line,
                   borderColor: colors.border,
                   paddingVertical: Spacing['3.5'],
@@ -3358,7 +3357,7 @@ function OnboardingFlow() {
                 <Text style={{
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.base,
-                  color: alpha(colors.text, 0.65),
+                  color: alpha(colors.text, Veil.muted),
                   lineHeight: Leading[24],
                 }}>
                   {displayContent.workingRead}
@@ -3383,7 +3382,7 @@ function OnboardingFlow() {
               <Text style={{
                 fontFamily: SourceSerifFontFamily.regular,
                 fontSize: FontSize.lg,
-                color: alpha(colors.text, 0.85),
+                color: alpha(colors.text, Veil.strong),
                 lineHeight: Leading[30],
               }}>
                 "{stripOuterQuotes(displayContent.verse)}"
@@ -3409,7 +3408,7 @@ function OnboardingFlow() {
               <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ gap: Spacing['3'] }}>
                 <View style={{
                   backgroundColor: colors.inputBackground,
-                  borderRadius: Radius.xl,
+                  borderRadius: Corner.fieldLead,
                   borderWidth: Stroke.line,
                   borderColor: colors.border,
                   padding: Spacing['5'],
@@ -3859,7 +3858,7 @@ function OnboardingFlow() {
       />
       <View style={{
         backgroundColor: colors.background,
-        paddingHorizontal: Spacing['6'],
+        paddingHorizontal: Page.gutter,
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
@@ -3958,12 +3957,12 @@ function OnboardingFlow() {
       )}
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field }}>
             {currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+                style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
               >
@@ -3973,17 +3972,17 @@ function OnboardingFlow() {
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+                style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
               >
                 <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             ) : (
-              <View style={{ width: 40, height: 40 }} />
+              <View style={{ width: Size.medium, height: Size.medium }} />
             )}
 
-            <View style={{ width: 40, height: 40 }} />
+            <View style={{ width: Size.medium, height: Size.medium }} />
           </View>
 
           {/* Progress indicator — hidden on the paywall/celebration steps */}
@@ -4007,7 +4006,7 @@ function OnboardingFlow() {
               </View>
             ) : stepLayoutMode === 'selectionScroll' ? (
               <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={60 + CONTINUE_BAR_HEIGHT}>
-                <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'] }}>
+                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}>
                   <View>
                     <TypewriterText
                       text={
@@ -4037,7 +4036,7 @@ function OnboardingFlow() {
               </KeyboardAwareScrollView>
             ) : (
               <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100 + CONTINUE_BAR_HEIGHT}>
-                <View style={{ flex: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
+                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
                   <View>
                     {(isLoadingAdaptive && step?.adaptive) || (isLoadingDiagnostic && step?.id === 'diagnosticRound') ? (
                       <>
@@ -4143,7 +4142,7 @@ function OnboardingFlow() {
                   minHeight: CONTINUE_BAR_HEIGHT + continueBarInset,
                   paddingTop: Spacing['3'],
                   paddingBottom: continueBarInset,
-                  paddingHorizontal: Spacing['6'],
+                  paddingHorizontal: Page.gutter,
                   backgroundColor: colors.background,
                 }}
               >

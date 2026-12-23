@@ -5,8 +5,8 @@ import { CheckIcon, SunIcon } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -131,7 +131,7 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
         accessibilityRole="button"
         accessibilityLabel={`${streakCount} ${streakLabel} devotional rhythm. ${todayStatus} Open streak settings`}
       >
-        <GlassSurface radius={Radius.lg} style={styles.card}>
+        <GlassSurface radius={Corner.cardPanel} style={styles.card}>
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
               <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? Tint.wash : Tint.soft) }]}>
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   iconShell: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -23,7 +23,7 @@ import { markShelfContentsReady } from '@/lib/shelf-opening';
 import { getSeriesCover } from '@/lib/series-cover';
 import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
-import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { MissingContent } from '@/components/MissingContent';
@@ -132,7 +132,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
 export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
-  spreadEdge: { marginHorizontal: Spacing[6] },
+  spreadEdge: { marginHorizontal: Page.gutter },
   seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading[36] },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, justifyContent: 'center', paddingBottom: Spacing[20] },

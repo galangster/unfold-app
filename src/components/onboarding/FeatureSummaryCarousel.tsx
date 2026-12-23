@@ -9,8 +9,8 @@ import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
-import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, Page } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -235,7 +235,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                         onSubmitEditing={Keyboard.dismiss}
                         onFocus={() => { nameFocusedRef.current = true; }}
                         onBlur={() => { nameFocusedRef.current = false; }}
-                        containerStyle={{ borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
+                        containerStyle={{ borderRadius: Corner.fieldLarge, paddingHorizontal: Spacing['5'] }}
                         style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
                       />
                     </Animated.View>
@@ -248,7 +248,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
       </GestureDetector>
 
       {/* Bottom: page dots + continue button */}
-      <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}>
+      <View style={{ paddingHorizontal: Page.gutter, paddingBottom: Math.max(insets.bottom, Spacing['4']) }}>
         {/* Page dots */}
         <View
           accessible

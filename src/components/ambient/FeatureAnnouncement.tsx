@@ -29,7 +29,7 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -435,7 +435,7 @@ export function FeatureAnnouncement({
 
 const styles = StyleSheet.create({
   sheet: {
-    paddingHorizontal: Spacing[6],
+    paddingHorizontal: Page.gutter,
   },
   handle: { paddingBottom: Spacing[5] },
   close: {
@@ -475,8 +475,8 @@ const styles = StyleSheet.create({
   tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
   tasteControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing[5], marginVertical: Spacing[4] },
   play: {
-    width: 52,
-    height: 52,
+    width: Size.field,
+    height: Size.field,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -24,7 +24,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease } from '@/constants/animations';
@@ -100,7 +100,7 @@ function AnimatedChip({
           backgroundColor: colors.inputBackground,
           borderWidth: Stroke.line,
           borderColor: alpha(accentColor, Tint.line),
-          borderRadius: Radius.xl,
+          borderRadius: Corner.chip,
           paddingHorizontal: Spacing['3.5'],
           paddingVertical: Spacing['2'],
         }}

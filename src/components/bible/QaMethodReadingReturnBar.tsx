@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     minHeight: Size.touch,
-    borderRadius: Radius.xl,
+    borderRadius: Corner.toast,
     borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',

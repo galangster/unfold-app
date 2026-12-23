@@ -24,7 +24,7 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
-import { PressOpacity, Spacing, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -337,11 +337,11 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
 export default function PastDevotionalsScreen() { return <PastSeriesLibraryScreen />; }
 const styles = StyleSheet.create({
   icon: { minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
-  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[6], minHeight: Size.touch },
+  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Page.gutter, minHeight: Size.touch },
   filter: { flexDirection: 'row', gap: Spacing['2.5'], alignItems: 'center', minHeight: Size.touch },
   meta: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
-  search: { marginHorizontal: Spacing[6], marginBottom: Spacing[2] },
-  caption: { alignItems: 'center', paddingHorizontal: Spacing[6], flex: 1, paddingTop: Spacing[2] },
+  search: { marginHorizontal: Page.gutter, marginBottom: Spacing[2] },
+  caption: { alignItems: 'center', paddingHorizontal: Page.gutter, flex: 1, paddingTop: Spacing[2] },
   status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[18] },
   action: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'], paddingHorizontal: Spacing['3.5'] },
   actionText: { fontFamily: FontFamily.display, fontSize: FontSize.headline },

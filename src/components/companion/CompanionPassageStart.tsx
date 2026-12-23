@@ -10,9 +10,9 @@ import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui';
 import { CaretLeftIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import {
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['6'],
   },
   back: {
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: Size.touch,
     borderWidth: Stroke.line,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
   },

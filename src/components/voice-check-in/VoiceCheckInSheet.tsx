@@ -42,7 +42,6 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
@@ -973,7 +972,7 @@ export function VoiceCheckInSheet({
 
 const styles = StyleSheet.create({
   historyBlock: { width: '100%', gap: Spacing['2'], marginTop: Spacing['2'] },
-  historyRow: { width: '100%', minHeight: 48, borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
+  historyRow: { width: '100%', minHeight: Size.large, borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
   historyText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.sm },
   historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },

@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -387,16 +387,16 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
 });
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: Spacing['6'] },
+  container: { paddingHorizontal: Page.gutter },
   // The row runs to both screen edges, and a chip fades as it leaves.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
-  chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
+  chipRow: { gap: Spacing['2'], paddingHorizontal: Page.gutter },
   hint: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
     textAlign: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['6'],
   },
   empty: { paddingVertical: Spacing[12] },

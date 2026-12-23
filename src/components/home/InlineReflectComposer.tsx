@@ -5,7 +5,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -171,7 +171,7 @@ export function InlineReflectComposer({
   return (
     <View>
       <GlassSurface
-        radius={Radius.card}
+        radius={Corner.card}
         style={isFocused ? { borderColor: alpha(colors.accent, Tint.bold) } : undefined}
       >
         <TextInput

@@ -14,7 +14,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, Ease, stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -129,10 +129,10 @@ export default function RecentlyDeletedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['12'] },
+  content: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['12'] },
   retention: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], marginTop: Spacing['2'], marginBottom: Spacing['3'] },
   empty: { paddingTop: Spacing['12'] },
-  monthHeader: { minHeight: 48, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  monthHeader: { minHeight: Size.large, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
   monthCount: { ...Typography.cardMeta },
   noteRow: { minHeight: 122, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },

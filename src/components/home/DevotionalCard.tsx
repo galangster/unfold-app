@@ -26,8 +26,8 @@ import Animated, {
 import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
@@ -1330,12 +1330,12 @@ export function DevotionalCard({
 
 const styles = StyleSheet.create({
   root: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['5'],
   },
   nonblockingResume: {
     borderWidth: Stroke.hair,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.button,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     marginBottom: Spacing['4'],
@@ -1358,7 +1358,7 @@ const styles = StyleSheet.create({
 
   // Open editorial hero
   heroTouchable: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
   },
   heroMinHeightRelaxed: {
     minHeight: 0,
@@ -1496,7 +1496,7 @@ const styles = StyleSheet.create({
   heroActions: {
     alignSelf: 'stretch',
     width: '100%',
-    minHeight: 48,
+    minHeight: Size.large,
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['5'],
     borderRadius: Radius.full,
@@ -1560,7 +1560,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    borderRadius: Radius.bar,
+    borderRadius: Corner.track,
   },
   progressHidden: {
     display: 'none',

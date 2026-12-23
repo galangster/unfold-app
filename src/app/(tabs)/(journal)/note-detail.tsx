@@ -50,9 +50,9 @@ import {
   useKeyboard,
 } from '@10play/tentap-editor';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -222,7 +222,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     }
     blockquote {
       border: 1px solid ${alpha(colors.accent, Tint.line)};
-      border-radius: ${Radius.md}px;
+      border-radius: ${Corner.cardNested}px;
       background-color: ${alpha(colors.accent, Tint.faint)};
       padding: ${Spacing['3']}px ${Spacing['3.5']}px;
       margin: ${Spacing['2.5']}px 0;
@@ -396,7 +396,7 @@ export default function NoteDetailScreen() {
 
   // Menu state
   const [showMoreMenu, setShowMoreMenu] = useState(false);
-  const [headerFrame, setHeaderFrame] = useState({ x: 0, y: 0, width: 0, height: 52 });
+  const [headerFrame, setHeaderFrame] = useState<{ x: number; y: number; width: number; height: number }>({ x: 0, y: 0, width: 0, height: Size.field });
   const [showMoveFolderSheet, setShowMoveFolderSheet] = useState(false);
   const [showCreateFolderSheet, setShowCreateFolderSheet] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -1953,7 +1953,7 @@ const styles = StyleSheet.create({
   moreMenu: {
     position: 'absolute',
     width: 240,
-    borderRadius: Radius.md,
+    borderRadius: Corner.menu,
     borderWidth: Stroke.line,
     paddingVertical: Spacing['1.5'],
     zIndex: 1,
@@ -1970,7 +1970,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   menuDivider: {
-    height: StyleSheet.hairlineWidth,
+    height: Stroke.hair,
     marginHorizontal: Spacing['4'],
     marginVertical: Spacing['1'],
   },
@@ -1986,7 +1986,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     marginBottom: Spacing['1'],
   },
@@ -2008,7 +2008,7 @@ const styles = StyleSheet.create({
     letterSpacing: Tracking.wide,
   },
   scriptureSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     marginBottom: Spacing['1'],
     gap: Spacing['2'],
@@ -2016,12 +2016,12 @@ const styles = StyleSheet.create({
   scriptureCard: {
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.chip,
+    borderRadius: Corner.row,
     borderWidth: Stroke.hair,
   },
   titleInput: {
     ...Typography.displayLg,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['3'],
   },
@@ -2029,7 +2029,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 1.5,
     borderRadius: Radius.full,
-    marginHorizontal: Spacing['6'],
+    marginHorizontal: Page.gutter,
     marginBottom: Spacing['1'],
   },
   editorContainer: {
@@ -2041,7 +2041,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tagsSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['2'],
     paddingBottom: Spacing['6'],
   },
@@ -2053,7 +2053,7 @@ const styles = StyleSheet.create({
   tagPill: {
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['1.5'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.badgeLarge,
     borderWidth: Stroke.line,
   },
   tagPillText: {
@@ -2071,7 +2071,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing['2'],
   },
   formattingHeadingRow: {
-    minHeight: 32,
+    minHeight: Size.small,
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
@@ -2100,7 +2100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['1'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.well,
     paddingHorizontal: Spacing['1'],
   },
   toolbarIconDisabled: {

@@ -14,8 +14,8 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   scrollContent: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     gap: Spacing['2'],
     flexDirection: 'row',
     alignItems: 'center',
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: Size.touch,
     paddingHorizontal: Spacing['3.5'],
-    borderRadius: Radius.lg,
+    borderRadius: Corner.chipPanel,
     borderWidth: Stroke.line,
     flexDirection: 'row',
     alignItems: 'center',
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['2'],
     gap: Spacing[1],
   },

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, Stroke } from '@/constants/spacing';
 
 interface RecoveryButtonProps {
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.lg,
+    borderRadius: Corner.button,
     borderWidth: Stroke.line,
     marginTop: Spacing['3'],
   },

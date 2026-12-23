@@ -13,7 +13,7 @@ import { TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { PressOpacity, IconSize, Spacing, IconWeight } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
@@ -169,8 +169,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[1],
   },
   actionCircle: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

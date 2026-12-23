@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { PressScale } from '@/components/ui/PressScale';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { useSideRail } from '@/hooks/useSideRail';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
@@ -78,7 +78,7 @@ export function SideRailButton({ icon, label, hint, testID, onPress }: {
 export const sideRailGroupStyles = StyleSheet.create({
   group: {
     alignSelf: 'stretch',
-    borderRadius: Radius['2xl'],
+    borderRadius: Corner.rail,
     borderWidth: Stroke.hair,
     padding: Spacing['0.5'],
   },

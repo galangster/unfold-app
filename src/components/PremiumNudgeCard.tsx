@@ -20,7 +20,7 @@ import {
   SparkleIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
@@ -118,7 +118,7 @@ export function PremiumNudgeCard({
   const glassBackground = isBanner
     ? alpha(colors.backgroundElevated, Veil.half)
     : Platform.OS === 'ios'
-      ? alpha(colors.backgroundElevated, isDark ? 0.56 : 0.8)
+      ? alpha(colors.backgroundElevated, isDark ? Veil.glassDark : Veil.glass)
       : alpha(colors.backgroundElevated, Veil.dense);
   const glassBorder = alpha(colors.accent, isBanner ? Tint.fill : Tint.edge);
 
@@ -229,13 +229,13 @@ const styles = StyleSheet.create({
   container: {
     position: 'relative',
     overflow: 'visible',
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     borderWidth: Stroke.line,
     padding: Spacing['5'],
     ...Glow.card,
   },
   glassBlur: {
-    borderRadius: Radius.xl,
+    borderRadius: Corner.cardLead,
     overflow: 'hidden',
   },
   bannerContainer: {
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 38,
     height: 38,
-    borderRadius: Radius.md,
+    borderRadius: Corner.well,
     borderWidth: Stroke.line,
     justifyContent: 'center',
     alignItems: 'center',

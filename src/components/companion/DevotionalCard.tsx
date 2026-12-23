@@ -3,13 +3,13 @@
  * Shows day number, date, title, and scripture.
  * Tapping navigates to the referenced devotional day or journal.
  */
-import { View, StyleSheet } from "react-native";
+import { View } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from "expo-router";
 import { useTheme } from "@/lib/theme";
 import { alpha } from "@/components/ui";
 import { PressScale } from "@/components/ui/PressScale";
-import { Radius } from "@/constants/radius";
+import { Corner } from '@/constants/radius';
 import { PressOpacity, Spacing } from "@/constants/spacing";
 import { FontFamily, FontSize } from "@/constants/fonts";
 import type { DeepLinkData } from "@/lib/parse-deep-links";
@@ -54,7 +54,7 @@ export function DevotionalCard({ data }: Props) {
       accessibilityLabel={`Open Day ${data.dayNumber} ${data.type === "journal" ? "journal entry" : "reading"}, ${data.preview.title}`}
       style={{
         backgroundColor: alpha(colors.accent, Tint.faint),
-        borderRadius: Radius.md,
+        borderRadius: Corner.cardNested,
         paddingHorizontal: Spacing['3'],
         paddingVertical: Spacing['2'],
         marginTop: Spacing['3'],

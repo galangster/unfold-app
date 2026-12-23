@@ -6,8 +6,8 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -425,7 +425,7 @@ const s = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
     paddingBottom: Spacing['3.5'],
   },
@@ -444,7 +444,7 @@ const s = StyleSheet.create({
   translationPill: {
     paddingHorizontal: Spacing[2],
     paddingVertical: Spacing['0.5'],
-    borderRadius: Radius.tag,
+    borderRadius: Corner.badge,
   },
   translationPillText: {
     fontFamily: FontFamily.uiMedium,
@@ -460,16 +460,16 @@ const s = StyleSheet.create({
     marginRight: -Spacing['1.5'],
   },
   iconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
+    width: Size.small,
+    height: Size.small,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveBtn: {
     minWidth: 64,
     height: Size.touch,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.button,
     paddingHorizontal: Spacing['2'],
     flexDirection: 'row',
     alignItems: 'center',
@@ -483,7 +483,7 @@ const s = StyleSheet.create({
 
   // ─── Scroll ─────────────────────────────────────
   scroll: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   scrollContent: {
     paddingBottom: Spacing['12'],
@@ -513,7 +513,7 @@ const s = StyleSheet.create({
     gap: Spacing['2.5'],
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.buttonCompact,
     borderWidth: Stroke.hair,
     marginBottom: Spacing['3'],
   },
@@ -538,7 +538,7 @@ const s = StyleSheet.create({
     gap: Spacing['2.5'],
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.buttonCompact,
   },
   readCtaText: {
     fontFamily: FontFamily.uiMedium,

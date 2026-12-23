@@ -7,7 +7,7 @@ import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceCo
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   bibleBlock: {
     gap: Spacing['4'],
     borderWidth: Stroke.hair,
-    borderRadius: Radius.lg,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['3.5'],
   },
   groupTitle: {

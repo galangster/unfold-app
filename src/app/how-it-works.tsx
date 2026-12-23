@@ -28,8 +28,8 @@ import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/compone
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
@@ -314,14 +314,14 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopLeftRadius: Radius.xs, borderBottomLeftRadius: Radius.xs,
+          borderTopLeftRadius: Corner.trackThick, borderBottomLeftRadius: Corner.trackThick,
           borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'right center',
         }, leftCover]}>
           {/* Page inside left cover */}
           <Animated.View style={[{
             position: 'absolute', right: 3, top: 6, bottom: 6, left: 6,
-            backgroundColor: accent, borderRadius: Radius.bar,
+            backgroundColor: accent, borderRadius: Corner.track,
           }, pagesOpacity]}>
             {/* Text lines */}
             <Animated.View style={linesOpacity}>
@@ -345,14 +345,14 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopRightRadius: Radius.xs, borderBottomRightRadius: Radius.xs,
+          borderTopRightRadius: Corner.trackThick, borderBottomRightRadius: Corner.trackThick,
           borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'left center',
         }, rightCover]}>
           {/* Page inside right cover */}
           <Animated.View style={[{
             position: 'absolute', left: 3, top: 6, bottom: 6, right: 6,
-            backgroundColor: accent, borderRadius: Radius.bar,
+            backgroundColor: accent, borderRadius: Corner.track,
           }, pagesOpacity]}>
             <Animated.View style={linesOpacity}>
               <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
@@ -688,8 +688,8 @@ function InfinityIcon({ accent }: { accent: string }) {
           {/* Soft glow that follows the trace point */}
           <Animated.View style={[{
             position: 'absolute',
-            width: 32,
-            height: 32,
+            width: Size.small,
+            height: Size.small,
             borderRadius: Radius.full,
             backgroundColor: accent,
           }, glowStyle]} />
@@ -914,14 +914,14 @@ function HowItWorksPages() {
               activeOpacity={PressOpacity.default}
               onPress={handleSwipeRight}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
+              style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
               accessibilityLabel="Go back"
               accessibilityRole="button"
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           ) : (
-            <View style={{ width: 40, height: 40 }} />
+            <View style={{ width: Size.medium, height: Size.medium }} />
           )}
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
@@ -975,7 +975,7 @@ function HowItWorksPages() {
         </GestureDetector>
 
         {/* Bottom: page dots + continue button */}
-        <View style={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] }]}>
+        <View style={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingBottom: Spacing['6'] }]}>
           {/* Page dots */}
           <View
             accessible

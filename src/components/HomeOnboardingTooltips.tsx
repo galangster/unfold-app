@@ -22,7 +22,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 
 import { buildBubblePath } from '@/lib/bubble-path';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
@@ -36,7 +36,7 @@ import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -331,7 +331,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const tooltipBg = colors.backgroundElevated;
   const tooltipBodyColor = colors.textMuted;
   const tooltipBorder = colors.border;
-  const spotlightStroke = alpha(colors.accent, isDark ? 0.62 : 0.34);
+  const spotlightStroke = alpha(colors.accent, isDark ? Veil.muted : Tint.ring);
   const spotlightHalo = alpha(colors.accent, isDark ? Tint.wash : Tint.fill);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
 
@@ -372,16 +372,16 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
     ),
   );
   const arrowCenterX = Math.max(
-    Radius.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
+    Corner.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
     Math.min(
       targetRect.x + targetRect.width / 2 - tooltipLeft,
-      tooltipWidth - Radius.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
+      tooltipWidth - Corner.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
     ),
   );
   const tooltipBubblePath = buildBubblePath({
     width: tooltipWidth,
     height: activeHeight,
-    radius: Radius.card,
+    radius: Corner.card,
     tail: {
       edge: arrowDirection === 'up' ? 'top' : 'bottom',
       centerX: arrowCenterX,

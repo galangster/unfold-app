@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { AppState, View, TextInput, Keyboard, StyleSheet, TouchableOpacity } from 'react-native';
+import { AppState, View, TextInput, Keyboard, TouchableOpacity } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, {
@@ -13,7 +13,7 @@ import Animated, {
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
 import {
@@ -911,7 +911,7 @@ function ReflectionQuestionCard({
             testID={`reflection-input-${index}`}
             style={{
               backgroundColor: isFocused ? colors.inputBackgroundFocused : colors.inputBackground,
-              borderRadius: Radius.md,
+              borderRadius: Corner.field,
               borderWidth: Stroke.hair,
               borderColor: isFocused ? (colors.borderFocused ?? colors.accent) : colors.border,
               paddingVertical: Spacing['3'],
