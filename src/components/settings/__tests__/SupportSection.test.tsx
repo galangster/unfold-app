@@ -160,7 +160,7 @@ describe('SupportSection Support ID', () => {
 
   it('copies the exact trusted ID only after an explicit accessible tap', async () => {
     const tree = createSection();
-    const row = tree.root.findByProps({ accessibilityLabel: 'Copy Support ID' });
+    const row = tree.root.findAll((node: { props: Record<string, unknown> }) => node.props.accessibilityLabel === 'Copy Support ID' && node.props.accessibilityRole === 'button')[0];
 
     expect(row.props.accessibilityRole).toBe('button');
     expect(row.props.accessibilityHint).toBe('Copies the identifier used to find your subscription account.');

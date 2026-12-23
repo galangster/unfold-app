@@ -3584,6 +3584,7 @@ function OnboardingFlow() {
       return (
         <CommitmentStep
           step="choose"
+          commitmentLevel={commitmentLevel}
           colors={colors}
           onSelect={(level) => {
             setCommitmentLevel(level);

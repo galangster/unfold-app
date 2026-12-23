@@ -18,7 +18,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
@@ -29,7 +29,7 @@ import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { SettingsIcon, SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
-import { PressScale } from '@/components/ui/PressScale';
+import { Button } from '@/components/ui/Button';
 import { Fixed } from '@/constants/colors';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
@@ -228,28 +228,20 @@ export function SupportSection() {
               {supportId ? shortenSupportId(supportId) : 'For account help'}
             </Text>
           </View>
-          <PressScale
-            activeOpacity={PressOpacity.default}
+          <Button
+            variant="secondary"
+            size="sm"
+            shape="pill"
+            haptic={false}
+            label="Copy"
+            icon={<CopyIcon weight="light" />}
             onPress={handleCopySupportId}
-            accessibilityRole="button"
             testID="copy-support-id"
             accessibilityLabel="Copy Support ID"
             accessibilityHint="Copies the identifier used to find your subscription account."
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: Spacing['1.5'],
-              minHeight: 36,
-              marginLeft: Spacing['3'],
-              paddingHorizontal: Spacing['3'],
-              borderRadius: Radius.full,
-              backgroundColor: colors.buttonBackground,
-            }}
-          >
-            <CopyIcon size={IconSize.md} color={colors.text} weight="light" />
-            <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>Copy</Text>
-          </PressScale>
+            hitSlop={6}
+            style={{ marginLeft: Spacing['3'] }}
+          />
           {supportIdCopied && (
             // The copy hook already says "Copied" to a screen reader.
             <Animated.View
