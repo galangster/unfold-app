@@ -33,7 +33,7 @@ describe('PR4 onboarding de-slop', () => {
       expect(advanceControl).toContain('quiet={isOptionalAndEmpty}');
       expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
       // It must still be one control that says Continue / Create.
-      expect(advanceControl).toContain("isLastStep ? 'Create' : 'Continue'}");
+      expect(advanceControl).toContain("isLastStep ? 'Create my series' : 'Continue'}");
       // It follows the step content, so it is read and reached after the question.
       expect(source.indexOf('{canStepShowContinue(step.type, step.id) ? (')).toBeGreaterThan(
         source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),

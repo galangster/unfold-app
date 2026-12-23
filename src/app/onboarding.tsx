@@ -4138,8 +4138,8 @@ function OnboardingFlow() {
           </Animated.View>
 
           {/* Primary advance affordance: one accent-filled button within reach of the
-              thumb, in the same place the full-screen steps keep theirs. It appears once
-              the step can proceed, and its space is held before that so nothing moves.
+              thumb, in the same place the full-screen steps keep theirs. It is gray until
+              the step can proceed.
               Self-navigating and cinematic "tap anywhere" steps keep their own. */}
           {canStepShowContinue(step.type, step.id) ? (
             <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
@@ -4159,18 +4159,16 @@ function OnboardingFlow() {
                   colors={[alpha(colors.background, 0), colors.background]}
                   style={{ position: 'absolute', left: 0, right: 0, top: -Spacing['4'], height: Spacing['4'] }}
                 />
-                {shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type, stepId: step.id }) ? (
-                  <Animated.View entering={FadeIn.duration(Duration.fast).easing(Ease.out)}>
-                    <Button
-                      size="lg"
-                      variant={isOptionalAndEmpty ? 'ghost' : 'primary'}
-                      quiet={isOptionalAndEmpty}
-                      haptic={false}
-                      label={isOptionalAndEmpty ? 'Skip for now' : isLastStep ? 'Create' : 'Continue'}
-                      onPress={handleNext}
-                    />
-                  </Animated.View>
-                ) : null}
+                {/* In view from the start, in gray until the question has an answer. */}
+                <Button
+                  size="lg"
+                  variant={isOptionalAndEmpty ? 'ghost' : 'primary'}
+                  quiet={isOptionalAndEmpty}
+                  haptic={false}
+                  disabled={!shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type, stepId: step.id })}
+                  label={isOptionalAndEmpty ? 'Skip for now' : isLastStep ? 'Create my series' : 'Continue'}
+                  onPress={handleNext}
+                />
               </View>
             </KeyboardStickyView>
           ) : null}

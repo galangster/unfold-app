@@ -614,8 +614,17 @@ describe('optional first-run steps', () => {
       n.props?.accessibilityRole === 'radio' && n.props.accessibilityState?.checked === true);
     expect(chosen.length).toBeGreaterThan(0);
     // The last question's button makes the series.
-    const label = id === 'reminderTime' ? 'Create' : 'Continue';
+    const label = id === 'reminderTime' ? 'Create my series' : 'Continue';
     expect(root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length).toBeGreaterThan(0);
+  });
+
+  it('keeps Continue in view, and off, until about-you has an answer', async () => {
+    const root = await openAt('aboutMe');
+    const button = () => root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === 'Continue')[0] as { props: { disabled?: boolean } };
+    expect(button().props.disabled).toBe(true);
+    const field = root.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    await act(async () => field.props.onChangeText('A teacher'));
+    expect(button().props.disabled).toBe(false);
   });
 
   it('has one way on, which becomes Continue once a person is added', async () => {
