@@ -3,6 +3,15 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { ReaderOutlineSheet } from '../ReaderOutlineSheet';
 import type { DevotionalDay } from '@/lib/store';
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: () => ({}),
+  useSharedValue: (value: unknown) => ({ value }),
+  withTiming: (value: unknown) => value,
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
+}));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ Sheet: ({ children }: { children: React.ReactNode }) => children }));
