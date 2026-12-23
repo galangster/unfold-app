@@ -1579,10 +1579,10 @@ export default function JournalHubScreen() {
                       activeOpacity={PressOpacity.default}
                       onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
                       accessibilityRole="link"
-                      accessibilityLabel="See all studies"
+                      accessibilityLabel="Past series"
                       style={archiveStyles.viewAllAction}
                     >
-                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
+                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>Past series</Text>
                       <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
                     </TouchableOpacity>
                   </View>
