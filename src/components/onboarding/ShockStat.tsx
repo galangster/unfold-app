@@ -167,7 +167,7 @@ function Figure({ value, words, startDelay, wordsDelay, colors, reducedMotion }:
 }) {
   return (
     <View accessible accessibilityLabel={`${value} ${words}`}>
-      <TypewriterNumber text={value} startDelay={reducedMotion ? 0 : startDelay} fontSize={56} colors={colors} />
+      <TypewriterNumber text={value} startDelay={reducedMotion ? 0 : startDelay} fontSize={FontSize['6xl']} colors={colors} />
       <AnimatedText
         entering={reducedMotion ? undefined : FadeIn.delay(wordsDelay).duration(Duration.slow).easing(Ease.out)}
         style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.text, lineHeight: Leading[26] }}
