@@ -652,6 +652,48 @@ describe('DevotionalCard completed-day hold while editing', () => {
     jest.useRealTimers();
   });
 
+  it.each([
+    ['today', makeCompleteTodayState({ dayData: makeDayData({ dayNumber: 3 }) })],
+    ['tomorrow-locked', makeTomorrowLockedState({ completedDayData: makeDayData({ dayNumber: 3 }) })],
+  ])('takes in words saved elsewhere while the %s field is held for editing', (_name, state) => {
+    const card = () => <DevotionalCard state={{ ...state }} seriesId="dev-1" progressIdentity="account-a" />;
+    mockStoreState.journalEntries = [makeJournalEntry({ dayNumber: 3, content: 'Mine.' })];
+    const tree = renderInAct(card());
+    const field = () => tree.root.findByProps({ testID: 'home-reflect-composer' });
+    act(() => { field().props.onFocus(); });
+    mockStoreState.journalEntries = [makeJournalEntry({ dayNumber: 3, content: 'Mine. From the iPad.' })];
+    act(() => { tree.update(card()); });
+    expect(field().props.value).toBe('Mine. From the iPad.');
+    act(() => { tree.unmount(); });
+    mockStoreState.journalEntries = [];
+  });
+
+  it('keeps words saved elsewhere when they finish the reflection and take the field away', () => {
+    jest.useFakeTimers();
+    const onSaveFreeWrite = jest.fn();
+    const state = makeTomorrowLockedState({
+      completedDayData: makeDayData({ dayNumber: 3, reflectionQuestions: ['What stood out?'] }),
+      onSaveFreeWrite,
+    });
+    const card = () => <DevotionalCard state={{ ...state }} seriesId="dev-1" progressIdentity="account-a" />;
+    mockStoreState.journalEntries = [makeJournalEntry({ dayNumber: 3, content: 'Mine.' })];
+    const tree = renderInAct(card());
+    const field = () => tree.root.findByProps({ testID: 'home-reflect-composer' });
+    act(() => { field().props.onFocus(); field().props.onChangeText('Mine. Typing'); });
+    mockStoreState.journalEntries = [makeJournalEntry({
+      dayNumber: 3,
+      content: 'Mine. From the iPad.',
+      questionResponses: [{ question: 'What stood out?', response: 'Hope' }],
+    })];
+    act(() => { tree.update(card()); });
+    expect(onSaveFreeWrite).toHaveBeenCalledTimes(1);
+    expect(onSaveFreeWrite.mock.calls[0][1]).toContain('Typing');
+    expect(onSaveFreeWrite.mock.calls[0][1]).toContain('From the iPad.');
+    act(() => { tree.unmount(); });
+    mockStoreState.journalEntries = [];
+    jest.useRealTimers();
+  });
+
   it('defers same-day save presentation until blur without replacing in-flight typing', () => {
     const onSaveFreeWrite = jest.fn();
     const tree = renderInAct(

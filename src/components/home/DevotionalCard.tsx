@@ -951,6 +951,11 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
   // the first day, but there's nothing that prompts me").
   const completedState = state.type === 'complete-today' ? state : null;
   const lockedCompletedReflection = useCompletedDayReflection(lockedState?.devotionalId ?? '', lockedCompletedDay);
+  // `state` is held still while the reader writes. The saved words are not.
+  const { storedText, readStoredText } = useCompletedDayReflection(
+    lockedState?.devotionalId ?? seriesKey,
+    completedState ? dayData : lockedCompletedDay,
+  );
   const composer = completedState
     ? {
         dayNumber: dayData.dayNumber,
@@ -1076,6 +1081,8 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 <InlineReflectComposer
                   key={`reflect-${identityKey}:${seriesKey}:${composer.dayNumber}`}
                   initialDraft={composer.draft}
+                  storedText={storedText}
+                  readStoredText={readStoredText}
                   reflectionStatus={composer.status}
                   onSaveDraft={(text) => composer.onSave(composer.dayNumber, text)}
                   onOpenFull={() => composer.onOpenFull(composer.dayNumber)}

@@ -32,7 +32,8 @@ jest.mock('../mmkv-storage', () => {
   };
 });
 
-import { useUnfoldStore } from '../store';
+import { useUnfoldStore, type Devotional } from '../store';
+import { readReplacedSeries, recordReplacedSeries } from '../series-replacement';
 import { applyPulledUserData, LAST_PULLED_AT_KEY, pullAllUserData, resetUserDataPullForTesting, triggerUserDataPull, triggerUserDataPullAfterInFlight } from '../full-sync-pull';
 import { persistNoteSnapshot } from '../note-detail-editor';
 import { drainSyncOutbox, peekSyncOutbox, replaceSyncOutbox, resetDrainStateForTesting } from '../sync-outbox';
@@ -324,6 +325,43 @@ describe('full user-data sync', () => {
     expect(storeWrite).toBeGreaterThanOrEqual(0);
     expect(storeWrite).toBeLessThan(keys.indexOf(LAST_PULLED_AT_KEY));
     expect(mmkvStorage.getItem(LAST_PULLED_AT_KEY)).toBe('2026-07-01T12:00:00.000Z');
+  });
+
+  // A submission whose reply was lost, then dismissed: the server had it.
+  it('replaces the series the reader chose to end when the new one arrives, before the cursor is saved', async () => {
+    const replaced = {
+      id: 'old-series', title: 'Old', totalDays: 7, currentDay: 1, days: [], createdAt: '2026-06-01T08:00:00.000Z',
+      userContext: { name: '', aboutMe: '', currentSituation: '', emotionalState: '' }, generationMode: 'progressive',
+    } as unknown as Devotional;
+    useUnfoldStore.setState({ devotionals: [replaced], currentDevotionalId: 'old-series' });
+    recordReplacedSeries('old-series', '', '2026-07-01T08:00:00.000Z');
+    serveSync({
+      pull: () => ({
+        timestamp: '2026-07-01T12:00:00.000Z',
+        changes: recordsFromChanges([{
+          table: 'devotionals',
+          id: 'new-series',
+          clientUpdatedAt: '2026-07-01T08:05:00.000Z',
+          data: {
+            title: 'New', totalDays: 7, currentDay: 1, generationMode: 'progressive', createdAt: '2026-07-01T08:05:00.000Z',
+            seriesStartDate: '2026-07-01T12:00:00.000Z', archivedAt: null, archivedStateAt: null,
+          },
+          deleted: false,
+        }]),
+      }),
+    });
+    jest.mocked(mmkvStorage.setItem).mockClear();
+
+    await pullAllUserData();
+
+    const state = useUnfoldStore.getState();
+    expect(state.currentDevotionalId).toBe('new-series');
+    expect(state.devotionals.find((d) => d.id === 'old-series')?.archivedAt).toBeTruthy();
+    expect(readReplacedSeries()).toBeNull();
+    const writes = jest.mocked(mmkvStorage.setItem).mock.calls;
+    const saved = writes.findIndex(([key, value]) => key === 'unfold-storage' && String(value).includes('"currentDevotionalId":"new-series"'));
+    expect(saved).toBeGreaterThanOrEqual(0);
+    expect(saved).toBeLessThan(writes.findIndex(([key]) => key === LAST_PULLED_AT_KEY));
   });
 
   it('saves the cursor only after pulled Companion rows are written to disk', async () => {

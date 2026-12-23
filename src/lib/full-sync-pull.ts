@@ -3,6 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from './api-config';
 import { authenticatedFetch } from './device-credential';
 import { asNextPick, asTrimmedString, isAutoTrialSeries, shouldInsertPulledDevotional } from './auto-trial-series';
+import { finishConfirmedResume } from './confirmed-series-resume';
 import {
   didDevotionalLifecycleChange,
   extractDevotionalLifecycle,
@@ -12,6 +13,7 @@ import {
 import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
 import { clampCurrentDayToSeriesBoundary } from './devotional-series-boundary';
 import { isSeriesComplete } from './book-of-seasons';
+import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
@@ -702,7 +704,7 @@ function mapMessage(
   };
 }
 
-function applyMainStoreChanges(payload: SyncPullResponse): void {
+function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: boolean): void {
   const changes = payload.changes;
   const pendingByRecord = pendingClientUpdatedAtsByRecord();
   const pendingByChapter = pendingBibleReadingByChapter();
@@ -831,7 +833,7 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         next: devotionals,
         pulled: pulledCreation,
         isFinished: isSeriesComplete,
-        holdsEverySeries: true,
+        holdsEverySeries,
       }),
       // Journal rows the server minted before entry ids were day-derived still
       // carry random ids, so upserting them by id alone re-creates exactly the
@@ -1029,9 +1031,9 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
   });
 }
 
-export function applyPulledUserData(payload: SyncPullResponse): void {
+export function applyPulledUserData(payload: SyncPullResponse, { holdsEverySeries = true } = {}): void {
   rememberPulledProfile(payload.changes.users);
-  applyMainStoreChanges(payload);
+  applyMainStoreChanges(payload, holdsEverySeries);
   applyCompanionChanges(payload);
 }
 
@@ -1059,7 +1061,15 @@ export function applyServerConflictRecords(results: SyncPushResult[]): void {
     if (result.serverUpdatedAt > timestamp) timestamp = result.serverUpdatedAt;
   }
   if (Object.keys(changes).length === 0) return;
-  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() });
+  // These rows answer one push. A series started on another device can still be
+  // missing here, so they cannot prove which held series the server writes:
+  // Today would settle on an older live series and stay there.
+  const before = useUnfoldStore.getState().currentDevotionalId;
+  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() }, { holdsEverySeries: false });
+  // The answer ended the series Today showed. Only a full sync can name the next one.
+  if (before && !useUnfoldStore.getState().currentDevotionalId) {
+    void triggerUserDataPullAfterInFlight('current-series-ended');
+  }
 }
 
 export async function pullAllUserData(options: PullAllUserDataOptions = {}): Promise<SyncPullResponse> {
@@ -1097,10 +1107,13 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     const payload = await response.json() as SyncPullResponse;
     assertSyncSessionCurrent(session, 'sync pull');
     applyPulledUserData(payload);
+    finishConfirmedResume();
     // The cursor moves only once the pulled rows are on disk, in both stores
     // the pull writes. Their writes wait up to a few seconds, and a kill in
     // that window with the cursor already saved would skip those rows on
     // every later pull.
+    // A replacement the pull brought is part of what must be on disk.
+    landReplacementFoundByPull();
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, payload.timestamp);

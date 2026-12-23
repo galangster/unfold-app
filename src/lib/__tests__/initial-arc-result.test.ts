@@ -54,15 +54,17 @@ import {
 import {
   DEFAULT_SERIES_TITLE,
   applyInitialArcResult,
+  landReplacementFoundByPull,
   settleInflightInitialArcWatch,
 } from '../initial-arc-result';
+import { applyPulledDevotionalContentToDevotionals } from '../devotional-pulled-content';
 import { extractBookFromReference } from '../devotional-service';
 import { captureSyncSession } from '../generation-session';
 import { mmkvStorage } from '../mmkv-storage';
 import { flushUnfoldStorePersist, useUnfoldStore, type Devotional, type DevotionalDay, type UserProfile } from '../store';
 import { peekSyncOutbox, replaceSyncOutbox } from '../sync-outbox';
 import { rememberDeletedSeries, resetDeletedSeriesForTesting } from '../deleted-series';
-import { bindReplacementSeries, clearReplacedSeries, readReplacedSeries, readReplacedSeriesState, recordReplacedSeries } from '../series-replacement';
+import { bindReplacementSeries, clearReplacedSeries, readReplacedSeries, readReplacedSeriesState, recordReplacedSeries, REPLACED_SERIES_KEY } from '../series-replacement';
 import { clearInitialGenerationRequestId, ensureInitialGenerationRequestId, readInitialGenerationRequestId } from '../initial-generation-request';
 
 const NOW = 1_800_000_000_000;
@@ -933,6 +935,248 @@ describe('a new series the sync pull lands before the job result', () => {
     expect(state.devotionals.find((row) => row.id === 'devo-1')?.days.map((d) => d.dayNumber)).toEqual([1]);
   });
 
+  // The server writes the newest live series, so a new one that lands after
+  // the reader continued another stopped the series on Today.
+  describe('beside another series Today shows', () => {
+    const CHOSEN_AT = '2026-09-04T08:00:00.000Z';
+    const CONTINUED_AT = '2026-09-04T08:02:00.000Z';
+    const land = (seriesStartDate = '2026-09-04T08:05:00.000Z') => settleInflightInitialArcWatch(
+      { kind: 'complete', result: { ...result, seriesStartDate, devotionalDay: { ...day1, devotionalId: 'devo-1', id: 'devo-1:1' } } },
+      { jobId: 'job-1', session: captureSyncSession() },
+    );
+    const row = (id: string) => useUnfoldStore.getState().devotionals.find((d) => d.id === id);
+    beforeEach(() => {
+      clearReplacedSeries();
+      clearInitialGenerationRequestId();
+      recordReplacedSeries('devo-old', '', CHOSEN_AT);
+      bindForStoredRequest('devo-1');
+      writeInflightGenerationJob({
+        jobId: 'job-1', devotionalId: 'devo-1', submittedAt: Date.parse('2026-09-04T08:01:00.000Z'), requestId: readInitialGenerationRequestId()!,
+      });
+      useUnfoldStore.setState({
+        devotionals: [
+          localSeries('devo-continued', { archivedAt: null, archivedStateAt: CONTINUED_AT }),
+          localSeries('devo-old', { archivedAt: CONTINUED_AT, archivedStateAt: CONTINUED_AT }),
+        ],
+        currentDevotionalId: 'devo-continued',
+      });
+    });
+    afterEach(() => {
+      clearReplacedSeries();
+      clearInitialGenerationRequestId();
+    });
+
+    it.each([['first', true], ['later', false]])('pauses it and keeps Today when the sync brings it %s', (_label, pulledFirst) => {
+      if (pulledFirst) pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt).toBeTruthy();
+      expect(row('devo-1')?.days.map((d) => d.dayNumber)).toEqual([1]);
+      expect(row('devo-continued')?.archivedAt ?? null).toBeNull();
+      expect(peekSyncOutbox().find((c) => c.table === 'devotionals' && c.id === 'devo-1')?.data.archivedAt).toBeTruthy();
+      expect(readReplacedSeries()).toBeNull();
+    });
+
+    it('keeps Today on a series another device started since', () => {
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((d) => (d.id === 'devo-continued' ? localSeries('devo-continued', { createdAt: CONTINUED_AT }) : d)),
+      }));
+      pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt).toBeTruthy();
+    });
+
+    // Its first day is noon, or earlier than the ask, though it was made after it.
+    it.each([['first', true], ['later', false]])('keeps Today on one opened here from its notification, and sync brings the new one %s', (_label, pulledFirst) => {
+      const opened = applyPulledDevotionalContentToDevotionals([], 'devo-continued', {
+        days: [], timestamp: CONTINUED_AT,
+        devotional: { id: 'devo-continued', title: 'Later', totalDays: 7, currentDay: 1, createdAt: CONTINUED_AT, seriesStartDate: '2026-09-04T07:00:00.000Z', updatedAt: CONTINUED_AT },
+      });
+      useUnfoldStore.setState((state) => ({ devotionals: [...opened, ...state.devotionals.filter((d) => d.id !== 'devo-continued')] }));
+      if (pulledFirst) pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-continued')?.archivedAt ?? null).toBeNull();
+      expect(row('devo-1')?.archivedAt).toBeTruthy();
+    });
+
+    it.each([['first', true], ['later', false]])('takes Today when asked for after the series there, and sync brings it %s', (_label, pulledFirst) => {
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((d) => (d.id === 'devo-continued' ? { ...d, archivedStateAt: '2026-09-04T08:00:30.000Z' } : d)),
+      }));
+      if (pulledFirst) pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-1');
+      expect(row('devo-1')?.archivedAt ?? null).toBeNull();
+      expect(row('devo-continued')?.archivedAt).toBeTruthy();
+    });
+
+    // The result names noon of the first day, not when the server saved it.
+    it.each([['before', '2026-09-04T07:00:00.000Z'], ['after', '2026-09-04T12:00:00.000Z']])('keeps the later choice when the first day is dated %s it', (_label, start) => {
+      land(start);
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt).toBeTruthy();
+    });
+
+    it.each([['pauses the new one', CONTINUED_AT, 'devo-continued'], ['gives it Today', '2026-09-04T08:00:30.000Z', 'devo-1']])(
+      '%s without a series to replace, as when started from a finished journey', (_label, continuedAt, expected) => {
+        clearReplacedSeries();
+        useUnfoldStore.setState((state) => ({
+          devotionals: state.devotionals.map((d) => (d.id === 'devo-continued' ? { ...d, archivedStateAt: continuedAt } : d)),
+        }));
+        pullLandedSeries();
+        land();
+
+        expect(useUnfoldStore.getState().currentDevotionalId).toBe(expected);
+        expect(['devo-1', 'devo-continued'].filter((id) => !row(id)?.archivedAt)).toEqual([expected]);
+      });
+
+    // The waiting screen names no time, and it can reopen by itself after an app kill.
+    it.each([
+      ['keeps the later choice', CONTINUED_AT, 'devo-continued', false],
+      ['keeps the later choice after a dismissed request', CONTINUED_AT, 'devo-continued', true],
+      ['gives the new one Today', '2026-09-04T08:00:30.000Z', 'devo-1', false],
+    ])('on the waiting screen %s', (_label, continuedAt, expected, dismissed) => {
+      if (dismissed) clearInitialGenerationRequestId();
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((d) => (d.id === 'devo-continued' ? { ...d, archivedStateAt: continuedAt } : d)),
+      }));
+      pullLandedSeries();
+      applyInitialArcResult(result, { user, devotionalLength: 7, session: captureSyncSession(), answersCurrentRequest: !dismissed });
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe(expected);
+      expect(['devo-1', 'devo-continued'].filter((id) => !row(id)?.archivedAt)).toEqual([expected]);
+    });
+
+    it('changes nothing on the waiting screen for a job another request replaced', () => {
+      clearInitialGenerationRequestId();
+      ensureInitialGenerationRequestId();
+      pullLandedSeries();
+      applyInitialArcResult(result, { user, devotionalLength: 7, session: captureSyncSession() });
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt ?? null).toBeNull();
+    });
+
+    it('changes nothing for an older job while a newer request is out', () => {
+      clearInitialGenerationRequestId();
+      ensureInitialGenerationRequestId();
+      pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt ?? null).toBeNull();
+    });
+
+  });
+
+  it('ends the replaced series when another device paused this one for its own', () => {
+    recordReplacedSeries('devo-old', '', '2026-09-04T08:00:00.000Z');
+    bindForStoredRequest('devo-1');
+    useUnfoldStore.setState({ devotionals: [localSeries('devo-old')], currentDevotionalId: 'devo-old' });
+    const elsewhere = '2026-09-04T09:00:00.000Z';
+    pullLandedSeries({ archivedAt: elsewhere, archivedStateAt: elsewhere }, [{ id: 'devo-elsewhere', createdAt: elsewhere }]);
+
+    applyInitialArcResult(result, { user, devotionalLength: 7, session: captureSyncSession() });
+
+    const state = useUnfoldStore.getState();
+    expect(state.devotionals.find((d) => d.id === 'devo-old')?.archivedAt).toBeTruthy();
+    expect(state.currentDevotionalId).toBe('devo-elsewhere');
+  });
+
+  describe('when no result will land it', () => {
+    const CHOSEN_AT = '2026-09-04T08:00:00.000Z';
+    beforeEach(() => {
+      clearReplacedSeries();
+      clearInitialGenerationRequestId();
+      mmkvStorage.removeItem(INFLIGHT_GENERATION_JOB_KEY);
+      recordReplacedSeries('devo-old', '', CHOSEN_AT);
+      useUnfoldStore.setState({ devotionals: [localSeries('devo-old')], currentDevotionalId: 'devo-old' });
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse(CHOSEN_AT) + 2 * 60 * 60_000);
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      clearReplacedSeries();
+      clearInitialGenerationRequestId();
+    });
+    const current = () => useUnfoldStore.getState().currentDevotionalId;
+
+    it('replaces the old series, as after a dismissed submission the server had', () => {
+      pullLandedSeries();
+      expect(current()).toBe('devo-old');
+      landReplacementFoundByPull();
+
+      expect(current()).toBe('devo-1');
+      expect(useUnfoldStore.getState().devotionals.find((d) => d.id === 'devo-old')?.archivedAt).toBeTruthy();
+      expect(readReplacedSeries()).toBeNull();
+    });
+
+    it('replaces it though an earlier failed attempt is still bound', () => {
+      bindForStoredRequest('devo-failed');
+      clearInitialGenerationRequestId();
+      pullLandedSeries();
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-1');
+    });
+
+    it('has the new series on disk before it forgets the choice', () => {
+      pullLandedSeries();
+      const setItem = jest.spyOn(mmkvStorage, 'setItem');
+      const removeItem = jest.spyOn(mmkvStorage, 'removeItem');
+      setItem.mockClear();
+      removeItem.mockClear();
+      landReplacementFoundByPull();
+      const saved = setItem.mock.calls.findIndex(([key, value]) => key === 'unfold-storage' && String(value).includes('"currentDevotionalId":"devo-1"'));
+      const forgot = removeItem.mock.calls.findIndex(([key]) => key === REPLACED_SERIES_KEY);
+      expect(saved).toBeGreaterThanOrEqual(0);
+      expect(setItem.mock.invocationCallOrder[saved]).toBeLessThan(removeItem.mock.invocationCallOrder[forgot]);
+    });
+
+    it('waits while the request is still out', () => {
+      ensureInitialGenerationRequestId();
+      pullLandedSeries();
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-old');
+    });
+
+    it('waits while the reader may be answering the new-series questions', () => {
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse(CHOSEN_AT) + 10 * 60_000);
+      pullLandedSeries();
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-old');
+    });
+
+    it('leaves the old series when the reader resumed it after the choice', () => {
+      useUnfoldStore.setState({ devotionals: [localSeries('devo-old', { archivedAt: null, archivedStateAt: '2026-09-04T08:01:00.000Z' })] });
+      pullLandedSeries();
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-old');
+      expect(useUnfoldStore.getState().devotionals.find((d) => d.id === 'devo-old')?.archivedAt).toBeFalsy();
+    });
+
+    it('leaves the old series when the new one is already finished', () => {
+      pullLandedSeries();
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((d) => (d.id === 'devo-1'
+          ? { ...d, days: [1, 2, 3].map((dayNumber) => ({ ...day1, dayNumber, isRead: true, readAt: PULLED_AT })) } : d)),
+      }));
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-old');
+    });
+
+    it('ignores a series older than the choice', () => {
+      recordReplacedSeries('devo-old', '', '2026-09-04T08:30:00.000Z');
+      pullLandedSeries();
+      landReplacementFoundByPull();
+      expect(current()).toBe('devo-old');
+    });
+  });
+
   it('does not take Today from a live series a stale session and in-flight record name', () => {
     // A submission that adopted the server's existing job keeps the earlier
     // generation's session and records the job under its series. The reader
@@ -1038,6 +1282,16 @@ describe('H8 applyInitialArcResult auto-trial settle', () => {
       { user, devotionalLength: 3, session: captureSyncSession() },
     );
     expect(useUnfoldStore.getState().currentDevotionalId).toBe('newer-series');
+  });
+
+  it('never pauses a series the reader chose, because a trial starts itself', () => {
+    seedSubmittedIntent();
+    useUnfoldStore.setState({ devotionals: [localSeries('devo-picked')], currentDevotionalId: 'devo-picked' });
+    applyInitialArcResult(
+      { ...result, seriesStartDate: '2026-09-08T17:00:00.000Z', arc: { ...result.arc, seriesKind: 'auto_trial' } },
+      { user, devotionalLength: 3, session: captureSyncSession(), requestedAt: Date.parse('2026-09-08T17:00:00.000Z') },
+    );
+    expect(useUnfoldStore.getState().devotionals.find((d) => d.id === 'devo-picked')?.archivedAt ?? null).toBeNull();
   });
 
   // 2026-10-09 release audit round 8 review: the landing held an undated trial back from Today, and the trial step then made it current by its guessed start.

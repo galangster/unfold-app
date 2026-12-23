@@ -96,7 +96,9 @@ function buildPulledDevotionalShell(
     totalDays,
     currentDay,
     days,
-    createdAt: seriesStartDate,
+    // When the series was made, not its first day at noon: a later series
+    // dated by its noon looked older than one the reader asked for before it.
+    createdAt: pulled.devotional?.createdAt ?? seriesStartDate,
     updatedAt,
     seriesStartDate,
     userContext: {

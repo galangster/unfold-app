@@ -666,6 +666,7 @@ describe('reader swipe cancellation', () => {
     mockPollJobStatus.mockResolvedValue({ status: 'processing' });
     mockSubmitGenerationJob.mockResolvedValue({ jobId: 'job-resumed-day-2', status: 'pending', devotionalId: DEVOTIONAL_ID });
     mockAcceptedResume = undefined;
+    jest.requireMock('../mmkv-storage').mmkvStorage.removeItem('confirmed-series-resume-v1');
     mockPullDevotionalContent.mockImplementation(async () => ({ ...emptyPull(), devotional: mockAcceptedResume }));
     globalThis.fetch = jest.fn(async (_url, init) => {
       const { changes } = JSON.parse(init!.body as string);
@@ -1420,7 +1421,7 @@ describe('reader swipe cancellation', () => {
     act(() => tree!.unmount());
   }, 30_000);
 
-  it.each(['newer-archive', 'missing-lifecycle'] as const)('continues successfully on an explicit retry after %s', async (firstFailure) => {
+  it('continues successfully on an explicit retry after newer-archive', async () => {
     seedShelleyMissingDay();
     const remoteClock = new Date(Date.now() + 60_000).toISOString();
     const before = useUnfoldStore.getState().devotionals;
@@ -1435,8 +1436,7 @@ describe('reader swipe cancellation', () => {
       })) }) } as Response;
     });
     mockPullDevotionalContent.mockImplementation(async () => ({ ...emptyPull(), devotional: sentClocks.length === 0 ? undefined
-      : sentClocks.length === 1 ? firstFailure === 'missing-lifecycle' ? undefined
-        : { id: DEVOTIONAL_ID, archivedAt: remoteClock, archivedStateAt: remoteClock }
+      : sentClocks.length === 1 ? { id: DEVOTIONAL_ID, archivedAt: remoteClock, archivedStateAt: remoteClock }
         : mockAcceptedResume }));
     mockUseRealGeneratedDayWatch = true;
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -1454,13 +1454,55 @@ describe('reader swipe cancellation', () => {
         await act(async () => { tree = renderer.create(<ReadingScreen hostTab="(study)" />); await flushEffects(); });
       }
     }
-    expect(Date.parse(sentClocks[1])).toBeGreaterThan(Date.parse(firstFailure === 'newer-archive' ? remoteClock : sentClocks[0]));
+    expect(Date.parse(sentClocks[1])).toBeGreaterThan(Date.parse(remoteClock));
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
     expect(routeParams.readOnly).toBe('');
     expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
     const resumed = useUnfoldStore.getState().devotionals.find((series) => series.id === DEVOTIONAL_ID)!;
     expect(resumed.days).toEqual(before.find((series) => series.id === DEVOTIONAL_ID)!.days);
     expect(resumed.seriesStartDate).toBe(before.find((series) => series.id === DEVOTIONAL_ID)!.seriesStartDate);
+    act(() => tree!.unmount());
+  }, 30_000);
+
+  // The server took the resume, but the read-back that proves it came up short.
+  it('finishes the accepted switch when the reader comes back, without a second request', async () => {
+    seedShelleyMissingDay();
+    const before = useUnfoldStore.getState().devotionals;
+    const resumeClocks: string[] = [];
+    globalThis.fetch = jest.fn(async (_url, init) => {
+      const changes = JSON.parse(init!.body as string).changes;
+      for (const entry of changes) {
+        if (entry.table !== 'devotionals' || entry.id !== DEVOTIONAL_ID) continue;
+        resumeClocks.push(entry.data.archivedStateAt);
+        mockAcceptedResume = { id: DEVOTIONAL_ID, archivedAt: null, archivedStateAt: entry.data.archivedStateAt };
+      }
+      return { ok: true, json: async () => ({ results: changes.map((entry: { table: string; id: string }) => ({
+        table: entry.table, id: entry.id, status: 'accepted', serverUpdatedAt: new Date().toISOString(),
+      })) }) } as Response;
+    });
+    mockPullDevotionalContent.mockImplementation(async () => emptyPull());
+    mockUseRealGeneratedDayWatch = true;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let tree: ReaderTree;
+    await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+    act(() => (tree!.root.findByProps({ accessibilityLabel: 'Continue this series' }).props.onPress as () => void)());
+    await act(async () => { alert.mock.calls[0][2]!.find((button) => button.text === 'Continue this series')!.onPress!(); await flushEffects(); });
+    expect(useUnfoldStore.getState().devotionals).toEqual(before);
+    expect(useUnfoldStore.getState().currentDevotionalId).toBe(ACTIVE_DEVOTIONAL_ID);
+    act(() => tree!.unmount());
+
+    await act(async () => { tree = renderer.create(<ReadingScreen hostTab="(study)" />); await flushEffects(); });
+    expect(useUnfoldStore.getState().currentDevotionalId).toBe(DEVOTIONAL_ID);
+    expect(resumeClocks).toHaveLength(1);
+    expect(tree!.root.findAllByProps({ accessibilityLabel: 'Continue this series' })).toHaveLength(0);
+    expect(tree!.root.findAllByProps({ accessibilityLabel: 'Check for day 2' }).length).toBeGreaterThan(0);
+    expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
+    act(() => tree!.unmount());
+
+    // Opened from Today, the active series prepares its due day as usual.
+    routeParams.readOnly = '';
+    await act(async () => { tree = renderer.create(<ReadingScreen />); await flushEffects(); });
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
     act(() => tree!.unmount());
   }, 30_000);
 
