@@ -48,7 +48,7 @@ export function companionStarters({
         : 'Walk me through today’s reading',
     },
     readThisWeek >= MIN_DAYS_TO_LOOK_BACK && { kind: 'week', text: 'What have I been learning this week?' },
-    hasOpenPrayer && { kind: 'prayers', text: 'Look back at my prayer requests with me' },
+    hasOpenPrayer && { kind: 'prayers', text: 'Look back at my prayers with me' },
     { kind: 'hard', text: 'I’m going through something hard' },
     { kind: 'pray', text: 'Help me put a prayer into words' },
     { kind: 'passage', text: 'Help me understand a passage' },
