@@ -299,7 +299,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
                 accessibilityLabel="Maybe later"
                 style={pfStyles.maybeLaterButton}
               >
-                <Text style={[pfStyles.maybeLaterText, { color: colors.textMuted ?? colors.textMuted }]}>
+                <Text style={[pfStyles.maybeLaterText, { color: colors.textMuted }]}>
                   Maybe later
                 </Text>
               </TouchableOpacity>
@@ -373,9 +373,10 @@ const pfStyles = StyleSheet.create({
     fontSize: FontSize.xs,
   },
   maybeLaterButton: {
+    minHeight: 44,
     alignItems: 'center',
-    marginTop: Spacing['3'],
-    paddingVertical: Spacing['2'],
+    justifyContent: 'center',
+    marginTop: Spacing['2'],
   },
   maybeLaterText: {
     fontFamily: FontFamily.ui,

@@ -26,7 +26,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import type { AutoTrialSurface, VerifiedEntitlementExit } from '@/lib/auto-trial-exit';
-import { resolveRestoreExitSource } from '@/lib/paywall-guardrails';
+import { resolveRestoreExitSource, resolveRestoreOutcome } from '@/lib/paywall-guardrails';
 import {
   getOfferings,
   purchasePackage,
@@ -206,21 +206,17 @@ export function ExclusiveOfferSheet({
   const restoreMutation = useMutation({
     mutationFn: restorePurchases,
     onSuccess: async (result) => {
-      if (result.ok) {
-        const hasPremium = Boolean(result.data.entitlements.active?.['Unfold Premium']);
-        if (hasPremium) {
-          handleEntitlementGranted({
-            source: resolveRestoreExitSource(lateGrantArmedRef.current),
-            customerInfo: result.data,
-          });
-        } else {
-          setErrorMessage('No active subscription found.');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-      } else {
-        setErrorMessage('No active subscription found.');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      const outcome = resolveRestoreOutcome(result);
+      if (result.ok && outcome.kind === 'success') {
+        handleEntitlementGranted({
+          source: resolveRestoreExitSource(lateGrantArmedRef.current),
+          customerInfo: result.data,
+        });
+        return;
       }
+      // A restore that failed is not the same as having no subscription.
+      setErrorMessage(outcome.kind === 'error' ? outcome.message : 'Could not restore purchases. Please try again.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     },
     onError: (error) => {
       logger.log('[ExclusiveOfferSheet] Restore error:', error);
@@ -340,7 +336,7 @@ export function ExclusiveOfferSheet({
           {!offeringFailed && (
             <View style={styles.reassuranceRow}>
               <Text style={[styles.reassuranceText, { color: colors.textMuted }]}>
-                {'\u2713'} Cancel anytime
+                Renews each year. Cancel anytime.
               </Text>
             </View>
           )}
@@ -351,22 +347,22 @@ export function ExclusiveOfferSheet({
               This offer isn't available right now. You can still view our plans.
             </Text>
           )}
-
-          {/* Error message */}
-          {errorMessage && (
-            <Text style={[styles.errorText, { color: colors.error }]}>
-              {errorMessage}
-            </Text>
-          )}
         </ScrollView>
 
         {/* Bottom CTA area — pinned to bottom */}
         <View style={[styles.bottomArea, readableFrameStyle, { paddingBottom: insets.bottom + Spacing['4'] }]}>
+          {/* Beside the buttons, so it shows even where the page above scrolls. */}
+          {errorMessage && (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.error }]}>
+              {errorMessage}
+            </Text>
+          )}
+
           {/* Accept Offer / Fallback CTA */}
           <Button
             size="lg"
             haptic={false}
-            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Loading...' : 'Accept offer'}
+            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Getting the price' : 'Accept offer'}
             accessibilityLabel={offeringFailed ? 'View plans' : 'Accept offer'}
             loading={isPurchasing}
             disabled={!offeringFailed && !targetPackage}
@@ -532,15 +528,16 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
     textAlign: 'center',
-    marginTop: Spacing['2'],
+    marginBottom: Spacing['3'],
   },
   bottomArea: {
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['4'],
   },
   dismissButton: {
+    minHeight: 44,
     alignItems: 'center',
-    paddingVertical: Spacing['3'],
+    justifyContent: 'center',
     marginTop: Spacing['2'],
   },
   dismissText: {
@@ -548,8 +545,9 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   restoreButton: {
+    minHeight: 44,
     alignItems: 'center',
-    paddingVertical: Spacing['2'],
+    justifyContent: 'center',
   },
   restoreText: {
     fontFamily: FontFamily.ui,

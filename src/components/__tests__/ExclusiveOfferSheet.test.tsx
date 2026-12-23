@@ -318,6 +318,18 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it('tells a restore that failed apart from having no subscription', async () => {
+    const tree = await renderSheet({ onDismiss: jest.fn() });
+    mockRestorePurchases.mockResolvedValueOnce({ ok: false, reason: 'sdk_error' });
+    await pressByLabel(tree, 'Restore purchases');
+    await waitFor(() => textOf(tree).includes('Could not restore purchases. Please try again.'), 'the failure message');
+    expect(textOf(tree)).not.toContain('No active subscription found.');
+
+    mockRestorePurchases.mockResolvedValueOnce({ ok: true, data: { entitlements: { active: {} } } });
+    await pressByLabel(tree, 'Restore purchases');
+    await waitFor(() => textOf(tree).includes('No active subscription found.'), 'the not-found message');
+  });
+
   it('only dismisses when the person declines the offer', async () => {
     const onDismiss = jest.fn();
     const onPurchaseSuccess = jest.fn();
