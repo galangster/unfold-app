@@ -2,15 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { RailPressable, sideRailGroupStyles } from '@/components/SideRail';
+import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui/utils/alpha';
 import { ListIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
 
@@ -100,7 +101,8 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           ]}
         >
           {tabs.map((tab) => (
-            <RailPressable
+            <PressScale
+              activeOpacity={PressOpacity.default}
               key={tab.key}
               onPress={() => {
                 closeMenu();
@@ -114,7 +116,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
             >
               {tab.renderIcon()}
               <Text style={[styles.menuLabel, { color: tab.selected ? colors.accent : colors.text }]}>{tab.label}</Text>
-            </RailPressable>
+            </PressScale>
           ))}
         </Animated.View>
       ) : null}
@@ -131,7 +133,8 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
       >
         {folded ? (
           <Animated.View key="menu" entering={fadeIn} exiting={fadeOut} style={styles.layer}>
-            <RailPressable
+            <PressScale
+              activeOpacity={PressOpacity.default}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setMenuOpen((open) => !open);
@@ -149,13 +152,14 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                 ? <XIcon size={IconSize.xl} color={colors.text} weight="light" />
                 : <ListIcon size={IconSize.xl} color={colors.text} weight="light" />}
               <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
-            </RailPressable>
+            </PressScale>
           </Animated.View>
         ) : (
           <Animated.View key="tabs" entering={fadeIn} exiting={fadeOut} style={styles.layer}>
             <View ref={rowRef} onLayout={() => onRowRect(rowRef.current)} collapsable={false}>
               {tabs.map((tab) => (
-                <RailPressable
+                <PressScale
+                  activeOpacity={PressOpacity.default}
                   key={tab.key}
                   onPress={tab.onPress}
                   onLongPress={tab.onLongPress}
@@ -176,7 +180,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   >
                     {tab.label}
                   </Text>
-                </RailPressable>
+                </PressScale>
               ))}
             </View>
           </Animated.View>

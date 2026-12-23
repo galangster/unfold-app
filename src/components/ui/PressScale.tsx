@@ -6,8 +6,8 @@
  * Under reduced motion only the opacity changes.
  */
 
-import React from 'react';
-import { StyleProp, TouchableOpacity, TouchableOpacityProps, ViewStyle } from 'react-native';
+import React, { type Ref } from 'react';
+import { StyleProp, TouchableOpacity, TouchableOpacityProps, View, ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -18,7 +18,7 @@ import { Duration, Ease, PRESS_SCALE } from '@/constants/animations';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
-export function PressScale({ onPressIn, onPressOut, style, ...rest }: TouchableOpacityProps) {
+export function PressScale({ onPressIn, onPressOut, style, ...rest }: TouchableOpacityProps & { ref?: Ref<View> }) {
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
 
