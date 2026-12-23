@@ -64,7 +64,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
             key={dayNumber}
             testID={`book-day-${dayNumber}`}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !canOpen, selected: isNext }}
+            accessibilityState={isNext ? { disabled: !canOpen, selected: true } : { disabled: !canOpen }}
             accessibilityLabel={`Day ${dayNumber}, ${title}, ${status}`}
             disabled={!canOpen}
             onPress={() => { if (canOpen) onOpenDay(dayNumber); }}
