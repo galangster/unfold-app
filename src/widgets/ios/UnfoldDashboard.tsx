@@ -188,7 +188,7 @@ const DashboardWidget = (
           />
           <Text
             modifiers={[
-              font({ family: F.display, size: 22 }),
+              font({ family: F.display, size: 20 }),
               foregroundStyle(c.text),
               kerning(-0.5),
             ]}
@@ -274,7 +274,7 @@ const DashboardWidget = (
               <Image systemName={glyph} size={14} color={glyphColor} />
               <Text
                 modifiers={[
-                  font({ family: F.ui, size: 10 }),
+                  font({ family: F.ui, size: 11 }),
                   foregroundStyle(labelColor),
                   padding({ top: 2 }),
                 ]}

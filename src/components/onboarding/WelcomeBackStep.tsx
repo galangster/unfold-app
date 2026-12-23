@@ -63,7 +63,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
           fontFamily: FontFamily.display,
           fontSize: FontSize.headline,
           color: colors.text,
-          lineHeight: Math.round(28 * 1.3),
+          lineHeight: Leading[36],
           marginBottom: Spacing['4'],
         }}
       >

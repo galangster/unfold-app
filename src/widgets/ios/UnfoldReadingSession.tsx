@@ -66,7 +66,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
           <VStack>
             <Text
               modifiers={[
-                font({ family: F.uiSemi, size: 10 }),
+                font({ family: F.uiSemi, size: 11 }),
                 foregroundStyle('#C8A55C'),
               ]}
             >
@@ -117,7 +117,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <HStack modifiers={[padding({ top: 4 })]}>
           <Text
             modifiers={[
-              font({ family: F.uiMedium, size: 10 }),
+              font({ family: F.uiMedium, size: 11 }),
               foregroundStyle('rgba(245,240,235,0.5)'),
             ]}
           >
@@ -132,7 +132,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             />
             <Text
               modifiers={[
-                font({ family: F.uiSemi, size: 10 }),
+                font({ family: F.uiSemi, size: 11 }),
                 foregroundStyle('#C8A55C'),
               ]}
             >
@@ -209,7 +209,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         </Text>
         <Text
           modifiers={[
-            font({ family: F.ui, size: 10 }),
+            font({ family: F.ui, size: 11 }),
             foregroundStyle('rgba(245,240,235,0.5)'),
           ]}
         >

@@ -106,6 +106,8 @@ export const FontSize = {
   display: 44,
   '5xl': 48,
   '6xl': 60,
+  '7xl': 80,
+  '8xl': 108,
 } as const;
 
 /**
@@ -141,6 +143,8 @@ export const Leading = {
   '40': 40,
   '48': 48,
   '56': 56,
+  '96': 96,
+  '128': 128,
 } as const;
 
 /** Letter spacing in px. Display type tightens; small caps and labels open up. */

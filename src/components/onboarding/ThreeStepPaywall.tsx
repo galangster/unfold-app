@@ -1934,7 +1934,7 @@ const styles = StyleSheet.create({
   headline: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Math.round(25 * 1.25),
+    lineHeight: Leading[30],
     letterSpacing: Tracking.snug,
   },
 
@@ -1986,7 +1986,7 @@ const styles = StyleSheet.create({
   screen3Headline: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.hero,
-    lineHeight: Math.round(32 * 1.1),
+    lineHeight: Leading[38],
     letterSpacing: Tracking.snug,
     textAlign: 'center',
     marginTop: Spacing['2'],

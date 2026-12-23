@@ -1,5 +1,5 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
-import { Appearance, Pressable, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
+import { Appearance, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { logBugError } from '@/lib/bug-logger';
 import {
@@ -14,6 +14,7 @@ import { useUnfoldStore, type ThemeMode } from '@/lib/store';
 import { DarkColors, LightColors, type ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { RecoveryButton } from '@/components/RecoveryButton';
 import { Spacing } from '@/constants/spacing';
 
 /** Boundary resets that may end in another catch before "Go to Today" is offered. */
@@ -83,55 +84,6 @@ function readThemeMode(): ThemeMode | undefined {
   } catch {
     return undefined;
   }
-}
-
-interface BoundaryButtonProps {
-  label: string;
-  onPress: () => void;
-  colors: ColorTheme;
-  testID: string;
-  primary?: boolean;
-  subtle?: boolean;
-  disabled?: boolean;
-}
-
-// Pressable with a style callback: no state writes during the press. A
-// setState in onPressIn/onPressOut re-rendered mid-press and dropped the
-// responder on react-native-web, so onPress never fired. Plain RN Pressable
-// also needs no GestureHandlerRootView, which lives inside the boundary.
-function BoundaryButton({
-  label,
-  onPress,
-  colors,
-  testID,
-  primary = false,
-  subtle = false,
-  disabled = false,
-}: BoundaryButtonProps) {
-  const textColor = subtle ? colors.textMuted : primary ? colors.accent : colors.text;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      testID={testID}
-      hitSlop={8}
-      style={({ pressed }) => [
-        styles.button,
-        subtle
-          ? styles.buttonSubtle
-          : {
-              backgroundColor: pressed ? colors.buttonBackgroundPressed : colors.buttonBackground,
-              borderColor: primary ? colors.accent : pressed ? colors.borderFocused : colors.border,
-            },
-        disabled ? styles.buttonDisabled : null,
-      ]}
-    >
-      <Text style={[styles.buttonText, { color: textColor }]}>{label}</Text>
-    </Pressable>
-  );
 }
 
 /**
@@ -255,7 +207,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return null;
     return (
       <>
-        <BoundaryButton
+        <RecoveryButton
           label={showDetails ? 'Hide details' : 'Details'}
           onPress={this.handleToggleDetails}
           colors={colors}
@@ -286,7 +238,7 @@ export class ErrorBoundary extends Component<Props, State> {
             : 'This screen ran into a problem. Trying again usually clears it.'}
         </Text>
         {offerHome && (
-          <BoundaryButton
+          <RecoveryButton
             label="Go to Today"
             onPress={this.handleNavigateHome}
             colors={colors}
@@ -294,7 +246,7 @@ export class ErrorBoundary extends Component<Props, State> {
             testID="error-boundary-home"
           />
         )}
-        <BoundaryButton
+        <RecoveryButton
           label="Try again"
           onPress={this.handleRetry}
           colors={colors}
@@ -331,7 +283,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 The reset didn't finish. Please try again, or reinstall Unfold.
               </Text>
             )}
-            <BoundaryButton
+            <RecoveryButton
               label={resetting ? 'Resetting…' : 'Reset and start fresh'}
               onPress={this.handleConfirmReset}
               colors={colors}
@@ -339,7 +291,7 @@ export class ErrorBoundary extends Component<Props, State> {
               disabled={resetting}
               testID="error-boundary-reset-confirm"
             />
-            <BoundaryButton
+            <RecoveryButton
               label="Keep my data"
               onPress={this.handleCancelReset}
               colors={colors}
@@ -349,14 +301,14 @@ export class ErrorBoundary extends Component<Props, State> {
           </View>
         ) : (
           <>
-            <BoundaryButton
+            <RecoveryButton
               label="Try again"
               onPress={this.handleContinue}
               colors={colors}
               primary
               testID="error-boundary-recovery-retry"
             />
-            <BoundaryButton
+            <RecoveryButton
               label="Reset local data"
               onPress={this.handleAskReset}
               colors={colors}
@@ -449,27 +401,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing['2'],
     paddingHorizontal: Spacing['4'],
-  },
-  button: {
-    minWidth: 220,
-    alignItems: 'center',
-    paddingVertical: Spacing['4'],
-    paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    marginTop: Spacing['3'],
-  },
-  buttonSubtle: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    paddingVertical: Spacing['2'],
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
   },
 });
 

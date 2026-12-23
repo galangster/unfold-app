@@ -18,7 +18,6 @@ import {
   withDelay,
   withRepeat,
   withSequence,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
@@ -27,7 +26,7 @@ import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { alpha } from '@/components/ui/utils/alpha';
-import { Narrative, Loop } from '@/constants/animations';
+import { Narrative, Loop, Ease } from '@/constants/animations';
 
 // Page padding plus canvas margins, subtracted from the onboarding column.
 const GRAPH_WIDTH_INSET = Spacing['6'] * 2 + 32;
@@ -122,15 +121,15 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
 
   useEffect(() => {
     // Line reveals over 6000ms — slow, deliberate, let it breathe
-    clipProgress.value = withDelay(animationDelay, withTiming(1, { duration: 6000, easing: Easing.inOut(Easing.cubic) }));
+    clipProgress.value = withDelay(animationDelay, withTiming(1, { duration: Narrative.trace, easing: Ease.loop }));
     // Gradient fill fades in after line completes
-    fillOpacity.value = withDelay(animationDelay + 6000, withTiming(0.15, { duration: Narrative.linger }));
+    fillOpacity.value = withDelay(animationDelay + Narrative.trace, withTiming(0.15, { duration: Narrative.linger }));
     // Dot pulse — blink continuously
     if (!reducedMotion) {
       dotPulse.value = withDelay(animationDelay, withRepeat(
         withSequence(
-          withTiming(1, { duration: Loop.pulse, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0.4, { duration: Loop.pulse, easing: Easing.inOut(Easing.sin) }),
+          withTiming(1, { duration: Loop.pulse, easing: Ease.loop }),
+          withTiming(0.4, { duration: Loop.pulse, easing: Ease.loop }),
         ),
         -1,
         true,

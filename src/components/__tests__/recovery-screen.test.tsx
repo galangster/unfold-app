@@ -60,7 +60,7 @@ describe('RecoveryScreen', () => {
     const onRetry = jest.fn();
     const { tree } = renderScreen(onRetry);
 
-    const button = tree.root.findAllByProps({ testID: 'storage-locked-retry' })[0];
+    const button = tree.root.findAllByProps({ testID: 'storage-locked-retry', accessibilityRole: 'button' })[0];
     expect(button.props.accessibilityRole).toBe('button');
     expect(button.props.accessibilityLabel).toBe('Try again');
 

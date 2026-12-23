@@ -21,6 +21,7 @@ import {
 describe('companion avatar model', () => {
   it('keeps the approved warm-pearl colors and gold halo', () => {
     expect(PEARL).toEqual({
+      glint: '#FFFDF7',
       lit: '#FFF9F0',
       mid: '#E6D7C2',
       dark: '#9C866D',

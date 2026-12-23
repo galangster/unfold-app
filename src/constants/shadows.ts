@@ -77,6 +77,10 @@ export const Glow = {
   strong: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
   /** Breathing halo behind the paywall action. */
   halo: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: Platform.OS === 'ios' ? 1 : 0, shadowRadius: 34, elevation: 18 },
+  /** A drifting spark. Its radius follows its size. */
+  spark: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9 },
+  /** Under a book on the shelf, whose cover sets the rest. */
+  book: { shadowOpacity: 0.21 },
   none: { shadowOpacity: 0, elevation: 0 },
 } as const;
 

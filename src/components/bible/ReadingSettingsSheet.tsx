@@ -5,13 +5,13 @@ import { GearSixIcon } from '@/components/icons';
 import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
-import { PressScale } from '@/components/ui/PressScale';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { SegmentButton } from '@/components/ui/SegmentButton';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
 
 interface ReadingSettingsSheetProps {
@@ -89,25 +89,14 @@ export function ReadingSettingsSheet({
               {LINE_HEIGHT_OPTIONS.map((option) => {
                 const selected = settings.lineHeightMultiplier === option.value;
                 return (
-                  <PressScale
+                  <SegmentButton
                     key={option.value}
-                    style={[
-                      styles.segmentButton,
-                      {
-                        backgroundColor: selected ? selectedBackground : 'transparent',
-                        borderColor: selected ? colors.borderStrong : colors.border,
-                      },
-                    ]}
-                    activeOpacity={PressOpacity.default}
+                    label={option.label}
+                    selected={selected}
                     onPress={() => updateSettings({ lineHeightMultiplier: option.value })}
-                    accessibilityRole="button"
                     accessibilityLabel={`${option.label} line height`}
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
-                      {option.label}
-                    </Text>
-                  </PressScale>
+                    style={styles.lineHeightOption}
+                  />
                 );
               })}
             </View>
@@ -119,25 +108,14 @@ export function ReadingSettingsSheet({
               {TRANSLATION_OPTIONS.map((translation) => {
                 const selected = settings.translation === translation;
                 return (
-                  <PressScale
+                  <SegmentButton
                     key={translation}
-                    style={[
-                      styles.translationButton,
-                      {
-                        backgroundColor: selected ? selectedBackground : 'transparent',
-                        borderColor: selected ? colors.borderStrong : colors.border,
-                      },
-                    ]}
-                    activeOpacity={PressOpacity.default}
+                    label={translation}
+                    selected={selected}
                     onPress={() => updateSettings({ translation })}
-                    accessibilityRole="button"
                     accessibilityLabel={`${translation} translation`}
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.translationText, { color: selected ? colors.text : colors.textMuted }]}>
-                      {translation}
-                    </Text>
-                  </PressScale>
+                    style={styles.translationOption}
+                  />
                 );
               })}
             </View>
@@ -204,33 +182,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  segmentButton: {
-    minHeight: 44,
-    flexGrow: 1,
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['3'],
-  },
-  segmentText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    textAlign: 'center',
-  },
-  translationButton: {
-    minHeight: 44,
-    minWidth: 78,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['4'],
-  },
-  translationText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    letterSpacing: Tracking.wide,
-  },
+  lineHeightOption: { flexGrow: 1, flexShrink: 0 },
+  translationOption: { minWidth: 78 },
 });

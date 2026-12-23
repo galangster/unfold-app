@@ -21,7 +21,7 @@ colors:
 typography:
   display: "PP Editorial New Light"
   body: "Inter"
-  sizes: [11, 12, 13, 14, 15, 16, 17, 18, 20, 24, 28, 32, 36, 44, 48, 60]
+  sizes: [11, 12, 13, 14, 15, 16, 17, 18, 20, 24, 28, 32, 36, 44, 48, 60, 80, 108]
 spacing:
   scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192]
 radii:
@@ -124,6 +124,7 @@ The source gives two rules in its comments:
 | `base` | 16 | `display` | 44 |
 | `body` | 17 | `5xl` | 48 |
 | `lg` | 18 | `6xl` | 60 |
+| `7xl` | 80 | `8xl` | 108 |
 
 Line heights in points (`Leading`): even steps from 12 to 40, then 48 and 56.
 HTML pages (the reading page, the notes page, the printed book) take their families from `WebFontStack`.
@@ -167,6 +168,8 @@ reading. `type-scale.test.ts` holds every screen to this table.
 | `4xl` | none | 40 |
 | `display` | none | 48 |
 | `5xl` | none | 56 |
+| `7xl` | none | 96 |
+| `8xl` | none | 128 |
 
 The rules for type:
 
@@ -230,7 +233,7 @@ Source: `src/constants/animations.ts`.
 | Token | Values (ms) | Use |
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
-| `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500 | Onboarding, reveals, celebrations |
+| `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
@@ -261,6 +264,7 @@ Source: `src/components/ui`.
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
 | `ScreenHeader` | Back button and serif title on every screen opened from another one |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
+| `SegmentButton` | One of a few settings side by side, such as theme or translation |
 | `OptionCard` | One choice in a single-select list |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |

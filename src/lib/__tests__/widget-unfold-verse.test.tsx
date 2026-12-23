@@ -117,8 +117,8 @@ describe('UnfoldVerse accessoryCircular', () => {
 });
 
 describe('UnfoldVerse accessoryRectangular', () => {
-  it('shows the line over the uppercased reference', () => {
-    expect(texts(render('accessoryRectangular'))).toEqual([LINE, 'MATTHEW 11:28–30']);
+  it('shows the line over the reference', () => {
+    expect(texts(render('accessoryRectangular'))).toEqual([LINE, 'Matthew 11:28–30']);
   });
 
   it("asks to open today's reading while the series day has no text yet", () => {
@@ -141,7 +141,7 @@ describe('UnfoldVerse accessoryRectangular', () => {
   it('keeps the verse when one is there, whatever the ready line says', () => {
     expect(texts(render('accessoryRectangular', { dayReadyLine: 'Day 4 is ready to open' }))).toEqual([
       LINE,
-      'MATTHEW 11:28–30',
+      'Matthew 11:28–30',
     ]);
   });
 });

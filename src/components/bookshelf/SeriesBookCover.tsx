@@ -2,10 +2,13 @@ import { Image, StyleSheet, View } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
-import { FontFamily } from "@/constants/fonts";
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { getSeriesCover } from "@/lib/series-cover";
 import { BookBlock } from "./BookBlock";
 import { bookTitle, projectBook } from "@/lib/series-book-geometry";
+import { Fixed } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
+import { alpha } from '@/components/ui/utils/alpha';
 import type { Devotional } from "@/lib/store";
 
 export interface SeriesBookCoverProps {
@@ -642,14 +645,14 @@ export function SeriesBookCover({
 }
 
 const styles = StyleSheet.create({
-  root: { shadowColor: "#000000", shadowOpacity: 0.21 },
+  root: { shadowColor: Fixed.black, ...Glow.book },
   binding: {
     position: "absolute",
     left: 0,
     top: 0,
     overflow: "hidden",
     borderWidth: 0.5,
-    borderColor: "#FFFFFF14",
+    borderColor: alpha(Fixed.white, 0.08),
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },
   face: { position: "absolute", right: 0, top: 0, bottom: 0 },
@@ -663,6 +666,6 @@ const styles = StyleSheet.create({
     right: "20%",
     fontFamily: FontFamily.display,
     textAlign: "center",
-    letterSpacing: 0.5,
+    letterSpacing: Tracking.wider,
   },
 });

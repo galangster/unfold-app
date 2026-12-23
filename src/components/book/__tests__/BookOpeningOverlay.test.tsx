@@ -23,6 +23,7 @@ jest.mock('@shopify/react-native-skia', () => {
 });
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
   default: { View: jest.requireActual('react-native').View },
   useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
   useDerivedValue: (value: () => unknown) => ({ value: value() }),

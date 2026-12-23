@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { DarkColors, LightColors } from '@/constants/colors';
+import { FontSize } from '@/constants/fonts';
 
 /**
  * Widgets run in their own JavaScript context and the notes editor is Swift, so
@@ -28,6 +29,16 @@ describe('widget copies of the design tokens', () => {
     expect(hex.length).toBeGreaterThan(0);
     expect(hex.filter((value) => !allowedHex.includes(value))).toEqual([]);
     expect(tints.filter((value) => !allowedRgb.includes(value))).toEqual([]);
+  });
+
+  it.each([...WIDGETS, 'UnfoldVerse'])('%s only sets type in the sizes and families of the app', (name) => {
+    const source = read(`src/widgets/ios/${name}.tsx`);
+    const sizes = [...source.matchAll(/font\(\{ family: F\.\w+, size: ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.filter((size) => !(Object.values(FontSize) as number[]).includes(size))).toEqual([]);
+    const families = [...source.match(/const F = \{([^}]*)\}/)![1].matchAll(/: '([^']+)'/g)].map((m) => m[1]);
+    const app = read('src/constants/fonts.ts');
+    expect(families.filter((family) => !app.includes(`'${family}'`))).toEqual([]);
   });
 
   it.each(['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'])('%s uses each theme accent', (name) => {

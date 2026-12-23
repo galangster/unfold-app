@@ -35,13 +35,14 @@ import {
   PencilLineIcon,
   ShareNetworkIcon,
 } from '@/components/icons';
+import { CARD_ACCENTS, CARD_BACKGROUNDS } from '@/constants/palettes';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Loop, Narrative } from '@/constants/animations';
+import { Duration, Loop, Narrative, Ease, Delay, beat } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -56,42 +57,6 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
 
 const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
-
-// ─── Color System ────────────────────────────────────────────
-// Each card has its own distinct mood — not just gold on black
-
-
-// Full-screen gradient per card — dramatic, not subtle
-const CARD_BACKGROUNDS = [
-  // 0 Hook: deep black → warm brown center → black — cinematic
-  { colors: ['#060504', '#1A140E', '#0A0806', '#060504'], locations: [0, 0.35, 0.7, 1] },
-  // 1 Days: warm amber bloom
-  { colors: ['#0D0A06', '#1C1508', '#120E06', '#0A0806'], locations: [0, 0.4, 0.75, 1] },
-  // 2 Archetype: rich gold atmosphere — the crown jewel
-  { colors: ['#0E0B05', '#241A08', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
-  // 3 Scripture: cool teal — shift the whole mood
-  { colors: ['#060A0D', '#0A161E', '#08101A', '#06080A'], locations: [0, 0.4, 0.75, 1] },
-  // 4 Heart: warm rose — emotional
-  { colors: ['#0D0608', '#1E0A10', '#180812', '#0A0608'], locations: [0, 0.4, 0.75, 1] },
-  // 5 Journal: deep forest — contemplative
-  { colors: ['#060D08', '#0A1E10', '#081A0E', '#060A08'], locations: [0, 0.4, 0.75, 1] },
-  // 6 Streak: fire orange — intensity
-  { colors: ['#0D0806', '#1E1208', '#1A0E06', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
-  // 7 Closing: return to gold — full circle
-  { colors: ['#0E0B05', '#201808', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
-] as const;
-
-// Accent colors per card — breaks the monotone gold
-const CARD_ACCENTS = [
-  DarkColors.accent,                // Hook
-  '#D4A84B',                   // Days: warmer gold
-  DarkColors.accent,                // Archetype: classic gold
-  '#6BB3C9',                   // Scripture: teal
-  '#C97B8B',                   // Heart: rose
-  '#7BC98B',                   // Journal: sage green
-  '#D98B4B',                   // Streak: ember orange
-  DarkColors.accent,                // Closing: gold
-];
 
 // ─── Animated Counter ─────────────────────────────────────────
 interface CountUpProps {
@@ -200,28 +165,28 @@ const FloatingEmber = React.memo(function FloatingEmber({ index, color }: { inde
   useEffect(() => {
     if (reducedMotion) return;
     opacity.value = withDelay(
-      index * 150,
+      index * Delay.md,
       withRepeat(
         withSequence(
-          withTiming(0.3 + (index % 4) * 0.12, { duration: Loop.breath, easing: Easing.out(Easing.ease) }),
-          withTiming(0, { duration: riseDuration * 0.3, easing: Easing.in(Easing.ease) }),
+          withTiming(0.3 + (index % 4) * 0.12, { duration: Loop.breath, easing: Ease.loop }),
+          withTiming(0, { duration: riseDuration * 0.3, easing: Ease.loop }),
         ),
         -1,
       ),
     );
     translateY.value = withDelay(
-      index * 150,
+      index * Delay.md,
       withRepeat(
         withTiming(-1, { duration: riseDuration, easing: Easing.linear }),
         -1,
       ),
     );
     translateX.value = withDelay(
-      index * 150,
+      index * Delay.md,
       withRepeat(
         withSequence(
-          withTiming(15, { duration: driftDuration, easing: Easing.inOut(Easing.ease) }),
-          withTiming(-15, { duration: driftDuration, easing: Easing.inOut(Easing.ease) }),
+          withTiming(15, { duration: driftDuration, easing: Ease.loop }),
+          withTiming(-15, { duration: driftDuration, easing: Ease.loop }),
         ),
         -1,
         true,
@@ -253,8 +218,7 @@ const FloatingEmber = React.memo(function FloatingEmber({ index, color }: { inde
           borderRadius: size / 2,
           backgroundColor: color,
           shadowColor: color,
-          shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: 0.9,
+          ...Glow.spark,
           shadowRadius: size * 2.5,
         },
         animStyle,
@@ -275,8 +239,8 @@ function PulsingRing({ delay, size, color }: { delay: number; size: number; colo
       delay,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: Loop.float, easing: Easing.out(Easing.ease) }),
-          withTiming(0.6, { duration: Loop.float, easing: Easing.in(Easing.ease) }),
+          withTiming(1, { duration: Loop.float, easing: Ease.loop }),
+          withTiming(0.6, { duration: Loop.float, easing: Ease.loop }),
         ),
         -1,
         true,
@@ -286,8 +250,8 @@ function PulsingRing({ delay, size, color }: { delay: number; size: number; colo
       delay,
       withRepeat(
         withSequence(
-          withTiming(0.4, { duration: Loop.float, easing: Easing.out(Easing.ease) }),
-          withTiming(0.08, { duration: Loop.float, easing: Easing.in(Easing.ease) }),
+          withTiming(0.4, { duration: Loop.float, easing: Ease.loop }),
+          withTiming(0.08, { duration: Loop.float, easing: Ease.loop }),
         ),
         -1,
         true,
@@ -336,8 +300,8 @@ function Reveal({
   const translateY = useSharedValue(from);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) }));
-    translateY.value = withDelay(delay, withTiming(0, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Narrative.reveal, easing: Ease.out }));
+    translateY.value = withDelay(delay, withTiming(0, { duration: Narrative.reveal, easing: Ease.out }));
   }, []);
 
   const animStyle = useAnimatedStyle(() => ({
@@ -358,8 +322,8 @@ function CardContent({ children, visible }: { children: React.ReactNode; visible
 
   useEffect(() => {
     if (visible) {
-      opacity.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
-      scale.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+      opacity.value = withTiming(1, { duration: Narrative.settle, easing: Ease.out });
+      scale.value = withTiming(1, { duration: Narrative.settle, easing: Ease.out });
     } else {
       opacity.value = 0;
       scale.value = 0.94;
@@ -396,16 +360,16 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 
   useEffect(() => {
     // Dramatic scale-in for title
-    titleOpacity.value = withDelay(300, withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }));
-    titleScale.value = withDelay(300, withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }));
+    titleOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.sweep, easing: Ease.out }));
+    titleScale.value = withDelay(beat(2), withTiming(1, { duration: Narrative.sweep, easing: Ease.out }));
     // Gold line expands
-    lineWidth.value = withDelay(1200, withTiming(60, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) }));
+    lineWidth.value = withDelay(beat(6), withTiming(60, { duration: Narrative.linger, easing: Ease.out }));
     // Name appears
-    nameOpacity.value = withDelay(1600, withTiming(1, { duration: Narrative.linger }));
+    nameOpacity.value = withDelay(beat(8), withTiming(1, { duration: Narrative.linger }));
     // Date
-    dateOpacity.value = withDelay(2200, withTiming(1, { duration: Narrative.linger }));
+    dateOpacity.value = withDelay(beat(11), withTiming(1, { duration: Narrative.linger }));
     // Teaser
-    teaserOpacity.value = withDelay(2800, withTiming(1, { duration: Narrative.sweep }));
+    teaserOpacity.value = withDelay(beat(14), withTiming(1, { duration: Narrative.sweep }));
   }, []);
 
   const titleStyle = useAnimatedStyle(() => ({
@@ -472,27 +436,27 @@ function DaysCard({ data }: { data: RecapData }) {
       <Reveal delay={0}>
         <SunIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Days with God</Text>
       </Reveal>
 
-      <ScaleReveal delay={250}>
+      <ScaleReveal delay={beat(1)}>
         <CountUp
           to={data.totalDaysRead}
           style={s.heroNumber}
-          duration={1800}
+          duration={Narrative.hold}
           delay={0}
         />
       </ScaleReveal>
 
-      <Reveal delay={600}>
+      <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
           {data.totalDaysRead === 1 ? 'day' : 'days'} you chose to show up
         </Text>
       </Reveal>
 
       {/* Sub-stats */}
-      <Reveal delay={800}>
+      <Reveal delay={beat(4)}>
         <View style={s.statsRow}>
           <View style={s.statBlock}>
             <Text style={[s.statNumber, { color: accent }]}>
@@ -513,7 +477,7 @@ function DaysCard({ data }: { data: RecapData }) {
       </Reveal>
 
       {data.mostActiveWeekday && (
-        <Reveal delay={1000}>
+        <Reveal delay={beat(5)}>
           <Text style={s.insight}>
             You showed up most on {data.mostActiveWeekday}s.
           </Text>
@@ -532,10 +496,10 @@ function ArchetypeCard({ data }: { data: RecapData }) {
   const revealOpacity = useSharedValue(0);
 
   useEffect(() => {
-    revealOpacity.value = withDelay(400, withTiming(1, { duration: Narrative.linger }));
+    revealOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.linger }));
     revealScale.value = withDelay(
-      400,
-      withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) }),
+      beat(2),
+      withTiming(1, { duration: Narrative.linger, easing: Ease.out }),
     );
   }, []);
 
@@ -549,8 +513,8 @@ function ArchetypeCard({ data }: { data: RecapData }) {
       {/* Concentric pulsing rings — behind content */}
       <View style={s.ringsContainer} pointerEvents="none">
         <PulsingRing delay={0} size={200} color={accent} />
-        <PulsingRing delay={400} size={280} color={accent} />
-        <PulsingRing delay={800} size={360} color={accent} />
+        <PulsingRing delay={beat(2)} size={280} color={accent} />
+        <PulsingRing delay={beat(4)} size={360} color={accent} />
       </View>
 
       <Reveal delay={0}>
@@ -562,18 +526,18 @@ function ArchetypeCard({ data }: { data: RecapData }) {
         <Text style={s.archetypeName}>{data.archetypeName}</Text>
       </Animated.View>
 
-      <Reveal delay={800}>
+      <Reveal delay={beat(4)}>
         <View style={[s.archetypeDivider, { zIndex: 1 }]} />
       </Reveal>
 
-      <Reveal delay={1000}>
+      <Reveal delay={beat(5)}>
         <Text style={[s.archetypeDesc, { zIndex: 1 }]}>
           {data.archetypeDescription}
         </Text>
       </Reveal>
 
       {data.transformationNarrative && (
-        <Reveal delay={1300}>
+        <Reveal delay={beat(7)}>
           <View style={[s.narrativePill, { zIndex: 1 }]}>
             <Text style={s.narrativeText}>
               {data.transformationNarrative}
@@ -597,25 +561,25 @@ function ScriptureCard({ data }: { data: RecapData }) {
       <Reveal delay={0}>
         <BookOpenIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Scripture map</Text>
       </Reveal>
 
-      <ScaleReveal delay={250}>
+      <ScaleReveal delay={beat(1)}>
         <CountUp
           to={data.uniqueScriptures}
           style={s.heroNumber}
-          duration={1500}
+          duration={Narrative.hold}
           delay={0}
         />
       </ScaleReveal>
 
-      <Reveal delay={550}>
+      <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>{data.uniqueScriptures === 1 ? 'passage' : 'passages'} you sat with</Text>
       </Reveal>
 
       {data.topBook && (
-        <Reveal delay={750}>
+        <Reveal delay={beat(4)}>
           <View style={s.featureBlock}>
             <Text style={s.featureLabel}>You kept returning to</Text>
             <Text style={[s.featureName, { color: accent }]}>{data.topBook}</Text>
@@ -627,7 +591,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
       )}
 
       {topBooks.length > 1 && (
-        <Reveal delay={950}>
+        <Reveal delay={beat(5)}>
           <View style={s.barChart}>
             {topBooks.map((b, i) => {
               const maxCount = topBooks[0].count;
@@ -688,22 +652,22 @@ function HeartCard({ data }: { data: RecapData }) {
       <Reveal delay={0}>
         <HeartIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Heart check</Text>
       </Reveal>
 
-      <ScaleReveal delay={250}>
-        <CountUp to={data.totalCheckIns} style={s.heroNumber} duration={1200} delay={0} />
+      <ScaleReveal delay={beat(1)}>
+        <CountUp to={data.totalCheckIns} style={s.heroNumber} duration={Narrative.sweep} delay={0} />
       </ScaleReveal>
 
-      <Reveal delay={500}>
+      <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
           {data.totalCheckIns === 1 ? 'time' : 'times'} you paused to say how you were
         </Text>
       </Reveal>
 
       {data.moodByMonth.length > 1 && (
-        <Reveal delay={700}>
+        <Reveal delay={beat(4)}>
           <View style={s.moodBars}>
             {data.moodByMonth.slice(-6).map((m, i) => (
               <View key={`${m.month}-${i}`} style={s.moodCol}>
@@ -726,7 +690,7 @@ function HeartCard({ data }: { data: RecapData }) {
       )}
 
       {arcNarrative && (
-        <Reveal delay={950}>
+        <Reveal delay={beat(5)}>
           <Text style={s.insight}>{arcNarrative}</Text>
         </Reveal>
       )}
@@ -746,32 +710,32 @@ function JournalCard({ data }: { data: RecapData }) {
       <Reveal delay={0}>
         <PencilLineIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Journal depth</Text>
       </Reveal>
 
-      <ScaleReveal delay={250}>
+      <ScaleReveal delay={beat(1)}>
         <CountUp
           to={data.totalJournalEntries}
           style={s.heroNumber}
-          duration={1500}
+          duration={Narrative.hold}
           delay={0}
         />
       </ScaleReveal>
 
-      <Reveal delay={550}>
+      <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
           {data.totalJournalEntries === 1 ? 'reflection' : 'reflections'} written
         </Text>
       </Reveal>
 
       {data.totalWordsWritten > 0 && (
-        <Reveal delay={750}>
+        <Reveal delay={beat(4)}>
           <View style={s.wordBlock}>
             <CountUp
               to={data.totalWordsWritten}
               style={[s.statNumber, { color: accent, fontSize: FontSize['4xl'] }]}
-              duration={2000}
+              duration={Narrative.hold}
               delay={0}
             />
             <Text style={s.wordLabel}>
@@ -784,14 +748,14 @@ function JournalCard({ data }: { data: RecapData }) {
       )}
 
       {data.mostReflectiveMonth && (
-        <Reveal delay={950}>
+        <Reveal delay={beat(5)}>
           <Text style={s.insight}>
             Your most reflective month was {data.mostReflectiveMonth}.
           </Text>
         </Reveal>
       )}
 
-      <Reveal delay={1100}>
+      <Reveal delay={beat(6)}>
         <Text style={s.quote}>
           {data.totalJournalEntries >= 10
             ? 'Writing can hold what the mind cannot hold alone.'
@@ -813,27 +777,27 @@ function StreakCard({ data }: { data: RecapData }) {
       <Reveal delay={0}>
         <FireIcon size={IconSize['2xl']} color={accent} weight="light" />
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal delay={Delay.md}>
         <Text style={[s.label, { color: accent }]}>Your streak</Text>
       </Reveal>
 
-      <ScaleReveal delay={250}>
+      <ScaleReveal delay={beat(1)}>
         <CountUp
           to={data.longestStreak}
           style={s.heroNumber}
-          duration={1500}
+          duration={Narrative.hold}
           delay={0}
         />
       </ScaleReveal>
 
-      <Reveal delay={550}>
+      <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
           days without missing
         </Text>
       </Reveal>
 
       {data.currentStreak > 0 && (
-        <Reveal delay={750}>
+        <Reveal delay={beat(4)}>
           <View style={[s.streakBadge, { backgroundColor: alpha(accent, 0.13) }]}>
             <FireIcon size={IconSize.sm} color={accent} weight="fill" />
             <Text style={[s.streakBadgeText, { color: accent }]}>
@@ -843,7 +807,7 @@ function StreakCard({ data }: { data: RecapData }) {
         </Reveal>
       )}
 
-      <Reveal delay={950}>
+      <Reveal delay={beat(5)}>
         <Text style={s.quote}>
           Consistency is not perfection.{'\n'}It is returning.
         </Text>
@@ -920,19 +884,19 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         />
       )}
 
-      <Reveal delay={300} from={30}>
+      <Reveal delay={beat(2)} from={30}>
         <Text style={s.closingTitle}>Keep{'\n'}Unfolding</Text>
       </Reveal>
 
-      <Reveal delay={600}>
+      <Reveal delay={beat(3)}>
         <Text style={s.closingName}>{userName}</Text>
       </Reveal>
 
-      <Reveal delay={800}>
+      <Reveal delay={beat(4)}>
         <View style={s.closingLine} />
       </Reveal>
 
-      <Reveal delay={1000}>
+      <Reveal delay={beat(5)}>
         <Text style={s.closingMessage}>{closingMessage}</Text>
       </Reveal>
 
@@ -954,7 +918,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
       <View style={s.shareCardOffscreen} pointerEvents="none">
         <View ref={shareCardRef} style={s.shareCard} collapsable={false}>
           <LinearGradient
-            colors={['#0E0B05', '#201808', '#1A1306', '#0A0806']}
+            colors={CARD_BACKGROUNDS[7].colors}
             locations={[0, 0.35, 0.7, 1]}
             style={StyleSheet.absoluteFill}
           />
@@ -1083,7 +1047,7 @@ export default function UnfoldedScreen() {
       translateX.value = e.translationX;
     })
     .onEnd((e) => {
-      translateX.value = withTiming(0, { duration: Duration.slow, easing: Easing.out(Easing.cubic) });
+      translateX.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
       if (e.translationX < -50 && e.velocityX < 0) {
         runOnJS(goNext)();
       } else if (e.translationX > 50 && e.velocityX > 0) {
@@ -1359,7 +1323,7 @@ const s = StyleSheet.create({
   },
   hookTitle: {
     fontFamily: FontFamily.displayItalic,
-    fontSize: 80,
+    fontSize: FontSize['7xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
     textAlign: 'center',
@@ -1410,10 +1374,10 @@ const s = StyleSheet.create({
   },
   heroNumber: {
     fontFamily: FontFamily.display,
-    fontSize: 107,
+    fontSize: FontSize['8xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
-    lineHeight: 134,
+    lineHeight: Leading['128'],
     textAlign: 'center',
   },
   heroUnit: {

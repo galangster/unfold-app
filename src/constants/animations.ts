@@ -27,6 +27,7 @@ export const Narrative = {
   sweep: 1200,
   hold: 1800,
   epilogue: 2500,
+  trace: 6000,
 } as const;
 
 /** One half-cycle of a repeating ambient or progress loop (ms). */

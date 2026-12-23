@@ -121,7 +121,7 @@ const TodayWidget = (
         />
         <Text
           modifiers={[
-            font({ family: F.display, size: 30 }),
+            font({ family: F.display, size: 32 }),
             foregroundStyle(c.text),
             kerning(-0.5),
           ]}
