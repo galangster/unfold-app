@@ -5,6 +5,10 @@
 
 export const Radius = {
   none: 0,
+  /** Thin bars, progress tracks and dividers. */
+  bar: 2,
+  xs: 4,
+  tag: 6,
   sm: 8,
   md: 12,
   card: 14,

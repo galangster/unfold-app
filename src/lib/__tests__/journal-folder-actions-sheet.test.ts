@@ -60,8 +60,10 @@ describe('#12 — folder long-press uses the branded sheet, not the OS Alert', (
   });
 
   it('keeps the accent caret/selection on the rename input (no blue pixels)', () => {
-    expect(screenSrc).toMatch(/folder-rename-input[\s\S]*?selectionColor=\{colors\.accent\}/);
-    expect(screenSrc).toMatch(/folder-rename-input[\s\S]*?cursorColor=\{colors\.accent\}/);
+    expect(screenSrc).toMatch(/<Input\b[^/]*?folder-rename-input/);
+    const input = fs.readFileSync(path.join(__dirname, '../../components/ui/Input.tsx'), 'utf8');
+    expect(input).toContain('selectionColor={colors.accent}');
+    expect(input).toContain('cursorColor={colors.accent}');
   });
 
   it('uses the destructive token (colors.error) for delete, never a hardcoded red', () => {

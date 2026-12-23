@@ -20,10 +20,10 @@ import type { ExclusionZone } from '@/lib/ember-system';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOfferings,
@@ -56,7 +56,7 @@ import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
 import { getTrialPaywallTimeline, trialLabelToDays } from '@/lib/trial-reminder-copy';
 import { MIDDAY_FALLBACK } from '@/lib/notifications';
 import { usePendingPaywallGrantOnUnmount } from '@/hooks/usePendingPaywallGrantOnUnmount';
-import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases';
+import type { PurchasesPackage } from 'react-native-purchases';
 import Purchases from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -73,6 +73,8 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -807,7 +809,7 @@ export default function PaywallScreen() {
           opacity: isPurchasing ? 0.5 : 1,
         }}
       >
-        <XIcon size={22} color={colors.textMuted} weight="light" />
+        <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
       </Pressable>
 
       {/* ─── Scrollable content ─── */}
@@ -824,8 +826,8 @@ export default function PaywallScreen() {
             style={{ flex: 1 }}
             colors={[
               'transparent',
-              'black',
-              'black',
+              Fixed.black,
+              Fixed.black,
               'transparent',
             ]}
             locations={[0, PAYWALL_FADE_BAND, 1 - PAYWALL_FADE_BAND, 1]}
@@ -836,7 +838,7 @@ export default function PaywallScreen() {
       >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: Spacing['6'], paddingTop: 18 }}
+        contentContainerStyle={{ paddingBottom: Spacing['6'], paddingTop: Spacing[5] }}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ paddingHorizontal: Spacing['7'], paddingTop: Spacing['6'] }}>
@@ -856,10 +858,10 @@ export default function PaywallScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 30,
+                fontSize: FontSize['3xl'],
                 color: colors.text,
-                letterSpacing: -0.15,
-                lineHeight: 35,
+                letterSpacing: Tracking.snug,
+                lineHeight: Leading[36],
               }}
             >
               {heroTitle}
@@ -867,10 +869,10 @@ export default function PaywallScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.body,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.textMuted,
-                marginTop: 6,
-                lineHeight: 22,
+                marginTop: Spacing['1.5'],
+                lineHeight: Leading[22],
               }}
             >
               {heroSubtitle}
@@ -878,29 +880,29 @@ export default function PaywallScreen() {
           </Animated.View>
 
           {/* ─── Feature benefit rows ─── */}
-          <View style={{ marginTop: Spacing['6'], gap: 18 }}>
+          <View style={{ marginTop: Spacing['6'], gap: Spacing[5] }}>
             {premiumBenefits.map((benefit, index) => {
               const Icon = benefit.icon;
               return (
                 <Animated.View
                   key={benefit.title}
                   entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(150 + index * 70).easing(Ease.out)}
-                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3.5'] }}
                 >
                   <View
                     style={{
                       width: 36,
                       height: 36,
-                      borderRadius: 10,
+                      borderRadius: Radius.chip,
                       backgroundColor: alpha(colors.accent, 0.07),
                       borderWidth: 1,
-                      borderColor: `${colors.accent}18`,
+                      borderColor: alpha(colors.accent, 0.09),
                       justifyContent: 'center',
                       alignItems: 'center',
-                      marginTop: 1,
+                      marginTop: Spacing.px,
                     }}
                   >
-                    <Icon size={18} color={colors.accent} weight="light" />
+                    <Icon size={IconSize.lg} color={colors.accent} weight="light" />
                   </View>
                   <View style={{ flex: 1 }}>
                     {/* Benefit copy is write-to-fit: no numberOfLines clamp, so a
@@ -910,9 +912,9 @@ export default function PaywallScreen() {
                       maxFontSizeMultiplier={1.3}
                       style={{
                         fontFamily: FontFamily.uiMedium,
-                        fontSize: 15,
+                        fontSize: FontSize.subhead,
                         color: colors.text,
-                        lineHeight: 20,
+                        lineHeight: Leading[20],
                       }}
                     >
                       {benefit.title}
@@ -921,10 +923,10 @@ export default function PaywallScreen() {
                       maxFontSizeMultiplier={1.4}
                       style={{
                         fontFamily: FontFamily.ui,
-                        fontSize: 13,
+                        fontSize: FontSize.footnote,
                         color: colors.textMuted,
-                        lineHeight: 18,
-                        marginTop: 2,
+                        lineHeight: Leading[18],
+                        marginTop: Spacing['0.5'],
                       }}
                     >
                       {benefit.desc}
@@ -936,15 +938,15 @@ export default function PaywallScreen() {
           </View>
 
           {/* ─── Free vs Premium comparison ─── */}
-          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(600).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(3)).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
             {/* Column headers */}
-            <View style={{ flexDirection: 'row', marginBottom: 10, paddingLeft: 4 }}>
-              <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
+            <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
+              <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               </Text>
-              <Text style={{ width: FREE_COLUMN_WIDTH, fontFamily: FontFamily.uiMedium, fontSize: 11, color: colors.textSubtle, textAlign: 'center' }}>
+              <Text style={{ width: FREE_COLUMN_WIDTH, fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>
                 Free
               </Text>
-              <Text style={{ width: 100, fontFamily: FontFamily.uiSemiBold, fontSize: 11, color: colors.accent, textAlign: 'center' }}>
+              <Text style={{ width: 100, fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.accent, textAlign: 'center' }}>
                 Premium
               </Text>
             </View>
@@ -956,14 +958,14 @@ export default function PaywallScreen() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  paddingVertical: 9,
-                  paddingLeft: 4,
+                  paddingVertical: Spacing['2.5'],
+                  paddingLeft: Spacing[1],
                   borderTopWidth: i === 0 ? 1 : 0,
                   borderBottomWidth: 1,
                   borderColor: colors.border,
                 }}
               >
-                <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: 13, color: colors.text }}>
+                <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.text }}>
                   {row.label}
                 </Text>
                 <View
@@ -973,8 +975,8 @@ export default function PaywallScreen() {
                 >
                   {typeof row.free === 'boolean' ? (
                     row.free
-                      ? <CheckIcon size={15} color={colors.textMuted} weight="bold" />
-                      : <XCircleIcon size={15} color={colors.textSubtle} weight="light" />
+                      ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight="bold" />
+                      : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
                   ) : (
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>
                       {row.free}
@@ -987,7 +989,7 @@ export default function PaywallScreen() {
                   accessibilityLabel={typeof row.premium === 'boolean' ? 'Included in Premium' : undefined}
                 >
                   {typeof row.premium === 'boolean' ? (
-                    <CheckIcon size={15} color={colors.accent} weight="bold" />
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                   ) : (
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, textAlign: 'center' }}>
                       {row.premium}
@@ -1000,43 +1002,43 @@ export default function PaywallScreen() {
 
           {/* ─── Trial timeline (when eligible) ─── */}
           {isTrialEligible && (
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(700).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 }}>
+            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(4)).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}20`, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
-                    <CheckIcon size={16} color={colors.accent} weight="bold" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.13), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                   </View>
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 11, color: colors.text, marginBottom: 2 }}>Today</Text>
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: 10, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
                 </View>
                 {/* Connector */}
-                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: 16 }}>
+                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
                   <View style={{ height: 1, backgroundColor: colors.border }} />
                 </View>
                 {/* Reminder */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}12`, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
-                    <BellIcon size={16} color={colors.textMuted} weight="light" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.reminderDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 11, color: colors.text, marginBottom: 2 }}>Day {trialTimeline.reminderDay}</Text>
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: 10, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
                 </View>
                 {/* Connector */}
-                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: 16 }}>
+                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
                   <View style={{ height: 1, backgroundColor: colors.border }} />
                 </View>
                 {/* Charge */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: `${colors.accent}12`, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
-                    <CreditCardIcon size={16} color={colors.textMuted} weight="light" />
+                  <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.07), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.chargeDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 11, color: colors.text, marginBottom: 2 }}>Day {trialTimeline.chargeDay}</Text>
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: 10, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
                 </View>
               </View>
             </Animated.View>
@@ -1049,15 +1051,15 @@ export default function PaywallScreen() {
       <View
         style={{
           paddingHorizontal: Spacing['7'],
-          paddingTop: 14,
+          paddingTop: Spacing['3.5'],
           paddingBottom: Math.max(insets.bottom, 16) + 4,
           backgroundColor: colors.background,
         }}
       >
         {/* Plan selection — stacked full-width cards */}
-        <View style={{ gap: Spacing['2'], marginBottom: 10 }}>
+        <View style={{ gap: Spacing['2'], marginBottom: Spacing['2.5'] }}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setSelectedPlan('yearly');
@@ -1069,19 +1071,19 @@ export default function PaywallScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              paddingVertical: 14,
-              paddingHorizontal: 18,
+              paddingVertical: Spacing['3.5'],
+              paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
               backgroundColor: selectedPlan === 'yearly' ? alpha(colors.accent, 0.16) : 'transparent',
               borderWidth: selectedPlan === 'yearly' ? 2 : 1.5,
               borderColor: selectedPlan === 'yearly' ? colors.accent : colors.border,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2] }}>
               <Text
                 style={{
                   fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
                 }}
               >
@@ -1095,15 +1097,15 @@ export default function PaywallScreen() {
                 <View
                   style={{
                     backgroundColor: colors.accent,
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
-                    borderRadius: 4,
+                    paddingHorizontal: Spacing['1.5'],
+                    paddingVertical: Spacing['0.5'],
+                    borderRadius: Radius.xs,
                     opacity: selectedPlan === 'yearly' ? 1 : SAVE_BADGE_DIMMED_OPACITY,
                   }}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 10, color: colors.background }}>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.background }}>
                     Save {savingsPercent}%
                   </Text>
                 </View>
@@ -1118,7 +1120,7 @@ export default function PaywallScreen() {
                 <Text
                   style={{
                     fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
                   }}
                 >
@@ -1129,9 +1131,9 @@ export default function PaywallScreen() {
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 12,
+                    fontSize: FontSize.xs,
                     color: colors.textMuted,
-                    marginTop: 1,
+                    marginTop: Spacing.px,
                   }}
                 >
                   {perMonthFromYearly}/mo
@@ -1141,7 +1143,7 @@ export default function PaywallScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setSelectedPlan('monthly');
@@ -1153,8 +1155,8 @@ export default function PaywallScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              paddingVertical: 14,
-              paddingHorizontal: 18,
+              paddingVertical: Spacing['3.5'],
+              paddingHorizontal: Spacing[5],
               borderRadius: Radius.md,
               backgroundColor: selectedPlan === 'monthly' ? alpha(colors.accent, 0.16) : 'transparent',
               borderWidth: selectedPlan === 'monthly' ? 2 : 1.5,
@@ -1164,7 +1166,7 @@ export default function PaywallScreen() {
             <Text
               style={{
                 fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
               }}
             >
@@ -1174,7 +1176,7 @@ export default function PaywallScreen() {
               <Text
                 style={{
                   fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
                 }}
               >
@@ -1195,101 +1197,48 @@ export default function PaywallScreen() {
             fontSize: FontSize.xs,
             color: colors.textMuted,
             textAlign: 'center',
-            marginBottom: 12,
+            marginBottom: Spacing[3],
           }}
         >
           {disclosureText}
         </Text>
 
-        {/* CTA button. The disabled dim lives on a plain wrapper View: the
-            gesture-handler TouchableOpacity seeds its own Animated opacity
-            from `style` once at mount and only re-syncs on touch, so an
-            `opacity` in its style never tracks `isSubscribeDisabled`. Same
-            0.5 as this screen's other disabled affordances (Close, Restore). */}
-        <View style={{ opacity: isSubscribeDisabled ? 0.5 : 1 }}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={handleSubscribe}
-            disabled={isSubscribeDisabled}
-            accessibilityLabel={
-              isLoadingOfferings || !offeringsReady
-                ? 'Loading subscription plans'
+        {/* Button owns the disabled dim; a second fade here made the label unreadable. */}
+        <Button
+          size="hero"
+          haptic={false}
+          /* The label carries the billed amount, never the calculated per-month equivalent (3.1.2c). */
+          label={!offeringsReady
+                ? 'Unlock Premium'
                 : isTrialEligible
-                  ? `Start your ${selectedTrialDuration} free trial`
-                  : 'Unlock Unfold Premium'
-            }
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isSubscribeDisabled }}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: 17,
-              paddingHorizontal: Spacing['8'],
-              borderRadius: 28,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 4,
-            }}
-          >
-            {(isPurchasing || isLoadingOfferings || isWaitingForEntitlement) ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
-                <ActivityIndicator color={colors.background} size="small" />
-                {isWaitingForEntitlement && !isPurchasing && (
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: 15,
-                      color: colors.background,
-                    }}
-                  >
-                    {PAYWALL_ENTITLEMENT_PENDING_CUE}
-                  </Text>
-                )}
-                {isLoadingOfferings && !isPurchasing && !isWaitingForEntitlement && (
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: 15,
-                      color: colors.background,
-                    }}
-                  >
-                    Loading plans...
-                  </Text>
-                )}
-              </View>
-            ) : (
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: 17,
-                  color: colors.background,
-                  textAlign: 'center',
-                  letterSpacing: 0.3,
-                }}
-              >
-                {/* CTA carries the billed amount, never the calculated per-month
-                    equivalent (3.1.2c). */}
-                {!offeringsReady
-                  ? 'Unlock Premium'
-                  : isTrialEligible
-                    ? `Start My Free Trial`
-                    : selectedPlan === 'yearly'
-                      ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
-                      : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
+                  ? `Start My Free Trial`
+                  : selectedPlan === 'yearly'
+                    ? `Unlock Premium \u2014 ${yearlyPrice}/yr`
+                    : `Unlock Premium \u2014 ${monthlyPrice}/mo`}
+          accessibilityLabel={
+            isLoadingOfferings || !offeringsReady
+              ? 'Loading subscription plans'
+              : isTrialEligible
+                ? `Start your ${selectedTrialDuration} free trial`
+                : 'Unlock Unfold Premium'
+          }
+          loading={isPurchasing || isLoadingOfferings || isWaitingForEntitlement}
+          loadingLabel={isPurchasing ? undefined : isWaitingForEntitlement ? PAYWALL_ENTITLEMENT_PENDING_CUE : 'Loading plans...'}
+          disabled={isSubscribeDisabled}
+          onPress={handleSubscribe}
+          style={{ marginBottom: Spacing[1] }}
+        />
 
         {/* Offerings failed to load \u2014 disabled CTA above, explicit retry here.
             Shown only when offerings are not loading and still not ready, so the
             user is never stranded with a dead button and no recovery path. */}
         {!offeringsReady && !isLoadingOfferings ? (
-          <View style={{ alignItems: 'center', marginTop: 6, gap: 4 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
+          <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, textAlign: 'center' }}>
               Subscription plans unavailable
             </Text>
             <TouchableOpacity
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               onPress={() => {
                 setSubscribeError('');
                 refetchOfferings();
@@ -1297,9 +1246,9 @@ export default function PaywallScreen() {
               accessibilityLabel="Retry loading subscription plans"
               accessibilityRole="button"
               hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: 4, paddingHorizontal: 12 }}
+              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 13, color: colors.accent }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.accent }}>
                 Tap to retry
               </Text>
             </TouchableOpacity>
@@ -1307,11 +1256,11 @@ export default function PaywallScreen() {
         ) : null}
 
         {entitlementPendingMessage ? (
-          <View style={{ alignItems: 'center', marginTop: 6, gap: 4 }} accessibilityLiveRegion="polite">
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.text, textAlign: 'center' }}>
+          <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }} accessibilityLiveRegion="polite">
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.text, textAlign: 'center' }}>
               {PAYWALL_ENTITLEMENT_PENDING_CUE}
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, textAlign: 'center' }}>
               {entitlementPendingMessage}
             </Text>
           </View>
@@ -1319,20 +1268,20 @@ export default function PaywallScreen() {
 
         {/* Error */}
         {subscribeError && !entitlementPendingMessage ? (
-          <View style={{ alignItems: 'center', marginTop: 6, gap: 4 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.error, textAlign: 'center' }}>
+          <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.error, textAlign: 'center' }}>
               {subscribeError}
             </Text>
             <TouchableOpacity
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               onPress={() => {
                 setSubscribeError('');
                 refetchOfferings();
               }}
               hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: 4, paddingHorizontal: 12 }}
+              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 13, color: colors.accent }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.accent }}>
                 Tap to retry
               </Text>
             </TouchableOpacity>
@@ -1340,58 +1289,58 @@ export default function PaywallScreen() {
         ) : null}
 
         {/* Restore + Skip + Legal row */}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10, gap: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: Spacing['2.5'], gap: Spacing[2] }}>
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={handleRestore}
             disabled={isPurchasing}
             accessibilityLabel="Restore purchases"
             accessibilityRole="button"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            style={{ padding: 6, opacity: isPurchasing ? 0.5 : 1 }}
+            style={{ padding: Spacing['1.5'], opacity: isPurchasing ? 0.5 : 1 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               Restore
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: 11 }}>{'\u00B7'}</Text>
+          <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
           {isFromOnboarding && (
             <>
               <TouchableOpacity
-                activeOpacity={0.6}
+                activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 disabled={exitDisabled}
                 accessibilityState={{ disabled: exitDisabled }}
                 hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-                style={{ padding: 6 }}
+                style={{ padding: Spacing['1.5'] }}
               >
                 <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
                   Maybe later
                 </Text>
               </TouchableOpacity>
-              <Text style={{ color: colors.textSubtle, fontSize: 11 }}>{'\u00B7'}</Text>
+              <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
             </>
           )}
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
             accessibilityRole="link"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            style={{ padding: 6 }}
+            style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 11, color: colors.textMuted }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted }}>
               Terms
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: 11 }}>{'\u00B7'}</Text>
+          <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             accessibilityRole="link"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            style={{ padding: 6 }}
+            style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 11, color: colors.textMuted }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted }}>
               Privacy
             </Text>
           </TouchableOpacity>
@@ -1407,7 +1356,7 @@ export default function PaywallScreen() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
+            backgroundColor: Fixed.scrim,
             justifyContent: 'center',
             alignItems: 'center',
           }}
@@ -1416,7 +1365,7 @@ export default function PaywallScreen() {
             style={{
               backgroundColor: colors.backgroundElevated,
               borderRadius: Radius.lg,
-              padding: 28,
+              padding: Spacing[7],
               alignItems: 'center',
             }}
           >
@@ -1424,9 +1373,9 @@ export default function PaywallScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.text,
-                marginTop: 16,
+                marginTop: Spacing[4],
               }}
             >
               Processing...

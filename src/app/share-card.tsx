@@ -30,15 +30,17 @@ import {
   TextAlign,
 } from '@shopify/react-native-skia';
 import { XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { beat, Delay, Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
 import { canUsePremiumFeature } from '@/lib/premium-access-helpers';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { Fixed } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -96,11 +98,11 @@ const CARD_THEMES: CardTheme[] = [
 // ─── Dynamic font sizing (for preview) ───────────────────────────────────────
 
 function getPreviewFontSize(textLength: number): { fontSize: number; lineHeight: number } {
-  if (textLength > 300) return { fontSize: 15, lineHeight: 24 };
-  if (textLength > 200) return { fontSize: 15, lineHeight: 24 };
-  if (textLength > 120) return { fontSize: 17, lineHeight: 27 };
-  if (textLength > 60) return { fontSize: 20, lineHeight: 31 };
-  return { fontSize: 23, lineHeight: 35 };
+  if (textLength > 300) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
+  if (textLength > 200) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
+  if (textLength > 120) return { fontSize: FontSize.body, lineHeight: Leading[28] };
+  if (textLength > 60) return { fontSize: FontSize.xl, lineHeight: Leading[32] };
+  return { fontSize: FontSize['2xl'], lineHeight: Leading[36] };
 }
 
 // Skia output font sizes (scaled for 1080px canvas; 0.89x of the Gupter-era
@@ -212,8 +214,8 @@ export default function ShareCardScreen() {
         textStyle: {
           color: refColor,
           fontFamilies: ['Inter'],
-          fontSize: 24,
-          letterSpacing: 0.8,
+          fontSize: FontSize['2xl'],
+          letterSpacing: Tracking.wider,
         },
       };
       const refBuilder = Skia.ParagraphBuilder.Make(refParagraphStyle, skiaFonts);
@@ -229,8 +231,8 @@ export default function ShareCardScreen() {
         textStyle: {
           color: refColor,
           fontFamilies: ['Inter'],
-          fontSize: 18,
-          letterSpacing: 5,
+          fontSize: FontSize.lg,
+          letterSpacing: Tracking.ornament,
         },
       };
       const brandParagraph = Skia.ParagraphBuilder.Make(brandParagraphStyle, skiaFonts)
@@ -381,7 +383,7 @@ export default function ShareCardScreen() {
             s.themeSwatch,
             {
               backgroundColor: item.bg,
-              borderColor: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.2)',
+              borderColor: isActive ? Fixed.white : alpha(Fixed.white, 0.2),
               borderWidth: isActive ? 2.5 : 1,
               opacity: isLocked ? 0.5 : 1,
             },
@@ -389,14 +391,14 @@ export default function ShareCardScreen() {
         >
           {isLocked && (
             <View style={s.lockBadge}>
-              <LockSimpleIcon size={12} color="#ffffff" weight="fill" />
+              <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
             </View>
           )}
         </View>
         <Text
           style={[
             s.themeLabel,
-            { color: isActive ? '#FFFFFF' : isLocked ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.4)' },
+            { color: isActive ? Fixed.white : isLocked ? alpha(Fixed.white, 0.25) : alpha(Fixed.white, 0.4) },
           ]}
         >
           {item.name}
@@ -406,18 +408,18 @@ export default function ShareCardScreen() {
   }, [selectedTheme, isPremium, router]);
 
   return (
-    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: 'rgba(0, 0, 0, 0.94)' }]}>
+    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94) }]}>
       {/* Header */}
-      <View style={[s.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
         <TouchableOpacity
-          activeOpacity={0.6}
+          activeOpacity={PressOpacity.default}
           onPress={() => dismissOr(router, '/(tabs)/(today)')}
           hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
           style={s.closeButton}
           accessibilityLabel="Close share card"
           accessibilityRole="button"
         >
-          <XIcon size={22} color="rgba(255,255,255,0.7)" weight="light" />
+          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, 0.7)} weight="light" />
         </TouchableOpacity>
       </View>
 
@@ -448,9 +450,9 @@ export default function ShareCardScreen() {
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: 11,
+                  fontSize: FontSize.micro,
                   color: subtleColor,
-                  letterSpacing: 0.3,
+                  letterSpacing: Tracking.wide,
                   textAlign: 'left',
                 }}
               >
@@ -461,10 +463,10 @@ export default function ShareCardScreen() {
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: 11,
+                  fontSize: FontSize.micro,
                   color: subtleColor,
-                  letterSpacing: 0.8,
-                  marginTop: 4,
+                  letterSpacing: Tracking.wider,
+                  marginTop: Spacing[1],
                   textAlign: 'left',
                   opacity: 0.7,
                 }}
@@ -488,7 +490,7 @@ export default function ShareCardScreen() {
       </Animated.View>
 
       {/* Theme carousel */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(100).easing(Ease.out)} style={s.carouselWrapper}>
+      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)} style={s.carouselWrapper}>
         <FlatList
           data={CARD_THEMES}
           horizontal
@@ -501,7 +503,7 @@ export default function ShareCardScreen() {
 
       {/* Action buttons */}
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(200).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
         style={[s.actionsWrapper, { paddingBottom: insets.bottom + 16 }]}
       >
         <View style={s.actionsRow}>
@@ -515,10 +517,10 @@ export default function ShareCardScreen() {
             style={[s.actionButton, s.saveButton, { opacity: isBusy && !saved ? 0.6 : 1 }]}
           >
             {isSaving ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={Fixed.white} />
             ) : (
               <>
-                <DownloadSimpleIcon size={17} color="#ffffff" weight="light" />
+                <DownloadSimpleIcon size={17} color={Fixed.white} weight="light" />
                 <Text style={s.actionText}>{saved ? 'Saved!' : 'Save'}</Text>
               </>
             )}
@@ -534,10 +536,10 @@ export default function ShareCardScreen() {
             style={[s.actionButton, s.shareButton, { opacity: isBusy ? 0.6 : 1 }]}
           >
             {isSharing ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={Fixed.white} />
             ) : (
               <>
-                <UploadSimpleIcon size={17} color="#ffffff" weight="light" />
+                <UploadSimpleIcon size={17} color={Fixed.white} weight="light" />
                 <Text style={s.actionText}>Share</Text>
               </>
             )}
@@ -558,7 +560,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: Spacing['5'],
-    paddingBottom: 4,
+    paddingBottom: Spacing[1],
   },
   closeButton: {
     padding: Spacing['3'],
@@ -574,12 +576,12 @@ const s = StyleSheet.create({
     borderRadius: Radius.lg,
     overflow: 'hidden',
     paddingHorizontal: Spacing['7'],
-    paddingTop: 48,
+    paddingTop: Spacing[12],
     paddingBottom: Spacing['7'],
     justifyContent: 'space-between',
     // Subtle border so dark themes don't disappear into the backdrop
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: alpha(Fixed.white, 0.08),
   },
   textContainer: {
     flex: 1,
@@ -596,7 +598,7 @@ const s = StyleSheet.create({
   },
   brandRow: {
     alignItems: 'center',
-    marginTop: 18,
+    marginTop: Spacing[4],
   },
   brandIcon: {
     width: 18,
@@ -613,27 +615,27 @@ const s = StyleSheet.create({
   },
   themeItem: {
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   themeSwatch: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: Radius.full,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   lockBadge: {
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Fixed.black, 0.6),
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   themeLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 10,
-    letterSpacing: 0.2,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wide,
   },
   actionsWrapper: {
     paddingHorizontal: Spacing['6'],
@@ -648,23 +650,23 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['2'],
-    paddingVertical: 15,
+    paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['7'],
     borderRadius: Radius.card,
   },
   saveButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: alpha(Fixed.white, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.20)',
+    borderColor: alpha(Fixed.white, 0.2),
   },
   shareButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: alpha(Fixed.white, 0.15),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.30)',
+    borderColor: alpha(Fixed.white, 0.3),
   },
   actionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    color: '#ffffff',
+    fontSize: FontSize.subhead,
+    color: Fixed.white,
   },
 });

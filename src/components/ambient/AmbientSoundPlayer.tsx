@@ -11,12 +11,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MusicNotesIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
+import { Duration, Spring } from '@/constants/animations';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 type PlayerDisplay = {
   selectedTrackId: ReturnType<typeof useAmbientAudioState.getState>['selectedTrackId'];
@@ -65,7 +68,7 @@ export function AmbientSoundPlayer({
 
   useEffect(() => {
     translateX.value = 0;
-    opacity.value = reducedMotion ? 1 : withTiming(1, { duration: 150 });
+    opacity.value = reducedMotion ? 1 : withTiming(1, { duration: Duration.fast });
   }, [opacity, reducedMotion, translateX]);
 
   const finishDismiss = useCallback(() => {
@@ -109,19 +112,19 @@ export function AmbientSoundPlayer({
               runOnJS(finishDismiss)();
               return;
             }
-            translateX.value = withTiming(direction * (dockWidth.value + 36), { duration: 160 });
-            opacity.value = withTiming(0, { duration: 160 }, () => {
+            translateX.value = withTiming(direction * (dockWidth.value + 36), { duration: Duration.fast });
+            opacity.value = withTiming(0, { duration: Duration.fast }, () => {
               runOnJS(finishDismiss)();
             });
             return;
           }
-          translateX.value = reducedMotion ? 0 : withSpring(0, { damping: 28, stiffness: 280 });
-          opacity.value = reducedMotion ? 1 : withSpring(1);
+          translateX.value = reducedMotion ? 0 : withSpring(0, Spring.press);
+          opacity.value = reducedMotion ? 1 : withSpring(1, Spring.press);
         })
         .onFinalize((_event, success) => {
           if (success || dismissing.value) return;
-          translateX.value = reducedMotion ? 0 : withSpring(0, { damping: 28, stiffness: 280 });
-          opacity.value = reducedMotion ? 1 : withSpring(1);
+          translateX.value = reducedMotion ? 0 : withSpring(0, Spring.press);
+          opacity.value = reducedMotion ? 1 : withSpring(1, Spring.press);
         }),
     [commitDismiss, dismissing, dockWidth, finishDismiss, opacity, reducedMotion, translateX],
   );
@@ -158,7 +161,7 @@ export function AmbientSoundPlayer({
         >
           <View style={[styles.mark, { borderColor: colors.border }]}>
             <MusicNotesIcon
-              size={20}
+              size={IconSize.xl}
               color={playing ? colors.accent : colors.textMuted}
               weight="light"
             />
@@ -187,9 +190,9 @@ export function AmbientSoundPlayer({
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
         >
           {playing ? (
-            <PauseIcon size={20} color={colors.accent} />
+            <PauseIcon size={IconSize.xl} color={colors.accent} />
           ) : (
-            <PlayIcon size={20} color={colors.accent} />
+            <PlayIcon size={IconSize.xl} color={colors.accent} />
           )}
         </Pressable>
         <Pressable
@@ -198,7 +201,7 @@ export function AmbientSoundPlayer({
           accessibilityLabel="Stop and dismiss music"
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
         >
-          <XIcon size={17} color={colors.textMuted} />
+          <XIcon size={IconSize.lg} color={colors.textMuted} />
         </Pressable>
       </Animated.View>
     </GestureDetector>
@@ -211,29 +214,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 68,
     borderWidth: 1,
-    borderRadius: 17,
-    paddingRight: 4,
+    borderRadius: Radius.lg,
+    paddingRight: Spacing[1],
   },
   detail: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: Spacing[3],
     minHeight: 66,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing['2.5'],
   },
   mark: {
     width: 35,
     height: 35,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   copy: { flex: 1 },
-  title: { fontFamily: FontFamily.uiMedium, fontSize: 13 },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: 11, marginTop: 4 },
+  title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
+  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, marginTop: Spacing[1] },
   iconButton: {
     minWidth: 44,
     minHeight: 44,

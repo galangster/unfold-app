@@ -8,7 +8,7 @@ import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
 import { useUnfoldStore } from '@/lib/store';
 import type { FontSize, ReadingFontId, ThemeMode } from '@/lib/store';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface DevotionalReaderPreferencesSheetProps {
@@ -77,7 +77,7 @@ export function DevotionalReaderPreferencesSheet({
             useCrossTabBack return to the Today tab on back. */}
         <ReaderLibraryRow
           label="All settings"
-          icon={<GearSixIcon size={18} color={colors.text} weight="regular" />}
+          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight="regular" />}
           testID="reader-all-settings-row"
           onPress={() => {
             onClose();

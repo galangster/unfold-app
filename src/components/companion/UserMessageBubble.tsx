@@ -62,7 +62,7 @@ export function UserMessageBubble({ message, fontScale }: Props) {
   return (
     <Animated.View
       entering={reducedMotion ? undefined : ENTERING}
-      style={{ alignItems: 'flex-end', paddingRight: Spacing['4'], paddingLeft: 60 }}
+      style={{ alignItems: 'flex-end', paddingRight: Spacing['4'], paddingLeft: Spacing[16] }}
     >
       <View
         onLayout={(event) => {
@@ -74,8 +74,8 @@ export function UserMessageBubble({ message, fontScale }: Props) {
         style={{
           maxWidth: '78%',
           marginRight: USER_BUBBLE_TAIL_WIDTH,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
+          paddingHorizontal: Spacing['3.5'],
+          paddingVertical: Spacing['2.5'],
           overflow: 'visible',
           // Plain-color fallback so the text always sits on a bubble, even
           // during the one frame before onLayout reports a size and the

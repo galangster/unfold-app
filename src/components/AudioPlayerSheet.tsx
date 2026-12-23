@@ -34,9 +34,9 @@ import { PlayIcon, PauseIcon, ArrowCounterClockwiseIcon, ArrowClockwiseIcon } fr
 import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Spring } from '@/constants/animations';
 import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -294,7 +294,7 @@ export function AudioPlayerSheet() {
 
           {/* Speed Pill — top right, aligned with title */}
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleCycleSpeed}
             style={[
               styles.speedPill,
@@ -316,19 +316,19 @@ export function AudioPlayerSheet() {
         <View style={styles.controlsRow}>
           {/* Skip Back 10s */}
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleSkipBack}
             style={styles.skipButton}
             accessibilityLabel="Skip back 10 seconds"
             accessibilityRole="button"
           >
-            <ArrowCounterClockwiseIcon size={28} color={colors.text} weight="regular" />
+            <ArrowCounterClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
           </TouchableOpacity>
 
           {/* Play / Pause */}
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handlePlayPause}
             disabled={isPreparing}
             style={[styles.playButton, { backgroundColor: colors.accent }]}
@@ -339,13 +339,13 @@ export function AudioPlayerSheet() {
               <ActivityIndicator size={26} color={colors.backgroundElevated} />
             ) : isPlaying ? (
               <PauseIcon
-                size={26}
+                size={IconSize['2xl']}
                 color={colors.backgroundElevated}
                 weight="fill"
               />
             ) : (
               <PlayIcon
-                size={26}
+                size={IconSize['2xl']}
                 color={colors.backgroundElevated}
                 weight="fill"
               />
@@ -354,13 +354,13 @@ export function AudioPlayerSheet() {
 
           {/* Skip Forward 10s */}
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleSkipForward}
             style={styles.skipButton}
             accessibilityLabel="Skip forward 10 seconds"
             accessibilityRole="button"
           >
-            <ArrowClockwiseIcon size={28} color={colors.text} weight="regular" />
+            <ArrowClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
           </TouchableOpacity>
         </View>
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
   titleGroup: {
     flex: 1,
     marginRight: Spacing['3'],
-    gap: 2,
+    gap: Spacing['0.5'],
   },
   titleText: {
     fontFamily: FontFamily.uiSemiBold,
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   preparingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   // -- Speed --
   speedPill: {
@@ -467,8 +467,8 @@ const styles = StyleSheet.create({
   skipLabel: {
     position: 'absolute',
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 9,
-    lineHeight: 10,
+    fontSize: FontSize.micro,
+    lineHeight: Leading[12],
   },
   playButton: {
     width: PLAY_BUTTON_SIZE,

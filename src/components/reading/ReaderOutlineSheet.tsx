@@ -4,9 +4,9 @@ import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { Sheet } from '@/components/ui';
 import { BookOpenIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { HIGHLIGHT_COLOR_LABELS, type DevotionalDay, type Highlight, type JournalEntry } from '@/lib/store';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -14,6 +14,7 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
+import { Button } from '@/components/ui/Button';
 
 type OutlineTab = 'contents' | 'highlights' | 'notes';
 
@@ -133,7 +134,7 @@ export function ReaderOutlineSheet({
           return (
             <TouchableOpacity
               key={row.section}
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               disabled={!ready}
               onPress={() => onJumpToSection(row.section)}
               style={[styles.row, { borderBottomColor: colors.border, opacity: ready ? 1 : 0.45 }]}
@@ -154,7 +155,7 @@ export function ReaderOutlineSheet({
       {tab === 'highlights' &&
         (sortedHighlights.length === 0 ? (
           <EmptyRow
-            icon={<HighlighterIcon size={22} color={colors.accent} weight="light" />}
+            icon={<HighlighterIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
             title="No highlights in this reading yet."
             body="Select a line you want to keep and choose Highlight."
             colors={colors}
@@ -165,7 +166,7 @@ export function ReaderOutlineSheet({
             return (
               <TouchableOpacity
                 key={h.id}
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={() => onJumpToHighlight(h)}
                 style={[styles.row, { borderBottomColor: colors.border }]}
                 accessibilityRole="button"
@@ -187,7 +188,7 @@ export function ReaderOutlineSheet({
         <>
           {sortedEntries.length === 0 ? (
             <EmptyRow
-              icon={<PencilLineIcon size={22} color={colors.accent} weight="light" />}
+              icon={<PencilLineIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
               title="No reflections for this day yet."
               body="Your journal entries for this reading will gather here."
               colors={colors}
@@ -198,13 +199,13 @@ export function ReaderOutlineSheet({
               return (
                 <TouchableOpacity
                   key={entry.id}
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={() => onOpenEntry(entry)}
                   style={[styles.row, { borderBottomColor: colors.border }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Reflection from ${formatRelativeDate(entry.updatedAt)}: ${preview || 'no text'}`}
                 >
-                  <Text style={[styles.rowDetail, { color: colors.textMuted, marginBottom: 4 }]}>
+                  <Text style={[styles.rowDetail, { color: colors.textMuted, marginBottom: Spacing[1] }]}>
                     {formatRelativeDate(entry.updatedAt)}
                   </Text>
                   <Text style={[styles.rowLabel, { color: colors.text }]} numberOfLines={3}>
@@ -214,17 +215,15 @@ export function ReaderOutlineSheet({
               );
             })
           )}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={onWriteReflection}
-            style={[styles.cta, { backgroundColor: colors.accent }]}
-            accessibilityRole="button"
-            accessibilityLabel="Write a reflection"
+          <Button
+            size="lg"
+            haptic={false}
+            icon={<BookOpenIcon weight="regular" />}
+            label="Write a reflection"
             accessibilityHint="Opens the journal for this reading"
-          >
-            <BookOpenIcon size={16} color={colors.background} weight="regular" />
-            <Text style={[styles.ctaLabel, { color: colors.background }]}>Write a reflection</Text>
-          </TouchableOpacity>
+            onPress={onWriteReflection}
+            style={styles.cta}
+          />
         </>
       )}
     </Sheet>
@@ -252,8 +251,8 @@ function EmptyRow({
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: FontFamily.display, fontSize: 22, lineHeight: 28 },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: 2 },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
+  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
   tabs: {
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -265,31 +264,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
     minHeight: 44,
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabLabel: { fontSize: 14, letterSpacing: 0.1 },
-  tabCount: { fontFamily: FontFamily.uiMedium, fontSize: 11 },
+  tabLabel: { fontSize: FontSize.sm, letterSpacing: Tracking.wide },
+  tabCount: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro },
   row: { paddingVertical: Spacing['3'], borderBottomWidth: StyleSheet.hairlineWidth },
-  rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: 22 },
-  rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: 2 },
+  rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
+  rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
-  dot: { width: 10, height: 10, borderRadius: 5, marginTop: 7 },
-  highlightText: { flex: 1, fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, lineHeight: 24 },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['4'],
-    paddingVertical: 14,
-    borderRadius: Radius.md,
-  },
-  ctaLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: 15 },
+  dot: { width: 10, height: 10, borderRadius: Radius.full, marginTop: Spacing[2] },
+  highlightText: { flex: 1, fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, lineHeight: Leading[24] },
+  cta: { marginTop: Spacing[4] },
   empty: { alignItems: 'center', paddingVertical: Spacing['8'], paddingHorizontal: Spacing['4'] },
-  emptyIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['3'] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: 18, textAlign: 'center', marginBottom: Spacing['1'] },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  emptyIcon: { width: 52, height: 52, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['3'] },
+  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing['1'] },
+  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
 });

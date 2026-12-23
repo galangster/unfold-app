@@ -36,6 +36,17 @@ export const Shadow = {
     android: { elevation: 6 },
     default: {},
   }),
+  /** Panels that slide in from the leading edge. */
+  drawer: Platform.select({
+    ios: {
+      shadowColor: '#000',
+      shadowOffset: { width: 4, height: 0 },
+      shadowOpacity: 0.18,
+      shadowRadius: 12,
+    },
+    android: { elevation: 12 },
+    default: {},
+  }),
   sheet: Platform.select({
     ios: {
       shadowColor: '#000',
@@ -46,6 +57,25 @@ export const Shadow = {
     android: { elevation: 24 },
     default: {},
   }),
+} as const;
+
+// ---------------------------------------------------------------------------
+// Glow
+//
+// Coloured light around a hero card or its action. The caller supplies
+// `shadowColor` (an accent, or a card ink); these only fix the geometry.
+// ---------------------------------------------------------------------------
+
+export const Glow = {
+  /** Accent action on a quiet page. */
+  action: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 4 },
+  /** Hero and invitation cards. */
+  card: { shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 24, elevation: 4 },
+  /** The one lit action on an empty or finishing screen. */
+  strong: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
+  /** Breathing halo behind the paywall action. */
+  halo: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: Platform.OS === 'ios' ? 1 : 0, shadowRadius: 34, elevation: 18 },
+  none: { shadowOpacity: 0, elevation: 0 },
 } as const;
 
 // ---------------------------------------------------------------------------

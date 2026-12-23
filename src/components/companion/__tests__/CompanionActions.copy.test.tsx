@@ -44,6 +44,7 @@ jest.mock('@/constants/animations', () => ({
   Duration: { fast: 150 },
   Ease: { out: jest.fn() },
   Stagger: { normal: 80 },
+  SpringConfig: { standard: { duration: 280, dampingRatio: 1 } },
 }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: { success: '#2E7D32', textMuted: '#666666' } }),

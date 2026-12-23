@@ -15,6 +15,7 @@ import {
   VIEWBOX_ATTR,
   type CompanionExpression,
 } from '@/lib/companion-avatar-model';
+import { Fixed } from '@/constants/colors';
 
 interface CompanionIdentityProps {
   width: number;
@@ -67,7 +68,7 @@ export function CompanionIdentity({
       {part !== 'halo' && eyes.left.visible ? (
         <G transform={eyes.left.matrix}>
           <G clipPath={`url(#${gradientId}-lidL)`}>
-            <Path d={eyes.left.d} fill="#000000" opacity={0.22} transform="translate(0, 0.5)" />
+            <Path d={eyes.left.d} fill={Fixed.black} opacity={0.22} transform="translate(0, 0.5)" />
             <Path d={eyes.left.d} fill={`url(#${gradientId}-eye)`} />
           </G>
         </G>
@@ -76,7 +77,7 @@ export function CompanionIdentity({
       {part !== 'halo' && eyes.right.visible ? (
         <G transform={eyes.right.matrix}>
           <G clipPath={`url(#${gradientId}-lidR)`}>
-            <Path d={eyes.right.d} fill="#000000" opacity={0.22} transform="translate(0, 0.5)" />
+            <Path d={eyes.right.d} fill={Fixed.black} opacity={0.22} transform="translate(0, 0.5)" />
             <Path d={eyes.right.d} fill={`url(#${gradientId}-eye)`} />
           </G>
         </G>

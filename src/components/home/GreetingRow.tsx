@@ -2,9 +2,9 @@ import React, { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
@@ -57,20 +57,20 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
         <Text
           style={{
             fontFamily: FontFamily.bodyItalic,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.textMuted,
-            marginBottom: 6,
+            marginBottom: Spacing['1.5'],
           }}
         >
           {greeting}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing['2.5'] }}>
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 30,
+              fontSize: FontSize['3xl'],
               color: colors.text,
-              letterSpacing: -0.15,
+              letterSpacing: Tracking.snug,
               maxWidth: '100%',
               flexShrink: 1,
             }}
@@ -83,7 +83,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
 
       {/* Avatar — stagger 80ms per spec Zone 1 */}
       <Animated.View
-        entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+        entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
         style={{ marginTop: Spacing['1'], marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center' }}
       >
         {headerActions}

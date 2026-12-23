@@ -12,8 +12,11 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
+import { Radius } from '@/constants/radius';
+import { Spacing } from '@/constants/spacing';
+import { Loop } from '@/constants/animations';
 
-const HALF_CYCLE = 500;
+const HALF_CYCLE = Loop.pulse;
 
 export function StreamingCursor() {
   const { colors } = useTheme();
@@ -43,8 +46,8 @@ export function StreamingCursor() {
           width: 2,
           height: 18,
           backgroundColor: colors.accent,
-          borderRadius: 1,
-          marginLeft: 1,
+          borderRadius: Radius.bar,
+          marginLeft: Spacing.px,
         },
         style,
       ]}

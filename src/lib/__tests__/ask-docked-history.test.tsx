@@ -33,6 +33,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock('react-native-reanimated', () => ({
+  Easing: { out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
   useSharedValue: (value: unknown) => ({ value }),
   withSpring: (value: unknown) => value,
 }));
@@ -215,7 +216,7 @@ function historyToggle(tree: renderer.ReactTestRenderer) {
 
 /** The glyph inside the toggle: the sidebar on a paired window, else the list. */
 function toggleGlyph(tree: renderer.ReactTestRenderer) {
-  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 22);
+  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 24);
   return glyph;
 }
 

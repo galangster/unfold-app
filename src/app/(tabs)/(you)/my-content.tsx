@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,10 +19,10 @@ import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, HighlighterIcon, BookmarkSimpleIcon, PencilLineIcon, MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useSavedHighlights, SavedItem, SavedItemSource } from '@/hooks/useSavedHighlights';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Ease, Loop } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -30,6 +30,9 @@ import { useUnfoldStore, BibleHighlight, Devotional, Highlight } from '@/lib/sto
 import { BookmarkRow, SavedRow } from '@/components/saved/SavedRows';
 import { toBookmarkSavedItem, type SavedBookmarkItem } from '@/lib/saved-items';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { Chip } from '@/components/ui/Chip';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 
 type Tab = 'highlights' | 'bookmarks';
@@ -292,44 +295,15 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
       {highlightFilters.map((f) => {
         const isActive = activeHighlightChip === f.id;
         return (
-          <TouchableOpacity
+          <Chip
             key={f.id}
-            activeOpacity={0.7}
+            haptic={false}
+            label={f.label}
+            count={f.count}
+            selected={isActive}
             onPress={() => handleFilterPress(f.id)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              paddingHorizontal: Spacing['3'],
-              paddingVertical: Spacing['2'],
-              borderRadius: Radius.xl,
-              borderWidth: 1,
-              borderColor: isActive ? colors.accent : colors.border,
-              backgroundColor: isActive ? colors.accent : 'transparent',
-            }}
-            accessibilityRole="button"
             accessibilityLabel={`Filter highlights: ${f.label}`}
-            accessibilityState={{ selected: isActive }}
-          >
-            <Text
-              style={{
-                fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                fontSize: 12,
-                color: isActive ? colors.background : colors.textMuted,
-              }}
-            >
-              {f.label}
-            </Text>
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: 11,
-                color: isActive ? colors.background : colors.textSubtle,
-              }}
-            >
-              {f.count}
-            </Text>
-          </TouchableOpacity>
+          />
         );
       })}
     </View>
@@ -372,8 +346,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           paddingVertical: Spacing['3'],
         }}
       >
-        <TouchableOpacity activeOpacity={0.7} onPress={handleBack} style={{ padding: Spacing['2'] }} accessibilityLabel="Go back" accessibilityRole="button">
-          <CaretLeftIcon size={24} color={colors.text} weight="light" />
+        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={{ padding: Spacing['2'] }} accessibilityLabel="Go back" accessibilityRole="button">
+          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
         </TouchableOpacity>
         <View style={{ marginLeft: Spacing['3'], flex: 1 }}>
           <Text
@@ -387,7 +361,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           </Text>
         </View>
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setShowSearch(!showSearch);
@@ -398,9 +372,9 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           accessibilityRole="button"
         >
           {showSearch ? (
-            <XIcon size={20} color={colors.textMuted} weight="light" />
+            <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
           ) : (
-            <MagnifyingGlassIcon size={20} color={colors.textMuted} weight="light" />
+            <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
           )}
         </TouchableOpacity>
       </View>
@@ -408,37 +382,14 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
       {/* Search Bar */}
       {showSearch && (
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={{ paddingHorizontal: Spacing['5'], paddingBottom: Spacing['3'] }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.md,
-              borderWidth: 1,
-              borderColor: colors.border,
-              paddingHorizontal: Spacing['3'],
-              paddingVertical: Spacing['2.5'],
-            }}
-          >
-            <MagnifyingGlassIcon size={16} color={colors.textSubtle} weight="light" />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search your library..."
-              placeholderTextColor={colors.textHint}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              autoFocus
-              style={{
-                flex: 1,
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
-                color: colors.text,
-                padding: 0,
-              }}
-            />
-          </View>
+          <Input
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search your library..."
+            autoFocus
+            icon={<MagnifyingGlassIcon />}
+            accessibilityLabel="Search your library"
+          />
         </Animated.View>
       )}
 
@@ -465,7 +416,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
         {tabs.map((tab, index) => {
           const isActive = activeTab === tab.id;
           return (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               key={tab.id}
               onPress={() => handleTabPress(tab.id)}
               onLayout={({ nativeEvent }) => {
@@ -487,8 +438,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 10,
+                  gap: Spacing['1.5'],
+                  paddingHorizontal: Spacing['2.5'],
                   paddingVertical: Spacing['2'],
                   borderRadius: Radius.xl,
                   backgroundColor: isActive ? colors.inputBackground : 'transparent',
@@ -497,7 +448,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                 <Text
                   style={{
                     fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                    fontSize: 13,
+                    fontSize: FontSize.footnote,
                     color: isActive ? colors.text : colors.textMuted,
                     flexShrink: 0,
                   }}
@@ -508,7 +459,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                   style={{
                     minWidth: 18,
                     minHeight: 18,
-                    borderRadius: 9,
+                    borderRadius: Radius.full,
                     backgroundColor: isActive ? colors.accent : colors.border,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -518,7 +469,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
                   <Text
                     style={{
                       fontFamily: FontFamily.uiMedium,
-                      fontSize: 10,
+                      fontSize: FontSize.micro,
                       color: isActive ? colors.background : colors.textMuted,
                     }}
                   >
@@ -583,7 +534,7 @@ function EmptyState({
     }
 
     iconPulse.value = withRepeat(
-      withTiming(1.1, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1.1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
       -1,
       true
     );
@@ -597,14 +548,14 @@ function EmptyState({
   return (
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-      style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: Spacing['10'] }}
+      style={{ alignItems: 'center', paddingVertical: Spacing[16], paddingHorizontal: Spacing['10'] }}
     >
       <Animated.View
         style={[
           {
             width: 64,
             height: 64,
-            borderRadius: 32,
+            borderRadius: Radius.full,
             backgroundColor: colors.inputBackground,
             alignItems: 'center',
             justifyContent: 'center',
@@ -614,12 +565,12 @@ function EmptyState({
         ]}
       >
         {/* Accent icon at the quality-bar weight/opacity (matches Notebook). */}
-        <Icon size={28} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
+        <Icon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
       </Animated.View>
       <Text
         style={{
           fontFamily: FontFamily.display,
-          fontSize: 20,
+          fontSize: FontSize.xl,
           color: colors.text,
           marginBottom: Spacing['2'],
           textAlign: 'center',
@@ -630,43 +581,23 @@ function EmptyState({
       <Text
         style={{
           fontFamily: FontFamily.ui,
-          fontSize: 15,
+          fontSize: FontSize.subhead,
           color: colors.textMuted,
           textAlign: 'center',
-          lineHeight: 22,
+          lineHeight: Leading[22],
           marginBottom: cta ? Spacing['6'] : 0,
         }}
       >
         {subtitle}
       </Text>
       {cta && (
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <Button
+          size="lg"
+          haptic={false}
+          label={cta.label}
           onPress={cta.onPress}
-          accessibilityRole="button"
           accessibilityLabel={cta.accessibilityLabel ?? cta.label}
-          style={{
-            backgroundColor: colors.accent,
-            borderRadius: Radius.md,
-            paddingVertical: 14,
-            paddingHorizontal: 24,
-            shadowColor: colors.accent,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.2,
-            shadowRadius: 12,
-            elevation: 4,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: 15,
-              color: colors.background,
-            }}
-          >
-            {cta.label}
-          </Text>
-        </TouchableOpacity>
+        />
       )}
     </Animated.View>
   );

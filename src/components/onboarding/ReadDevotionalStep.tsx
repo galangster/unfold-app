@@ -7,18 +7,18 @@
  */
 
 import { useEffect, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { useUnfoldStore } from '@/lib/store';
 import type { ColorTheme } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 interface Props {
   devotionalDay: any | null;
@@ -75,16 +75,7 @@ export function ReadDevotionalStep({
             devotional instead of leaving you on a spinner.
           </Text>
           {onRetry && (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onRetry();
-              }}
-              style={[styles.button, styles.retryButton, { backgroundColor: colors.accent }]}
-            >
-              <Text style={[styles.buttonText, { color: colors.background }]}>Try again</Text>
-            </TouchableOpacity>
+            <Button size="lg" label="Try again" onPress={onRetry} style={styles.retryButton} />
           )}
         </View>
       );
@@ -118,16 +109,7 @@ export function ReadDevotionalStep({
 
         {/* Complete button — inline at end of content, not fixed */}
         <View style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['8'] }}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={handleComplete}
-            accessibilityRole="button"
-            style={[styles.button, { backgroundColor: colors.accent }]}
-          >
-            <Text style={[styles.buttonText, { color: colors.background }]}>
-              I’ve finished reading
-            </Text>
-          </TouchableOpacity>
+          <Button size="lg" haptic={false} label="I’ve finished reading" onPress={handleComplete} />
         </View>
       </ScrollView>
     </View>
@@ -151,34 +133,20 @@ const styles = StyleSheet.create({
   },
   recoveryTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 34,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[34],
+    letterSpacing: Tracking.snug,
     textAlign: 'center',
   },
   recoveryText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 24,
+    lineHeight: Leading[24],
     maxWidth: 320,
     textAlign: 'center',
   },
-  retryButton: {
-    marginTop: Spacing['4'],
-    minWidth: 180,
-    paddingHorizontal: Spacing['6'],
-  },
+  retryButton: { marginTop: Spacing[4], minWidth: 180 },
   scrollContent: {
     flexGrow: 1,
-  },
-  button: {
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius.md,
-    alignItems: 'center',
-  },
-  buttonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-    letterSpacing: 0.3,
   },
 });

@@ -6,7 +6,7 @@ const src = fs.readFileSync(
   'utf8',
 );
 
-const dismissStart = src.indexOf('<TouchableOpacity accessible={false} activeOpacity={1}');
+const dismissStart = src.indexOf('<TouchableOpacity accessible={false} activeOpacity={PressOpacity.none}');
 const dismissEnd = src.lastIndexOf('</TouchableOpacity>');
 
 describe('JA-1 journal composer keyboard-dismiss wrapper', () => {

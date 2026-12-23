@@ -34,6 +34,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock('react-native-reanimated', () => ({
+  Easing: { out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
   useSharedValue: (value: unknown) => ({ value }),
   withSpring: (value: unknown) => value,
 }));

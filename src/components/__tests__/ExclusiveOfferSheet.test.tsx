@@ -124,36 +124,8 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    body: 'Body',
-    bodyItalic: 'Body-Italic',
-    display: 'Display',
-    ui: 'System',
-    uiMedium: 'System-Medium',
-    uiSemiBold: 'System-Semibold',
-  },
-  FontSize: { xs: 12, sm: 14, base: 16 },
-}));
-
-jest.mock('@/constants/spacing', () => ({
-  Spacing: {
-    '0.5': 2,
-    '1': 4,
-    '2': 8,
-    '3': 12,
-    '4': 16,
-    '5': 20,
-    '6': 24,
-    '7': 28,
-    '12': 48,
-  },
-}));
-
-jest.mock('@/constants/radius', () => ({ Radius: { sm: 6, card: 16 } }));
-
 jest.mock('@/constants/animations', () => ({
-  Duration: { normal: 220 },
+  Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
 

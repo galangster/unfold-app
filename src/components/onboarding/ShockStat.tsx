@@ -12,9 +12,9 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 
 // Single character that animates in with gold → text color fade
@@ -27,7 +27,7 @@ function StatChar({ char, delay, fontSize, colors }: {
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
     return () => {
       cancelAnimation(opacity);
     };
@@ -42,7 +42,7 @@ function StatChar({ char, delay, fontSize, colors }: {
     <Animated.Text style={[{
       fontFamily: FontFamily.display,
       fontSize,
-      letterSpacing: -1.1,
+      letterSpacing: Tracking.display,
       // PP Editorial New digits reach 0.82em above the baseline. iOS keeps the
       // descender and cuts from the top when lineHeight is below the font's own
       // (~1.4em), so 1.05 clipped the tops of "93%" / "11%". 1.25 matches the
@@ -129,12 +129,12 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             colors={colors}
           />
           <AnimatedText
-            entering={reducedMotion ? undefined : FadeIn.delay(900).duration(Duration.slow).easing(Ease.out)}
+            entering={reducedMotion ? undefined : FadeIn.delay(beat(5)).duration(Duration.slow).easing(Ease.out)}
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['2'],
               maxWidth: 260,
             }}
@@ -152,12 +152,12 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
             colors={colors}
           />
           <AnimatedText
-            entering={reducedMotion ? undefined : FadeIn.delay(3600).duration(Duration.slow).easing(Ease.out)}
+            entering={reducedMotion ? undefined : FadeIn.delay(beat(18)).duration(Duration.slow).easing(Ease.out)}
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['2'],
               textAlign: 'right',
               maxWidth: 260,

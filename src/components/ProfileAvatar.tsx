@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { useUnfoldStore } from '@/lib/store';
 import { useCallback, useEffect, useState } from 'react';
+import { PressOpacity } from '@/constants/spacing';
 
 interface ProfileAvatarProps {
   /** Circle diameter in points */
@@ -192,7 +193,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       testID={testID}

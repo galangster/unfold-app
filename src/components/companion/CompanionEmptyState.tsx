@@ -28,7 +28,7 @@ import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
@@ -145,7 +145,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 21,
+              fontSize: FontSize.title,
               color: colors.text,
               textAlign: 'center',
               maxWidth: 280,
@@ -157,13 +157,13 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
         </FadeSlideIn>
 
         {/* Starter cards */}
-        <View style={{ marginTop: Spacing['8'], gap: 10 }}>
+        <View style={{ marginTop: Spacing['8'], gap: Spacing['2.5'] }}>
           {cards.map((card, i) => {
             const Icon = card.icon;
             return (
               <FadeSlideIn key={card.text} delay={500 + i * 80}>
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={() => onSelectStarter(card.text)}
                   style={{
                     flexDirection: 'row',
@@ -173,12 +173,12 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                     borderColor: colors.border,
                     borderRadius: Radius.card,
                     paddingHorizontal: Spacing['4'],
-                    paddingVertical: 14,
+                    paddingVertical: Spacing['3.5'],
                     minHeight: 44,
                   }}
                 >
                   <Icon
-                    size={20}
+                    size={IconSize.xl}
                     color={colors.accent}
                     weight="light"
                     style={{ marginRight: Spacing['3'] }}

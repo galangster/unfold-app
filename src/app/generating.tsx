@@ -12,10 +12,10 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { submitGenerationJob, pollJobStatus, retryJob, recoverCompletedGenerationResult, buildInitialArcUserContext } from '@/lib/generation-api';
@@ -100,6 +100,9 @@ import { Typography } from '@/constants/typography';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { generatingStatusLines } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
+import { DarkColors } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1197,7 +1200,7 @@ export default function GeneratingScreen() {
         <SafeAreaView style={genStyles.errorSafeArea}>
           {/* Error icon */}
           <View style={genStyles.errorIcon}>
-            <WarningCircleIcon size={28} color={colors.accent} weight="light" />
+            <WarningCircleIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
           </View>
 
           <Text style={[genStyles.errorTitle, { color: colors.text }]}>
@@ -1208,7 +1211,7 @@ export default function GeneratingScreen() {
           </Text>
 
           {canRetry && (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={handleRetry}
               disabled={isGenerating}
               accessibilityState={{ disabled: isGenerating }}
@@ -1223,7 +1226,7 @@ export default function GeneratingScreen() {
           )}
 
           {!isConnectionError && (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={handleRetryFromOnboarding}
               disabled={isGenerating}
               accessibilityState={{ disabled: isGenerating }}
@@ -1231,13 +1234,13 @@ export default function GeneratingScreen() {
               accessibilityRole="button"
               style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1 }]}
             >
-              <Text style={[genStyles.startOverText, { color: colors.textSubtle }]}>
+              <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
                 Start over with new answers
               </Text>
             </TouchableOpacity>
           )}
 
-          <TouchableOpacity activeOpacity={0.7}
+          <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={handleGoHome}
             disabled={isGenerating}
             accessibilityState={{ disabled: isGenerating }}
@@ -1245,7 +1248,7 @@ export default function GeneratingScreen() {
             accessibilityRole="button"
             style={[genStyles.startOverButton, genStyles.startAligned, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
           >
-            <Text style={[genStyles.startOverText, { color: colors.textSubtle }]}>
+            <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
               Go home
             </Text>
           </TouchableOpacity>
@@ -1262,11 +1265,11 @@ export default function GeneratingScreen() {
         {landedRevealId && <RevealBackdrop variant="prism" />}
         <SafeAreaView style={{ flex: 1, justifyContent: 'space-between' }} edges={['top', 'bottom']}>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: Spacing['8'] }}>
-            <Animated.View entering={entering(FadeIn.duration(600).delay(100))} style={{ marginBottom: Spacing['7'] }}>
+            <Animated.View entering={entering(FadeIn.duration(Narrative.reveal).delay(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
               <Text
                 style={{
                   ...Typography.cardMeta,
-                  color: colors.textSubtle,
+                  color: colors.textMuted,
                   textAlign: 'left',
                 }}
               >
@@ -1274,15 +1277,15 @@ export default function GeneratingScreen() {
               </Text>
             </Animated.View>
 
-            <Animated.View entering={entering(FadeIn.duration(1000).delay(400))}>
+            <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).delay(beat(2)))}>
               <Text
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: 39,
+                  fontSize: FontSize['4xl'],
                   color: colors.text,
                   textAlign: 'left',
-                  lineHeight: 48,
-                  letterSpacing: -0.4,
+                  lineHeight: Leading[48],
+                  letterSpacing: Tracking.display,
                 }}
               >
                 {devotionalTitle}
@@ -1291,25 +1294,25 @@ export default function GeneratingScreen() {
 
             {/* Decorative accent line */}
             <Animated.View
-              entering={entering(FadeIn.duration(600).delay(800))}
+              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(4)))}
               style={{
                 width: 40,
                 height: 2,
                 backgroundColor: colors.accent,
                 marginTop: Spacing['10'],
                 marginBottom: Spacing['10'],
-                borderRadius: 1,
+                borderRadius: Radius.full,
               }}
             />
 
             <AnimatedText
-              entering={entering(FadeIn.duration(600).delay(1000))}
+              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(5)))}
               style={{
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.base,
-                color: colors.textSubtle,
+                color: colors.textMuted,
                 textAlign: 'left',
-                lineHeight: 24,
+                lineHeight: Leading[24],
               }}
             >
               {'Crafted with care,\nready when\u00A0you\u00A0are.'}
@@ -1317,30 +1320,13 @@ export default function GeneratingScreen() {
           </View>
 
           <View style={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing['4'] }}>
-            <TouchableOpacity activeOpacity={0.7}
+            <Button
+              size="hero"
+              haptic={false}
+              label="Begin Day 1"
               onPress={handleBeginReading}
               disabled={isNavigating}
-              accessibilityState={{ disabled: isNavigating }}
-              accessibilityLabel="Begin Day 1"
-              accessibilityRole="button"
-              style={{
-                backgroundColor: colors.accent,
-                paddingVertical: 20,
-                borderRadius: 28,
-                opacity: isNavigating ? 0.6 : 1,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: 17,
-                  color: colors.background,
-                  textAlign: 'center',
-                }}
-              >
-                Begin Day 1
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
         </SafeAreaView>
       </View>
@@ -1375,10 +1361,10 @@ export default function GeneratingScreen() {
             {isReconnecting ? (
               <AnimatedText
                 key="reconnecting"
-                entering={entering(FadeIn.duration(600))}
+                entering={entering(FadeIn.duration(Narrative.reveal))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1388,11 +1374,11 @@ export default function GeneratingScreen() {
             ) : showLongRunning ? (
               <AnimatedText
                 key="long-running"
-                entering={entering(FadeIn.duration(600))}
+                entering={entering(FadeIn.duration(Narrative.reveal))}
                 accessibilityLiveRegion="polite"
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1402,11 +1388,11 @@ export default function GeneratingScreen() {
             ) : (
               <AnimatedText
                 key={messageIndex}
-                entering={entering(FadeIn.duration(600))}
+                entering={entering(FadeIn.duration(Narrative.reveal))}
                 exiting={exiting(FadeOut.duration(Duration.slow))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1427,17 +1413,17 @@ export default function GeneratingScreen() {
               emitted as a bare text node inside this View. */}
           {currentSeriesTitle ? (
             <Animated.View
-              entering={entering(FadeIn.duration(800))}
+              entering={entering(FadeIn.duration(Narrative.linger))}
               style={{ width: '100%', maxWidth: 420, alignItems: 'center', marginBottom: Spacing['3'] }}
             >
               <Text
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: 27,
+                  fontSize: FontSize.headline,
                   color: colors.text,
                   textAlign: 'center',
-                  lineHeight: 36,
-                  letterSpacing: -0.15,
+                  lineHeight: Leading[36],
+                  letterSpacing: Tracking.snug,
                 }}
               >
                 {currentSeriesTitle}
@@ -1448,11 +1434,11 @@ export default function GeneratingScreen() {
           {/* The exit stays above notification updates so its position is stable. */}
           {isGenerating && !isComplete && (
             <Animated.View
-              entering={entering(FadeIn.duration(600).delay(1200))}
+              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(6)))}
               style={genStyles.waitingActions}
             >
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={handleLeaveForHome}
                 accessibilityRole="button"
                 accessibilityLabel={resolveGeneratingGoHomeLabel(pendingJobId != null)}
@@ -1481,14 +1467,14 @@ export default function GeneratingScreen() {
                 >
                   {/* Keep the notification prompt unboxed. */}
                   <View style={genStyles.notificationHeading}>
-                    <BellIcon size={16} color={colors.textMuted} weight="light" />
+                    <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                     <Text style={[genStyles.notificationPromptText, { color: colors.textMuted }]}>
                       Want a nudge when it’s ready?
                     </Text>
                   </View>
                   <View style={genStyles.notificationChoices}>
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={PressOpacity.default}
                       onPress={handleRequestNotifications}
                       accessibilityLabel="Notify me when ready"
                       accessibilityRole="button"
@@ -1499,7 +1485,7 @@ export default function GeneratingScreen() {
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={PressOpacity.default}
                       onPress={handleDismissNotificationPrompt}
                       accessibilityLabel="I'll wait"
                       accessibilityRole="button"
@@ -1515,7 +1501,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'pending' && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).delay(300))}
+                  entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.pending}
                   icon={<ActivityIndicator size="small" color={colors.textMuted} />}
@@ -1530,7 +1516,7 @@ export default function GeneratingScreen() {
                   gap={Spacing['1']}
                 >
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     onPress={handleOpenNotificationSettings}
                     accessibilityRole="button"
                     accessibilityLabel="Open Settings to turn on notifications"
@@ -1564,7 +1550,7 @@ export default function GeneratingScreen() {
                 || notifyControl === 'registration-failed'
                 || notifyControl === 'registration-unavailable') && (
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={handleRequestNotifications}
                   accessibilityRole="button"
                   accessibilityLabel="Notify me when ready"
@@ -1582,7 +1568,7 @@ export default function GeneratingScreen() {
           {/* Shows after a delay to give users a taste of the devotional format */}
           {showSamplePreview && !isComplete && isGenerating && (
             <Animated.View
-              entering={entering(FadeIn.duration(800))}
+              entering={entering(FadeIn.duration(Narrative.linger))}
               style={{
                 marginTop: Spacing['10'],
                 width: '100%',
@@ -1599,7 +1585,7 @@ export default function GeneratingScreen() {
                 }}
               >
                 <BookOpenTextIcon
-                  size={16}
+                  size={IconSize.md}
                   color={colors.accent}
                   weight="light"
                   style={{ marginRight: Spacing['2'] }}
@@ -1607,10 +1593,10 @@ export default function GeneratingScreen() {
                 <Text
                   style={{
                     fontFamily: FontFamily.uiMedium,
-                    fontSize: 13,
+                    fontSize: FontSize.footnote,
                     color: colors.textMuted,
                     flexShrink: 1,
-                    lineHeight: 20,
+                    lineHeight: Leading[20],
                   }}
                 >
                   A sample while you wait
@@ -1640,10 +1626,10 @@ export default function GeneratingScreen() {
                 <Text
                   style={{
                     fontFamily: FontFamily.display,
-                    fontSize: 20,
+                    fontSize: FontSize.xl,
                     color: colors.text,
                     marginBottom: Spacing['4'],
-                    lineHeight: 27,
+                    lineHeight: Leading[28],
                   }}
                 >
                   {SAMPLE_PREVIEW.themeTitle}
@@ -1664,9 +1650,9 @@ export default function GeneratingScreen() {
                     key={`${paragraph.slice(0, 20)}-${index}`}
                     style={{
                       fontFamily: FontFamily.body,
-                      fontSize: 15,
+                      fontSize: FontSize.subhead,
                       color: colors.text,
-                      lineHeight: 24,
+                      lineHeight: Leading[24],
                       marginBottom: index < SAMPLE_PREVIEW.paragraphs.length - 1 ? Spacing['3'] : Spacing['5'],
                       opacity: 0.9,
                     }}
@@ -1679,12 +1665,12 @@ export default function GeneratingScreen() {
                     reader's blockquote treatment (no left sliver) */}
                 <View
                   style={{
-                    backgroundColor: 'rgba(200, 165, 92, 0.06)',
+                    backgroundColor: alpha(DarkColors.accent, 0.06),
                     borderRadius: Radius.md,
                     paddingVertical: Spacing['4'],
                     paddingHorizontal: Spacing['5'],
                     borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: 'rgba(200, 165, 92, 0.22)',
+                    borderColor: alpha(DarkColors.accent, 0.22),
                   }}
                 >
                   <Text
@@ -1701,7 +1687,7 @@ export default function GeneratingScreen() {
                       fontFamily: FontFamily.bodyItalic,
                       fontSize: FontSize.sm,
                       color: colors.textMuted,
-                      lineHeight: 22,
+                      lineHeight: Leading[22],
                     }}
                   >
                     {SAMPLE_PREVIEW.reflectionQuestion}
@@ -1711,14 +1697,14 @@ export default function GeneratingScreen() {
 
               {/* Reassurance note below card */}
               <AnimatedText
-                entering={entering(FadeIn.duration(600).delay(400))}
+                entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(2)))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 13,
-                  color: colors.textSubtle,
+                  fontSize: FontSize.footnote,
+                  color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['4'],
-                  lineHeight: 20,
+                  lineHeight: Leading[20],
                 }}
               >
                 {'Yours will be written just for\u00A0you.'}
@@ -1746,18 +1732,18 @@ const genStyles = StyleSheet.create({
   errorIcon: {
     width: 64,
     height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(200, 165, 92, 0.08)',
+    borderRadius: Radius.full,
+    backgroundColor: alpha(DarkColors.accent, 0.08),
     borderWidth: 1,
-    borderColor: 'rgba(200, 165, 92, 0.15)',
+    borderColor: alpha(DarkColors.accent, 0.15),
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['7'],
   },
   errorTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    letterSpacing: Tracking.snug,
     textAlign: 'center',
     marginBottom: Spacing['3'],
   },
@@ -1766,11 +1752,11 @@ const genStyles = StyleSheet.create({
     fontSize: FontSize.base,
     textAlign: 'center',
     marginBottom: Spacing['10'],
-    lineHeight: 24,
+    lineHeight: Leading[24],
     paddingHorizontal: Spacing['2'],
   },
   retryButton: {
-    paddingVertical: 18,
+    paddingVertical: Spacing[5],
     paddingHorizontal: Spacing['12'],
     borderRadius: Radius.full,
   },
@@ -1799,14 +1785,14 @@ const genStyles = StyleSheet.create({
   exitNote: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlign: 'center',
     marginTop: Spacing['4'],
   },
   waitLine: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlign: 'center',
     maxWidth: 420,
     marginBottom: Spacing['3'],
@@ -1825,7 +1811,7 @@ const genStyles = StyleSheet.create({
   notificationPromptText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     flexShrink: 1,
     textAlign: 'center',
   },
@@ -1855,7 +1841,7 @@ const genStyles = StyleSheet.create({
   secondaryActionText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     textAlign: 'center',
   },
   continueButton: {

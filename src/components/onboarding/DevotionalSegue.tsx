@@ -1,7 +1,7 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -9,9 +9,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withDelay,
   withRepeat,
-  withSequence,
   Easing,
   FadeIn,
   FadeOut,
@@ -19,10 +17,9 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -50,6 +47,7 @@ import { RevealGradientSurface } from '@/components/reveal/RevealBackdrop';
 import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -201,7 +199,7 @@ function OrbitalLoader({
   const containerOpacity = useSharedValue(1);
   useEffect(() => {
     if (isSettled) {
-      containerOpacity.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
+      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Easing.out(Easing.cubic) });
     }
   }, [isSettled, containerOpacity]);
 
@@ -264,10 +262,10 @@ function TypewriterText({
     <Text
       style={{
         fontFamily: FontFamily.display,
-        fontSize: 28,
+        fontSize: FontSize.headline,
         color: colors.text,
-        lineHeight: 37,
-        letterSpacing: -0.15,
+        lineHeight: Leading[38],
+        letterSpacing: Tracking.snug,
       }}
     >
       {chars.slice(0, visibleCount).join('')}
@@ -347,9 +345,9 @@ function CyclingStatusLines({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={{
             fontFamily: FontFamily.body,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.textMuted,
-            lineHeight: 22,
+            lineHeight: Leading[22],
           }}
         >
           {STATUS_LINES[currentIndex]}
@@ -737,12 +735,12 @@ export function DevotionalSegue({
   useEffect(() => {
     if (showReadyReveal) {
       phase1Opacity.value = withTiming(0, {
-        duration: 300,
+        duration: Duration.slow,
         easing: Easing.out(Easing.cubic),
       });
     } else {
       phase1Opacity.value = withTiming(1, {
-        duration: 200,
+        duration: Duration.normal,
         easing: Easing.out(Easing.cubic),
       });
     }
@@ -771,10 +769,10 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 28,
+              fontSize: FontSize.headline,
               color: colors.text,
-              lineHeight: 37,
-              letterSpacing: -0.15,
+              lineHeight: Leading[38],
+              letterSpacing: Tracking.snug,
             }}
           >
             {generationIssue.title}
@@ -783,9 +781,9 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >
@@ -812,14 +810,14 @@ export function DevotionalSegue({
 
       {/* Phase 2: Ready reveal — larger heading, upper-middle */}
       {showReadyReveal && !generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 30,
+              fontSize: FontSize['3xl'],
               color: colors.text,
               lineHeight: Math.round(30 * 1.25),
-              letterSpacing: -0.15,
+              letterSpacing: Tracking.snug,
             }}
           >
             Your first devotional is ready.
@@ -828,9 +826,9 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >
@@ -846,65 +844,27 @@ export function DevotionalSegue({
       {/* Recovery Button — only if preparation failed or timed out */}
       {generationIssue && generationIssue.canRetry && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}
+          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
-          <TouchableOpacity
-            activeOpacity={0.7}
-            disabled={isRetrying}
+          <Button
+            size="lg"
+            haptic={false}
+            label={generationIssue.actionLabel}
+            loading={isRetrying}
+            loadingLabel="Trying again…"
             onPress={handleRetry}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: Spacing['4'],
-              borderRadius: Radius.md,
-              alignItems: 'center',
-              opacity: isRetrying ? 0.65 : 1,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.base,
-                color: colors.background,
-                letterSpacing: 0.3,
-              }}
-            >
-              {isRetrying ? 'Trying again…' : generationIssue.actionLabel}
-            </Text>
-          </TouchableOpacity>
+          />
         </Animated.View>
       )}
 
       {/* CTA Button — only in Phase 2 */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(500).easing(Ease.out)}
+          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              onContinue();
-            }}
-            style={{
-              backgroundColor: colors.accent,
-              paddingVertical: Spacing['4'],
-              borderRadius: Radius.md,
-              alignItems: 'center',
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.base,
-                color: colors.background,
-                letterSpacing: 0.3,
-              }}
-            >
-              Open your devotional
-            </Text>
-          </TouchableOpacity>
+          <Button size="lg" haptic="medium" label="Open your devotional" onPress={onContinue} />
         </Animated.View>
       )}
     </ScrollView>

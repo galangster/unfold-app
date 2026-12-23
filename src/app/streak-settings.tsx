@@ -3,7 +3,7 @@ import { View, TouchableOpacity, ScrollView, Switch, StyleSheet } from 'react-na
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
   CaretLeftIcon,
@@ -15,9 +15,9 @@ import {
   CalendarIcon,
   InfoIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -27,6 +27,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
 import { STREAK_STARTS_TOMORROW_COPY, startsTomorrow } from '@/lib/streak-helpers';
+import { Fixed } from '@/constants/colors';
 
 // --- Streak Society Tiers ---
 
@@ -183,8 +184,8 @@ export default function StreakSettingsScreen() {
     <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       {/* Header */}
       <View style={ssStyles.header}>
-        <TouchableOpacity activeOpacity={0.7} onPress={handleBack} style={ssStyles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
-          <CaretLeftIcon size={24} color={colors.text} weight="light" />
+        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={ssStyles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
+          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
         </TouchableOpacity>
         <Text style={[ssStyles.headerTitle, { color: colors.text }]}>
           Streak Settings
@@ -203,13 +204,13 @@ export default function StreakSettingsScreen() {
               <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
                 <TierIcon
                   tier={currentTier}
-                  size={26}
+                  size={IconSize['2xl']}
                   color={tierColor}
                   weight={streak >= 7 ? 'fill' : 'light'}
                 />
               </View>
               <View>
-                <Text style={[ssStyles.tierSocietyLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.tierSocietyLabel, { color: colors.textMuted }]}>
                   Streak Society
                 </Text>
                 <Text style={[ssStyles.tierName, { color: tierColor }]}>
@@ -238,10 +239,10 @@ export default function StreakSettingsScreen() {
                 />
               </View>
               <View style={ssStyles.progressLabelsRow}>
-                <Text style={[ssStyles.progressLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                   {nextTier.minDays - streak} days to {nextTier.name}
                 </Text>
-                <Text style={[ssStyles.progressLabel, { color: colors.textSubtle }]}>
+                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                   {nextTier.minDays} days
                 </Text>
               </View>
@@ -255,7 +256,7 @@ export default function StreakSettingsScreen() {
           )}
 
           {/* Last read info */}
-          <Text style={[ssStyles.lastReadText, { color: colors.textHint }]}>
+          <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
             {lastReadDate
               ? `Last devotional: ${new Date(lastReadDate).toLocaleDateString()}`
               : startsTomorrow(streak, hasReadToday)
@@ -265,7 +266,7 @@ export default function StreakSettingsScreen() {
         </Animated.View>
 
         {/* Tier roadmap - all 4 tiers shown as a row */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(100).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
+        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
           {STREAK_TIERS.map((tier) => {
             const isActive = tier.id === currentTier.id;
             const isPast = tier.minDays < currentTier.minDays;
@@ -289,7 +290,7 @@ export default function StreakSettingsScreen() {
               >
                 <TierIcon
                   tier={tier}
-                  size={18}
+                  size={IconSize.lg}
                   color={iconColor}
                   weight={isActive || isPast ? 'fill' : 'light'}
                 />
@@ -298,13 +299,13 @@ export default function StreakSettingsScreen() {
                     ssStyles.tierRoadmapName,
                     {
                       fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                      color: isActive ? colors.text : isPast ? colors.textMuted : colors.textHint,
+                      color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
                     },
                   ]}
                 >
                   {tier.name}
                 </Text>
-                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textHint }]}>
+                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
                   {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
                 </Text>
               </View>
@@ -316,7 +317,7 @@ export default function StreakSettingsScreen() {
         <View style={ssStyles.statsGrid}>
           {/* Best Streak */}
           <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={() => handleStatTap('best')}
               style={[
                 ssStyles.statButton,
@@ -327,7 +328,7 @@ export default function StreakSettingsScreen() {
                 },
               ]}
             >
-              <SunIcon size={24} color={colors.accent} weight="light" />
+              <SunIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
               <Text style={[ssStyles.statValue, { color: colors.text }]}>
                 {longestStreak}
               </Text>
@@ -350,7 +351,7 @@ export default function StreakSettingsScreen() {
 
           {/* Freezes */}
           <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={() => handleStatTap('freezes')}
               style={[
                 ssStyles.statButton,
@@ -361,11 +362,11 @@ export default function StreakSettingsScreen() {
                 },
               ]}
             >
-              <SnowflakeIcon size={24} color={colors.textSubtle} weight="light" />
+              <SnowflakeIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
               <Text style={[ssStyles.statValue, { color: colors.text }]}>
                 {freezes}
               </Text>
-              <Text style={[ssStyles.statLabel, { color: isPremium ? colors.textMuted : colors.textSubtle }]}>
+              <Text style={[ssStyles.statLabel, { color: isPremium ? colors.textMuted : colors.textMuted }]}>
                 {isPremium ? 'Freezes' : 'Premium'}
               </Text>
             </TouchableOpacity>
@@ -384,7 +385,7 @@ export default function StreakSettingsScreen() {
 
           {/* Days to Freeze */}
           <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={() => handleStatTap('toFreeze')}
               style={[
                 ssStyles.statButton,
@@ -395,7 +396,7 @@ export default function StreakSettingsScreen() {
                 },
               ]}
             >
-              <CalendarIcon size={24} color={colors.textSubtle} weight="light" />
+              <CalendarIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
               <Text style={[ssStyles.statValue, { color: colors.text }]}>
                 {daysUntilFreeze}
               </Text>
@@ -432,9 +433,9 @@ export default function StreakSettingsScreen() {
               value={weekendAmnesty}
               onValueChange={handleToggleAmnesty}
               trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor="#fff"
+              thumbColor={Fixed.white}
               // Web only: the ON thumb otherwise falls back to RN-web's teal.
-              activeThumbColor="#fff"
+              activeThumbColor={Fixed.white}
               accessibilityRole="switch"
               accessibilityLabel="Weekend amnesty"
               accessibilityState={{ checked: weekendAmnesty }}
@@ -444,7 +445,7 @@ export default function StreakSettingsScreen() {
 
         {/* Info Section */}
         <View style={[ssStyles.infoCard, { backgroundColor: colors.inputBackground }]}>
-          <InfoIcon size={18} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
+          <InfoIcon size={IconSize.lg} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
           <View style={ssStyles.flex1}>
             <Text style={[ssStyles.infoText, { color: colors.textMuted }]}>
               {isPremium
@@ -456,7 +457,7 @@ export default function StreakSettingsScreen() {
 
         {/* Weekly grace day — everyone gets this, premium or not */}
         <View style={[ssStyles.infoCard, { backgroundColor: colors.inputBackground }]}>
-          <CalendarIcon size={18} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
+          <CalendarIcon size={IconSize.lg} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
           <View style={ssStyles.flex1}>
             <Text style={[ssStyles.infoText, { color: colors.textMuted }]}>
               Weekly grace day: one missed weekday per week is forgiven for everyone, on top of Weekend Amnesty.
@@ -483,12 +484,12 @@ const ssStyles = StyleSheet.create({
   },
   headerTitle: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 17,
+    fontSize: FontSize.body,
     marginLeft: Spacing['3'],
   },
   scrollContent: {
     padding: Spacing['6'],
-    paddingBottom: 100,
+    paddingBottom: Spacing[24],
   },
   tierCard: {
     borderRadius: Radius.lg,
@@ -519,50 +520,50 @@ const ssStyles = StyleSheet.create({
   },
   tierName: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
-    marginTop: 1,
+    fontSize: FontSize.title,
+    marginTop: Spacing.px,
   },
   streakCountRight: {
     alignItems: 'flex-end',
   },
   streakCountNumber: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 32,
-    letterSpacing: -1,
+    fontSize: FontSize.hero,
+    letterSpacing: Tracking.display,
     fontVariant: ['tabular-nums'],
   },
   streakCountUnit: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    marginTop: -2,
+    marginTop: -Spacing['0.5'],
   },
   progressSection: {
     marginTop: Spacing['5'],
   },
   progressTrack: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: Radius.full,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 2,
+    borderRadius: Radius.bar,
   },
   progressLabelsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: Spacing['1.5'],
   },
   progressLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.micro,
   },
   legendarySection: {
     marginTop: Spacing['4'],
   },
   legendaryText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
     textAlign: 'center',
   },
   lastReadText: {
@@ -579,17 +580,17 @@ const ssStyles = StyleSheet.create({
   tierRoadmapItem: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderRadius: Radius.chip,
+    paddingVertical: Spacing['2.5'],
   },
   tierRoadmapName: {
-    fontSize: 10,
-    marginTop: 4,
+    fontSize: FontSize.micro,
+    marginTop: Spacing[1],
   },
   tierRoadmapRange: {
     fontFamily: FontFamily.ui,
-    fontSize: 9,
-    marginTop: 1,
+    fontSize: FontSize.micro,
+    marginTop: Spacing.px,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -613,14 +614,14 @@ const ssStyles = StyleSheet.create({
   },
   tooltipBubble: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     padding: Spacing['3'],
     marginTop: Spacing['2'],
   },
   tooltipText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    lineHeight: 17,
+    lineHeight: Leading[18],
   },
   amnestyCard: {
     borderRadius: Radius.lg,
@@ -637,9 +638,9 @@ const ssStyles = StyleSheet.create({
   },
   amnestyDescription: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    marginTop: 4,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    marginTop: Spacing[1],
+    lineHeight: Leading[18],
   },
   infoCard: {
     flexDirection: 'row',
@@ -650,11 +651,11 @@ const ssStyles = StyleSheet.create({
   },
   infoIcon: {
     marginRight: Spacing['3'],
-    marginTop: 2,
+    marginTop: Spacing['0.5'],
   },
   infoText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
   },
 });

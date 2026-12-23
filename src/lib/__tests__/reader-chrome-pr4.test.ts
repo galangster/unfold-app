@@ -68,7 +68,7 @@ describe('Companion suggestion-chip edge fade (#13)', () => {
     // Horizontal gradient — left→right, fading both bezel edges.
     expect(source).toContain("start={{ x: 0, y: 0.5 }}");
     expect(source).toContain("end={{ x: 1, y: 0.5 }}");
-    expect(source).toContain("colors={['transparent', 'black', 'black', 'transparent']}");
+    expect(source).toContain("colors={['transparent', Fixed.black, Fixed.black, 'transparent']}");
   });
 
   it('keeps the leading band tight to preserve the 56pt companion-text alignment', () => {

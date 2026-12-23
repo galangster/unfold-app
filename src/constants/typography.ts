@@ -10,23 +10,23 @@ export const Typography = {
   // Display — PP Editorial New for headings
   wordmark: {
     fontFamily: FontFamily.display,
-    fontSize: 50,
+    fontSize: FontSize.wordmark,
     letterSpacing: -0.5,
   },
   displayLg: {
     fontFamily: FontFamily.display,
-    fontSize: 32,
+    fontSize: FontSize.hero, // 32
     lineHeight: 38,
     letterSpacing: -0.15,
   },
   displayMd: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.title, // 21
     lineHeight: 25,
   },
   displaySm: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
+    fontSize: FontSize.lg, // 18
     lineHeight: 22,
   },
 
@@ -50,7 +50,7 @@ export const Typography = {
   // UI — Inter for buttons, labels, controls
   uiHero: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
+    fontSize: FontSize.body, // 17
     lineHeight: 22,
     letterSpacing: 0.3,
   },
@@ -73,7 +73,7 @@ export const Typography = {
   // Caption — smallest text
   caption: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.micro, // 11
     lineHeight: Math.round(11 * LineHeight.normal), // 17
   },
 
@@ -97,7 +97,7 @@ export const Typography = {
   // against each other across ~30 steps.)
   onboardingHeadline: {
     fontFamily: FontFamily.display,
-    fontSize: 28,
+    fontSize: FontSize.headline, // 28
     lineHeight: 37,
     letterSpacing: -0.15,
   },

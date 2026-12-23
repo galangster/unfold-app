@@ -106,18 +106,16 @@ describe('PR4 My Library de-slop (#28)', () => {
 
     it('renders the primary CTA as a filled-accent pill with light text (matches the Notebook ghost-note bar)', () => {
       const emptyStateImpl = library.slice(library.indexOf('function EmptyState('));
-      // Filled accent surface, light text on it, accent-colored shadow.
-      expect(emptyStateImpl).toContain('backgroundColor: colors.accent,');
-      expect(emptyStateImpl).toContain('color: colors.background,');
-      expect(emptyStateImpl).toContain('shadowColor: colors.accent,');
-      expect(emptyStateImpl).toContain('accessibilityRole="button"');
+      // The shared Button's primary variant owns the fill, ink and role.
+      expect(emptyStateImpl).toMatch(/<Button\b[\s\S]*?label=\{cta\.label\}/);
+      expect(emptyStateImpl).not.toContain('variant=');
       // The old outline-button anatomy (transparent fill + accent border) is gone.
       expect(library).not.toContain("backgroundColor: 'transparent',\n                    opacity: 1,");
     });
 
     it('matches the quality-bar icon treatment (accent, light weight, dimmed)', () => {
       const emptyStateImpl = library.slice(library.indexOf('function EmptyState('));
-      expect(emptyStateImpl).toContain('<Icon size={28} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />');
+      expect(emptyStateImpl).toContain(`<Icon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />`);
     });
 
     it('keeps empty-state headlines in the display-serif quiet-period voice', () => {

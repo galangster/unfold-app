@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { XIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
+import { PressOpacity, IconSize } from '@/constants/spacing';
 
 interface Props {
   colors: ColorTheme;
@@ -20,7 +21,7 @@ export function DismissCircleButton({
 }: Props) {
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={onPress}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       accessibilityRole="button"
@@ -28,7 +29,7 @@ export function DismissCircleButton({
       accessibilityHint={accessibilityHint}
       style={[styles.button, style]}
     >
-      <XIcon size={12} color={colors.textSubtle} weight="regular" />
+      <XIcon size={IconSize.xs} color={colors.textSubtle} weight="regular" />
     </TouchableOpacity>
   );
 }

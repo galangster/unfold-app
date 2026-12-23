@@ -37,18 +37,17 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import NetInfo from '@react-native-community/netinfo';
 import * as Haptics from 'expo-haptics';
-import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, PlayIcon, CheckIcon, UploadSimpleIcon, TextAaIcon } from '@/components/icons';
+import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, CheckIcon, UploadSimpleIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Loop, beat, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { updateSyncedDevotionals, useUnfoldStore, FONT_SIZE_VALUES } from '@/lib/store';
+import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
 import type { Highlight, Bookmark, DevotionalDay, JournalEntry } from '@/lib/store';
 import { refreshDailyReminder } from '@/lib/notifications';
@@ -154,15 +153,15 @@ import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
-import { getDefaultVoice, prefetchDevotionalAudio, streamDevotionalAudio, buildTtsText } from '@/lib/tts-service';
-import { syncWidgets, startReadingSession, endReadingSession } from '@/lib/widget-bridge';
+import { getDefaultVoice, streamDevotionalAudio, buildTtsText } from '@/lib/tts-service';
+import { syncWidgets, startReadingSession } from '@/lib/widget-bridge';
 import { resolveRitualCompletion } from '@/lib/ritual-session';
 import { getDeviceTimezone } from '@/lib/device-timezone';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { PremiumNudgeCard } from '@/components/PremiumNudgeCard';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
+import { Fixed } from '@/constants/colors';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -189,7 +188,7 @@ function ReadingProgressBar({ progress, accentColor }: { progress: SharedValue<n
   }));
   return (
     <View style={{ height: READING_PROGRESS_BAR_HEIGHT, backgroundColor: 'transparent' }}>
-      <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, borderRadius: 1, backgroundColor: accentColor }, barStyle]} />
+      <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, borderRadius: Radius.bar, backgroundColor: accentColor }, barStyle]} />
     </View>
   );
 }
@@ -217,7 +216,7 @@ function ReaderSkeletonBlock({
   return (
     <Animated.View
       style={[
-        { width, height, borderRadius: 6, backgroundColor: color, marginBottom },
+        { width, height, borderRadius: Radius.tag, backgroundColor: color, marginBottom },
         style,
       ]}
     />
@@ -234,8 +233,8 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
     // settles. withTiming keeps it on the timing curve the motion law allows.
     pulse.value = withRepeat(
       withSequence(
-        withTiming(0.6, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.35, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.6, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.35, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
       false,
@@ -265,7 +264,7 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
       <ReaderSkeletonBlock width="70%" height={15} color={block} pulse={pulse} marginBottom={28} />
 
       {/* Divider rhythm */}
-      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: alpha(colors.textMuted, 0.4), marginBottom: 28 }} />
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: alpha(colors.textMuted, 0.4), marginBottom: Spacing[7] }} />
 
       {/* Body paragraph — four lines */}
       <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={12} />
@@ -1241,7 +1240,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       // Quick fade out → change day → fade in. Start fade-in only after the
       // fade-out callback runs; assigning a second animation immediately can
       // cancel the callback before setViewingDay fires.
-      contentOpacity.value = withTiming(0, { duration: 120, easing: Easing.in(Easing.ease) }, (finished) => {
+      contentOpacity.value = withTiming(0, { duration: Duration.instant, easing: Easing.in(Easing.ease) }, (finished) => {
         if (!finished) return;
         runOnJS(setViewingDay)(day);
         contentOpacity.value = withTiming(1, { duration: Duration.normal, easing: Easing.out(Easing.ease) });
@@ -2358,7 +2357,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleReaderBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
@@ -2366,18 +2365,18 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               accessibilityHint="Closes this reading"
               style={{ padding: Spacing['2'] }}
             >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </View>
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 36 }}>
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9] }}>
             <Text
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 25,
-                letterSpacing: -0.15,
+                fontSize: FontSize['2xl'],
+                letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
-                marginBottom: 14,
+                marginBottom: Spacing['3.5'],
               }}
             >
               {missingDevotionalPullFailed ? 'This series couldn’t load.' : 'This series isn’t on the device.'}
@@ -2387,16 +2386,16 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    marginBottom: 22,
+                    marginBottom: Spacing[6],
                   }}
                 >
                   Check your connection and try again.
                 </Text>
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     retryMissingDevotionalPull(effectiveDevotionalId);
@@ -2406,7 +2405,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   accessibilityHint="Checks for this series again"
                   style={{
                     backgroundColor: retryCtaButtonBg,
-                    paddingVertical: 18,
+                    paddingVertical: Spacing[5],
                     paddingHorizontal: Spacing['7'],
                     borderRadius: Radius.card,
                     borderWidth: 1,
@@ -2420,7 +2419,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <Text
                     style={{
                       fontFamily: FontFamily.uiSemiBold,
-                      fontSize: 15,
+                      fontSize: FontSize.subhead,
                       color: btnText,
                     }}
                   >
@@ -2430,7 +2429,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               </>
             ) : null}
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.navigate('/(tabs)/(today)');
@@ -2440,7 +2439,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               accessibilityHint="Returns to the Today tab"
               style={{
                 backgroundColor: retryCtaButtonBg,
-                paddingVertical: 18,
+                paddingVertical: Spacing[5],
                 paddingHorizontal: Spacing['7'],
                 borderRadius: Radius.card,
                 borderWidth: 1,
@@ -2453,7 +2452,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <Text
                 style={{
                   fontFamily: FontFamily.uiSemiBold,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: btnText,
                 }}
               >
@@ -2636,7 +2635,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
           {/* Back header */}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={handleReaderBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
@@ -2644,20 +2643,20 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               accessibilityHint="Return to home screen"
               style={{ padding: Spacing['2'] }}
             >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </View>
 
           {/* Center content */}
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 36, paddingBottom: fallbackBottomPadding * 0.35 }}>
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9], paddingBottom: fallbackBottomPadding * 0.35 }}>
             <Text
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 25,
-                letterSpacing: -0.15,
+                fontSize: FontSize['2xl'],
+                letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
-                marginBottom: 14,
+                marginBottom: Spacing['3.5'],
               }}
             >
               {usesDailyRecovery
@@ -2672,10 +2671,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text
               style={{
                 fontFamily: FontFamily.body,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.textMuted,
                 textAlign: 'center',
-                lineHeight: 24,
+                lineHeight: Leading[24],
               }}
             >
               {usesDailyRecovery
@@ -2692,7 +2691,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   fontSize: FontSize.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
-                  marginTop: 10,
+                  marginTop: Spacing['2.5'],
                 }}
               >
                 Waiting for connection… we’ll retry automatically when you’re back online.
@@ -2706,7 +2705,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   fontSize: FontSize.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
-                  marginTop: 10,
+                  marginTop: Spacing['2.5'],
                 }}
               >
                 Trying again in {autoRetrySecondsLeft}s
@@ -2725,7 +2724,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: 13,
+                  fontSize: FontSize.footnote,
                   color: colors.error,
                   textAlign: 'center',
                   marginTop: Spacing['3'],
@@ -2741,7 +2740,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={handleContinueSeries}
                   disabled={isContinuationDisabled}
                   accessibilityRole="button"
@@ -2759,7 +2758,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     minHeight: 44,
                   }}
                 >
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 15, color: btnText }}>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead, color: btnText }}>
                     {isContinuingSeries ? 'Continuing…' : 'Continue this series'}
                   </Text>
                 </TouchableOpacity>
@@ -2774,7 +2773,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {continuationError}
                 </Text>
               )}
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 onPress={async () => {
                   if (isPausedSeriesDay) {
                     cancelContinuation();
@@ -2804,28 +2803,28 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 }}
                 style={{
                   backgroundColor: retryCtaButtonBg,
-                  paddingVertical: 18,
+                  paddingVertical: Spacing[5],
                   borderRadius: Radius.card,
                   borderWidth: 1,
                   borderColor: retryCtaButtonBorder,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 10,
+                  gap: Spacing['2.5'],
                   opacity: isPrimaryActionDisabled ? 0.65 : 1,
                 }}
               >
                 {isPausedSeriesDay ? (
-                  <HouseIcon size={16} color={btnText} weight="light" />
+                  <HouseIcon size={IconSize.md} color={btnText} weight="light" />
                 ) : isCheckBusy ? (
                   <ActivityIndicator color={colors.background} size="small" />
                 ) : (
-                  <ArrowsClockwiseIcon size={16} color={btnText} weight="light" />
+                  <ArrowsClockwiseIcon size={IconSize.md} color={btnText} weight="light" />
                 )}
                 <Text
                   style={{
                     fontFamily: FontFamily.uiSemiBold,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: btnText,
                   }}
                 >
@@ -2837,7 +2836,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   offered once the primary check above has actually been
                   tried (or failed) so it doesn't compete for attention. */}
               {!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError) && (
-                <TouchableOpacity activeOpacity={0.6}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={handleRetryGeneration}
                   disabled={isCheckingForSyncedDay || readBudgetBlocked}
                   accessibilityRole="button"
@@ -2849,11 +2848,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 8,
+                    gap: Spacing[2],
                     opacity: isCheckingForSyncedDay || readBudgetBlocked ? 0.65 : 1,
                   }}
                 >
-                  <ArrowsClockwiseIcon size={14} color={colors.textMuted} weight="light" />
+                  <ArrowsClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
                   <Text
                     style={{
                       fontFamily: FontFamily.uiMedium,
@@ -2868,7 +2867,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Go back to last renderable day before this one - same solid button style */}
               {fallbackDayNumber !== null && (
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={() => {
                     cancelContinuation();
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2890,7 +2889,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <Text
                     style={{
                       fontFamily: FontFamily.uiSemiBold,
-                      fontSize: 15,
+                      fontSize: FontSize.subhead,
                       color: btnText,
                     }}
                   >
@@ -2923,22 +2922,22 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingHorizontal: Spacing['4'],
-                  paddingVertical: 10,
+                  paddingVertical: Spacing['2.5'],
                 }}
               >
               {/* Left: Back button */}
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 onPress={handleReaderBack}
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
                 style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <CaretLeftIcon size={22} color={colors.text} weight="light" />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
               </TouchableOpacity>
 
               {/* Center: Day indicator — tappable, opens day-menu sheet */}
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   router.push({
@@ -2954,7 +2953,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 accessibilityRole="button"
                 accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
                 accessibilityHint="Opens day selector menu"
-                style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 }}
+                style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1.5'], paddingHorizontal: Spacing[1] }}
               >
                 <Text
                   numberOfLines={2}
@@ -2968,14 +2967,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 >
                   Day {viewingDay} of {totalDays}
                 </Text>
-                <CaretDownIcon size={14} color={colors.textMuted} weight="bold" />
+                <CaretDownIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
               </TouchableOpacity>
 
               {/* Right: Journal + Reading Settings */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, ...(adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375 ? { width: '100%' as const } : {}) }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375 ? { width: '100%' as const } : {}) }}>
                 {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
                 {/* Contents / Highlights / Notes for this reading */}
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setShowOutlineSheet(true);
@@ -2986,14 +2985,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <BookOpenIcon
-                    size={22}
+                    size={IconSize['2xl']}
                     color={colors.text}
                     weight="light"
                   />
                 </TouchableOpacity>
 
                 {/* Reading Settings (Aa) Button */}
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setShowReadingSettings(true);
@@ -3004,7 +3003,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   accessibilityHint="Adjust font size and reading font"
                   style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <TextAaIcon size={22} color={colors.text} weight="light" />
+                  <TextAaIcon size={IconSize['2xl']} color={colors.text} weight="light" />
                 </TouchableOpacity>
 
                 {/* Audio Player Button — hidden until TTS pipeline is production-ready */}
@@ -3030,7 +3029,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               contentContainerStyle={{
                 paddingHorizontal: READER_PAGE_PADDING,
                 paddingTop: Spacing['10'],
-                paddingBottom: 300,
+                paddingBottom: KEYBOARD_CLEARANCE,
               }}
               showsVerticalScrollIndicator={false}
               bounces={true}
@@ -3116,7 +3115,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Complete action + labeled Share */}
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}
+                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
                 style={{ marginTop: Spacing['4'] }}
               >
                 <View
@@ -3140,13 +3139,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                         gap: Spacing['2'],
                       }}
                     >
-                      <CheckIcon size={18} color={colors.accent} weight="bold" />
+                      <CheckIcon size={IconSize.lg} color={colors.accent} weight="bold" />
                       <Text
                         style={{
                           fontFamily: FontFamily.uiSemiBold,
                           fontSize: FontSize.base,
                           color: colors.textMuted,
-                          letterSpacing: 0.5,
+                          letterSpacing: Tracking.wider,
                         }}
                       >
                         Day Completed
@@ -3162,19 +3161,19 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       }, completeButtonAnimStyle]}
                     >
                       <TouchableOpacity
-                        activeOpacity={0.7}
+                        activeOpacity={PressOpacity.default}
                         onPress={handleComplete}
                         onPressIn={() => {
-                          completeButtonScale.value = withSpring(0.96, { damping: 40, stiffness: 400 });
+                          completeButtonScale.value = withSpring(0.96, Spring.press);
                         }}
                         onPressOut={() => {
-                          completeButtonScale.value = withSpring(1, { damping: 40, stiffness: 400 });
+                          completeButtonScale.value = withSpring(1, Spring.press);
                         }}
                         testID="reading-complete-day"
                         accessibilityRole="button"
                         accessibilityLabel={isLastDay ? 'Complete Series' : 'Complete Day'}
                         style={{
-                          paddingVertical: 18,
+                          paddingVertical: Spacing[5],
                           paddingHorizontal: Spacing['8'],
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -3188,7 +3187,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             fontSize: FontSize.base,
                             color: colors.background,
                             textAlign: 'center',
-                            letterSpacing: 0.5,
+                            letterSpacing: Tracking.wider,
                           }}
                         >
                           {isLastDay ? 'Complete Series' : 'Complete Day'}
@@ -3198,7 +3197,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   )}
 
                   <TouchableOpacity
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     onPress={handleShare}
                     testID="reading-share-action"
                     accessibilityRole="button"
@@ -3212,10 +3211,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexDirection: 'row',
-                      gap: 6,
+                      gap: Spacing['1.5'],
                     }}
                   >
-                    <UploadSimpleIcon size={16} color={colors.textMuted} weight="light" />
+                    <UploadSimpleIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                     <Text
                       style={{
                         fontFamily: FontFamily.ui,
@@ -3232,7 +3231,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     completion celebration offers, in the reader's link style. */}
                 {isCompleted ? (
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => router.replace(completionDismissTarget)}
                     testID="reading-completed-return"
                     accessibilityRole="button"
@@ -3244,14 +3243,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
                   {/* Show retry banner if devotional is incomplete - more days expected than available */}
                   {showIncompleteJourneyRetry && (
-                    <View style={{ marginTop: 28, alignItems: 'center', paddingHorizontal: Spacing['5'] }}>
+                    <View style={{ marginTop: Spacing[7], alignItems: 'center', paddingHorizontal: Spacing['5'] }}>
                       <Text
                         style={{
                           fontFamily: FontFamily.body,
                           fontSize: FontSize.sm,
                           color: colors.textMuted,
                           textAlign: 'center',
-                          lineHeight: 22,
+                          lineHeight: Leading[22],
                           marginBottom: (isWaitingForConnection || autoRetrySecondsLeft !== null) ? Spacing['2'] : Spacing['5'],
                         }}
                       >
@@ -3297,7 +3296,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             </Text>
                           </View>
                         ) : isPremium ? (
-                          <TouchableOpacity activeOpacity={0.7}
+                          <TouchableOpacity activeOpacity={PressOpacity.default}
                             onPress={handleGenerateMore}
                             disabled={readBudgetBlocked}
                             accessibilityState={{ disabled: readBudgetBlocked }}
@@ -3311,16 +3310,16 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                               flexDirection: 'row',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: 10,
+                              gap: Spacing['2.5'],
                               opacity: readBudgetBlocked ? 0.65 : 1,
                               minWidth: 240,
                             }}
                           >
-                            <ArrowsClockwiseIcon size={15} color={retryCtaButtonText} weight="light" />
+                            <ArrowsClockwiseIcon size={IconSize.md} color={retryCtaButtonText} weight="light" />
                             <Text
                               style={{
                                 fontFamily: FontFamily.uiSemiBold,
-                                fontSize: 15,
+                                fontSize: FontSize.subhead,
                                 color: retryCtaButtonText,
                               }}
                             >
@@ -3328,7 +3327,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             </Text>
                           </TouchableOpacity>
                         ) : (
-                          <TouchableOpacity activeOpacity={0.7}
+                          <TouchableOpacity activeOpacity={PressOpacity.default}
                             onPress={() => {
                               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                               setPremiumFeature('series');
@@ -3344,7 +3343,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                               flexDirection: 'row',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: 10,
+                              gap: Spacing['2.5'],
                               opacity: 1,
                               minWidth: 240,
                             }}
@@ -3352,7 +3351,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             <Text
                               style={{
                                 fontFamily: FontFamily.uiSemiBold,
-                                fontSize: 15,
+                                fontSize: FontSize.subhead,
                                 color: retryCtaButtonText,
                               }}
                             >
@@ -3366,7 +3365,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {/* Tomorrow Preview — shown after completing today's reading */}
                   {isCompleted && !showCelebration && tomorrowDayData && tomorrowTeaser && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(300).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
                     >
                       <TomorrowPreview
                         title={tomorrowDayData.title}
@@ -3482,7 +3481,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
             styles.toastContainer,
-            { backgroundColor: isDark ? 'rgba(40, 40, 40, 0.95)' : 'rgba(60, 60, 60, 0.95)' }
+            { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
           <Text style={styles.toastText}>{audioToast.message}</Text>
@@ -3496,7 +3495,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
             styles.toastContainer,
-            { backgroundColor: isDark ? 'rgba(40, 40, 40, 0.95)' : 'rgba(60, 60, 60, 0.95)' }
+            { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
           <Text style={styles.toastText}>
@@ -3551,7 +3550,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       {/* Bookmark saved toast — entire toast is tappable */}
       {bookmarkToast && (
         <TouchableOpacity
-          activeOpacity={0.85}
+          activeOpacity={PressOpacity.soft}
           onPress={() => {
             setBookmarkToast(false);
             router.push({
@@ -3567,10 +3566,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
             style={[
               styles.bookmarkToastContainer,
-              { backgroundColor: isDark ? 'rgba(30, 30, 30, 0.95)' : 'rgba(40, 40, 40, 0.95)' },
+              { backgroundColor: Fixed.toolbarDark },
             ]}
           >
-            <BookmarkSimpleIcon size={16} color={colors.accent} weight="fill" />
+            <BookmarkSimpleIcon size={IconSize.md} color={colors.accent} weight="fill" />
             <Text style={styles.bookmarkToastText}>Saved to your library</Text>
             <Text style={[styles.bookmarkToastLink, { color: colors.accent }]}>View</Text>
           </Animated.View>
@@ -3633,7 +3632,7 @@ const styles = StyleSheet.create({
     bottom: 120,
     left: '10%',
     right: '10%',
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.xl,
     alignItems: 'center',
@@ -3642,8 +3641,8 @@ const styles = StyleSheet.create({
     ...Shadow.md,
   },
   toastText: {
-    color: '#fff',
-    fontSize: 13,
+    color: Fixed.white,
+    fontSize: FontSize.footnote,
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -3653,22 +3652,18 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     borderRadius: Radius.card,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[5],
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
+    ...Shadow.lg,
     zIndex: 200,
   },
   bookmarkToastText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    color: '#FFFFFF',
+    color: Fixed.white,
     flex: 1,
   },
   bookmarkToastLink: {

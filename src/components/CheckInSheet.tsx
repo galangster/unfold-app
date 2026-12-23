@@ -24,7 +24,6 @@ import Animated, {
   SlideInDown,
   SlideOutDown,
   Easing,
-  interpolate,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
@@ -43,9 +42,9 @@ import {
   CaretLeftIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
@@ -62,6 +61,10 @@ import { alpha } from '@/components/ui';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { crisisMentions, namesCrisis } from '@/lib/crisis-words';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Chip } from '@/components/ui/Chip';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -183,7 +186,7 @@ function MoodStep({
         {MOOD_OPTIONS.map(({ value, label, Icon }) => {
           const isSelected = selectedMood === value || hoveredMood === value;
           return (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               key={value}
               onPressIn={() => setHoveredMood(value)}
               onPressOut={() => setHoveredMood(null)}
@@ -206,7 +209,7 @@ function MoodStep({
               accessibilityState={{ selected: isSelected }}
             >
               <Icon
-                size={32}
+                size={IconSize['4xl']}
                 color={isSelected ? colors.accent : colors.textMuted}
                 weight={isSelected ? 'fill' : 'light'}
               />
@@ -299,110 +302,50 @@ function QuestionStep({
         {chips.map((chip) => {
           const isSelected = selectedChip === chip;
           return (
-            <TouchableOpacity activeOpacity={0.7}
+            <Chip
               key={chip}
+              size="lg"
+              haptic={false}
+              label={chip}
+              selected={isSelected}
               onPress={() => handleChipPress(chip)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: isSelected
-                    ? colors.accent
-                    : alpha(colors.text, isDark ? 0.06 : 0.04),
-                  borderColor: isSelected
-                    ? colors.accent
-                    : colors.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={chip}
-              accessibilityState={{ selected: isSelected }}
-            >
-              <CheckInText
-                style={[
-                  styles.chipText,
-                  {
-                    color: isSelected
-                      ? colors.background
-                      : colors.text,
-                    fontFamily: isSelected
-                      ? FontFamily.uiMedium
-                      : FontFamily.ui,
-                  },
-                ]}
-              >
-                {chip}
-              </CheckInText>
-            </TouchableOpacity>
+            />
           );
         })}
       </View>
 
       {isTyping ? (
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.typeOwnContainer}>
-          <TextInput
+          <Input
             ref={inputRef}
             value={typedAnswer}
             onChangeText={setTypedAnswer}
             placeholder="Type your answer..."
-            placeholderTextColor={colors.textHint}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[
-              styles.typeOwnInput,
-              {
-                color: colors.text,
-                backgroundColor: colors.inputBackground,
-                borderColor: colors.borderFocused,
-                fontFamily: FontFamily.body,
-              },
-            ]}
             returnKeyType="done"
             onSubmitEditing={handleSubmitTyped}
             maxLength={200}
             autoCorrect
-            keyboardAppearance={isDark ? 'dark' : 'light'}
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm }}
           />
-          <TouchableOpacity activeOpacity={0.7}
-            onPress={handleSubmitTyped}
-            disabled={typedAnswer.trim().length === 0}
-            style={[
-              styles.submitTypedButton,
-              {
-                backgroundColor:
-                  typedAnswer.trim().length > 0
-                    ? colors.accent
-                    : colors.buttonBackground,
-                opacity: typedAnswer.trim().length > 0 ? 1 : 0.5,
-              },
-            ]}
-            accessibilityRole="button"
+          <Button
+            size="md"
+            shape="pill"
+            haptic={false}
+            label="Done"
             accessibilityLabel="Submit answer"
-            accessibilityState={{ disabled: typedAnswer.trim().length === 0 }}
-          >
-            <CheckInText
-              style={[
-                styles.submitTypedText,
-                {
-                  color:
-                    typedAnswer.trim().length > 0
-                      ? colors.background
-                      : colors.textMuted,
-                  fontFamily: FontFamily.uiMedium,
-                },
-              ]}
-            >
-              Done
-            </CheckInText>
-          </TouchableOpacity>
+            disabled={typedAnswer.trim().length === 0}
+            onPress={handleSubmitTyped}
+            style={styles.submitTypedButton}
+          />
         </Animated.View>
       ) : (
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={handleTypeOwn}
           style={styles.typeOwnButton}
           accessibilityRole="button"
           accessibilityLabel="Type my own answer"
         >
-          <PencilSimpleIcon size={16} color={colors.textMuted} weight="light" />
+          <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="light" />
           <CheckInText
             style={[
               styles.typeOwnText,
@@ -471,33 +414,21 @@ function NoteStep({
         Optional -- just for you
       </CheckInText>
 
-      <TextInput
+      <Input
         ref={inputRef}
         value={noteText}
         onChangeText={setNoteText}
         placeholder="Write or speak a thought, prayer, or feeling..."
-        placeholderTextColor={colors.textHint}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        style={[
-          styles.noteInput,
-          {
-            color: colors.text,
-            backgroundColor: colors.inputBackground,
-            borderColor: colors.border,
-            fontFamily: FontFamily.body,
-          },
-        ]}
         multiline
         maxLength={500}
-        textAlignVertical="top"
         autoCorrect
-        keyboardAppearance={isDark ? 'dark' : 'light'}
+        containerStyle={{ height: 100 }}
+        style={{ alignSelf: 'stretch', fontSize: FontSize.sm, lineHeight: Leading[20] }}
       />
       <VoiceInputBar value={noteText} onChangeText={setNoteText} />
 
       <View style={styles.noteActions}>
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={handleSkip}
           style={styles.skipButton}
           accessibilityRole="button"
@@ -513,38 +444,15 @@ function NoteStep({
           </CheckInText>
         </TouchableOpacity>
 
-        <TouchableOpacity activeOpacity={0.7}
-          onPress={handleSubmit}
-          disabled={noteText.trim().length === 0}
-          style={[
-            styles.doneButton,
-            {
-              backgroundColor:
-                noteText.trim().length > 0
-                  ? colors.accent
-                  : colors.buttonBackground,
-              opacity: noteText.trim().length > 0 ? 1 : 0.5,
-            },
-          ]}
-          accessibilityRole="button"
+        <Button
+          size="md"
+          shape="pill"
+          haptic={false}
+          label="Done"
           accessibilityLabel="Submit note"
-          accessibilityState={{ disabled: noteText.trim().length === 0 }}
-        >
-          <CheckInText
-            style={[
-              styles.doneButtonText,
-              {
-                color:
-                  noteText.trim().length > 0
-                    ? colors.background
-                    : colors.textMuted,
-                fontFamily: FontFamily.uiSemiBold,
-              },
-            ]}
-          >
-            Done
-          </CheckInText>
-        </TouchableOpacity>
+          disabled={noteText.trim().length === 0}
+          onPress={handleSubmit}
+        />
       </View>
       <CrisisHelp words={[typedAnswer, noteText]} />
     </Animated.View>
@@ -557,8 +465,8 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
   const scale = useSharedValue(0.6);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) }));
-    scale.value = withDelay(delay, withTiming(1, { duration: 500, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
+    scale.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
   }, [delay, opacity, scale]);
 
   const style = useAnimatedStyle(() => ({
@@ -573,7 +481,7 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
           fontFamily: FontFamily.body,
           fontSize: FontSize.xl,
           color: colors.text,
-          lineHeight: 30,
+          lineHeight: Leading[30],
         },
         style,
       ]}
@@ -601,7 +509,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
   }, [message]);
 
   return (
-    <TouchableOpacity activeOpacity={1} onPress={onDismiss} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+    <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onDismiss} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[10] }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
         {reducedMotion ? (
           <CheckInText
@@ -609,7 +517,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
               fontFamily: FontFamily.body,
               fontSize: FontSize.xl,
               color: colors.text,
-              lineHeight: 30,
+              lineHeight: Leading[30],
               textAlign: 'center',
             }}
           >
@@ -625,8 +533,8 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
         style={{
           fontFamily: FontFamily.ui,
           fontSize: FontSize.xs,
-          color: colors.textHint,
-          marginTop: 28,
+          color: colors.textMuted,
+          marginTop: Spacing[7],
         }}
       >
         Tap anywhere to continue
@@ -656,7 +564,7 @@ function NotSavedButton({
   const overlaid = widthLabel !== label;
 
   return (
-    <TouchableOpacity activeOpacity={0.7}
+    <TouchableOpacity activeOpacity={PressOpacity.default}
       onPress={onPress}
       style={primary ? [styles.doneButton, { backgroundColor: colors.accent }] : styles.skipButton}
       hitSlop={{ top: 8, bottom: 8 }}
@@ -979,14 +887,14 @@ export function CheckInSheet({
         {/* Backdrop. A stray tap must not drop words that exist only in this sheet. */}
         <TouchableOpacity
           testID="check-in-backdrop"
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           style={StyleSheet.absoluteFill}
           onPress={notSaved?.words ? undefined : handleClose}
         >
           <Animated.View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: alpha('#000000', 0.5) },
+              { backgroundColor: alpha(Fixed.black, 0.5) },
               backdropStyle,
             ]}
           />
@@ -1018,14 +926,14 @@ export function CheckInSheet({
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
                 {!showCelebration && !notSaved && currentStep > 0 && (
-                  <TouchableOpacity activeOpacity={0.7}
+                  <TouchableOpacity activeOpacity={PressOpacity.default}
                     onPress={handleBack}
                     style={styles.backButton}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     accessibilityRole="button"
                     accessibilityLabel="Back"
                   >
-                    <CaretLeftIcon size={18} color={colors.textMuted} weight="light" />
+                    <CaretLeftIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
                   </TouchableOpacity>
                 )}
                 {!notSaved && (
@@ -1037,14 +945,14 @@ export function CheckInSheet({
                   />
                 )}
               </View>
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 style={styles.closeButton}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel="Close check-in"
               >
-                <XIcon size={20} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
               </TouchableOpacity>
             </View>
 
@@ -1126,14 +1034,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
-    paddingBottom: 4,
+    paddingBottom: Spacing[1],
   },
   closeButton: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: Radius.full,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -1151,17 +1059,17 @@ const styles = StyleSheet.create({
   stepDotsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   stepDot: {
     height: 4,
-    borderRadius: 2,
+    borderRadius: Radius.full,
   },
 
   /* Step content */
   stepContainer: {
     flexGrow: 1,
-    paddingBottom: 24,
+    paddingBottom: Spacing[6],
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
   },
@@ -1169,8 +1077,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   stepTitle: {
-    fontSize: 21,
-    marginBottom: 4,
+    fontSize: FontSize.title,
+    marginBottom: Spacing[1],
   },
   stepSubtitle: {
     fontSize: FontSize.sm,
@@ -1183,13 +1091,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-evenly',
     paddingTop: Spacing['2'],
-    rowGap: 6,
+    rowGap: Spacing['1.5'],
   },
   moodItem: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 2,
+    paddingVertical: Spacing['2.5'],
+    paddingHorizontal: Spacing['0.5'],
     borderRadius: Radius.card,
     width: 76,
   },
@@ -1203,18 +1111,9 @@ const styles = StyleSheet.create({
   chipsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: Spacing['2.5'],
     marginTop: Spacing['4'],
     marginBottom: Spacing['5'],
-  },
-  chip: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  chipText: {
-    fontSize: FontSize.sm,
   },
 
   /* Type own answer */
@@ -1228,37 +1127,11 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   typeOwnContainer: {
-    gap: 10,
+    gap: Spacing['2.5'],
   },
-  typeOwnInput: {
-    minHeight: 44,
-    paddingVertical: 10,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    fontSize: FontSize.sm,
-  },
-  submitTypedButton: {
-    alignSelf: 'flex-end',
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: 10,
-    borderRadius: Radius.xl,
-  },
-  submitTypedText: {
-    fontSize: FontSize.sm,
-  },
+  submitTypedButton: { alignSelf: 'flex-end' },
 
   /* Note step */
-  noteInput: {
-    height: 100,
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['4'],
-    paddingTop: 14,
-    paddingBottom: 14,
-    fontSize: FontSize.sm,
-    lineHeight: 20,
-  },
   noteActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1266,7 +1139,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
   },
   skipButton: {
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
   },
   skipText: {
@@ -1284,18 +1157,18 @@ const styles = StyleSheet.create({
   /* Answer that was not saved */
   notSavedReason: {
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     marginBottom: Spacing['4'],
   },
   keptWords: {
     borderRadius: Radius.card,
     borderWidth: 1,
     paddingHorizontal: Spacing['4'],
-    paddingVertical: 14,
+    paddingVertical: Spacing['3.5'],
   },
   keptWordsText: {
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   notSavedActions: {
     flexDirection: 'row-reverse',

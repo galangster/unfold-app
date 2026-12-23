@@ -2,8 +2,8 @@ import { memo } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export type SegmentTab<T extends string> = { id: T; label: string };
@@ -34,7 +34,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID }: Seg
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onChange(tab.id);
             }}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={`${tab.label} tab, ${index + 1} of ${tabs.length}`}
@@ -70,8 +70,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 14,
-    letterSpacing: 0.1,
+    fontSize: FontSize.sm,
+    letterSpacing: Tracking.wide,
     textAlign: 'center',
   },
 });

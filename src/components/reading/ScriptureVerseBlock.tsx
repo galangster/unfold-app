@@ -15,7 +15,7 @@ import { LockSimpleIcon, XIcon } from '@/components/icons';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import type { VersePassage } from '@/lib/bible-api';
 import { toSuperscript } from '@/lib/superscript';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -23,6 +23,8 @@ import { BIBLE_SELECTED_OVERLAY_BG } from '@/lib/bible-reader-visuals';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { useUnfoldStore, type BibleHighlightColor } from '@/lib/store';
+import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 interface ScriptureTextStyle {
   fontFamily: string;
@@ -167,7 +169,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
             accessibilityRole="button"
             accessibilityLabel="Dismiss verse highlight hint"
           >
-            <XIcon size={12} color={mutedColor} weight="bold" />
+            <XIcon size={IconSize.xs} color={mutedColor} weight="bold" />
           </TouchableOpacity>
         </View>
       )}
@@ -184,7 +186,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
               accessibilityRole="button"
             >
               <View style={[styles.colorDot, { backgroundColor: mutedColor }]}>
-                <XIcon size={9} color="#FFF" weight="bold" />
+                <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
               </View>
             </TouchableOpacity>
           )}
@@ -195,14 +197,14 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
                 key={c.key}
                 onPress={() => applyColor(c.key)}
                 style={styles.colorButton}
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 hitSlop={8}
                 testID={`scripture-highlight-color-${c.key}`}
                 accessibilityLabel={locked ? `${c.key} highlight color, premium only` : `${c.key} highlight color`}
                 accessibilityRole="button"
               >
                 <View style={[styles.colorDot, { backgroundColor: c.color, opacity: locked ? 0.4 : 1 }]}>
-                  {locked && <LockSimpleIcon size={10} color="#FFF" weight="fill" />}
+                  {locked && <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />}
                 </View>
               </TouchableOpacity>
             );
@@ -215,7 +217,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
             accessibilityLabel="Clear verse selection"
             accessibilityRole="button"
           >
-            <XIcon size={14} color={mutedColor} weight="bold" />
+            <XIcon size={IconSize.sm} color={mutedColor} weight="bold" />
           </TouchableOpacity>
         </View>
       )}
@@ -259,7 +261,7 @@ const styles = StyleSheet.create({
   colorDot: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

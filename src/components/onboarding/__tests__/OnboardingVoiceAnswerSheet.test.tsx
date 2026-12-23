@@ -157,7 +157,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chainable(),
     FadeOut: chainable(),
     FadeOutDown: chainable(),
-    Easing: { bezier: jest.fn(() => 'bezier'), in: () => 'in', out: () => 'out', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: jest.fn(() => 'bezier'), out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
     useReducedMotion: () => false,
   };
 });
@@ -458,7 +458,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
 
     const useButton = findByLabel(tree.root, 'Use this answer');
     expect(useButton?.props?.disabled).toBe(true);
-    expect(useButton?.props?.accessibilityState).toEqual({ disabled: true });
+    expect(useButton?.props?.accessibilityState).toMatchObject({ disabled: true });
 
     await act(async () => {
       useButton?.props?.onPress?.();

@@ -35,7 +35,7 @@ describe('#13 paywall route — fade mask at scroll boundaries', () => {
     // The mask gradient must go transparent at each edge to soften the clip.
     const maskBlock = paywall.slice(paywall.indexOf('<MaskedView'), paywall.indexOf('<ScrollView'));
     expect(maskBlock).toContain("'transparent'");
-    expect(maskBlock).toContain("'black'");
+    expect(maskBlock).toContain('Fixed.black');
   });
 
   it('uses an opacity-only (theme-agnostic) mask so it reads the same on dark and light routes', () => {
@@ -150,8 +150,8 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
     const equivalentAt = paywall.indexOf('{perMonthFromYearly}/mo');
     expect(equivalentAt).toBeGreaterThan(-1);
     const equivalentText = paywall.slice(paywall.lastIndexOf('<Text', equivalentAt), equivalentAt);
-    expect(equivalentText).toContain('fontSize: 12');
-    expect(equivalentText).not.toContain('fontSize: 15');
+    expect(equivalentText).toContain('fontSize: FontSize.xs');
+    expect(equivalentText).not.toContain('fontSize: FontSize.subhead');
   });
 });
 

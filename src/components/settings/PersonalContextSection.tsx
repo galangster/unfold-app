@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
@@ -21,6 +21,8 @@ import {
   type PersonalContextDraft,
 } from '@/lib/support-clarity';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -85,7 +87,7 @@ export function PersonalContextSection() {
         style={{
           fontFamily: FontFamily.ui,
           fontSize: FontSize.xs,
-          lineHeight: 18,
+          lineHeight: Leading[18],
           color: colors.textMuted,
           marginBottom: Spacing['3'],
         }}
@@ -95,7 +97,7 @@ export function PersonalContextSection() {
 
       <View style={getSettingsCardStyle(colors)}>
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={() => {
             if (isSaving) return;
             if (expanded) {
@@ -128,14 +130,14 @@ export function PersonalContextSection() {
               alignItems: 'center',
             }}
           >
-            <PencilSimpleIcon size={18} color={colors.text} weight="light" />
+            <PencilSimpleIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
-                lineHeight: 20,
+                fontSize: FontSize.subhead,
+                lineHeight: Leading[20],
                 color: colors.text,
                 flexShrink: 1,
               }}
@@ -146,7 +148,7 @@ export function PersonalContextSection() {
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                lineHeight: 18,
+                lineHeight: Leading[18],
                 color: colors.textMuted,
                 marginTop: Spacing['0.5'],
                 flexShrink: 1,
@@ -160,7 +162,7 @@ export function PersonalContextSection() {
                 style={{
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
-                  lineHeight: 18,
+                  lineHeight: Leading[18],
                   color: colors.textMuted,
                   marginTop: Spacing['1'],
                   flexShrink: 1,
@@ -171,7 +173,7 @@ export function PersonalContextSection() {
             ) : null}
           </View>
           <CaretDownIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
@@ -185,14 +187,14 @@ export function PersonalContextSection() {
                 style={{
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
-                  lineHeight: 18,
+                  lineHeight: Leading[18],
                   color: colors.textMuted,
                   marginBottom: Spacing['2'],
                 }}
               >
                 Companion name
               </Text>
-              <TextInput
+              <Input
                 value={draft.companionName}
                 editable={!isSaving}
                 onChangeText={(companionName) => {
@@ -200,27 +202,12 @@ export function PersonalContextSection() {
                   setDraft((prev) => ({ ...prev, companionName }));
                 }}
                 placeholder={COMPANION_FALLBACK_NAME}
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 maxLength={COMPANION_NAME_MAX_LENGTH}
                 autoCapitalize="words"
                 returnKeyType="next"
                 testID="personal-context-companion-name"
                 accessibilityLabel="Companion name"
                 accessibilityState={{ disabled: isSaving }}
-                style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
-                  color: colors.text,
-                  minHeight: 48,
-                  paddingHorizontal: Spacing['4'],
-                  paddingVertical: Spacing['3'],
-                  backgroundColor: colors.background,
-                  borderRadius: Radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
               />
             </View>
 
@@ -229,14 +216,14 @@ export function PersonalContextSection() {
                 style={{
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
-                  lineHeight: 18,
+                  lineHeight: Leading[18],
                   color: colors.textMuted,
                   marginBottom: Spacing['2'],
                 }}
               >
                 What you first shared
               </Text>
-              <TextInput
+              <Input
                 value={draft.aboutMe}
                 editable={!isSaving}
                 onChangeText={(aboutMe) => {
@@ -244,34 +231,18 @@ export function PersonalContextSection() {
                   setDraft((prev) => ({ ...prev, aboutMe }));
                 }}
                 placeholder="Add another focus, or a word about where you are now."
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 maxLength={PERSONAL_CONTEXT_MAX_LENGTH}
                 multiline
-                textAlignVertical="top"
                 testID="personal-context-about-me"
                 accessibilityLabel="What you first shared"
                 accessibilityState={{ disabled: isSaving }}
-                style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
-                  lineHeight: 22,
-                  color: colors.text,
-                  minHeight: 140,
-                  paddingHorizontal: Spacing['4'],
-                  paddingVertical: Spacing['3'],
-                  backgroundColor: colors.background,
-                  borderRadius: Radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
+                containerStyle={{ minHeight: 140 }}
               />
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['3'] }}>
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={handleCancel}
                 disabled={isSaving}
                 accessibilityRole="button"
@@ -291,30 +262,16 @@ export function PersonalContextSection() {
                   Cancel
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.7}
+              <Button
+                size="md"
+                haptic={false}
+                label="Save"
+                loading={isSaving}
+                loadingLabel="Saving…"
+                disabled={!dirty}
                 onPress={() => handleSave()}
-                disabled={isSaving || !dirty}
-                accessibilityRole="button"
-                accessibilityLabel="Save"
-                accessibilityState={{ disabled: isSaving || !dirty }}
                 testID="personal-context-save"
-                style={{
-                  paddingVertical: Spacing['3'],
-                  paddingHorizontal: Spacing['4'],
-                  borderRadius: Radius.md,
-                  backgroundColor: colors.accent,
-                  opacity: isSaving || !dirty ? 0.6 : 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: Spacing['2'],
-                }}
-              >
-                {isSaving ? <ActivityIndicator size="small" color={colors.background} /> : null}
-                <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.background }}>
-                  {isSaving ? 'Saving…' : 'Save'}
-                </Text>
-              </TouchableOpacity>
+              />
             </View>
           </View>
         ) : null}

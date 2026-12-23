@@ -19,9 +19,10 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 
 // ---------------------------------------------------------------------------
@@ -29,7 +30,7 @@ import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 // ---------------------------------------------------------------------------
 
 type ChipVariant = 'filter' | 'suggestion' | 'reference';
-type ChipSize = 'sm' | 'md';
+type ChipSize = 'sm' | 'md' | 'lg';
 
 interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
   variant?: ChipVariant;
@@ -42,6 +43,8 @@ interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
   colorDot?: string;
   /** Numbered badge for selection order (e.g. onboarding themes) */
   badge?: number;
+  /** Trailing item count (e.g. saved filters) */
+  count?: number;
   onPress: () => void;
   onLongPress?: () => void;
   haptic?: boolean;
@@ -52,24 +55,34 @@ interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
 // ---------------------------------------------------------------------------
 
 const SIZE_CONFIG = {
+  lg: {
+    height: Spacing[10],
+    paddingHorizontal: Spacing[5],
+    paddingVertical: Spacing['2.5'],
+    fontSize: FontSize.sm,
+    iconSize: IconSize.md,
+    badgeSize: 20,
+    badgeFontSize: FontSize.xs,
+    colorDotSize: 8,
+  },
   md: {
     height: 32,
     paddingHorizontal: Spacing['3.5'], // 14
     paddingVertical: Spacing['1.5'],   // 6
-    fontSize: 13,
-    iconSize: 14,
+    fontSize: FontSize.footnote,
+    iconSize: IconSize.sm,
     badgeSize: 18,
-    badgeFontSize: 11,
+    badgeFontSize: FontSize.micro,
     colorDotSize: 8,
   },
   sm: {
     height: undefined, // intrinsic
     paddingHorizontal: Spacing['2'],   // 8
-    paddingVertical: 3,
-    fontSize: 11,
-    iconSize: 11,
+    paddingVertical: Spacing[1],
+    fontSize: FontSize.micro,
+    iconSize: IconSize.xs,
     badgeSize: 16,
-    badgeFontSize: 10,
+    badgeFontSize: FontSize.micro,
     colorDotSize: 6,
   },
 } as const;
@@ -86,6 +99,7 @@ export function Chip({
   selected = false,
   colorDot,
   badge,
+  count,
   onPress,
   onLongPress,
   haptic = true,
@@ -111,10 +125,10 @@ export function Chip({
     switch (variant) {
       case 'filter':
         return {
-          backgroundColor: selected ? alpha(colors.accent, 0.09) : colors.buttonBackground,
+          backgroundColor: selected ? colors.accent : 'transparent',
           borderWidth: 1,
-          borderColor: selected ? alpha(colors.accent, 0.25) : colors.border,
-          borderRadius: Radius.lg, // 16 — pill shape
+          borderColor: selected ? colors.accent : colors.border,
+          borderRadius: Radius.xl, // 20 — pill shape
         };
       case 'suggestion':
         return {
@@ -143,7 +157,9 @@ export function Chip({
   const getTextColor = () => {
     switch (variant) {
       case 'filter':
-        return selected ? colors.accent : colors.textMuted;
+        return selected
+          ? accentFillInk(colors.accent, colors.contrastText ?? colors.background)
+          : colors.textMuted;
       case 'suggestion':
         return colors.text;
       case 'reference':
@@ -156,7 +172,7 @@ export function Chip({
   const getFontFamily = () => {
     switch (variant) {
       case 'filter':
-        return selected ? FontFamily.uiMedium : FontFamily.ui;
+        return selected ? FontFamily.uiSemiBold : FontFamily.ui;
       case 'suggestion':
         return FontFamily.body;
       case 'reference':
@@ -178,7 +194,7 @@ export function Chip({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       disabled={disabled}
       onPress={handlePress}
       onLongPress={onLongPress}
@@ -224,12 +240,16 @@ export function Chip({
             fontFamily,
             fontSize: config.fontSize,
             color: textColor,
-            letterSpacing: variant === 'reference' ? 0.3 : 0,
+            letterSpacing: variant === 'reference' ? Tracking.wide : 0,
           },
         ]}
       >
         {label}
       </Text>
+
+      {count !== undefined && (
+        <Text style={[styles.count, { color: textColor }]}>{count}</Text>
+      )}
 
       {/* Selection order badge */}
       {badge !== undefined && badge > 0 && (
@@ -287,6 +307,11 @@ const styles = StyleSheet.create({
     marginLeft: Spacing['1'], // 4
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  count: {
+    marginLeft: Spacing['1.5'],
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.micro,
   },
   badgeText: {
     fontFamily: FontFamily.uiMedium,

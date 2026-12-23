@@ -11,11 +11,11 @@
  *  340ms   Sheet settled at rest position
  *
  *  DISMISS (swipe > 80px or tap backdrop):
- *    0ms   Sheet slides down (180ms)
- *  180ms   onClose() fires, Modal unmounts
+ *    0ms   Sheet slides down (150ms)
+ *  150ms   onClose() fires, Modal unmounts
  */
 
-import React, { useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -25,33 +25,25 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  runOnJS,
-} from 'react-native-reanimated';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { SheetHandle } from './SheetHandle';
+import { SHEET_DISMISS_MS, SHEET_SLIDE_IN, useSheetDrag, useSheetMotion } from './useSheetMotion';
+import { Fixed } from '@/constants/colors';
 
 // ---------------------------------------------------------------------------
 // Animation config
 // ---------------------------------------------------------------------------
 
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Ease.out };
-const DISMISS_DURATION = Duration.fast;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
+const SCRIM_OPACITY = 0.4;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -81,80 +73,36 @@ export function Sheet({
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const insets = useSafeAreaInsets();
-  const translateY = useSharedValue(OFFSCREEN);
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const backdropOpacity = useSharedValue(0);
-  const reduceMotionSV = useSharedValue(reducedMotion);
   const dismissing = useRef(false);
 
-  useEffect(() => {
-    reduceMotionSV.value = reducedMotion;
-  }, [reducedMotion, reduceMotionSV]);
-
-  // Slide in when sheet opens. Reduced motion snaps the panel and scrim.
+  // Fade the scrim in with the surface. Reduced motion snaps both.
   useEffect(() => {
     if (visible) {
       dismissing.current = false;
       if (reducedMotion) {
-        translateY.value = 0;
-        backdropOpacity.value = 0.4;
+        backdropOpacity.value = SCRIM_OPACITY;
         return;
       }
-      translateY.value = OFFSCREEN;
       backdropOpacity.value = 0;
-      translateY.value = withTiming(0, SLIDE_IN);
-      backdropOpacity.value = withTiming(0.4, SLIDE_IN);
+      backdropOpacity.value = withTiming(SCRIM_OPACITY, SHEET_SLIDE_IN);
     }
-  }, [visible, translateY, backdropOpacity, reducedMotion]);
+  }, [visible, backdropOpacity, reducedMotion]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (reducedMotion) {
-      translateY.value = OFFSCREEN;
-      backdropOpacity.value = 0;
-      onClose();
-      return;
-    }
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    backdropOpacity.value = withTiming(0, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY, backdropOpacity, reducedMotion]);
+    backdropOpacity.value = reducedMotion ? 0 : withTiming(0, { duration: SHEET_DISMISS_MS });
+    slideOut(onClose);
+  }, [onClose, slideOut, backdropOpacity, reducedMotion]);
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            // Swipe down — direct tracking for dismiss
-            translateY.value = e.translationY;
-          } else {
-            // Swipe up — rubber band resistance (20% of gesture)
-            translateY.value = e.translationY * 0.2;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            runOnJS(dismissSheet)();
-            return;
-          }
-          if (reduceMotionSV.value) {
-            translateY.value = 0;
-            backdropOpacity.value = 0.4;
-            return;
-          }
-          translateY.value = withTiming(0, SLIDE_IN);
-          backdropOpacity.value = withTiming(0.4, SLIDE_IN);
-        }),
-    [dismissSheet, translateY, backdropOpacity, reduceMotionSV],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: `rgba(0, 0, 0, ${backdropOpacity.value})`,
+    opacity: backdropOpacity.value,
   }));
 
   return (
@@ -171,10 +119,10 @@ export function Sheet({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* Backdrop — tap to dismiss */}
-          <Animated.View style={[styles.dismissArea, backdropAnimatedStyle]}>
+          <Animated.View style={[styles.dismissArea, styles.scrim, backdropAnimatedStyle]}>
             <TouchableOpacity
               style={styles.dismissArea}
-              activeOpacity={1}
+              activeOpacity={PressOpacity.none}
               onPress={dismissSheet}
               accessible={false}
             />
@@ -188,7 +136,7 @@ export function Sheet({
           <Animated.View
             style={[
               styles.sheet,
-              sheetAnimatedStyle,
+              sheetMotionStyle,
               {
                 width: '100%',
                 maxWidth: ADAPTIVE_SHEET_MEASURE,
@@ -233,6 +181,9 @@ const styles = StyleSheet.create({
   },
   dismissArea: {
     flex: 1,
+  },
+  scrim: {
+    backgroundColor: Fixed.black,
   },
   sheetGutter: {
     width: '100%',

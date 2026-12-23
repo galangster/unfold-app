@@ -17,7 +17,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { MUSIC_ANNOUNCEMENT } from '@/lib/music-announcement';
 import {
@@ -29,6 +29,10 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -307,7 +311,7 @@ export function FeatureAnnouncement({
             onPress={() => finish()}
             style={styles.close}
           >
-            <XIcon size={19} color={colors.textMuted} />
+            <XIcon size={IconSize.xl} color={colors.textMuted} />
           </Pressable>
           {pages.length > 0 ? (
             <AmbientText
@@ -361,9 +365,9 @@ export function FeatureAnnouncement({
                       style={[styles.play, { backgroundColor: colors.accent }]}
                     >
                       {status === 'playing' ? (
-                        <PauseIcon size={23} color={colors.background} />
+                        <PauseIcon size={IconSize['2xl']} color={colors.background} />
                       ) : (
-                        <PlayIcon size={23} color={colors.background} />
+                        <PlayIcon size={IconSize['2xl']} color={colors.background} />
                       )}
                     </Pressable>
                     <View style={styles.waveform} accessibilityElementsHidden>
@@ -375,7 +379,7 @@ export function FeatureAnnouncement({
                             style={{
                               width: 2,
                               height,
-                              borderRadius: 2,
+                              borderRadius: Radius.full,
                               backgroundColor: heard ? colors.accent : colors.textMuted,
                               opacity: heard ? 1 : 0.45,
                             }}
@@ -407,31 +411,21 @@ export function FeatureAnnouncement({
                 <ReflectionExample text={colors.text} muted={colors.textMuted} border={colors.border} />
               ) : null}
               {onMusicPage ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    stopPreview();
-                    if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried');
-                  }}
-                  style={[styles.primary, { backgroundColor: colors.accent }]}
-                >
-                  <AmbientText style={[styles.action, { color: colors.background }]}>
-                    {actionLabel}
-                  </AmbientText>
-                </Pressable>
+                <Button
+                  size="lg"
+                  haptic={false}
+                  label={actionLabel}
+                  onPress={() => { stopPreview(); if (onTry(MUSIC_ANNOUNCEMENT.songId)) finish('tried'); }}
+                />
               ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={last ? 'Done' : 'Next'}
+              <Button
+                size="lg"
+                variant={onMusicPage ? 'ghost' : 'primary'}
+                haptic={false}
+                label={last ? 'Done' : 'Next'}
                 onPress={goNext}
-                style={onMusicPage ? styles.later : [styles.primary, styles.next, { backgroundColor: colors.accent }]}
-              >
-                <AmbientText
-                  style={[styles.action, { color: onMusicPage ? colors.text : colors.background }]}
-                >
-                  {last ? 'Done' : 'Next'}
-                </AmbientText>
-              </Pressable>
+                style={onMusicPage ? undefined : styles.next}
+              />
             </>
           ) : null}
           </ScrollView>
@@ -445,13 +439,13 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: Fixed.scrim,
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 22,
-    paddingTop: 36,
+    borderTopLeftRadius: Radius['2xl'],
+    borderTopRightRadius: Radius['2xl'],
+    paddingHorizontal: Spacing[6],
+    paddingTop: Spacing[9],
   },
   close: {
     position: 'absolute',
@@ -464,53 +458,43 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   count: {
-    paddingRight: 48,
+    paddingRight: Spacing[12],
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    marginBottom: 14,
+    fontSize: FontSize.xs,
+    marginBottom: Spacing['3.5'],
   },
-  visual: { alignItems: 'center', marginBottom: 20 },
+  visual: { alignItems: 'center', marginBottom: Spacing[5] },
   heading: {
     fontFamily: FontFamily.display,
-    fontSize: 34,
-    lineHeight: 38,
-    marginBottom: 16,
+    fontSize: FontSize.hero,
+    lineHeight: Leading[38],
+    marginBottom: Spacing[4],
   },
-  body: { fontFamily: FontFamily.body, fontSize: 15, lineHeight: 25 },
+  body: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[26] },
   example: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginVertical: 28,
-    paddingVertical: 16,
+    marginVertical: Spacing[7],
+    paddingVertical: Spacing[4],
     borderTopWidth: 1,
     borderBottomWidth: 1,
   },
-  exampleLabel: { fontFamily: FontFamily.ui, fontSize: 15 },
-  taste: { marginVertical: 28, paddingVertical: 18, borderTopWidth: 1, borderBottomWidth: 1 },
-  tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
-  tasteControls: { flexDirection: 'row', alignItems: 'center', gap: 18, marginVertical: 16 },
+  exampleLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  taste: { marginVertical: Spacing[7], paddingVertical: Spacing[5], borderTopWidth: 1, borderBottomWidth: 1 },
+  tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
+  tasteControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing[5], marginVertical: Spacing[4] },
   play: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  waveform: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 3 },
-  tasteStatus: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
-  meta: { fontFamily: FontFamily.ui, fontSize: 12 },
+  waveform: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[1] },
+  tasteStatus: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
+  meta: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
   elapsedSlot: { alignItems: 'flex-end', justifyContent: 'center' },
   elapsedReserve: { fontVariant: ['tabular-nums'], color: 'transparent' },
   elapsedValue: { fontVariant: ['tabular-nums'], position: 'absolute', right: 0 },
-  primary: {
-    minHeight: 50,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  next: { marginTop: 28 },
-  later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  action: { fontFamily: FontFamily.ui, fontSize: 15, textAlign: 'center' },
+  next: { marginTop: Spacing[7] },
 });

@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { HighlighterIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -32,6 +32,7 @@ import {
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
+import { Chip } from '@/components/ui/Chip';
 
 const UNDO_DURATION_MS = 5000;
 
@@ -109,43 +110,23 @@ function FilterChipRow<T extends string>({
   counts: (id: T) => number;
   onSelect: (id: T) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel={`${label} filter`}>
       {chips.map((chip) => {
         const isActive = active === chip.id;
         const count = counts(chip.id);
         return (
-          <TouchableOpacity
+          <Chip
             key={chip.id}
-            activeOpacity={0.7}
+            haptic={false}
+            label={chip.label}
+            count={count}
+            selected={isActive}
             onPress={() => onSelect(chip.id)}
-            style={[
-              styles.chip,
-              {
-                borderColor: isActive ? colors.accent : colors.border,
-                backgroundColor: isActive ? colors.accent : 'transparent',
-              },
-            ]}
             accessibilityRole="radio"
             accessibilityLabel={`${chip.label}, ${count} ${count === 1 ? 'item' : 'items'}`}
             accessibilityState={{ selected: isActive, checked: isActive }}
-          >
-            <Text
-              style={[
-                styles.chipLabel,
-                {
-                  fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                  color: isActive ? colors.background : colors.textMuted,
-                },
-              ]}
-            >
-              {chip.label}
-            </Text>
-            <Text style={[styles.chipCount, { color: isActive ? colors.background : colors.textSubtle }]}>
-              {count}
-            </Text>
-          </TouchableOpacity>
+          />
         );
       })}
     </View>
@@ -262,7 +243,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
       {visible.length === 0 ? (
         <View style={styles.empty}>
           <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
-            <HighlighterIcon size={28} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
+            <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
           </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
@@ -302,26 +283,15 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: Spacing['6'] },
   filters: { gap: Spacing['2'], marginBottom: Spacing['4'] },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  chipLabel: { fontSize: 12 },
-  chipCount: { fontFamily: FontFamily.uiMedium, fontSize: 11 },
-  empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: Spacing['6'] },
+  empty: { alignItems: 'center', paddingVertical: Spacing[12], paddingHorizontal: Spacing['6'] },
   emptyIcon: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: 20, marginBottom: Spacing['2'], textAlign: 'center' },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.xl, marginBottom: Spacing['2'], textAlign: 'center' },
+  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
 });

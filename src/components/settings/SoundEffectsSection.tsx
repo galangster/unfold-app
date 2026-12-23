@@ -3,7 +3,7 @@ import { View, Switch, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 
@@ -39,5 +39,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['4'], minHeight: 64 },
   copy: { flex: 1 },
   title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: 20, marginTop: Spacing['1'] },
+  description: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], marginTop: Spacing['1'] },
 });

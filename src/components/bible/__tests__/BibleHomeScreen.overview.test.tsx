@@ -4,7 +4,7 @@ import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
 import { StyleSheet, Text } from 'react-native';
-import { DarkColors, LightColors } from '@/constants/colors';
+import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { BIBLE_BOOKS, CATEGORY_LABELS } from '@/lib/bible-constants';
 import {
   BIBLE_HUB_INK_BLACK,
@@ -248,16 +248,10 @@ function renderedBookNames(tree: { root: any }): string[] {
 }
 
 function accentThemeFills(): { id: string; fill: string; mode: 'dark' | 'light' }[] {
-  const source = fs.readFileSync(path.join(__dirname, '../../../lib/store.ts'), 'utf8');
-  const block = source.slice(
-    source.indexOf('export const ACCENT_THEMES'),
-    source.indexOf('export const READING_FONTS'),
-  );
-  return [...block.matchAll(/\{ id: '([^']+)', name: '[^']+', dark: '(#[0-9A-Fa-f]{6})', light: '(#[0-9A-Fa-f]{6})' \}/g)]
-    .flatMap((match) => [
-      { id: match[1], fill: match[2], mode: 'dark' as const },
-      { id: match[1], fill: match[3], mode: 'light' as const },
-    ]);
+  return ACCENT_THEMES.flatMap(({ id, dark, light }) => [
+    { id, fill: dark, mode: 'dark' as const },
+    { id, fill: light, mode: 'light' as const },
+  ]);
 }
 
 function selectView(tree: { root: any }, label: 'Grid' | 'Names') {

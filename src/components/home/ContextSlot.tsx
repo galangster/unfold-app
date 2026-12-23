@@ -8,8 +8,8 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
@@ -109,7 +109,7 @@ function ResumeCard({
           />
         )}
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={resumeProps.onPress}
           accessibilityRole="button"
           accessibilityLabel={`${resumeProps.label}. ${resumeProps.title}. ${resumeProps.timeAgo}.`}
@@ -119,9 +119,9 @@ function ResumeCard({
             <View style={[styles.resumeTitleRow, onDismiss && styles.resumeTitleDismissible]}>
               <View style={[styles.resumeIcon, { borderColor: alpha(colors.accent, 0.16), backgroundColor: alpha(colors.accent, 0.075) }]}>
                 {isJournalResume ? (
-                  <FeatherIcon size={17} color={colors.accent} weight="light" />
+                  <FeatherIcon size={IconSize.lg} color={colors.accent} weight="light" />
                 ) : (
-                  <BookOpenTextIcon size={17} color={colors.accent} weight="light" />
+                  <BookOpenTextIcon size={IconSize.lg} color={colors.accent} weight="light" />
                 )}
               </View>
               <View style={styles.resumeTextColumn}>
@@ -133,10 +133,10 @@ function ResumeCard({
             </View>
 
             <View style={[styles.resumeFooterRow, useCompactFooter && styles.resumeFooterRowCompact]}>
-              <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textSubtle }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
+              <Text style={[styles.resumeHelper, useCompactFooter && styles.resumeHelperCompact, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Your place is saved quietly.</Text>
               <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, 0.22), backgroundColor: alpha(colors.accent, 0.08) }]}>
                 <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{actionLabel}</Text>
-                <ArrowRightIcon size={13} color={colors.accent} weight="light" />
+                <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" />
               </View>
             </View>
           </View>
@@ -284,11 +284,11 @@ const styles = StyleSheet.create({
   resumeIcon: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
+    marginTop: Spacing.px,
   },
   resumeTextColumn: {
     flex: 1,
@@ -296,13 +296,13 @@ const styles = StyleSheet.create({
   },
   resumeTitle: {
     fontFamily: FontFamily.body,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: FontSize.base,
+    lineHeight: Leading[22],
   },
   resumeTimeAgo: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    lineHeight: 17,
+    lineHeight: Leading[18],
     marginTop: Spacing['1'],
   },
   resumeFooterRow: {
@@ -319,8 +319,8 @@ const styles = StyleSheet.create({
   resumeHelper: {
     flex: 1,
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   resumeHelperCompact: {
     flex: 0,
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   },
   resumeCtaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
   },
 });

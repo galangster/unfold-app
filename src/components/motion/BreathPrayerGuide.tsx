@@ -13,7 +13,7 @@ import Animated, {
 
 import { alpha } from '@/components/ui/utils/alpha';
 import { Ease } from '@/constants/animations';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import {
@@ -25,6 +25,7 @@ import {
   breathCueFromPhaseDelta,
   type BreathCue,
 } from '@/lib/meaningful-motion';
+import { Spacing } from '@/constants/spacing';
 
 const RING_OPACITIES = [0.5, 0.68, 0.86] as const;
 
@@ -213,21 +214,21 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing[5],
     width: '100%',
   },
   cue: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
   hint: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
     textAlign: 'center',
-    marginTop: 2,
+    marginTop: Spacing['0.5'],
     minHeight: 16,
   },
 });

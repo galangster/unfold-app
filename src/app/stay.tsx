@@ -9,7 +9,7 @@ import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
@@ -147,7 +147,7 @@ export default function StayScreen() {
 
   const done = (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={handleDone}
       accessibilityRole="button"
       accessibilityHint="Returns to the reading"

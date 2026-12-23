@@ -15,6 +15,42 @@ export const Duration = {
   slow: 340,
 } as const;
 
+/**
+ * Story pacing (ms) for onboarding, reveals and celebrations, where the motion
+ * is the content. Product UI uses Duration. All of these are skipped or
+ * snapped under reduced motion by the caller.
+ */
+export const Narrative = {
+  settle: 420,
+  reveal: 600,
+  linger: 800,
+  sweep: 1200,
+  hold: 1800,
+  epilogue: 2500,
+} as const;
+
+/** One half-cycle of a repeating ambient or progress loop (ms). */
+export const Loop = {
+  pulse: 600,
+  breath: 1200,
+  drift: 1800,
+  float: 2800,
+  tide: 4000,
+} as const;
+
+/** One step of entrance choreography (ms). */
+export const BEAT_MS = 200;
+
+/** Entrance delay on the shared 200ms rhythm: `beat(3)` starts on the third beat. */
+export const beat = (count: number) => count * BEAT_MS;
+
+/** Short entrance delays (ms), for cascades tighter than one beat. */
+export const Delay = {
+  xs: 40,
+  sm: 80,
+  md: 120,
+} as const;
+
 // Easing presets
 export const Ease = {
   out: Easing.out(Easing.cubic),
@@ -27,6 +63,8 @@ export const Spring = {
   press: { damping: 35, stiffness: 300, mass: 0.8 },
   gentle: { damping: 20, stiffness: 100, mass: 1 },
   snappy: { damping: 22, stiffness: 200, mass: 0.6 },
+  /** A dragged surface returning to rest when the finger lets go. */
+  release: { damping: 30, stiffness: 300, mass: 1, overshootClamping: true },
 } as const;
 
 // Stagger delay between list items (ms)

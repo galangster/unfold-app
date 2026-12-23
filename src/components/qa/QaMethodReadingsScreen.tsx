@@ -305,7 +305,7 @@ function SectionBlock({
               setQaMethodReadingNote(example.methodId, section.id, next);
             }}
             placeholder={QA_SAMPLE_NOTE_PLACEHOLDER}
-            placeholderTextColor={colors.textHint}
+            placeholderTextColor={colors.textMuted}
             multiline
             maxLength={PRACTICE_ANSWER_MAX_CHARS}
             textAlignVertical="top"

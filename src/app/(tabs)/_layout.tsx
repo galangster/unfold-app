@@ -20,13 +20,14 @@ import { alpha } from '@/components/ui';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
 import { Duration } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { TAB_BAR_HORIZONTAL_PADDING, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { Radius } from '@/constants/radius';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
 type TabBarProps = {
@@ -101,21 +102,21 @@ function NoteDraftDock() {
     >
       <TouchableOpacity
         onPress={handleRestore}
-        activeOpacity={0.82}
+        activeOpacity={PressOpacity.soft}
         accessibilityRole="button"
         accessibilityLabel="Restore minimized note"
         accessibilityHint="Opens the minimized note in edit mode"
         style={[
           styles.draftDock,
             {
-            backgroundColor: isDark ? 'rgba(28, 24, 20, 0.96)' : 'rgba(255, 252, 247, 0.98)',
+            backgroundColor: colors.backgroundElevated,
           },
             // elevated() last: its dark ring must win the style merge (review #1)
             elevated('lg', isDark),
         ]}
       >
         <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, 0.1) }]}>
-          <BookOpenIcon size={18} color={colors.accent} weight="light" />
+          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight="light" />
         </View>
         <View style={styles.draftDockCopy}>
           <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
@@ -344,7 +345,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           };
 
           return (
-            <TouchableOpacity activeOpacity={1}
+            <TouchableOpacity activeOpacity={PressOpacity.none}
               key={route.key}
               onPress={onPress}
               onLongPress={onLongPress}
@@ -360,7 +361,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 minHeight: 44,
-                paddingVertical: 2,
+                paddingVertical: Spacing['0.5'],
               }}
             >
               {renderIcon()}
@@ -369,11 +370,11 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
                 style={{
                   alignSelf: 'stretch',
-                  paddingHorizontal: 4,
+                  paddingHorizontal: Spacing[1],
                   fontFamily: FontFamily.uiMedium,
                   fontSize: FontSize.xs,
                   color: currentColor,
-                  marginTop: 2,
+                  marginTop: Spacing['0.5'],
                   letterSpacing: 0,
                   textAlign: 'center',
                 }}
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   },
   draftDock: {
     minHeight: 56,
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
   draftDockIcon: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -485,15 +486,15 @@ const styles = StyleSheet.create({
   },
   draftDockTitle: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 14,
+    fontSize: FontSize.sm,
   },
   draftDockPreview: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: FontSize.xs,
+    marginTop: Spacing['0.5'],
   },
   draftDockAction: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

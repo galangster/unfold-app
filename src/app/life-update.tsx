@@ -8,11 +8,12 @@ import { Button } from '@/components/ui';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCreationGate } from '@/hooks/useCreationGate';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useHasHydrated, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_INVITATION, LIFE_CONTEXT_QUESTION } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
+import { Spacing } from '@/constants/spacing';
 
 export default function LifeUpdateScreen() {
   const hydrated = useHasHydrated();
@@ -118,10 +119,10 @@ function LifeUpdateForm() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { alignItems: 'flex-end', paddingHorizontal: 12 },
-  content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: 32, gap: 20 },
-  eyebrow: { fontFamily: FontFamily.ui, fontSize: 11, letterSpacing: 1.4 },
-  title: { fontFamily: FontFamily.display, fontSize: 32, lineHeight: 40 },
-  body: { fontFamily: FontFamily.body, fontSize: 17, lineHeight: 25 },
-  note: { fontFamily: FontFamily.ui, fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  header: { alignItems: 'flex-end', paddingHorizontal: Spacing[3] },
+  content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingBottom: Spacing[8], gap: Spacing[5] },
+  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, letterSpacing: Tracking.label },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.hero, lineHeight: Leading[40] },
+  body: { fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[26] },
+  note: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center' },
 });

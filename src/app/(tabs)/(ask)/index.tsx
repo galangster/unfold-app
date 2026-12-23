@@ -67,7 +67,7 @@ import { CompanionActions } from '@/components/companion/CompanionActions';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import {
   canSendCompanionMessage,
@@ -76,6 +76,7 @@ import {
   FREE_COMPANION_DAILY_LIMIT,
 } from '@/lib/premium-gating';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
+import { SpringConfig } from '@/constants/animations';
 
 // ── Message item ───────────────────────────────────────────────────────────
 
@@ -100,7 +101,7 @@ const MessageItem = React.memo(function MessageItem({
   onVersePress: (reference: string) => void;
   onRetry?: () => void;
 }) {
-  const gapStyle = isFirstInGroup ? { marginTop: 16 } : { marginTop: 6 };
+  const gapStyle = isFirstInGroup ? { marginTop: Spacing[4] } : { marginTop: Spacing['1.5'] };
 
   if (item.role === 'user') {
     return (
@@ -285,14 +286,14 @@ export default function CompanionScreen() {
     setDrawerOpen(true);
     drawerTranslateX.value = reducedMotion
       ? 0
-      : withSpring(0, { duration: 300, dampingRatio: 1 });
+      : withSpring(0, SpringConfig.standard);
   }, [drawerTranslateX, reducedMotion]);
 
   const handleDrawerClose = useCallback(() => {
     setDrawerOpen(false);
     drawerTranslateX.value = reducedMotion
       ? companionDrawerClosedTranslate(drawerWidth)
-      : withSpring(companionDrawerClosedTranslate(drawerWidth), { duration: 300, dampingRatio: 1 });
+      : withSpring(companionDrawerClosedTranslate(drawerWidth), SpringConfig.standard);
   }, [drawerTranslateX, drawerWidth, reducedMotion]);
 
   // P0-5: leaving the current conversation (new chat or drawer switch) stops
@@ -466,15 +467,15 @@ export default function CompanionScreen() {
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     minHeight: 44,
-    paddingVertical: 6,
+    paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['4'],
-    gap: 6,
+    gap: Spacing['1.5'],
   };
   const dailyLimitContent = !showDailyLimit
     ? null
     : dailyLimitExhausted ? (
     <>
-      <CrownIcon size={13} color={colors.accent} weight="fill" />
+      <CrownIcon size={IconSize.sm} color={colors.accent} weight="fill" />
       <Text
         key={`quota-font-${fontScale}`}
         style={{
@@ -505,8 +506,8 @@ export default function CompanionScreen() {
       {/* Header — one fixed Companion presence between equal control slots. */}
       <View
         style={{
-          paddingTop: 4,
-          paddingBottom: 8,
+          paddingTop: Spacing[1],
+          paddingBottom: Spacing[2],
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['4'],
           flexDirection: 'row',
@@ -523,7 +524,7 @@ export default function CompanionScreen() {
               if (docked) setDockedHistoryHidden((hidden) => !hidden);
               else handleDrawerOpen();
             }}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             accessibilityLabel={historyToggleLabel}
             accessibilityRole="button"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
@@ -531,9 +532,9 @@ export default function CompanionScreen() {
             {/* A paired window shows the pane it toggles, filled while the
                 history is in view. */}
             {docked ? (
-              <SidebarSimpleIcon size={22} color={colors.textMuted} weight={dockedHistoryHidden ? 'light' : 'fill'} />
+              <SidebarSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={dockedHistoryHidden ? 'light' : 'fill'} />
             ) : (
-              <List size={22} color={colors.textMuted} weight="light" />
+              <List size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             )}
           </TouchableOpacity>
         </View>
@@ -568,7 +569,7 @@ export default function CompanionScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               handleNewChat();
             }}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             accessibilityLabel="New conversation"
             accessibilityRole="button"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
@@ -634,7 +635,7 @@ export default function CompanionScreen() {
           full quota stays mute. */}
       {showDailyLimit && (dailyLimitExhausted ? (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);

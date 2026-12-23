@@ -17,10 +17,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
-import { Ease } from '@/constants/animations';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Ease, Loop } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Radius } from '@/constants/radius';
+import { alpha } from '@/components/ui/utils/alpha';
 
 interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
@@ -38,12 +39,12 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
   const freezes = useUnfoldStore((s) => s.streakFreezes);
 
   const sizeConfig = compact
-    ? { flame: 16, number: 14, freeze: 12, padding: 6 }
+    ? { flame: 16, number: 14, freeze: 12, padding: Spacing['1.5'] }
     : size === 'small'
-    ? { flame: 16, number: 14, freeze: 12, padding: 6 }
+    ? { flame: 16, number: 14, freeze: 12, padding: Spacing['1.5'] }
     : size === 'large'
-    ? { flame: 32, number: 28, freeze: 20, padding: 14 }
-    : { flame: 24, number: 18, freeze: 16, padding: 10 };
+    ? { flame: 32, number: 28, freeze: 20, padding: Spacing['3.5'] }
+    : { flame: 24, number: 18, freeze: 16, padding: Spacing['2.5'] };
 
   const config = sizeConfig;
 
@@ -52,7 +53,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
   useEffect(() => {
     if (streak > 0 && !reducedMotion) {
       flamePulse.value = withRepeat(
-        withTiming(1.15, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1.15, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
         -1,
         true
       );
@@ -80,7 +81,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
 
   if (streak === 0) {
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={handlePress}>
+      <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handlePress}>
         <Animated.View
           entering={reducedMotion ? undefined : FadeIn.easing(Ease.out)}
           style={{
@@ -90,7 +91,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
             paddingHorizontal: config.padding,
             paddingVertical: config.padding * 0.6,
             borderRadius: Radius.xl,
-            gap: 6,
+            gap: Spacing['1.5'],
           }}
         >
           <SunIcon size={config.flame} color={colors.textMuted} weight="light" />
@@ -110,7 +111,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${streak} day${streak !== 1 ? 's' : ''} streak`}
@@ -127,12 +128,12 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
           style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: isDark ? `${colors.accent}26` : `${colors.accent}1A`,
+          backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
           paddingLeft: config.padding,
           paddingRight: config.padding + 2,
           paddingVertical: config.padding * 0.6,
           borderRadius: Radius.xl,
-          gap: 6,
+          gap: Spacing['1.5'],
         }}
       >
         <Animated.View style={flamePulseStyle}>
@@ -190,7 +191,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
             paddingHorizontal: config.padding * 0.8,
             paddingVertical: config.padding * 0.6,
             borderRadius: Radius.xl,
-            gap: 4,
+            gap: Spacing[1],
           }}
         >
           <SnowflakeIcon size={config.freeze} color={colors.textSubtle} weight="light" />
@@ -198,7 +199,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
             style={{
               fontFamily: FontFamily.uiMedium,
               fontSize: config.number * 0.75,
-              color: colors.textSubtle,
+              color: colors.textMuted,
             }}
           >
             {freezes}

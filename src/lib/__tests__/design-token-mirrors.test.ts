@@ -1,0 +1,67 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
+import { DarkColors, LightColors } from '@/constants/colors';
+
+/**
+ * Widgets run in their own JavaScript context and the notes editor is Swift, so
+ * neither can import the tokens. Their copies are pinned here instead.
+ */
+const repoRoot = path.join(__dirname, '../../..');
+const read = (file: string) => fs.readFileSync(path.join(repoRoot, file), 'utf-8');
+
+const rgb = (hex: string) => {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255].join(',');
+};
+
+const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldReadingSession'];
+
+describe('widget copies of the design tokens', () => {
+  const allowedHex = [DarkColors, LightColors].flatMap((theme) => [theme.background, theme.text, theme.accent]);
+  const allowedRgb = allowedHex.map(rgb);
+
+  it.each(WIDGETS)('%s only paints token colors', (name) => {
+    const source = read(`src/widgets/ios/${name}.tsx`);
+    const hex = (source.match(/#[0-9A-Fa-f]{6}\b/g) ?? []).map((value) => value.toUpperCase());
+    const tints = [...source.matchAll(/rgba\((\d+),\s*(\d+),\s*(\d+),/g)].map((m) => m.slice(1, 4).join(','));
+    expect(hex.length).toBeGreaterThan(0);
+    expect(hex.filter((value) => !allowedHex.includes(value))).toEqual([]);
+    expect(tints.filter((value) => !allowedRgb.includes(value))).toEqual([]);
+  });
+
+  it.each(['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'])('%s uses each theme accent', (name) => {
+    const source = read(`src/widgets/ios/${name}.tsx`);
+    expect(source).toContain(`accent: '${LightColors.accent}'`);
+    expect(source).toContain(`accent: '${DarkColors.accent}'`);
+  });
+});
+
+describe('notes editor copy of the design tokens', () => {
+  const swift = read('modules/unfold-editor/ios/UnfoldColors.swift');
+
+  const parse = (value: string) => {
+    if (value.startsWith('.black')) return ['0,0,0', 1];
+    if (value.startsWith('.white')) return ['255,255,255', 1];
+    const [, hex, opacity] = value.match(/hex\(0x([0-9A-F_]+)\)(?:\.withAlphaComponent\(([\d.]+)\))?/)!;
+    return [rgb(`#${hex.replace(/_/g, '')}`), opacity ? Number(opacity) : 1];
+  };
+  const token = (value: string) => {
+    if (value.startsWith('#')) return [rgb(value), 1];
+    const [r, g, b, a] = value.match(/[\d.]+/g)!;
+    return [[r, g, b].join(','), Number(a)];
+  };
+
+  const entries = [...swift.matchAll(/static let (\w+) = dynamic\(\s*dark: (.+),\s*light: (.+)\)\n/g)];
+
+  it('covers every color the editor declares', () => {
+    expect(entries.length).toBe((swift.match(/static let /g) ?? []).length);
+  });
+
+  it.each(entries.map(([, name, dark, light]) => [name, dark, light]))('%s matches colors.ts', (name, dark, light) => {
+    const key = name as keyof typeof DarkColors;
+    expect(parse(dark)).toEqual(token(DarkColors[key] as string));
+    expect(parse(light)).toEqual(token(LightColors[key] as string));
+  });
+});
+

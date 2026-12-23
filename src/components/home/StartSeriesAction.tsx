@@ -6,6 +6,7 @@ import { FontFamily, FontSize } from '@/constants/fonts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
+import { IconSize, Spacing } from '@/constants/spacing';
 
 export function StartSeriesAction() {
   const { colors } = useTheme();
@@ -21,7 +22,7 @@ export function StartSeriesAction() {
         onPress={start}
         style={styles.button}
       >
-        <PlusIcon size={16} color={colors.accent} />
+        <PlusIcon size={IconSize.md} color={colors.accent} />
         <AppText style={[styles.label, { color: colors.text }]}>Start a new series</AppText>
       </TouchableOpacity>
       {showExclusiveOffer && (
@@ -43,8 +44,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    gap: Spacing['1.5'],
+    paddingHorizontal: Spacing[3],
   },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, flexShrink: 1, textAlign: 'center' },
 });

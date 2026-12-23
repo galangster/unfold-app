@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import type { TextStyle, LayoutChangeEvent } from 'react-native';
+import { Fixed } from '@/constants/colors';
 
 interface ShimmerTextProps {
   text: string;
@@ -82,7 +83,7 @@ export function ShimmerText({
         <MaskedView
           style={{ flex: 1 }}
           maskElement={
-            <Text style={[style, { color: 'black' }]}>{text}</Text>
+            <Text style={[style, { color: Fixed.black }]}>{text}</Text>
           }
         >
           <Animated.View

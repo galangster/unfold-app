@@ -91,8 +91,12 @@ export function bibleHubContrastInk(background: string): typeof BIBLE_HUB_INK_BL
   return white > black ? BIBLE_HUB_INK_WHITE : BIBLE_HUB_INK_BLACK;
 }
 
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
 /** Ink on an accent fill. Keep theme `contrastText` when it is AA; otherwise pick black or white. */
 export function accentFillInk(accent: string, preferred: string): string {
+  // A label must still render when a color is not a plain hex.
+  if (!HEX_COLOR.test(accent) || !HEX_COLOR.test(preferred)) return preferred;
   if (contrastRatio(preferred, accent) >= BIBLE_HUB_MIN_TEXT_CONTRAST) return preferred;
   return bibleHubContrastInk(accent);
 }

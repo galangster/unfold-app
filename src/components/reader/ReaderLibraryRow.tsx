@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface ReaderLibraryRowProps {
@@ -26,26 +26,26 @@ export function ReaderLibraryRow({
   icon,
 }: ReaderLibraryRowProps) {
   const { colors, isDark } = useTheme();
-  const backgroundColor = isDark ? 'rgba(245, 240, 235, 0.06)' : 'rgba(28, 23, 16, 0.05)';
+  const backgroundColor = colors.fillSubtle;
 
   return (
     <TouchableOpacity
       testID={testID}
       style={[styles.row, { backgroundColor, borderColor: colors.border }]}
-      activeOpacity={0.72}
+      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${label}${count != null ? `, ${count} saved` : ''}`}
       accessibilityState={{ disabled: false }}
     >
-      {icon ?? <BookmarkSimpleIcon size={18} color={colors.text} weight="regular" />}
+      {icon ?? <BookmarkSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />}
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       {count != null && count > 0 ? (
         <View style={[styles.countPill, { borderColor: colors.borderStrong }]}>
           <Text style={[styles.countText, { color: colors.textMuted }]}>{count}</Text>
         </View>
       ) : null}
-      <CaretRightIcon size={14} color={colors.textSubtle} weight="regular" />
+      <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="regular" />
     </TouchableOpacity>
   );
 }

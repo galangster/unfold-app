@@ -14,10 +14,10 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { SunIcon, SparkleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, IconSize } from '@/constants/spacing';
+import { Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
@@ -77,24 +77,24 @@ const SparkleParticle = React.memo(function SparkleParticle({
     particleOpacity.value = withDelay(
       delay,
       withSequence(
-        withTiming(1, { duration: 200 }),
-        withDelay(600, withTiming(0, { duration: 400 }))
+        withTiming(1, { duration: Duration.normal }),
+        withDelay(600, withTiming(0, { duration: Narrative.settle }))
       )
     );
     particleScale.value = withDelay(
       delay,
       withSequence(
-        withSpring(1, { damping: 20, stiffness: 90 }),
-        withDelay(400, withTiming(0.2, { duration: 400 }))
+        withSpring(1, Spring.gentle),
+        withDelay(400, withTiming(0.2, { duration: Narrative.settle }))
       )
     );
     particleTranslateX.value = withDelay(
       delay,
-      withTiming(targetX, { duration: 800, easing: Easing.out(Easing.cubic) })
+      withTiming(targetX, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
     );
     particleTranslateY.value = withDelay(
       delay,
-      withTiming(targetY, { duration: 800, easing: Easing.out(Easing.cubic) })
+      withTiming(targetY, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
     );
   }, []);
 
@@ -153,7 +153,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
     // Fade in
     opacity.value = withTiming(1, { duration: Duration.normal });
     // Critically-damped scale — no bounce
-    scale.value = withSpring(milestoneScale, { damping: 20, stiffness: 90 });
+    scale.value = withSpring(milestoneScale, Spring.gentle);
     // After hold, fade out and call onComplete
     opacity.value = withDelay(
       holdDuration,
@@ -241,14 +241,14 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
             <View style={{ position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
               {sparkleParticles}
               <View style={{ flexDirection: 'row', gap: Spacing['2'], alignItems: 'center' }}>
-                <SparkleIcon size={40} color={colors.accent} weight="light" />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
                 <SunIcon size={fireSize} color={colors.accent} weight="fill" />
-                <SparkleIcon size={40} color={colors.accent} weight="light" />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
               </View>
             </View>
             <AccentGlow color={colors.accent} intensity="strong" active={isMilestone}>
               <AnimatedText
-                entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(200))}
+                entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1)))}
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: 28 + (milestoneScale - 1) * 18,
@@ -261,12 +261,12 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
               </AnimatedText>
             </AccentGlow>
             <AnimatedText
-              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(400))}
+              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(2)))}
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.sm,
                 color: colors.textMuted,
-                marginTop: 6,
+                marginTop: Spacing['1.5'],
               }}
             >
               {streak}-day streak
@@ -274,13 +274,13 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           </View>
         ) : (
           <View style={{ alignItems: 'center' }}>
-            <SunIcon size={50} color={colors.accent} weight="fill" />
+            <SunIcon size={IconSize['6xl']} color={colors.accent} weight="fill" />
             <AnimatedText
-              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(200))}
+              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1)))}
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 25,
-                letterSpacing: -0.15,
+                fontSize: FontSize['2xl'],
+                letterSpacing: Tracking.snug,
                 color: colors.accent,
                 marginTop: Spacing['3'],
               }}

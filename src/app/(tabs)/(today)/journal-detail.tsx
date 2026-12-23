@@ -8,10 +8,10 @@ import {
   CaretLeftIcon,
   CheckCircleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -58,7 +58,7 @@ function SoapSectionDisplay({
           fontFamily: FontFamily.body,
           fontSize: FontSize.base,
           color: colors.text,
-          lineHeight: 26,
+          lineHeight: Leading[26],
         }}
       >
         {value}
@@ -101,12 +101,12 @@ export default function JournalDetailScreen() {
             <TouchableOpacity
               onPress={handleBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               style={{ padding: Spacing['2'] }}
               accessibilityRole="button"
               accessibilityLabel="Go back"
             >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['6'] }}>
@@ -141,18 +141,18 @@ export default function JournalDetailScreen() {
           <TouchableOpacity
             onPress={handleBack}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             style={{ padding: Spacing['2'] }}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         </View>
         </View>
 
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['6'], paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['6'], paddingBottom: Spacing[10] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={readableFrameStyle}>
@@ -161,7 +161,7 @@ export default function JournalDetailScreen() {
               <JournalText
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: 21,
+                  fontSize: FontSize.title,
                   color: colors.text,
                   marginBottom: Spacing['1'],
                 }}
@@ -205,9 +205,9 @@ export default function JournalDetailScreen() {
               <JournalText
                 style={{
                   fontFamily: FontFamily.body,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: 28,
+                  lineHeight: Leading[28],
                 }}
               >
                 {entry.content}
@@ -239,7 +239,7 @@ export default function JournalDetailScreen() {
                           fontFamily: FontFamily.bodyItalic,
                           fontSize: FontSize.sm,
                           color: colors.textMuted,
-                          lineHeight: 22,
+                          lineHeight: Leading[22],
                           marginBottom: Spacing['2'],
                         }}
                       >
@@ -250,7 +250,7 @@ export default function JournalDetailScreen() {
                           fontFamily: FontFamily.body,
                           fontSize: FontSize.base,
                           color: colors.text,
-                          lineHeight: 26,
+                          lineHeight: Leading[26],
                         }}
                       >
                         {qr.response}
@@ -276,13 +276,13 @@ export default function JournalDetailScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'flex-start',
-                      gap: 10,
-                      marginBottom: 14,
+                      gap: Spacing['2.5'],
+                      marginBottom: Spacing['3.5'],
                       paddingLeft: Spacing['1'],
                     }}
                   >
                     {prayer.isAnswered ? (
-                      <CheckCircleIcon size={16} color={colors.accent} weight="fill" style={{ marginTop: 3 }} />
+                      <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" style={{ marginTop: Spacing[1] }} />
                     ) : (
                       <View
                         style={{
@@ -291,7 +291,7 @@ export default function JournalDetailScreen() {
                           borderRadius: Radius.sm,
                           borderWidth: 1.5,
                           borderColor: colors.textHint,
-                          marginTop: 3,
+                          marginTop: Spacing[1],
                         }}
                       />
                     )}
@@ -299,9 +299,9 @@ export default function JournalDetailScreen() {
                       <JournalText
                         style={{
                           fontFamily: FontFamily.body,
-                          fontSize: 15,
+                          fontSize: FontSize.subhead,
                           color: prayer.isAnswered ? colors.textMuted : colors.text,
-                          lineHeight: 24,
+                          lineHeight: Leading[24],
                           textDecorationLine: prayer.isAnswered ? 'line-through' : 'none',
                         }}
                       >

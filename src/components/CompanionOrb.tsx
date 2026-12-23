@@ -11,6 +11,8 @@ import * as Haptics from 'expo-haptics';
 import { CompanionAvatar, type CompanionIdleStyle } from '@/components/companion/CompanionAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
+import { PressOpacity } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 export type { CompanionExpression };
 
@@ -90,7 +92,7 @@ export function CompanionOrb({
     <View style={{ width: size, height: size, overflow: 'visible' }}>
       {onPress ? (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handlePress}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityRole="button"
@@ -116,7 +118,7 @@ export function CompanionOrb({
             right: 2,
             width: 8,
             height: 8,
-            borderRadius: 4,
+            borderRadius: Radius.full,
             backgroundColor: accentColor,
           }}
         />

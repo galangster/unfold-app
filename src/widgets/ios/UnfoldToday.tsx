@@ -13,7 +13,6 @@ import {
   foregroundStyle,
   frame,
   padding,
-  background,
   containerBackground,
   opacity,
   lineLimit,
@@ -76,8 +75,8 @@ const TodayWidget = (
         t40: 'rgba(28,23,16,0.55)',
         t35: 'rgba(28,23,16,0.50)',
         t30: 'rgba(28,23,16,0.45)',
-        accent: '#866B2F',
-        accentSoft: 'rgba(134,107,47,0.85)',
+        accent: '#7F662D',
+        accentSoft: 'rgba(127,102,45,0.85)',
       }
     : {
         bg: '#0A0A0A',

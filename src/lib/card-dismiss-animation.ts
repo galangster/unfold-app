@@ -1,4 +1,5 @@
 import { LayoutAnimation, Platform, UIManager } from 'react-native';
+import { Duration } from '@/constants/animations';
 
 let hasEnabledAndroidLayoutAnimation = false;
 
@@ -11,7 +12,7 @@ function enableLayoutAnimationIfNeeded() {
 export function animateCardDismiss() {
   enableLayoutAnimationIfNeeded();
   LayoutAnimation.configureNext({
-    duration: 220,
+    duration: Duration.normal,
     create: {
       type: LayoutAnimation.Types.easeInEaseOut,
       property: LayoutAnimation.Properties.opacity,

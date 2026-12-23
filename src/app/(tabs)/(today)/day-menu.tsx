@@ -19,7 +19,7 @@ import { CheckIcon, LockSimpleIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -130,7 +130,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <Text
           style={{
             ...Typography.cardMeta,
-            color: colors.textSubtle,
+            color: colors.textMuted,
             textAlign: 'left',
           }}
         >
@@ -139,7 +139,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <Text
           style={{
             fontFamily: FontFamily.display,
-            fontSize: 21,
+            fontSize: FontSize.title,
             color: colors.text,
             textAlign: 'left',
             marginTop: Spacing['3'],
@@ -244,8 +244,8 @@ function DayRow({
       // emphasis briefly instead of animating opacity.
       return;
     }
-    pulse.value = withSequence(withTiming(0.45, { duration: 110 }), withTiming(1, { duration: 260 }));
-    captionEmphasis.value = withSequence(withTiming(0.45, { duration: 120 }), withTiming(1, { duration: 320 }));
+    pulse.value = withSequence(withTiming(0.45, { duration: Duration.instant }), withTiming(1, { duration: Duration.normal }));
+    captionEmphasis.value = withSequence(withTiming(0.45, { duration: Duration.instant }), withTiming(1, { duration: Duration.slow }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- retrigger on every tap via tapToken
   }, [tapToken]);
 
@@ -270,14 +270,14 @@ function DayRow({
           borderRadius: Radius.card,
           flexDirection: 'row',
           alignItems: 'center',
-          marginBottom: 6,
+          marginBottom: Spacing['1.5'],
           borderWidth: 1,
           borderColor: isActive ? colors.border : 'transparent',
         },
         pulseStyle,
       ]}
     >
-      <TouchableOpacity activeOpacity={isLocked ? 1 : 0.7}
+      <TouchableOpacity activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -292,19 +292,19 @@ function DayRow({
             backgroundColor: isDayRead ? colors.text : colors.inputBackground,
             justifyContent: 'center',
             alignItems: 'center',
-            marginRight: 14,
+            marginRight: Spacing['3.5'],
           }}
         >
           {isLocked ? (
-            <LockSimpleIcon size={13} color={colors.textMuted} weight="light" />
+            <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
           ) : isDayRead ? (
-            <CheckIcon size={16} color={colors.background} weight="bold" />
+            <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
           ) : (
             <Text
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.xs,
-                color: colors.textSubtle,
+                color: colors.textMuted,
               }}
             >
               {dayNumber}
@@ -316,8 +316,8 @@ function DayRow({
           <Text
             style={{
               ...Typography.cardMeta,
-              color: colors.textSubtle,
-              marginBottom: 2,
+              color: colors.textMuted,
+              marginBottom: Spacing['0.5'],
             }}
           >
             Day {dayNumber}
@@ -337,8 +337,8 @@ function DayRow({
                 {
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.xs,
-                  color: colors.textSubtle,
-                  marginTop: 2,
+                  color: colors.textMuted,
+                  marginTop: Spacing['0.5'],
                 },
                 captionStyle,
               ]}
@@ -353,7 +353,7 @@ function DayRow({
             style={{
               width: 8,
               height: 8,
-              borderRadius: 4,
+              borderRadius: Radius.full,
               backgroundColor: colors.accent,
             }}
           />

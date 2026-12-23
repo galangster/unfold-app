@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, Share, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -8,8 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { CaretLeftIcon } from '@/components/icons';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 import {
   cancelGiftIntent,
   claimGiftCode,
@@ -30,6 +30,8 @@ import {
 import { confirmGiftPremiumAccess, getOfferings, purchaseGiftPackage } from '@/lib/revenuecatClient';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 
@@ -228,16 +230,7 @@ export default function GiftsScreen() {
   };
 
   const button = (label: string, onPress: () => void, disabled = false) => (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || Boolean(busy) }}
-      disabled={disabled || Boolean(busy)}
-      onPress={onPress}
-      style={{ backgroundColor: colors.accent, borderRadius: 12, minHeight: 48,
-        alignItems: 'center', justifyContent: 'center', opacity: disabled || busy ? 0.5 : 1 }}
-    >
-      <Text style={{ color: colors.background, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base }}>{label}</Text>
-    </TouchableOpacity>
+    <Button size="lg" haptic={false} label={label} onPress={onPress} disabled={disabled || Boolean(busy)} />
   );
 
   return (
@@ -246,22 +239,22 @@ export default function GiftsScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack}
             style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-            <CaretLeftIcon size={24} color={colors.text} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
           </TouchableOpacity>
           <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base }}>Gift Unfold</Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingBottom: 100 }}>
-          <Text style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: 30, marginTop: Spacing['5'] }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }}>
+          <Text style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize['3xl'], marginTop: Spacing['5'] }}>
             Give them a year to unfold.
           </Text>
-          <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: 15, lineHeight: 23, marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
+          <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
             One purchase. Twelve months of Premium from the day they claim it. No renewal and no payment details for them.
           </Text>
 
           {!signedIn && (
             <View style={getSettingsCardStyle(colors)}>
               <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-                <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: 15 }}>
+                <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>
                   Sign in with Apple to keep your gift on a new device.
                 </Text>
                 {Platform.OS === 'ios' ? (
@@ -288,8 +281,8 @@ export default function GiftsScreen() {
           <SettingsSectionHeader label="Buy a gift" />
           <View style={getSettingsCardStyle(colors)}>
             <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-              <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: 17 }}>One year of Premium</Text>
-              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: 14, lineHeight: 21 }}>
+              <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>One year of Premium</Text>
+              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
                 You receive a code to share after the App Store confirms your purchase.
               </Text>
               {button(giftPackage ? `Buy gift · ${giftPackage.product.priceString}` : 'Gift purchase unavailable', buy, !signedIn || !giftPackage || pendingPurchase)}
@@ -335,19 +328,16 @@ export default function GiftsScreen() {
           <SettingsSectionHeader label="Claim a gift" />
           <View style={getSettingsCardStyle(colors)}>
             <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, lineHeight: 21 }}>
+              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, lineHeight: Leading[22] }}>
                 Enter the code you received. If you have Premium access, claim it after that access ends.
               </Text>
-              <TextInput
+              <Input
                 accessibilityLabel="Gift code"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 value={code}
                 onChangeText={setCode}
                 placeholder="UNFOLD-…"
-                placeholderTextColor={colors.textMuted}
-                style={{ minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.border,
-                  color: colors.text, fontFamily: FontFamily.ui, fontSize: 16, paddingHorizontal: Spacing['3'] }}
               />
               {button('Claim gift', claim, !signedIn || !code.trim())}
               {signedIn && button('Restore a claimed gift', restore)}

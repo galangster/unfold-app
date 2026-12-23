@@ -13,11 +13,11 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
+import { FontFamily, FontSize as FontSizeTokens, Tracking, Leading } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
@@ -38,6 +38,9 @@ import { getReflectionTypography } from '@/lib/reflection-typography';
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
+import { Duration, Spring } from '@/constants/animations';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 /** Jump targets for the reader Contents sheet, in document order. */
 export type ReaderSection = 'scripture' | 'devotional' | 'reflection' | 'act' | 'prayer';
@@ -350,7 +353,7 @@ export function DevotionalContent({
     accentLineWidth.value = 0;
     accentLineWidth.value = withDelay(
       200,
-      withTiming(36, { duration: 600, easing: Easing.out(Easing.cubic) })
+      withTiming(36, { duration: Duration.slow, easing: Easing.out(Easing.cubic) })
     );
   }, [accentLineWidth, reducedMotion]);
 
@@ -363,7 +366,7 @@ export function DevotionalContent({
 
   const handleBookmarkPress = useCallback(() => {
     bookmarkScale.value = 0.8;
-    bookmarkScale.value = withSpring(1, { damping: 20, stiffness: 300, overshootClamping: true });
+    bookmarkScale.value = withSpring(1, Spring.release);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onToggleBookmark?.({
       reference: day.scriptureReference,
@@ -379,8 +382,8 @@ export function DevotionalContent({
 
   // Editorial scripture frame: quiet horizontal rules instead of a side stripe.
   const scriptureRuleColor = isDark
-    ? `${colors.accent}2E`  // ~18% opacity on dark
-    : `${colors.accent}26`; // ~15% opacity on light
+    ? alpha(colors.accent, 0.18)  // ~18% opacity on dark
+    : alpha(colors.accent, 0.15); // ~15% opacity on light
 
   return (
     <View ref={contentRootRef} collapsable={false} {...readerTouchHandlers}>
@@ -405,7 +408,7 @@ export function DevotionalContent({
           dcStyles.accentLine,
           {
             backgroundColor: colors.accent,
-            marginBottom: day.studyMethod ? 16 : 28,
+            marginBottom: day.studyMethod ? Spacing[4] : Spacing[7],
           },
           accentLineStyle,
         ]}
@@ -417,19 +420,19 @@ export function DevotionalContent({
           style={[
             dcStyles.methodRow,
             {
-              backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.045)',
-              borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)',
+              backgroundColor: colors.buttonBackground,
+              borderColor: colors.borderFocused,
             },
           ]}
           onPress={() => onStudyMethodPress?.(day.studyMethod!)}
-          activeOpacity={0.6}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel={`Study method: ${BIBLE_STUDY_METHODS[day.studyMethod].name}. Tap for details.`}
         >
           <Text style={[dcStyles.methodName, { color: colors.textMuted }]}>
             {BIBLE_STUDY_METHODS[day.studyMethod].name}
           </Text>
-          <CaretRightIcon size={14} color={isDark ? colors.text : colors.textMuted} weight="light" />
+          <CaretRightIcon size={IconSize.sm} color={isDark ? colors.text : colors.textMuted} weight="light" />
         </TouchableOpacity>
       )}
 
@@ -450,7 +453,7 @@ export function DevotionalContent({
         {/* Reference + bookmark */}
         <View style={dcStyles.scriptureRefRow}>
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onScriptureTap?.(day.scriptureReference);
@@ -465,7 +468,7 @@ export function DevotionalContent({
           </TouchableOpacity>
 
           {onToggleBookmark && (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               onPress={handleBookmarkPress}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               accessibilityRole="button"
@@ -475,7 +478,7 @@ export function DevotionalContent({
             >
               <Animated.View style={bookmarkAnimStyle}>
                 <BookmarkSimpleIcon
-                  size={15}
+                  size={IconSize.md}
                   color={isBookmarked ? colors.accent : colors.textSubtle}
                   weight={isBookmarked ? "fill" : "regular"}
                 />
@@ -503,7 +506,7 @@ export function DevotionalContent({
       ) : null}
       {displayScripture && onStayWithPassage ? (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={onStayWithPassage}
           accessibilityRole="button"
           accessibilityHint="Opens this passage on its own, full screen"
@@ -514,7 +517,7 @@ export function DevotionalContent({
       ) : null}
 
       {/* Section divider: scripture -> body */}
-      <SectionDivider color={colors.textMuted} style={{ marginTop: 20, marginBottom: 8 }} />
+      <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[5], marginBottom: Spacing[2] }} />
 
       <View
         ref={devotionalSectionRef}
@@ -552,7 +555,7 @@ export function DevotionalContent({
       {day.crossReferences && day.crossReferences.length > 0 && (
         <View style={dcStyles.crossRefSection}>
           <View style={dcStyles.crossRefHeader}>
-            <BookOpenIcon size={15} color={colors.accent} weight="light" />
+            <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
             <Text style={[dcStyles.crossRefLabel, { color: colors.accent }]}>
               Related Scripture
             </Text>
@@ -560,7 +563,7 @@ export function DevotionalContent({
           {day.crossReferences.map((ref) => (
             <View key={ref.reference} style={dcStyles.crossRefItem}>
               <TouchableOpacity
-                activeOpacity={0.6}
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   onScriptureTap?.(ref.reference);
@@ -596,7 +599,7 @@ export function DevotionalContent({
           collapsable={false}
           onLayout={(event) => onSectionLayout?.('reflection', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
-          <SectionDivider color={colors.textMuted} style={{ marginTop: 48, marginBottom: 32 }} />
+          <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
 
           {devotionalId && dayNumber && onOpenJournal ? (
             <InlineReflectionJournal
@@ -652,7 +655,7 @@ export function DevotionalContent({
       {/* Act Section — the day's one concrete same-day act */}
       {day.act && (
         <View ref={actSectionRef} testID="reading-act-section" collapsable={false} onLayout={handleActLayout}>
-          <SectionDivider color={colors.textMuted} style={{ marginTop: 48, marginBottom: 32 }} />
+          <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
           <ReaderSectionHeader label="Today" textColor={colors.text} />
           <Text
             style={{
@@ -672,20 +675,15 @@ export function DevotionalContent({
               </Text>
             ) : (
               <View style={dcStyles.actOutcomeRow}>
+                <Button
+                  size="md"
+                  shape="pill"
+                  haptic={false}
+                  label="I did it"
+                  onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
+                />
                 <TouchableOpacity
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="I did it"
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    onActOutcome('done');
-                  }}
-                  style={[dcStyles.actOutcomeButton, { borderColor: colors.accent, backgroundColor: colors.accent }]}
-                >
-                  <Text style={[dcStyles.actOutcomeButtonText, { color: colors.background }]}>I did it</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Not today"
                   onPress={() => {
@@ -711,7 +709,7 @@ export function DevotionalContent({
           style={dcStyles.prayerSection}
           onLayout={(event) => onSectionLayout?.('prayer', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
-          <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: 32 }} />
+          <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: Spacing[8] }} />
           <ReaderSectionHeader label="A Prayer" textColor={colors.text} />
           <Text
             style={{
@@ -728,7 +726,7 @@ export function DevotionalContent({
       )}
       {day.closingPrayer && onStayWithPrayer ? (
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={onStayWithPrayer}
           accessibilityRole="button"
           accessibilityHint="Opens this prayer on its own, full screen"
@@ -747,8 +745,8 @@ export function DevotionalContent({
             color: colors.textMuted,
             lineHeight: fontSizes.body * 1.8,
             textAlign: 'center',
-            paddingHorizontal: 32,
-            marginTop: 40,
+            paddingHorizontal: Spacing[8],
+            marginTop: Spacing[10],
           }}
         >
           {day.carryLine}
@@ -761,14 +759,14 @@ export function DevotionalContent({
 const dcStyles = StyleSheet.create({
   actOutcomeRow: {
     flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 16,
-    marginTop: 20,
+    gap: Spacing['2.5'],
+    paddingHorizontal: Spacing[4],
+    marginTop: Spacing[5],
   },
   actOutcomeButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 999,
+    paddingVertical: Spacing['2.5'],
+    paddingHorizontal: Spacing[5],
+    borderRadius: Radius.full,
     borderWidth: 1,
   },
   actOutcomeButtonText: {
@@ -778,8 +776,8 @@ const dcStyles = StyleSheet.create({
   actOutcomeNote: {
     fontFamily: FontFamily.ui,
     fontSize: FontSizeTokens.sm,
-    paddingHorizontal: 16,
-    marginTop: 16,
+    paddingHorizontal: Spacing[4],
+    marginTop: Spacing[4],
   },
   dividerContainer: {
     flexDirection: 'row',
@@ -796,7 +794,7 @@ const dcStyles = StyleSheet.create({
   dividerDots: {
     fontSize: FontSizeTokens.xs,
     opacity: 0.35,
-    letterSpacing: 6,
+    letterSpacing: Tracking.ornament,
     marginHorizontal: Spacing['4'],
   },
   ornamentalRow: {
@@ -807,25 +805,25 @@ const dcStyles = StyleSheet.create({
   },
   ornamentalLabel: {
     fontFamily: FontFamily.display,
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: FontSizeTokens['2xl'],
+    lineHeight: Leading[30],
     textAlign: 'left',
   },
   dayTitle: {
     fontFamily: FontFamily.display,
     marginBottom: Spacing['5'],
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
   },
   accentLine: {
     height: 1.5,
-    borderRadius: 1,
+    borderRadius: Radius.full,
   },
   methodRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: Radius.sm,
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
     marginBottom: Spacing['5'],
   },
@@ -836,14 +834,14 @@ const dcStyles = StyleSheet.create({
   scriptureBlock: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 4,
+    paddingHorizontal: Spacing[1],
     paddingVertical: Spacing['5'],
     marginBottom: Spacing['2'],
   },
   scriptureRefRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: Spacing['3.5'],
     gap: Spacing['2.5'],
   },
   scriptureRef: {
@@ -856,7 +854,7 @@ const dcStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   crossRefSection: {
-    marginTop: 44,
+    marginTop: Spacing[11],
   },
   crossRefHeader: {
     flexDirection: 'row',
@@ -865,15 +863,15 @@ const dcStyles = StyleSheet.create({
   },
   crossRefLabel: {
     ...Typography.cardMeta,
-    marginLeft: 10,
+    marginLeft: Spacing['2.5'],
   },
   crossRefItem: {
     marginBottom: Spacing['5'],
-    paddingLeft: 4,
+    paddingLeft: Spacing[1],
   },
   crossRefReference: {
     ...Typography.cardMeta,
-    marginBottom: 8,
+    marginBottom: Spacing[2],
   },
   reflectionItem: {
     marginBottom: Spacing['6'],
@@ -887,7 +885,7 @@ const dcStyles = StyleSheet.create({
   reflectionNumber: {
     fontFamily: FontFamily.display,
     marginRight: Spacing['3'],
-    marginTop: 1,
+    marginTop: Spacing.px,
     minWidth: 16,
   },
   prayerSection: {

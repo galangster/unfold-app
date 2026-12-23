@@ -14,7 +14,7 @@ import {
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import {
   useUnfoldStore,
@@ -75,7 +75,7 @@ export function WritingStyleSection() {
 
       <View style={getSettingsCardStyle(colors)}>
         {/* Tone */}
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setExpandedPreference(expandedPreference === 'tone' ? null : 'tone');
@@ -101,10 +101,10 @@ export function WritingStyleSection() {
               alignItems: 'center',
             }}
           >
-            <ChatDotsIcon size={18} color={colors.text} weight="light" />
+            <ChatDotsIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Tone
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -112,7 +112,7 @@ export function WritingStyleSection() {
             </Text>
           </View>
           <CaretDownIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expandedPreference === 'tone' ? '180deg' : '0deg' }] }}
@@ -124,7 +124,7 @@ export function WritingStyleSection() {
             {TONE_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.tone === option.value;
               return (
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -144,14 +144,14 @@ export function WritingStyleSection() {
                     backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
                     paddingVertical: Spacing['3'],
                     paddingHorizontal: Spacing['3'],
-                    borderRadius: 10,
+                    borderRadius: Radius.chip,
                     flexDirection: 'row',
                     alignItems: 'center',
                     marginBottom: Spacing['1'],
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: colors.text }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
                       {option.label}
                     </Text>
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -160,7 +160,7 @@ export function WritingStyleSection() {
                   </View>
                   <View
                     style={{
-                      width: 20, height: 20, borderRadius: 10,
+                      width: 20, height: 20, borderRadius: Radius.full,
                       borderWidth: 2,
                       borderColor: isSelected ? colors.text : colors.border,
                       backgroundColor: isSelected ? colors.text : 'transparent',
@@ -168,7 +168,7 @@ export function WritingStyleSection() {
                     }}
                   >
                     {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.background }} />
+                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
                 </TouchableOpacity>
@@ -178,7 +178,7 @@ export function WritingStyleSection() {
         )}
 
         {/* Depth */}
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setExpandedPreference(expandedPreference === 'depth' ? null : 'depth');
@@ -201,10 +201,10 @@ export function WritingStyleSection() {
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <StackIcon size={18} color={colors.text} weight="light" />
+            <StackIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Depth
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -212,7 +212,7 @@ export function WritingStyleSection() {
             </Text>
           </View>
           <CaretDownIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expandedPreference === 'depth' ? '180deg' : '0deg' }] }}
@@ -224,7 +224,7 @@ export function WritingStyleSection() {
             {DEPTH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.depth === option.value;
               return (
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -244,14 +244,14 @@ export function WritingStyleSection() {
                     backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
                     paddingVertical: Spacing['3'],
                     paddingHorizontal: Spacing['3'],
-                    borderRadius: 10,
+                    borderRadius: Radius.chip,
                     flexDirection: 'row',
                     alignItems: 'center',
                     marginBottom: Spacing['1'],
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: colors.text }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
                       {option.label}
                     </Text>
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -260,7 +260,7 @@ export function WritingStyleSection() {
                   </View>
                   <View
                     style={{
-                      width: 20, height: 20, borderRadius: 10,
+                      width: 20, height: 20, borderRadius: Radius.full,
                       borderWidth: 2,
                       borderColor: isSelected ? colors.text : colors.border,
                       backgroundColor: isSelected ? colors.text : 'transparent',
@@ -268,7 +268,7 @@ export function WritingStyleSection() {
                     }}
                   >
                     {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.background }} />
+                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
                 </TouchableOpacity>
@@ -278,7 +278,7 @@ export function WritingStyleSection() {
         )}
 
         {/* Faith Background */}
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setExpandedPreference(expandedPreference === 'faith' ? null : 'faith');
@@ -301,10 +301,10 @@ export function WritingStyleSection() {
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <CompassIcon size={18} color={colors.text} weight="light" />
+            <CompassIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Faith background
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -312,7 +312,7 @@ export function WritingStyleSection() {
             </Text>
           </View>
           <CaretDownIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expandedPreference === 'faith' ? '180deg' : '0deg' }] }}
@@ -324,7 +324,7 @@ export function WritingStyleSection() {
             {FAITH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.faithBackground === option.value;
               return (
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -344,14 +344,14 @@ export function WritingStyleSection() {
                     backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
                     paddingVertical: Spacing['3'],
                     paddingHorizontal: Spacing['3'],
-                    borderRadius: 10,
+                    borderRadius: Radius.chip,
                     flexDirection: 'row',
                     alignItems: 'center',
                     marginBottom: Spacing['1'],
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: colors.text }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
                       {option.label}
                     </Text>
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -360,7 +360,7 @@ export function WritingStyleSection() {
                   </View>
                   <View
                     style={{
-                      width: 20, height: 20, borderRadius: 10,
+                      width: 20, height: 20, borderRadius: Radius.full,
                       borderWidth: 2,
                       borderColor: isSelected ? colors.text : colors.border,
                       backgroundColor: isSelected ? colors.text : 'transparent',
@@ -368,7 +368,7 @@ export function WritingStyleSection() {
                     }}
                   >
                     {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.background }} />
+                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
                 </TouchableOpacity>
@@ -378,7 +378,7 @@ export function WritingStyleSection() {
         )}
 
         {/* Life Stage */}
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setExpandedPreference(expandedPreference === 'lifeStage' ? null : 'lifeStage');
@@ -399,10 +399,10 @@ export function WritingStyleSection() {
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <HourglassIcon size={18} color={colors.text} weight="light" />
+            <HourglassIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Life stage
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -410,7 +410,7 @@ export function WritingStyleSection() {
             </Text>
           </View>
           <CaretDownIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expandedPreference === 'lifeStage' ? '180deg' : '0deg' }] }}
@@ -422,7 +422,7 @@ export function WritingStyleSection() {
             {LIFE_STAGE_OPTIONS.map((option) => {
               const isSelected = (user?.writingStyle?.lifeStage ?? 'building') === option.value;
               return (
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityLabel={option.label}
@@ -443,14 +443,14 @@ export function WritingStyleSection() {
                     backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
                     paddingVertical: Spacing['3'],
                     paddingHorizontal: Spacing['3'],
-                    borderRadius: 10,
+                    borderRadius: Radius.chip,
                     flexDirection: 'row',
                     alignItems: 'center',
                     marginBottom: Spacing['1'],
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: colors.text }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
                       {option.label}
                     </Text>
                     <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -459,7 +459,7 @@ export function WritingStyleSection() {
                   </View>
                   <View
                     style={{
-                      width: 20, height: 20, borderRadius: 10,
+                      width: 20, height: 20, borderRadius: Radius.full,
                       borderWidth: 2,
                       borderColor: isSelected ? colors.text : colors.border,
                       backgroundColor: isSelected ? colors.text : 'transparent',
@@ -467,7 +467,7 @@ export function WritingStyleSection() {
                     }}
                   >
                     {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.background }} />
+                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
                     )}
                   </View>
                 </TouchableOpacity>

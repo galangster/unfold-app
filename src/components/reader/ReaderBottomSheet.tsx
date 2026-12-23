@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useMemo } from 'react';
+import { ReactNode, useCallback } from 'react';
 import {
   Modal,
   ScrollView,
@@ -7,22 +7,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  runOnJS,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { adaptiveSheetPlacement, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
+import { Fixed } from '@/constants/colors';
+import { Shadow } from '@/constants/shadows';
 
 export interface ReaderBottomSheetProps {
   visible: boolean;
@@ -35,16 +30,6 @@ export interface ReaderBottomSheetProps {
   testID?: string;
   accessibilityLabel?: string;
 }
-
-const DISMISS_TRANSLATE_Y = 520;
-const DISMISS_DISTANCE = 72;
-const DISMISS_VELOCITY = 700;
-const ENTER_OFFSET = 36;
-const EXIT_DURATION = 180;
-const SHEET_TIMING = {
-  duration: Duration.normal,
-  easing: Easing.out(Easing.cubic),
-};
 
 export function ReaderBottomSheet({
   visible,
@@ -69,55 +54,10 @@ export function ReaderBottomSheet({
     }),
   );
   const reducedMotion = useReducedMotion();
-  const translateY = useSharedValue(reducedMotion ? 0 : ENTER_OFFSET);
-
-  useEffect(() => {
-    if (!visible) return;
-    translateY.value = reducedMotion ? 0 : ENTER_OFFSET;
-    translateY.value = withTiming(0, SHEET_TIMING);
-  }, [visible, reducedMotion, translateY]);
-
-  const closeSheet = useCallback(() => {
-    if (reducedMotion) {
-      onClose();
-      return;
-    }
-
-    translateY.value = withTiming(
-      DISMISS_TRANSLATE_Y,
-      { duration: EXIT_DURATION, easing: Easing.out(Easing.cubic) },
-      () => {
-        runOnJS(onClose)();
-      },
-    );
-  }, [onClose, reducedMotion, translateY]);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetY([-8, 8])
-        .failOffsetX([-28, 28])
-        .onUpdate((event) => {
-          // Down-drag tracks 1:1 toward dismissal; up-drag past the rest
-          // position gets rubber-band resistance so the sheet feels elastic
-          // instead of stiff/locked (matches the app's standard Sheet).
-          translateY.value =
-            event.translationY > 0 ? event.translationY : event.translationY * 0.2;
-        })
-        .onEnd((event) => {
-          if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
-            runOnJS(closeSheet)();
-            return;
-          }
-
-          translateY.value = withTiming(0, SHEET_TIMING);
-        }),
-    [closeSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const motion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = motion;
+  const closeSheet = useCallback(() => slideOut(onClose), [onClose, slideOut]);
+  const panGesture = useSheetDrag(motion, closeSheet, { verticalOnly: true });
 
   if (!visible) return null;
 
@@ -152,7 +92,7 @@ export function ReaderBottomSheet({
         <TouchableOpacity
           testID="reader-bottom-sheet-backdrop"
           style={styles.backdrop}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={closeSheet}
           accessibilityRole="button"
           accessibilityLabel="Close reader preferences"
@@ -165,7 +105,7 @@ export function ReaderBottomSheet({
           onAccessibilityEscape={closeSheet}
           style={[
             styles.surface,
-            sheetAnimatedStyle,
+            sheetMotionStyle,
             {
               maxHeight,
               left: sheetPlacement.left,
@@ -173,7 +113,7 @@ export function ReaderBottomSheet({
               bottom: 0,
               backgroundColor: sheetBackground,
               borderColor: colors.border,
-              shadowColor: '#000',
+              shadowColor: Fixed.black,
             },
           ]}
         >
@@ -210,7 +150,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.36)',
+    backgroundColor: Fixed.scrim,
   },
   surface: {
     position: 'absolute',
@@ -220,10 +160,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.20,
-    shadowRadius: 24,
-    elevation: 18,
+    ...Shadow.sheet,
   },
   dragRegion: {
     paddingHorizontal: Spacing['5'],

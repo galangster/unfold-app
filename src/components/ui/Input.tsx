@@ -24,8 +24,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { XCircleIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
 
@@ -40,12 +40,20 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   icon?: React.ReactNode;
   /** Show a clear button when input has text */
   clearable?: boolean;
+  /** Spoken label for the clear button */
+  clearLabel?: string;
+  /** Runs instead of emptying the value when the clear button is pressed */
+  onClear?: () => void;
   /** Error message displayed below the input */
   error?: string;
+  /** Draw the error border when the message is shown elsewhere */
+  invalid?: boolean;
   /** Show character count when maxLength is set */
   showCount?: boolean;
   /** Override input container style */
   style?: TextInputProps['style'];
+  /** Override the bordered field, e.g. a taller multiline box */
+  containerStyle?: View['props']['style'];
   /** Override outer wrapper style */
   wrapperStyle?: View['props']['style'];
 }
@@ -59,7 +67,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     label,
     icon,
     clearable = false,
+    clearLabel = 'Clear text',
+    onClear,
     error,
+    invalid = false,
     showCount = false,
     value,
     onChangeText,
@@ -67,6 +78,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     multiline = false,
     maxLength,
     style,
+    containerStyle,
     wrapperStyle,
     onFocus,
     onBlur,
@@ -97,14 +109,15 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   );
 
   const handleClear = useCallback(() => {
-    onChangeText?.('');
+    if (onClear) onClear();
+    else onChangeText?.('');
     inputRef.current?.focus();
-  }, [onChangeText]);
+  }, [onChangeText, onClear]);
 
   // --- Border color logic --------------------------------------------------
 
   const getBorderColor = () => {
-    if (error) return colors.error;
+    if (error || invalid) return colors.error;
     if (focused) return alpha(colors.accent, 0.25);
     return colors.border;
   };
@@ -112,7 +125,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   // --- Icon sizing ---------------------------------------------------------
 
   const iconElement = renderIcon(icon, {
-    size: 18,
+    size: IconSize.lg,
     color: focused ? colors.accent : colors.textMuted,
     weight: 'light',
   });
@@ -144,6 +157,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             minHeight: multiline ? 80 : 48,
           },
           multiline && styles.multilineContainer,
+          containerStyle,
         ]}
       >
         {/* Leading icon */}
@@ -164,7 +178,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textHint}
+          placeholderTextColor={colors.textMuted}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           multiline={multiline}
@@ -181,9 +195,11 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           <TouchableOpacity
             onPress={handleClear}
             style={styles.clearButton}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel={clearLabel}
           >
-            <XCircleIcon size={18} weight="fill" color={colors.textMuted} />
+            <XCircleIcon size={IconSize.lg} weight="fill" color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -200,7 +216,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             <Text
               style={[
                 Typography.caption,
-                { color: charCount >= maxLength ? colors.error : colors.textHint },
+                { color: charCount >= maxLength ? colors.error : colors.textMuted },
               ]}
             >
               {charCount}/{maxLength}
@@ -234,7 +250,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   multilineInput: {
-    lineHeight: 24,
+    lineHeight: Leading[24],
   },
   iconLeft: {
     marginRight: Spacing[2], // 8

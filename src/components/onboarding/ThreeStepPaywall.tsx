@@ -1,11 +1,9 @@
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   View,
-  Image as RNImage,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
   Linking,
   ScrollView,
   useWindowDimensions,
@@ -35,10 +33,10 @@ import LottieView from 'lottie-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Spring, Narrative, Loop } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   POST_PURCHASE_ENTITLEMENT_WAIT_MS,
@@ -79,6 +77,8 @@ import {
   resolveRestoreOutcome,
   runGuardedPaywallFlow,
 } from '@/lib/paywall-guardrails';
+import { DarkColors } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -133,7 +133,7 @@ const SAVE_BADGE_DIMMED_OPACITY = 0.45;
 
 // Screens 1 and 2 follow the finger through the rubber-band in
 // computePaywallDragOffset and spring back with this on release.
-const DRAG_RETURN_SPRING = { damping: 30, stiffness: 300, mass: 1, overshootClamping: true };
+const DRAG_RETURN_SPRING = Spring.release;
 
 // Ember exclusion zones (normalized): benefit copy band + the stacked-card
 // dot indicators — stray embers next to the dots read as faux pagination.
@@ -167,7 +167,7 @@ const STACK_CARD_HEIGHT = 140;
 const STACK_OFFSET_Y = -8;
 const STACK_SCALE_STEP = 0.05;
 const SWIPE_THRESHOLD = -60;
-const CARD_SPRING = { damping: 28, stiffness: 200, mass: 1 };
+const CARD_SPRING = Spring.snappy;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -336,8 +336,8 @@ function StackCard({
           style={{
             fontFamily: FontFamily.ui,
             fontSize: FontSize.xs,
-            color: colors.textSubtle,
-            marginTop: 2,
+            color: colors.textMuted,
+            marginTop: Spacing['0.5'],
           }}
         >
           {review.location}
@@ -349,7 +349,7 @@ function StackCard({
           fontSize: FontSize.sm,
           color: colors.textMuted,
           marginTop: Spacing['2.5'],
-          lineHeight: 20,
+          lineHeight: Leading[20],
         }}
       >
         &ldquo;{review.quote}&rdquo;
@@ -387,10 +387,10 @@ const CINEMATIC_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 function phoneEntering() {
   'worklet';
   const animations = {
-    opacity: withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) }),
+    opacity: withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.quad) }),
     transform: [
-      { translateY: withTiming(0, { duration: 1600, easing: CINEMATIC_EASE }) },
-      { scale: withTiming(1, { duration: 1600, easing: CINEMATIC_EASE }) },
+      { translateY: withTiming(0, { duration: Narrative.hold, easing: CINEMATIC_EASE }) },
+      { scale: withTiming(1, { duration: Narrative.hold, easing: CINEMATIC_EASE }) },
     ],
   };
   const initialValues = {
@@ -425,7 +425,7 @@ function ScreenProductInAction({
     opacity: posterOpacity.value,
   }));
   const handleFirstFrame = useCallback(() => {
-    posterOpacity.value = withTiming(0, { duration: 200 });
+    posterOpacity.value = withTiming(0, { duration: Duration.normal });
   }, [posterOpacity]);
 
   // Deferred VideoView mount. VideoView is a heavy native view —
@@ -525,7 +525,7 @@ function ScreenProductInAction({
                     {
                       width: mockupSize.width,
                       height: mockupSize.height,
-                      borderColor: 'rgba(255,255,255,0.1)',
+                      borderColor: DarkColors.border,
                     },
                   ]}
                 >
@@ -644,7 +644,7 @@ function ScreenTrialReminder({
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
-                lineHeight: 24,
+                lineHeight: Leading[24],
                 color: colors.textMuted,
                 textAlign: 'center',
                 marginTop: Spacing['4'],
@@ -659,7 +659,7 @@ function ScreenTrialReminder({
                 style={{
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.sm,
-                  lineHeight: 20,
+                  lineHeight: Leading[20],
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['3'],
@@ -738,7 +738,7 @@ function ScreenPricing({
       if (Math.abs(e.translationX) > Math.abs(SWIPE_THRESHOLD)) {
         // Dismiss: animate card off in the direction of swipe
         const direction = e.translationX < 0 ? -1 : 1;
-        dismissX.value = withTiming(direction * screenWidth, { duration: 200 }, () => {
+        dismissX.value = withTiming(direction * screenWidth, { duration: Duration.normal }, () => {
           activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
           dismissX.value = 0;
           runOnJS(advanceCard)();
@@ -751,7 +751,7 @@ function ScreenPricing({
 
   const handleCardTap = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    dismissX.value = withTiming(-screenWidth, { duration: 200 }, () => {
+    dismissX.value = withTiming(-screenWidth, { duration: Duration.normal }, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
       dismissX.value = 0;
       runOnJS(advanceCard)();
@@ -806,7 +806,7 @@ function ScreenPricing({
         <GestureDetector gesture={swipeGesture}>
           <TouchableOpacity
             testID="paywall-review-stack"
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleCardTap}
             style={[styles.stackContainer, { height: stackHeight }]}
           >
@@ -836,7 +836,7 @@ function ScreenPricing({
       <View style={styles.pricingRow}>
         {/* Monthly */}
         <TouchableOpacity
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={() => onSelectPlan('monthly')}
           accessibilityLabel={`Monthly plan, ${monthlyPrice} per month`}
           accessibilityRole="radio"
@@ -857,8 +857,8 @@ function ScreenPricing({
           <Text
             style={{
               fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-              fontSize: 11,
-              color: selectedPlan === 'monthly' ? colors.accent : colors.textSubtle,
+              fontSize: FontSize.micro,
+              color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
             }}
           >
             Monthly
@@ -890,7 +890,7 @@ function ScreenPricing({
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
                   color: colors.textMuted,
-                  marginTop: 2,
+                  marginTop: Spacing['0.5'],
                 }}
               >
                 billed monthly
@@ -930,7 +930,7 @@ function ScreenPricing({
             </View>
           )}
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={() => onSelectPlan('yearly')}
             accessibilityLabel={`Yearly plan, ${yearlyPrice} per year${savings > 0 ? `, save ${savings} percent` : ''}`}
             accessibilityRole="radio"
@@ -950,8 +950,8 @@ function ScreenPricing({
             <Text
               style={{
                 fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-                fontSize: 11,
-                color: selectedPlan === 'yearly' ? colors.accent : colors.textSubtle,
+                fontSize: FontSize.micro,
+                color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
               }}
             >
               Yearly
@@ -984,7 +984,7 @@ function ScreenPricing({
                     fontFamily: FontFamily.ui,
                     fontSize: FontSize.xs,
                     color: colors.textMuted,
-                    marginTop: 2,
+                    marginTop: Spacing['0.5'],
                   }}
                 >
                   {yearlyMonthlyEquivalent} equivalent
@@ -1043,7 +1043,7 @@ function GlowingCTA({
   useEffect(() => {
     if (reducedMotion) return;
     phase.value = withRepeat(
-      withTiming(1, { duration: 3600, easing: Easing.linear }),
+      withTiming(1, { duration: Loop.tide, easing: Easing.linear }),
       -1,
       false,
     );
@@ -1061,7 +1061,7 @@ function GlowingCTA({
   });
 
   return (
-    <TouchableOpacity activeOpacity={0.7} onPress={onPress} disabled={isLoading || disabled}>
+    <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
       <Animated.View
         style={[
           styles.ctaButton,
@@ -1079,7 +1079,7 @@ function GlowingCTA({
               fontFamily: FontFamily.uiSemiBold,
               fontSize: FontSize.base,
               color: colors.background,
-              letterSpacing: 0.3,
+              letterSpacing: Tracking.wide,
             }}
           >
             {label}
@@ -1195,7 +1195,7 @@ function BottomCTA({
           (and dropping "free" from the CTA/disclosure) keeps us honest. */}
       {effectiveHasTrial && (
         <View style={styles.noPaymentRow}>
-          <CheckIcon size={14} color={colors.accent} weight="bold" />
+          <CheckIcon size={IconSize.sm} color={colors.accent} weight="bold" />
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
@@ -1233,7 +1233,7 @@ function BottomCTA({
           style={{
             fontFamily: FontFamily.ui,
             fontSize: FontSize.xs,
-            color: colors.textSubtle,
+            color: colors.textMuted,
             textAlign: 'center',
             marginTop: Spacing['2.5'],
           }}
@@ -1687,10 +1687,10 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               Loading plans…
             </Text>
             <TouchableOpacity
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               onPress={onRetryOfferings}
               hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: 4, paddingHorizontal: 12 }}
+              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
               accessibilityRole="button"
               accessibilityLabel="Tap to retry loading plans"
             >
@@ -1721,7 +1721,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
         {shouldRenderQaChrome() && currentPage === totalPages - 1 && (
           <>
             <TouchableOpacity
-              activeOpacity={1}
+              activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onSkip();
@@ -1734,7 +1734,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               <Text style={[styles.qaSkipText, { color: colors.accent }]}>Continue for QA</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              activeOpacity={1}
+              activeOpacity={PressOpacity.none}
               testID="paywall-qa-simulate-trial"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1761,7 +1761,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             no background, no border — so it never competes with the CTA. */}
         {currentPage === totalPages - 1 && (
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={handleDecideLater}
             disabled={entitlementPendingMessage !== null}
             hitSlop={12}
@@ -1796,7 +1796,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Restore purchases
@@ -1815,7 +1815,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Terms
@@ -1834,7 +1834,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.xs,
-                color: colors.textHint,
+                color: colors.textMuted,
               }}
             >
               Privacy
@@ -1915,15 +1915,17 @@ const styles = StyleSheet.create({
   // ------- Shared Headlines -------
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: 25,
+    fontSize: FontSize['2xl'],
     lineHeight: Math.round(25 * 1.25),
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
   },
 
   // ------- Device bezel (Screen 1) -------
   deviceBezel: {
     alignSelf: 'center',
     borderWidth: 1,
+    // The drawn phone's own corner, not a UI radius.
+    // eslint-disable-next-line unfold/design-tokens
     borderRadius: 36,
     overflow: 'hidden',
   },
@@ -1931,7 +1933,7 @@ const styles = StyleSheet.create({
     // The bezel carries the computed width/height (9:19.5); fill it.
     width: '100%',
     height: '100%',
-    backgroundColor: '#0F0F0F',
+    backgroundColor: DarkColors.backgroundElevated,
     // overflow:hidden on the parent deviceBezel already clips to the 36px
     // radius, but Android can leak native video surfaces past rounded
     // borders — give the inner its own matching clip as defense in depth.
@@ -1965,9 +1967,9 @@ const styles = StyleSheet.create({
   },
   screen3Headline: {
     fontFamily: FontFamily.display,
-    fontSize: 32,
+    fontSize: FontSize.hero,
     lineHeight: Math.round(32 * 1.1),
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
     textAlign: 'center',
     marginTop: Spacing['2'],
   },
@@ -1999,13 +2001,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
     marginTop: Spacing['8'],
   },
   stackDot: {
     width: 5,
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Radius.full,
   },
 
   // ------- Pricing -------
@@ -2039,7 +2041,7 @@ const styles = StyleSheet.create({
   },
   saveBadgeText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 10,
+    fontSize: FontSize.micro,
   },
 
   // ------- Bottom CTA -------
@@ -2084,13 +2086,7 @@ const styles = StyleSheet.create({
   // radius = tight glow hugging the button edges (down from 42, ~20%
   // reduction). Android falls back to elevation which won't produce a
   // visible colored glow (system uses a generic shadow color).
-  ctaShadow: {
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 34,
-    // shadowOpacity is animated by GlowingCTA — this is the max/fallback.
-    shadowOpacity: Platform.OS === 'ios' ? 1 : 0,
-    elevation: 18,
-  },
+  ctaShadow: Glow.halo,
   qaSkipButton: {
     alignSelf: 'center',
     marginTop: Spacing['2.5'],
@@ -2100,7 +2096,7 @@ const styles = StyleSheet.create({
   qaSkipText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.xs,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
   // Quiet text link: no background, no border, no accent. Colour is applied
   // inline from colors.textMuted so it never reads as a second CTA.
@@ -2113,6 +2109,6 @@ const styles = StyleSheet.create({
   decideLaterText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
 });

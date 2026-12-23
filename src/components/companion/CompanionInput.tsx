@@ -28,7 +28,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration } from '@/constants/animations';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
@@ -37,6 +37,7 @@ import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Fixed } from '@/constants/colors';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
@@ -125,7 +126,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    sendScale.value = withTiming(0.9, { duration: 50 }, () => {
+    sendScale.value = withTiming(0.9, { duration: Duration.instant }, () => {
       sendScale.value = withTiming(1, { duration: Duration.instant });
     });
 
@@ -214,9 +215,9 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           backgroundColor: colors.inputBackground,
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: 22,
+          borderRadius: Radius.full,
           paddingLeft: Spacing['4'],
-          paddingRight: 2,
+          paddingRight: Spacing['0.5'],
           minHeight: 44,
         }}
       >
@@ -262,7 +263,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
-              color: isOverMessageLimit ? colors.error : colors.textHint,
+              color: isOverMessageLimit ? colors.error : colors.textMuted,
               marginLeft: Spacing['1.5'],
               minWidth: 74,
               textAlign: 'right',
@@ -277,31 +278,31 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
         <Animated.View style={[styles.actionFrame, sendAnimStyle]}>
           {isStreaming ? (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleStop}
               accessibilityLabel="Stop generating"
               accessibilityRole="button"
               style={styles.actionFrame}
             >
               <View style={[styles.actionVisual, { backgroundColor: alpha(colors.error, 0.60) }]}>
-                <StopCircleIcon size={18} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="fill" />
+                <StopCircleIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="fill" />
               </View>
             </TouchableOpacity>
           ) : showMic ? (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleMicPress}
               accessibilityLabel="Voice input"
               accessibilityRole="button"
               style={styles.actionFrame}
             >
               <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
-                <MicrophoneIcon size={18} color={colors.textMuted} weight="light" />
+                <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
               </View>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleSend}
               disabled={!canSend}
               testID="companion-send"
@@ -311,8 +312,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             >
               <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
                 <ArrowUpIcon
-                  size={18}
-                  color={isDark ? '#FFFFFF' : colors.backgroundPure}
+                  size={IconSize.lg}
+                  color={isDark ? Fixed.white : colors.backgroundPure}
                   weight="bold"
                 />
               </View>

@@ -19,6 +19,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/lib/card-dismiss-animation', () => ({ animateCardDismiss: jest.fn() }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: (select: (state: object) => unknown) => select({ user: null }) }));
 

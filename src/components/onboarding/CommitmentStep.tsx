@@ -4,12 +4,13 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -72,7 +73,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
           {COMMITMENT_OPTIONS.map((option) => (
             <TouchableOpacity
               key={option.value}
-              activeOpacity={1}
+              activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onSelect(option.value);
@@ -82,7 +83,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
               style={{
                 backgroundColor: colors.inputBackground,
                 paddingHorizontal: Spacing['5'],
-                paddingVertical: 18,
+                paddingVertical: Spacing[5],
                 borderRadius: Radius.lg,
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -93,7 +94,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
                   fontFamily: FontFamily.body,
                   fontSize: FontSize.base,
                   color: colors.text,
-                  lineHeight: 22,
+                  lineHeight: Leading[22],
                 }}
               >
                 {option.label}
@@ -116,10 +117,10 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
       {/* Affirmation */}
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(200).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
         style={{
           fontFamily: FontFamily.display,
-          fontSize: 21,
+          fontSize: FontSize.title,
           color: colors.text,
           lineHeight: Math.round(21 * 1.4),
           textAlign: 'left',
@@ -133,33 +134,10 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
       {/* Continue button */}
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(800).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onContinue();
-          }}
-          style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing['4'],
-            borderRadius: Radius.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.background,
-              letterSpacing: 0.3,
-            }}
-          >
-            Continue
-          </Text>
-        </TouchableOpacity>
+        <Button size="lg" label="Continue" onPress={onContinue} />
       </Animated.View>
     </ScrollView>
   );

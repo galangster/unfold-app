@@ -15,9 +15,9 @@ import {
   LockIcon,
 } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import {
   useUnfoldStore,
@@ -88,8 +88,8 @@ function PreferenceChipRow({
         maxFontSizeMultiplier={SETTINGS_LABEL_MAX_SCALE}
         style={{
           fontFamily: FontFamily.ui,
-          fontSize: 15,
-          lineHeight: 22,
+          fontSize: FontSize.subhead,
+          lineHeight: Leading[22],
           color: labelColor,
           flexGrow: 1,
           flexShrink: 0,
@@ -161,7 +161,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
             const Icon = option.icon;
             const isSelected = (user?.themeMode ?? 'dark') === option.value;
             return (
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 key={option.value}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -186,7 +186,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                   }}
                 >
                   <Icon
-                    size={14}
+                    size={IconSize.sm}
                     color={isSelected ? colors.background : colors.text}
                     weight="light"
                   />
@@ -209,7 +209,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
 
         {/* Accent Colors - Collapsible */}
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <TouchableOpacity activeOpacity={0.7}
+          <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={() => {
               if (!isPremium) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -230,22 +230,22 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
-              <PaletteIcon size={18} color={colors.text} weight="light" />
+              <PaletteIcon size={IconSize.lg} color={colors.text} weight="light" />
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: colors.text,
                 }}
               >
                 Accent colors
               </Text>
               {!isPremium && (
-                <LockIcon size={12} color={colors.textSubtle} weight="light" />
+                <LockIcon size={IconSize.xs} color={colors.textSubtle} weight="light" />
               )}
             </View>
             <CaretDownIcon
-              size={18}
+              size={IconSize.lg}
               color={colors.textMuted}
               weight="light"
               style={{
@@ -262,7 +262,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                   const swatchColor = isDark ? theme.dark : theme.light;
                   const isLocked = !isPremium && theme.id !== 'gold';
                   return (
-                    <TouchableOpacity activeOpacity={0.7}
+                    <TouchableOpacity activeOpacity={PressOpacity.default}
                       key={theme.id}
                       onPress={() => {
                         if (isLocked) {
@@ -280,7 +280,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                         style={{
                           width: 44,
                           height: 44,
-                          borderRadius: 22,
+                          borderRadius: Radius.full,
                           backgroundColor: swatchColor,
                           borderWidth: isSelected ? 3 : 1,
                           borderColor: isSelected ? colors.text : colors.border,
@@ -290,17 +290,17 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                         }}
                       >
                         {isSelected && (
-                          <CheckIcon size={16} color={colors.background} weight="bold" />
+                          <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
                         )}
                         {isLocked && !isSelected && (
-                          <LockIcon size={14} color={colors.background} weight="fill" />
+                          <LockIcon size={IconSize.sm} color={colors.background} weight="fill" />
                         )}
                       </View>
                       <Text
                         style={{
                           fontFamily: FontFamily.ui,
-                          fontSize: 11,
-                          color: isSelected ? colors.text : (isLocked ? colors.textSubtle : colors.textMuted),
+                          fontSize: FontSize.micro,
+                          color: isSelected ? colors.text : (isLocked ? colors.textMuted : colors.textMuted),
                           marginTop: Spacing['1.5'],
                         }}
                       >
@@ -316,7 +316,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
 
         {/* Reading Font - Collapsible */}
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <TouchableOpacity activeOpacity={0.7}
+          <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setExpandedPremium(expandedPremium === 'fonts' ? null : 'fonts');
@@ -343,12 +343,12 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               }}
             >
               <View style={{ flexShrink: 0 }}>
-                <TextAaIcon size={18} color={colors.text} weight="light" />
+                <TextAaIcon size={IconSize.lg} color={colors.text} weight="light" />
               </View>
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: colors.text,
                   flexShrink: 1,
                   minWidth: 0,
@@ -372,7 +372,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: 13,
+                  fontSize: FontSize.footnote,
                   color: colors.textMuted,
                   flexShrink: 1,
                   minWidth: 0,
@@ -382,7 +382,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               </Text>
               <View style={{ flexShrink: 0 }}>
                 <CaretDownIcon
-                  size={18}
+                  size={IconSize.lg}
                   color={colors.textMuted}
                   weight="light"
                   style={{
@@ -398,7 +398,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               {READING_FONTS.map((font, index) => {
                 const isSelected = (user?.readingFont ?? 'source-serif') === font.id;
                 return (
-                  <TouchableOpacity activeOpacity={0.7}
+                  <TouchableOpacity activeOpacity={PressOpacity.default}
                     key={font.id}
                     onPress={() => {
                       if (!isPremium) {
@@ -416,7 +416,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      paddingVertical: 13,
+                      paddingVertical: Spacing['3.5'],
                       paddingHorizontal: Spacing['4'],
                       borderBottomWidth: index < READING_FONTS.length - 1 ? 1 : 0,
                       borderBottomColor: colors.border,
@@ -427,7 +427,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                       <Text
                         style={{
                           fontFamily: font.regular,
-                          fontSize: 17,
+                          fontSize: FontSize.body,
                           color: colors.text,
                           marginBottom: Spacing['0.5'],
                         }}
@@ -445,7 +445,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                       </Text>
                     </View>
                     {isSelected && (
-                      <CheckIcon size={18} color={colors.accent} weight="bold" />
+                      <CheckIcon size={IconSize.lg} color={colors.accent} weight="bold" />
                     )}
                   </TouchableOpacity>
                 );
@@ -463,7 +463,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
           labelColor={colors.text}
         >
           {FONT_SIZES.map((size) => (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               key={size.value}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -492,8 +492,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                   maxFontSizeMultiplier={SETTINGS_CHIP_MAX_SCALE}
                   style={{
                     fontFamily: FontFamily.uiMedium,
-                    fontSize: 13,
-                    lineHeight: 18,
+                    fontSize: FontSize.footnote,
+                    lineHeight: Leading[18],
                     color: user?.fontSize === size.value ? colors.background : colors.text,
                   }}
                 >

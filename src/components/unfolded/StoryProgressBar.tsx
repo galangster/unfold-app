@@ -11,8 +11,10 @@ import Animated, {
   Easing,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { Duration } from '@/constants/animations';
-import { Colors } from '@/constants/colors';
+import { Duration, Narrative } from '@/constants/animations';
+import { Colors, DarkColors } from '@/constants/colors';
+import { Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 const GOLD = Colors.accent;
 
@@ -91,7 +93,7 @@ function ProgressFill({
     }
     if (duration === 0) {
       // Last card (no auto-advance) — fill bar immediately
-      width.value = withTiming(100, { duration: 400, easing: Easing.out(Easing.cubic) });
+      width.value = withTiming(100, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
       return;
     }
 
@@ -147,7 +149,7 @@ function ProgressFill({
 
   const fillStyle = useAnimatedStyle(() => ({
     width: `${width.value}%`,
-    backgroundColor: isComplete ? 'rgba(255,255,255,0.5)' : GOLD,
+    backgroundColor: isComplete ? DarkColors.textMuted : GOLD,
   }));
 
   return <Animated.View style={[styles.progressFill, fillStyle]} />;
@@ -157,17 +159,17 @@ const styles = StyleSheet.create({
   progressContainer: {
     flex: 1,
     flexDirection: 'row',
-    gap: 3,
+    gap: Spacing[1],
     height: 3,
   },
   progressSegment: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 1.5,
+    backgroundColor: DarkColors.buttonBackgroundPressed,
+    borderRadius: Radius.bar,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 1.5,
+    borderRadius: Radius.bar,
   },
 });

@@ -1,16 +1,17 @@
 import { useCallback, useLayoutEffect, useRef, useState, memo } from 'react';
 import { useIsFocused } from 'expo-router';
-import { View, TextInput, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Input } from '@/components/ui/Input';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import {
@@ -152,7 +153,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               keyboardShouldPersistTaps="handled"
               onLayout={keepNameFieldInView}
             >
-              <View style={{ alignItems: 'center', gap: isCompanionPage ? 20 : 36, alignSelf: 'stretch' }}>
+              <View style={{ alignItems: 'center', gap: isCompanionPage ? Spacing[5] : Spacing[9], alignSelf: 'stretch' }}>
                 {/* Animation or companion orb */}
                 <View>
                   {isCompanionPage ? (
@@ -174,7 +175,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                   )}
                 </View>
 
-                <View style={{ gap: 12, alignSelf: 'stretch' }}>
+                <View style={{ gap: Spacing[3], alignSelf: 'stretch' }}>
                   <AnimatedHeadline
                     key={`feature-headline-${fontScale}`}
                     text={page.headline}
@@ -193,7 +194,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                   {/* Companion personality choices — staggered entrance top to bottom */}
                   {isCompanionPage && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.delay(600).duration(Duration.slow).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeIn.delay(beat(3)).duration(Duration.slow).easing(Ease.out)}
                       accessibilityRole="radiogroup"
                       accessibilityLabel="Companion personality"
                       style={styles.personalityGroup}
@@ -207,7 +208,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                             accessibilityRole="radio"
                             accessibilityState={{ checked: selected }}
                             onPress={() => onCompanionPersonalityChange(option.value)}
-                            activeOpacity={0.76}
+                            activeOpacity={PressOpacity.default}
                             style={[
                               styles.personalityChoice,
                               {
@@ -227,33 +228,24 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                   {/* Companion name — optional, enters after the personality choices */}
                   {isCompanionPage && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.delay(750).duration(Duration.slow).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeIn.delay(beat(4)).duration(Duration.slow).easing(Ease.out)}
                       style={styles.nameGroup}
                     >
                       <Text key={`companion-name-label-${fontScale}`} style={[styles.nameLabel, { color: colors.textMuted }]}>Companion name (optional)</Text>
-                      <TextInput
+                      <Input
                         value={companionName}
                         onChangeText={onCompanionNameChange}
                         accessibilityLabel="Companion name"
                         accessibilityHint={COMPANION_NAME_LATER_HINT}
                         placeholder="e.g. Selah or Guide"
-                        placeholderTextColor={colors.textMuted}
-                        selectionColor={colors.accent}
-                        cursorColor={colors.accent}
-                        style={[
-                          styles.nameInput,
-                          {
-                            color: colors.text,
-                            backgroundColor: colors.inputBackground,
-                            borderColor: colors.border,
-                          },
-                        ]}
                         maxLength={COMPANION_NAME_MAX_LENGTH}
                         returnKeyType="done"
                         submitBehavior="blurAndSubmit"
                         onSubmitEditing={Keyboard.dismiss}
                         onFocus={() => { nameFocusedRef.current = true; }}
                         onBlur={() => { nameFocusedRef.current = false; }}
+                        containerStyle={{ borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
+                        style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
                       />
                     </Animated.View>
                   )}
@@ -271,7 +263,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
           accessible
           accessibilityRole="text"
           accessibilityLabel={`Step ${currentPage + 1} of ${ALL_PAGES.length}`}
-          style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 6, marginBottom: Spacing['6'] }}
+          style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: Spacing['1.5'], marginBottom: Spacing['6'] }}
         >
           {ALL_PAGES.map((_, index) => (
             <View
@@ -281,7 +273,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               style={{
                 width: index === currentPage ? 20 : 6,
                 height: 6,
-                borderRadius: 3,
+                borderRadius: Radius.full,
                 backgroundColor: index <= currentPage ? colors.accent : colors.border,
               }}
             />
@@ -290,7 +282,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
 
         {/* Continue button */}
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleContinue}
           accessibilityRole="button"
           accessibilityLabel={isLastPage ? 'Continue' : 'Next'}
@@ -305,7 +297,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               fontFamily: FontFamily.uiMedium,
               fontSize: FontSize.base,
               color: colors.background,
-              letterSpacing: 0.3,
+              letterSpacing: Tracking.wide,
             }}>
               {isLastPage ? 'Continue' : 'Next'}
             </Text>
@@ -335,13 +327,13 @@ const styles = StyleSheet.create({
   personalityLabel: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.base,
-    lineHeight: 22,
+    lineHeight: Leading[22],
   },
   personalityDescription: {
-    marginTop: 2,
+    marginTop: Spacing['0.5'],
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     flexShrink: 1,
   },
   nameGroup: {
@@ -350,14 +342,5 @@ const styles = StyleSheet.create({
   nameLabel: {
     ...Typography.cardMeta,
     marginBottom: Spacing['2'],
-  },
-  nameInput: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg,
-    minHeight: 54,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
   },
 });

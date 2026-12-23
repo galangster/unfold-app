@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
+import { Loop } from '@/constants/animations';
 
 const RINGS = [0, 1, 2] as const;
 
@@ -29,7 +30,7 @@ function Ripple({ color, size, index, moving }: {
     if (!moving) return;
 
     phase.value = withDelay(index * 900, withRepeat(
-      withTiming(1, { duration: 2800, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Loop.float, easing: Easing.out(Easing.cubic) }),
       -1,
       false,
     ));

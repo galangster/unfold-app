@@ -48,7 +48,7 @@ describe('Today tab motion guardrails', () => {
   });
 
   it('orders Today section entrances from hero to context to streak to bento', () => {
-    expect(bentoGridSource).toContain('FadeIn.duration(Duration.normal).delay(260).easing(Ease.out)');
+    expect(bentoGridSource).toContain('FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)');
   });
 
   it('opens Today bento library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {
@@ -120,7 +120,7 @@ describe('Today tab motion guardrails', () => {
     expect(todayCompanionBubbleSource).toContain('CompanionOrb');
     expect(todayCompanionBubbleSource).toContain('styles.bubble');
     expect(todayCompanionBubbleSource).toContain('Companion says:');
-    expect(todayCompanionBubbleSource).toContain('XIcon size={13}');
+    expect(todayCompanionBubbleSource).toContain('XIcon size={IconSize.sm}');
     expect(todayCompanionBubbleSource).not.toContain('DismissCircleButton');
     expect(companionDismissStyle).not.toContain('borderRadius');
     expect(companionDismissStyle).not.toContain('borderWidth');

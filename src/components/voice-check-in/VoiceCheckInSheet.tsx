@@ -9,7 +9,6 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -28,16 +27,10 @@ import {
 } from 'expo-audio';
 
 import {
-  ArrowCounterClockwiseIcon,
   CheckIcon,
   MicrophoneIcon,
-  PauseIcon,
   PencilSimpleIcon,
-  PlayIcon,
-  StopCircleIcon,
   TrashIcon,
-  WarningCircleIcon,
-  XIcon,
 } from '@/components/icons';
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
 import { ProcessingBars } from '@/components/motion/ProcessingBars';
@@ -45,9 +38,9 @@ import { alpha } from '@/components/ui';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -70,13 +63,20 @@ import {
   type SavedVoiceCheckIn,
   type VoiceCheckInDraft,
 } from '@/lib/voice-check-ins';
+import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
+import { Duration } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import {
-  VOICE_RECORDING_OPTIONS,
-  VOICE_WAVEFORM_BARS,
-  buildWaveform,
-  formatRecordingTime,
-  meterToLevel,
-} from '@/lib/voice-recording';
+  VoiceDiscardButton,
+  VoiceErrorPanel,
+  VoiceMicWell,
+  VoicePlayback,
+  VoiceRecordingPanel,
+  VoiceSheetHeader,
+  voiceSheetStyles,
+} from '@/components/voice/VoiceSheetParts';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'microphone' | 'recording' | 'send';
@@ -94,36 +94,6 @@ interface VoiceCheckInSheetProps {
 
 const DEMO_DURATION_MS = 28_000;
 const DEMO_TRANSCRIPT = 'Work was a lot today. I finally got outside for a walk, and I felt a little more like myself.';
-const WAVEFORM_BARS = VOICE_WAVEFORM_BARS;
-
-function RoundIconButton({
-  label,
-  hint,
-  onPress,
-  color,
-  backgroundColor,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  onPress: () => void;
-  color: string;
-  backgroundColor: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <TouchableOpacity
-      activeOpacity={0.72}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      onPress={onPress}
-      style={[styles.roundButton, { backgroundColor, borderColor: alpha(color, 0.18) }]}
-    >
-      {children}
-    </TouchableOpacity>
-  );
-}
 
 export function VoiceCheckInSheet({
   visible,
@@ -679,31 +649,30 @@ export function VoiceCheckInSheet({
   }, [demoMode, isBusy, isPlaying, onClose, phase, player, releaseReviewLease, stopRecording]);
 
   const renderIdle = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.stateContent}>
-      <View style={[styles.micWell, { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.24) }]}>
-        <MicrophoneIcon size={28} color={colors.accent} weight="regular" />
-      </View>
-      <Text style={[styles.title, { color: colors.text }]}>How’s your day going?</Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
-      <TouchableOpacity
-        activeOpacity={0.76}
-        disabled={isBusy}
-        onPress={() => void startRecording()}
-        accessibilityRole="button"
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+      <VoiceMicWell colors={colors} />
+      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How’s your day going?</Text>
+      <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<MicrophoneIcon weight="fill" />}
+        label="Start recording"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start voice check-in recording'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
-        style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
-      >
-        <MicrophoneIcon size={18} color={colors.background} weight="fill" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>Start recording</Text>
-      </TouchableOpacity>
+        disabled={isBusy}
+        onPress={() => void startRecording()}
+        style={voiceSheetStyles.primaryButton}
+      />
       {!demoMode && savedCheckIns.length > 0 ? (
         <View style={styles.historyBlock}>
-          <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>RECENT CHECK-INS</Text>
+          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>RECENT CHECK-INS</Text>
           {savedCheckIns.slice(0, historyExpanded ? 25 : 3).map((item) => (
             <TouchableOpacity
               key={item.id}
-              activeOpacity={0.72}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={`Open voice check-in from ${new Date(item.capturedAt).toLocaleDateString()}`}
               onPress={() => {
@@ -724,9 +693,9 @@ export function VoiceCheckInSheet({
               accessibilityRole="button"
               accessibilityLabel={historyExpanded ? 'Show fewer saved check-ins' : 'Show all saved check-ins'}
               onPress={() => setHistoryExpanded((value) => !value)}
-              style={styles.textButton}
+              style={voiceSheetStyles.textButton}
             >
-              <Text style={[styles.textButtonLabel, { color: colors.accent }]}>{historyExpanded ? 'Show less' : `Show all ${savedCheckIns.length}`}</Text>
+              <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.accent }]}>{historyExpanded ? 'Show less' : `Show all ${savedCheckIns.length}`}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -735,126 +704,63 @@ export function VoiceCheckInSheet({
   );
 
   const renderRecording = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.stateContent}>
-      <View style={styles.recordingStatusRow}>
-        <View style={[styles.liveDot, { backgroundColor: colors.error }]} />
-        <Text style={[styles.kicker, { color: colors.textMuted }]}>LISTENING</Text>
-      </View>
-      <Text accessibilityRole="timer" style={[styles.timer, { color: colors.text }]}>{formatRecordingTime(activeDurationMs)}</Text>
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`Recording ${formatRecordingTime(activeDurationMs)}`}
-        style={[styles.waveform, { backgroundColor: alpha(colors.text, 0.035), borderColor: colors.border }]}
-      >
-        {waveform.map((bar, index) => (
-          <View
-            key={index}
-            style={{
-              width: 3,
-              height: 8 + bar * 42,
-              borderRadius: Radius.full,
-              backgroundColor: index > WAVEFORM_BARS - 5 ? alpha(colors.accent, 0.42) : colors.accent,
-            }}
-          />
-        ))}
-      </View>
-      <TouchableOpacity
-        activeOpacity={0.76}
-        disabled={isBusy}
-        onPress={() => void stopRecording()}
-        accessibilityRole="button"
-        accessibilityLabel="Stop and review recording"
-        accessibilityHint="Stops recording and opens playback review"
-        style={[styles.stopButton, { backgroundColor: colors.text, opacity: isBusy ? 0.55 : 1 }]}
-      >
-        <StopCircleIcon size={20} color={colors.background} weight="fill" />
-        <Text style={[styles.stopButtonText, { color: colors.background }]}>Stop & review</Text>
-      </TouchableOpacity>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+      <VoiceRecordingPanel
+        elapsedMs={activeDurationMs}
+        waveform={waveform}
+        isBusy={isBusy}
+        onStop={() => void stopRecording()}
+        colors={colors}
+      />
     </Animated.View>
   );
 
   const renderReview = () => {
-    const progress = recordedDurationMs > 0 ? Math.min(1, playbackMs / recordedDurationMs) : 0;
     return (
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.stateContent}>
-        <Text style={[styles.kicker, { color: colors.textMuted }]}>READY TO REVIEW</Text>
-        <Text style={[styles.timer, { color: colors.text }]}>{formatRecordingTime(isPlaying ? playbackMs : recordedDurationMs)}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Pause recording playback' : 'Play recording'}
-          onPress={togglePlayback}
-          style={[styles.playbackCard, { backgroundColor: alpha(colors.text, 0.035), borderColor: colors.border }]}
-        >
-          <View style={[styles.playButton, { backgroundColor: alpha(colors.accent, 0.14) }]}>
-            {isPlaying
-              ? <PauseIcon size={20} color={colors.accent} weight="fill" />
-              : <PlayIcon size={20} color={colors.accent} weight="fill" />}
-          </View>
-          <View style={styles.reviewWaveform}>
-            {waveform.slice(0, 19).map((bar, index) => (
-              <View
-                key={index}
-                style={{
-                  flex: 1,
-                  height: 6 + bar * 24,
-                  borderRadius: Radius.full,
-                  backgroundColor: index / 19 <= progress ? colors.accent : alpha(colors.text, 0.16),
-                }}
-              />
-            ))}
-          </View>
-          <Text style={[styles.playbackTime, { color: colors.textMuted }]}>{formatRecordingTime(recordedDurationMs)}</Text>
-        </Pressable>
+      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+        <VoicePlayback
+          isPlaying={isPlaying}
+          playbackMs={playbackMs}
+          durationMs={recordedDurationMs}
+          waveform={waveform}
+          onToggle={() => void togglePlayback()}
+          colors={colors}
+        />
 
         {demoMode && showTranscript ? (
-          <View style={styles.transcriptBlock}>
-            <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'TRANSCRIPT' : 'OPTIONAL NOTE'}</Text>
-            <TextInput
+          <View style={voiceSheetStyles.transcriptBlock}>
+            <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'TRANSCRIPT' : 'OPTIONAL NOTE'}</Text>
+            <Input
               value={transcript}
               onChangeText={setTranscript}
               placeholder="Add a few words about what you said…"
-              placeholderTextColor={colors.textHint}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
               multiline
               autoFocus
-              keyboardAppearance={isDark ? 'dark' : 'light'}
-              style={[styles.transcriptInput, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}
+              style={styles.transcriptInput}
             />
           </View>
         ) : demoMode ? (
           <TouchableOpacity
-            activeOpacity={0.72}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={demoMode ? 'Edit transcript' : 'Add a note'}
             accessibilityHint="Opens the keyboard and a text field"
             onPress={() => setShowTranscript(true)}
             style={styles.transcriptLink}
           >
-            <PencilSimpleIcon size={16} color={colors.textMuted} weight="regular" />
+            <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="regular" />
             <Text style={[styles.transcriptLinkText, { color: colors.textMuted }]}>{demoMode ? 'Edit transcript' : 'Add a note'}</Text>
           </TouchableOpacity>
         ) : null}
 
         {!demoMode ? (
-          <Text style={[styles.disclosure, { color: colors.textMuted }]}>When you send, OpenAI turns your recording into text. The saved text can guide Companion and future readings.</Text>
+          <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>When you send, OpenAI turns your recording into text. The saved text can guide Companion and future readings.</Text>
         ) : null}
 
-        <View style={styles.reviewActions}>
+        <View style={voiceSheetStyles.reviewActions}>
+          <VoiceDiscardButton onPress={() => void discard()} colors={colors} />
           <TouchableOpacity
-            activeOpacity={0.72}
-            accessibilityRole="button"
-            accessibilityLabel="Discard recording"
-            accessibilityHint="Deletes this recording from this device"
-            onPress={() => void discard()}
-            style={[styles.secondaryButton, { borderColor: colors.border }]}
-          >
-            <TrashIcon size={17} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.76}
+            activeOpacity={PressOpacity.default}
             disabled={isBusy}
             accessibilityRole="button"
             accessibilityLabel="Send voice check-in"
@@ -873,7 +779,7 @@ export function VoiceCheckInSheet({
                 color={colors.accent}
               />
             ) : (
-              <CheckIcon size={17} color={colors.background} weight="bold" />
+              <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />
             )}
             <Text style={[styles.sendButtonText, { color: isSending ? colors.text : colors.background }]}>{isSending ? 'Saving…' : 'Send'}</Text>
           </TouchableOpacity>
@@ -883,8 +789,8 @@ export function VoiceCheckInSheet({
   };
 
   const renderSaved = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.stateContent}>
-      <View style={[styles.resultIcon, { backgroundColor: alpha(colors.success, 0.12), borderColor: alpha(colors.success, 0.24) }]}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+      <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.success, 0.12), borderColor: alpha(colors.success, 0.24) }]}>
         <DrawnCheck
           visible
           playKey={savePlayKey}
@@ -894,24 +800,21 @@ export function VoiceCheckInSheet({
           testID={savePlayKey > 0 ? 'voice-save-check-draw' : 'voice-save-check-static'}
         />
       </View>
-      <Text style={[styles.title, { color: colors.text }]}>{demoMode ? 'Simulated save complete' : 'Check-in saved'}</Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>
+      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>{demoMode ? 'Simulated save complete' : 'Check-in saved'}</Text>
+      <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         {demoMode
           ? 'Demo mode did not create a file or upload anything.'
           : 'Your transcript is saved. You can review, edit, or delete it below.'}
       </Text>
       {!demoMode && selectedCheckIn ? (
-        <View style={styles.transcriptBlock}>
-          <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>TRANSCRIPT · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
+        <View style={voiceSheetStyles.transcriptBlock}>
+          <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>TRANSCRIPT · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
           {isEditingTranscript ? (
-            <TextInput
+            <Input
               value={transcript}
               onChangeText={setTranscript}
               multiline
-              keyboardAppearance={isDark ? 'dark' : 'light'}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              style={[styles.transcriptInput, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}
+              style={styles.transcriptInput}
             />
           ) : (
             <Text style={[styles.savedTranscript, { color: colors.text }]}>{selectedCheckIn.transcript}</Text>
@@ -923,10 +826,10 @@ export function VoiceCheckInSheet({
               accessibilityLabel={isEditingTranscript ? 'Save transcript changes' : 'Edit saved transcript'}
               disabled={isBusy}
               onPress={() => isEditingTranscript ? void saveTranscriptEdit() : setIsEditingTranscript(true)}
-              style={[styles.secondaryButton, { borderColor: colors.border }]}
+              style={[voiceSheetStyles.secondaryButton, { borderColor: colors.border }]}
             >
-              <PencilSimpleIcon size={16} color={colors.textMuted} weight="regular" />
-              <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>{isEditingTranscript ? 'Save changes' : 'Edit'}</Text>
+              <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="regular" />
+              <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.textMuted }]}>{isEditingTranscript ? 'Save changes' : 'Edit'}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
@@ -934,80 +837,62 @@ export function VoiceCheckInSheet({
               accessibilityHint="Deletes this transcript from future context"
               disabled={isBusy}
               onPress={() => void removeSavedCheckIn()}
-              style={[styles.secondaryButton, { borderColor: colors.border }]}
+              style={[voiceSheetStyles.secondaryButton, { borderColor: colors.border }]}
             >
-              <TrashIcon size={16} color={colors.error} weight="regular" />
-              <Text style={[styles.secondaryButtonText, { color: colors.error }]}>Delete</Text>
+              <TrashIcon size={IconSize.md} color={colors.error} weight="regular" />
+              <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.error }]}>Delete</Text>
             </TouchableOpacity>
           </View>
-          <Text style={[styles.retentionNote, { color: colors.textHint }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
+          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
         </View>
       ) : null}
-      <TouchableOpacity
-        activeOpacity={0.76}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        label="Done"
         accessibilityLabel="Close saved check-in"
         onPress={() => void closeSheet()}
-        style={[styles.primaryButton, { backgroundColor: colors.accent }]}
-      >
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>Done</Text>
-      </TouchableOpacity>
+        style={voiceSheetStyles.primaryButton}
+      />
     </Animated.View>
   );
 
   const renderError = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)} style={styles.stateContent}>
-      <View style={[styles.resultIcon, { backgroundColor: alpha(colors.error, 0.1), borderColor: alpha(colors.error, 0.22) }]}>
-        <WarningCircleIcon size={28} color={colors.error} weight="regular" />
-      </View>
-      <Text style={[styles.title, { color: colors.text }]}>
-        {errorKind === 'microphone'
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+      <VoiceErrorPanel
+        title={errorKind === 'microphone'
           ? 'Microphone unavailable'
           : errorKind === 'recording'
             ? 'Recording interrupted'
             : 'Couldn’t send check-in'}
-      </Text>
-      <Text accessibilityRole="alert" style={[styles.body, { color: colors.textMuted }]}>{errorMessage}</Text>
-      <TouchableOpacity
-        activeOpacity={0.76}
-        accessibilityRole="button"
-        accessibilityLabel={errorKind === 'send' ? 'Try sending again' : 'Return to voice check-in'}
-        onPress={retryAfterError}
-        style={[styles.primaryButton, { backgroundColor: colors.accent }]}
-      >
-        <ArrowCounterClockwiseIcon size={18} color={colors.background} weight="bold" />
-        <Text style={[styles.primaryButtonText, { color: colors.background }]}>
-          {recordedDurationMs > 0 ? 'Review & retry' : 'Try again'}
-        </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        activeOpacity={0.72}
-        accessibilityRole="button"
-        accessibilityLabel="Discard failed recording"
-        onPress={() => void discard()}
-        style={styles.textButton}
-      >
-        <Text style={[styles.textButtonLabel, { color: colors.textMuted }]}>Discard recording</Text>
-      </TouchableOpacity>
+        message={errorMessage}
+        canReview={recordedDurationMs > 0}
+        retryAccessibilityLabel={errorKind === 'send' ? 'Try sending again' : 'Return to voice check-in'}
+        onRetry={retryAfterError}
+        onDiscard={() => void discard()}
+        colors={colors}
+      />
     </Animated.View>
   );
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
-      <View style={styles.modalRoot}>
+      <View style={voiceSheetStyles.modalRoot}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close voice check-in"
           onPress={() => void closeSheet()}
-          style={[styles.backdrop, { backgroundColor: alpha('#000000', isDark ? 0.46 : 0.28) }]}
+          style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
           <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(280)}
+            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
             accessibilityViewIsModal
             style={[
-              styles.sheet,
+              voiceSheetStyles.sheet,
               {
                 width: '100%',
                 maxWidth: ADAPTIVE_SHEET_MEASURE,
@@ -1019,27 +904,18 @@ export function VoiceCheckInSheet({
               },
             ]}
           >
-            <View style={styles.sheetHeader}>
-              <View>
-                <Text style={[styles.sheetEyebrow, { color: colors.textMuted }]}>VOICE CHECK-IN</Text>
-                {demoMode ? (
-                  <Text style={[styles.demoLabel, { color: colors.accent }]}>DEMO · MICROPHONE OFF</Text>
-                ) : null}
-              </View>
-              <RoundIconButton
-                label="Close voice check-in"
-                hint="Keeps the current draft available while this screen stays open"
-                onPress={() => void closeSheet()}
-                color={colors.text}
-                backgroundColor={alpha(colors.text, 0.06)}
-              >
-                <XIcon size={18} color={colors.textMuted} weight="regular" />
-              </RoundIconButton>
-            </View>
+            <VoiceSheetHeader
+              title="VOICE CHECK-IN"
+              demoMode={demoMode}
+              closeLabel="Close voice check-in"
+              closeHint="Keeps the current draft available while this screen stays open"
+              onClose={() => void closeSheet()}
+              colors={colors}
+            />
 
             <ScrollView
-              style={styles.sheetScroll}
-              contentContainerStyle={styles.sheetScrollContent}
+              style={voiceSheetStyles.sheetScroll}
+              contentContainerStyle={voiceSheetStyles.sheetScrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               bounces={false}
@@ -1050,7 +926,7 @@ export function VoiceCheckInSheet({
               {phase === 'saved' && renderSaved()}
               {phase === 'error' && renderError()}
 
-              <Text style={[styles.privacyLine, { color: colors.textHint }]}>
+              <Text style={[voiceSheetStyles.privacyLine, { color: colors.textMuted }]}>
                 {demoMode ? 'Demo · microphone and network off' : 'Audio removed after saving · transcript stays until you delete it'}
               </Text>
             </ScrollView>
@@ -1063,135 +939,16 @@ export function VoiceCheckInSheet({
 }
 
 const styles = StyleSheet.create({
-  modalRoot: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill },
-  sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['6'],
-    paddingTop: Spacing['4'],
-    overflow: 'hidden',
-  },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetScroll: { flexShrink: 1 },
-  sheetScrollContent: { paddingBottom: Spacing['1'] },
-  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: 11, letterSpacing: 1.35 },
-  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: 10, letterSpacing: 0.65, marginTop: 3 },
-  roundButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stateContent: { alignItems: 'center', paddingTop: Spacing['3'], gap: Spacing['3'] },
-  micWell: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing['1'],
-  },
-  resultIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing['1'],
-  },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: 30, textAlign: 'center' },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: 21, textAlign: 'center', maxWidth: 310 },
-  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: 11, letterSpacing: 1.4 },
-  recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
-  liveDot: { width: 7, height: 7, borderRadius: Radius.full },
-  timer: { fontFamily: FontFamily.monoMedium, fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'], letterSpacing: -0.7 },
-  waveform: {
-    width: '100%',
-    height: 72,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['4'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  primaryButton: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['1'],
-  },
-  primaryButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
-  stopButton: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  stopButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
-  playbackCard: {
-    width: '100%',
-    minHeight: 68,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['3'],
-    gap: Spacing['3'],
-  },
-  playButton: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
-  reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  playbackTime: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
-  transcriptBlock: { width: '100%', gap: Spacing['2'] },
   historyBlock: { width: '100%', gap: Spacing['2'], marginTop: Spacing['2'] },
   historyRow: { width: '100%', minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
   historyText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.sm },
   historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
-  disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: 18, textAlign: 'center', maxWidth: 320 },
-  savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: 21, padding: Spacing['3'] },
+  savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
-  retentionNote: { fontFamily: FontFamily.body, fontSize: 11, lineHeight: 16 },
-  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: 10, letterSpacing: 1 },
-  transcriptInput: {
-    width: '100%',
-    minHeight: 92,
-    maxHeight: 132,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['3'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: 21,
-    textAlignVertical: 'top',
-  },
+  retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.micro, lineHeight: Leading[16] },
+  transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
   transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  reviewActions: { width: '100%', flexDirection: 'row', gap: Spacing['2'] },
-  secondaryButton: {
-    minHeight: 50,
-    paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  secondaryButtonText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   sendButton: {
     flex: 1,
     minHeight: 50,
@@ -1202,7 +959,4 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   sendButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
-  textButton: { minHeight: 44, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
-  textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  privacyLine: { fontFamily: FontFamily.ui, fontSize: 10, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: 0.2 },
 });

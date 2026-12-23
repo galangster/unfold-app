@@ -30,9 +30,10 @@ describe('PR4 onboarding de-slop', () => {
       );
       const advanceControl = block.slice(0, block.indexOf('<View style={{ width: 40, height: 40 }} />'));
 
-      expect(advanceControl).toContain('backgroundColor: colors.accent');
-      expect(advanceControl).toContain('color: colors.background');
-      expect(advanceControl).toContain('accessibilityRole="button"');
+      // The shared Button's primary variant owns the fill, ink and role.
+      expect(advanceControl).toContain('<Button');
+      expect(advanceControl).toContain('shape="pill"');
+      expect(advanceControl).not.toContain('variant=');
       // It must still be one control that says Continue / Create.
       expect(advanceControl).toContain("{isLastStep ? 'Create' : 'Continue'}");
     });
@@ -45,13 +46,13 @@ describe('PR4 onboarding de-slop', () => {
   describe('#18 — one selection-state vocabulary', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    it('uses a single accent tint for selected option surfaces (aligned with chips at 0.18)', () => {
-      expect(source).toContain('const selectedAccentSurface = (accent: string, opacity = 0.18)');
+    it('uses a single accent tint for selected option surfaces (light enough to hold 4.5:1 for accent titles)', () => {
+      expect(source).toContain('const selectedAccentSurface = (accent: string, opacity = 0.1)');
     });
 
     it('turns selected option-card titles to the accent (accent border + tinted fill + accent text)', () => {
       // Every selected option title resolves to colors.accent.
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{opt.label}');
+      expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : colors.text }]}>{label}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{type.name}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{subject.name}');
       expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{option.label}');

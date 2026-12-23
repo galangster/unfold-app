@@ -15,8 +15,8 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Duration, Spring, Loop, Narrative } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
 
@@ -38,10 +38,10 @@ interface TypewriterTextProps {
   highlightColor?: string;
 }
 
-const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: 25, letterSpacing: -0.15 };
+const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], letterSpacing: Tracking.snug };
 
 const COLOR_FADE_DELAY_MS = 50;
-const COLOR_FADE_MS = 600;
+const COLOR_FADE_MS = Narrative.reveal;
 /** The entrance ends with its delayed color fade. */
 const ENTRANCE_SETTLE_MS = COLOR_FADE_DELAY_MS + COLOR_FADE_MS;
 
@@ -93,16 +93,12 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
       easing: Easing.out(Easing.cubic),
     });
     translateY.value = withTiming(0, {
-      duration: 180,
+      duration: Duration.fast,
       easing: Easing.out(Easing.cubic),
     });
 
     // Scale spring
-    scale.value = withSpring(1, {
-      damping: 19,
-      stiffness: 220,
-      mass: 0.4,
-    });
+    scale.value = withSpring(1, Spring.snappy);
 
     // Golden glow → normal text color
     colorProgress.value = withDelay(
@@ -116,8 +112,8 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
         800,
         withRepeat(
           withSequence(
-            withTiming(0.6, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
-            withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
+            withTiming(0.6, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+            withTiming(1, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
           ),
           -1,
           false,

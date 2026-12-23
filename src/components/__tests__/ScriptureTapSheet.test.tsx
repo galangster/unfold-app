@@ -69,35 +69,8 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    body: 'Body',
-    ui: 'System',
-    uiMedium: 'System-Medium',
-    uiSemiBold: 'System-Semibold',
-  },
-  FontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '4xl': 36 },
-  LineHeight: { tight: 1.2, normal: 1.5 },
-}));
-
-jest.mock('@/constants/radius', () => ({
-  Radius: { md: 12, lg: 16, '2xl': 28 },
-}));
-
-jest.mock('@/constants/spacing', () => ({
-  Spacing: {
-    '2': 8,
-    '3': 12,
-    '4': 16,
-    '5': 20,
-    '8': 32,
-    '10': 40,
-    '12': 48,
-  },
-}));
-
 jest.mock('@/constants/animations', () => ({
-  Duration: { fast: 120, normal: 220 },
+  Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
 
@@ -598,12 +571,11 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(source).toContain('react-native-gesture-handler');
     expect(source).toContain('GestureHandlerRootView');
     expect(source).toContain('GestureDetector');
-    expect(source).toContain('Gesture.Pan()');
+    expect(source).toContain('useSheetDrag(motion, dismissBySwipe, { verticalOnly: true })');
     expect(source).toContain('testID="scripture-sheet-swipe-dismiss-region"');
-    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetAnimatedStyle,/);
-    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetAnimatedStyle,/s);
+    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetMotionStyle,/);
+    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetMotionStyle,/s);
     expect(source).toMatch(/<GestureDetector gesture=\{panGesture\}>[\s\S]*scripture-sheet-swipe-dismiss-region[\s\S]*<\/GestureDetector>[\s\S]*<ScrollView/);
-    expect(source).toMatch(/translationY > SWIPE_DISMISS_THRESHOLD \|\| e\.velocityY > SWIPE_DISMISS_VELOCITY/);
   });
 });
 

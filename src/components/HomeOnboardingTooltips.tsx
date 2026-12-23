@@ -11,10 +11,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
@@ -24,13 +24,16 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
   TAB_BAR_HORIZONTAL_PADDING,
   TAB_BAR_ROW_PADDING_TOP,
   tabBarRowPaddingBottom,
   VISIBLE_TAB_GROUPS,
 } from '@/lib/visible-tabs';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -299,8 +302,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
   const isLastStep = stepIndex === availableSteps.length - 1;
   const tooltipBg = colors.backgroundElevated;
-  const tooltipBodyColor = isDark ? 'rgba(245, 240, 235, 0.74)' : colors.textMuted;
-  const tooltipBorder = isDark ? 'rgba(245, 240, 235, 0.14)' : 'rgba(28, 23, 16, 0.08)';
+  const tooltipBodyColor = colors.textMuted;
+  const tooltipBorder = colors.border;
   const spotlightStroke = isDark ? 'rgba(220, 180, 96, 0.62)' : 'rgba(139, 99, 32, 0.34)';
   const spotlightHalo = isDark ? 'rgba(220, 180, 96, 0.14)' : 'rgba(139, 99, 32, 0.10)';
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
@@ -370,7 +373,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <Defs>
             <Mask id="spotlightMask">
               {/* White = backdrop visible (dimmed) */}
-              <Rect x="0" y="0" width={screenW} height={screenH} fill="white" />
+              <Rect x="0" y="0" width={screenW} height={screenH} fill={Fixed.white} />
               {/* Feathered rectangular hole — concentric rects */}
               <Rect
                 x={spotX - FEATHER_SIZE}
@@ -378,7 +381,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 2}
                 height={spotH + FEATHER_SIZE * 2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.6}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.2"
               />
               <Rect
@@ -387,7 +390,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 1.2}
                 height={spotH + FEATHER_SIZE * 1.2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.3}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.3"
               />
               <Rect
@@ -396,7 +399,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 0.6}
                 height={spotH + FEATHER_SIZE * 0.6}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.15}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.4"
               />
               {/* Solid hole matching target bounds */}
@@ -407,7 +410,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW}
                 height={spotH}
                 rx={stepTuning.cornerRadius}
-                fill="black"
+                fill={Fixed.black}
               />
             </Mask>
           </Defs>
@@ -416,7 +419,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
             y="0"
             width={screenW}
             height={screenH}
-            fill={`rgba(0, 0, 0, ${BACKDROP_OPACITY})`}
+            fill={alpha(Fixed.black, BACKDROP_OPACITY)}
             mask="url(#spotlightMask)"
           />
           <Rect
@@ -445,7 +448,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       {/* Tooltip card */}
       <Animated.View
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? 100 : 0)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
@@ -486,10 +489,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.uiSemiBold,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.text,
-            letterSpacing: -0.2,
-            marginBottom: 4,
+            letterSpacing: Tracking.snug,
+            marginBottom: Spacing[1],
           }}
         >
           {step.title}
@@ -497,10 +500,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.ui,
-            fontSize: 13,
+            fontSize: FontSize.footnote,
             color: tooltipBodyColor,
-            lineHeight: 18,
-            marginBottom: 14,
+            lineHeight: Leading[18],
+            marginBottom: Spacing['3.5'],
           }}
         >
           {step.message}
@@ -517,9 +520,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                     backgroundColor:
                       index === stepIndex
                         ? colors.accent
-                        : isDark
-                          ? 'rgba(245, 240, 235, 0.15)'
-                          : 'rgba(28, 23, 16, 0.10)',
+                        : colors.buttonBackgroundPressed,
                     width: index === stepIndex ? 14 : 5,
                   },
                 ]}
@@ -530,7 +531,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <View style={styles.actionsRow}>
             {!isLastStep && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
@@ -539,31 +540,21 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 13,
-                    color: colors.textSubtle,
+                    fontSize: FontSize.footnote,
+                    color: colors.textMuted,
                   }}
                 >
                   Skip
                 </Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              activeOpacity={0.7}
+            <Button
+              size="sm"
+              haptic={false}
+              label={isLastStep ? 'Got it' : 'Next'}
               onPress={handleNext}
-              accessibilityRole="button"
-              accessibilityLabel={isLastStep ? 'Got it' : 'Next'}
-              style={[styles.nextButton, { backgroundColor: colors.accent }]}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: 13,
-                  color: colors.background,
-                }}
-              >
-                {isLastStep ? 'Got it' : 'Next'}
-              </Text>
-            </TouchableOpacity>
+              hitSlop={8}
+            />
           </View>
         </View>
       </Animated.View>
@@ -577,7 +568,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           view, the entering animation could overwrite the animated opacity. */}
       <Animated.View style={[StyleSheet.absoluteFill, overlayFadeStyle]} pointerEvents={closing ? 'none' : 'box-none'}>
         {waitingForReveal ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0, 0, 0, ${BACKDROP_OPACITY})` }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(Fixed.black, BACKDROP_OPACITY) }]} />
         ) : (
           overlay
         )}
@@ -598,9 +589,9 @@ const styles = StyleSheet.create({
   tooltipCard: {
     position: 'absolute',
     overflow: 'visible',
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing[5],
     paddingTop: Spacing['4'],
-    paddingBottom: 14,
+    paddingBottom: Spacing['3.5'],
     ...Shadow.lg,
   },
   bottomRow: {
@@ -611,11 +602,11 @@ const styles = StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dot: {
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Radius.full,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -623,12 +614,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   skipButton: {
-    paddingVertical: 6,
+    paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['2'],
-  },
-  nextButton: {
-    paddingHorizontal: 18,
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.sm,
   },
 });

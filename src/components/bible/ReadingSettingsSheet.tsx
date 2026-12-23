@@ -6,9 +6,9 @@ import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
@@ -50,8 +50,8 @@ export function ReadingSettingsSheet({
   const updateUser = useUnfoldStore((state) => state.updateUser);
   const readerBrightness = useReaderBrightness();
 
-  const blockBackground = isDark ? 'rgba(245, 240, 235, 0.055)' : 'rgba(28, 23, 16, 0.045)';
-  const selectedBackground = isDark ? 'rgba(245, 240, 235, 0.16)' : 'rgba(28, 23, 16, 0.10)';
+  const blockBackground = colors.fillSubtle;
+  const selectedBackground = colors.fillSelected;
 
   return (
     <ReaderBottomSheet
@@ -83,7 +83,7 @@ export function ReadingSettingsSheet({
           <Text style={[styles.groupTitle, { color: colors.text }]}>Bible</Text>
 
           <View style={styles.controlGroup}>
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Line height</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Line height</Text>
             <View style={[styles.segmentRow, stackLineHeightOptions && styles.segmentRowStacked]}>
               {LINE_HEIGHT_OPTIONS.map((option) => {
                 const selected = settings.lineHeightMultiplier === option.value;
@@ -97,7 +97,7 @@ export function ReadingSettingsSheet({
                         borderColor: selected ? colors.borderStrong : colors.border,
                       },
                     ]}
-                    activeOpacity={0.72}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => updateSettings({ lineHeightMultiplier: option.value })}
                     accessibilityRole="button"
                     accessibilityLabel={`${option.label} line height`}
@@ -113,7 +113,7 @@ export function ReadingSettingsSheet({
           </View>
 
           <View style={styles.controlGroup}>
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Translation</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Translation</Text>
             <View style={styles.segmentRowCompact}>
               {TRANSLATION_OPTIONS.map((translation) => {
                 const selected = settings.translation === translation;
@@ -127,7 +127,7 @@ export function ReadingSettingsSheet({
                         borderColor: selected ? colors.borderStrong : colors.border,
                       },
                     ]}
-                    activeOpacity={0.72}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => updateSettings({ translation })}
                     accessibilityRole="button"
                     accessibilityLabel={`${translation} translation`}
@@ -157,7 +157,7 @@ export function ReadingSettingsSheet({
             useCrossTabBack return to the Bible tab on back. */}
         <ReaderLibraryRow
           label="All settings"
-          icon={<GearSixIcon size={18} color={colors.text} weight="regular" />}
+          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight="regular" />}
           testID="reader-all-settings-row"
           onPress={() => {
             onClose();
@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
   translationText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
 });

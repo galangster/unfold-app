@@ -121,7 +121,7 @@ describe('Companion action row chrome', () => {
     expect(actionsSource).toContain('const PRESS_SCALE = 0.96');
     expect(actionsSource).toContain('duration: Duration.fast');
     expect(actionsSource).toContain('easing: Ease.out');
-    expect(actionsSource).toContain('duration: 300, dampingRatio: 1');
+    expect(actionsSource).toContain('SpringConfig.standard');
     expect(actionsSource).toContain('[1, 0.25]');
     expect(actionsSource).toContain('[0.25, 1]');
     expect(actionsSource).toContain('[0, 4]');

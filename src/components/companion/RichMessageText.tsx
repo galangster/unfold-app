@@ -14,7 +14,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -343,9 +343,9 @@ function MessageLine({
                 lineHeight: FontSize.sm * 1.8,
                 color: colors.accent,
                 backgroundColor: alpha(colors.accent, flashKey === key ? 0.30 : 0.10),
-                borderRadius: 6,
-                paddingHorizontal: 6,
-                paddingVertical: 4,
+                borderRadius: Radius.tag,
+                paddingHorizontal: Spacing['1.5'],
+                paddingVertical: Spacing[1],
               }}
             >
               {VERSE_PILL_PAD}{seg.reference}{VERSE_PILL_PAD}
@@ -426,7 +426,7 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
               <Text style={{
                 fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
                 fontSize: FontSize.lg,
-                lineHeight: 24,
+                lineHeight: Leading[24],
                 color: colors.text,
               }}>
                 {block.content}
@@ -442,7 +442,7 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
               style={{
                 paddingHorizontal: Spacing['3'],
                 paddingVertical: Spacing['2'],
-                marginVertical: 4,
+                marginVertical: Spacing[1],
                 borderRadius: Radius.sm,
                 backgroundColor: alpha(colors.accent, 0.05),
                 borderTopWidth: StyleSheet.hairlineWidth,

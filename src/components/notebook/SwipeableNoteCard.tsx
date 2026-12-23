@@ -16,12 +16,15 @@ import {
   FolderSimpleIcon,
   TrashIcon,
 } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { NoteCard } from './NoteCard';
 import type { Note } from '@/lib/store';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
 
 const ACTION_WIDTH = 56;
 
@@ -159,41 +162,41 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
         <Animated.View style={[styles.actionsContainer, { width: totalActionsWidth }, actionsStyle]}>
           <TouchableOpacity
             onPress={handleShare}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Share note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.accent }]}>
-              <ArrowUpRightIcon size={17} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Share</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Share</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleMove}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Move note ${note.title} to folder`}
           >
             <View style={[styles.actionCircle, { backgroundColor: alpha(colors.text, 0.18) }]}>
-              <FolderSimpleIcon size={17} color={colors.text} weight="regular" />
+              <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Move</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Move</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleDelete}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Delete note ${note.title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={17} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Delete</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Delete</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -230,8 +233,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 10, // match NoteCard's marginBottom
     overflow: 'hidden',
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
+    borderTopRightRadius: Radius.card,
+    borderBottomRightRadius: Radius.card,
   },
   actionsContainer: {
     flex: 1,
@@ -241,20 +244,20 @@ const styles = StyleSheet.create({
   actionButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 4,
+    gap: Spacing['1.5'],
+    paddingVertical: Spacing[1],
   },
   actionCircle: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: FontSize.micro,
+    lineHeight: Leading[14],
     textAlign: 'center',
     flexShrink: 1,
   },

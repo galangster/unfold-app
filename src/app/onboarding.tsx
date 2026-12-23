@@ -12,7 +12,6 @@ import {
   LayoutAnimation,
   Keyboard,
   ActivityIndicator,
-  Dimensions,
   StyleSheet,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
@@ -35,18 +34,17 @@ import Animated, {
   FadeIn,
   FadeOut,
   useReducedMotion,
-  type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, CloudIcon, ShieldIcon, ShieldCheckIcon, SpeakerHighIcon, LockIcon, GavelIcon } from '@/components/icons';
+import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, LockIcon, GavelIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
-import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Loop, Narrative, beat } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -59,13 +57,8 @@ import { isVoiceCheckInsEnabled } from '@/lib/voice-feature';
 import { useUnfoldStore, flushUnfoldStorePersistAsync, UserProfile, BibleTranslation, ThemeCategory, DevotionalType, WritingTone, ContentDepth, FaithBackground, LifeStage, RelationshipWithGod, BibleFrequency } from '@/lib/store';
 import { generateAdaptiveQuestion, generateDiagnosticQuestions, generateMirrorBackText, type MirrorBackContent } from '@/lib/devotional-service';
 import { onboardingMirrorBackReflection } from '@/lib/mirror-back-fallback';
-import { THEME_CATEGORIES, DEVOTIONAL_TYPES, BIBLICAL_CHARACTERS, BIBLE_BOOKS_FOR_STUDY, ThemeCategoryInfo, DevotionalTypeInfo, getThemeById, getDevotionalTypeById } from '@/constants/devotional-types';
-import {
-  pickRandomFromArray,
-  pickRandomVariation,
-  getRandomDurationSubtext,
-  getRandomReadingSubtext,
-} from '@/constants/onboarding-questions';
+import { THEME_CATEGORIES, DEVOTIONAL_TYPES, BIBLICAL_CHARACTERS, BIBLE_BOOKS_FOR_STUDY } from '@/constants/devotional-types';
+import { pickRandomFromArray } from '@/constants/onboarding-questions';
 import {
   getOfferings,
   purchasePackage,
@@ -172,6 +165,11 @@ import type { DevotionalLength } from '@/lib/series-length';
 import { useChapteredSeriesSwitch } from '@/hooks/useChapteredSeriesEnabled';
 import { useFrozenWhile } from '@/hooks/useFrozenWhile';
 import { trialLabelToDays } from '@/lib/trial-reminder-copy';
+import { DarkColors } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { OptionCard } from '@/components/ui/OptionCard';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
 // the quiet layers legible: welcome letter copy + "Tap anywhere", and the
@@ -187,6 +185,9 @@ const ONBOARDING_MIRROR_VERSE_EXCLUSION: ReadonlyArray<ExclusionZone> = [
 ];
 
 // Slow-pulsing text — opacity breathes in and out gently
+/** Lowest fade that keeps muted text above 4.5:1 on the dark page. */
+const PULSE_TEXT_FLOOR = 0.8;
+
 function PulsingText({ text, style }: { text: string; style: any }) {
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
@@ -198,8 +199,8 @@ function PulsingText({ text, style }: { text: string; style: any }) {
     }
     opacity.value = withRepeat(
       withSequence(
-        withTiming(0.3, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
+        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
       false,
@@ -268,7 +269,7 @@ const DEFAULT_SCRIPTURES = [
 // One selection-state vocabulary: selected option controls share accent border +
 // accent-tinted fill (this surface) + accent text. Keep the default tint aligned
 // with the chip/pill controls (alpha 0.18) so every selected control matches.
-const selectedAccentSurface = (accent: string, opacity = 0.18) => alpha(accent, opacity);
+const selectedAccentSurface = (accent: string, opacity = 0.1) => alpha(accent, opacity);
 
 // Long-text inputs hit INPUT_LIMITS.LONG_TEXT.max silently — nothing told the
 // user they were close to being cut off. Once the remaining budget drops to
@@ -308,7 +309,7 @@ function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: Theme
   const [isPressed, setIsPressed] = useState(false);
 
   return (
-    <TouchableOpacity activeOpacity={1}
+    <TouchableOpacity activeOpacity={PressOpacity.none}
       onPress={onPress}
       onPressIn={() => setIsPressed(true)}
       onPressOut={() => setIsPressed(false)}
@@ -320,7 +321,7 @@ function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: Theme
             backgroundColor: isSelected
               ? selectedAccentSurface(colors.accent)
               : isPressed
-                ? selectedAccentSurface(colors.accent, 0.10)
+                ? selectedAccentSurface(colors.accent)
                 : colors.inputBackground,
             borderColor: isSelected ? colors.accent : isPressed ? alpha(colors.accent, 0.65) : colors.border,
           },
@@ -346,33 +347,33 @@ function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: Theme
 function getIconMap(accent: string): Record<string, React.ReactNode> {
   return {
     // Themes
-    trust: <FingerprintIcon size={18} color={accent} weight="regular" />,
-    courage: <FireIcon size={18} color={accent} weight="regular" />,
-    joy: <SmileyIcon size={18} color={accent} weight="regular" />,
-    lament: <CloudRainIcon size={18} color={accent} weight="regular" />,
-    discipline: <CrosshairIcon size={18} color={accent} weight="regular" />,
-    identity: <FingerprintIcon size={18} color={accent} weight="regular" />,
-    purpose: <CompassIcon size={18} color={accent} weight="regular" />,
-    healing: <HeartIcon size={18} color={accent} weight="regular" />,
-    gratitude: <GiftIcon size={18} color={accent} weight="regular" />,
-    hope: <SparkleIcon size={18} color={accent} weight="regular" />,
-    rest: <MoonIcon size={18} color={accent} weight="regular" />,
-    presence: <EyeIcon size={18} color={accent} weight="regular" />,
-    conviction: <GavelIcon size={18} color={accent} weight="regular" />,
-    surrender: <HandIcon size={18} color={accent} weight="regular" />,
-    justice: <ScalesIcon size={18} color={accent} weight="regular" />,
-    wonder: <BinocularsIcon size={18} color={accent} weight="regular" />,
+    trust: <FingerprintIcon size={IconSize.lg} color={accent} weight="regular" />,
+    courage: <FireIcon size={IconSize.lg} color={accent} weight="regular" />,
+    joy: <SmileyIcon size={IconSize.lg} color={accent} weight="regular" />,
+    lament: <CloudRainIcon size={IconSize.lg} color={accent} weight="regular" />,
+    discipline: <CrosshairIcon size={IconSize.lg} color={accent} weight="regular" />,
+    identity: <FingerprintIcon size={IconSize.lg} color={accent} weight="regular" />,
+    purpose: <CompassIcon size={IconSize.lg} color={accent} weight="regular" />,
+    healing: <HeartIcon size={IconSize.lg} color={accent} weight="regular" />,
+    gratitude: <GiftIcon size={IconSize.lg} color={accent} weight="regular" />,
+    hope: <SparkleIcon size={IconSize.lg} color={accent} weight="regular" />,
+    rest: <MoonIcon size={IconSize.lg} color={accent} weight="regular" />,
+    presence: <EyeIcon size={IconSize.lg} color={accent} weight="regular" />,
+    conviction: <GavelIcon size={IconSize.lg} color={accent} weight="regular" />,
+    surrender: <HandIcon size={IconSize.lg} color={accent} weight="regular" />,
+    justice: <ScalesIcon size={IconSize.lg} color={accent} weight="regular" />,
+    wonder: <BinocularsIcon size={IconSize.lg} color={accent} weight="regular" />,
     // Study types
-    personal_journey: <CompassIcon size={20} color={accent} weight="regular" />,
-    book_study: <BookOpenIcon size={20} color={accent} weight="regular" />,
-    character_study: <UsersIcon size={20} color={accent} weight="regular" />,
-    psalm_journey: <MusicNotesIcon size={20} color={accent} weight="regular" />,
-    beatitudes: <CrownIcon size={20} color={accent} weight="regular" />,
-    fruit_of_spirit: <LeafIcon size={20} color={accent} weight="regular" />,
-    lords_prayer: <ChatCircleIcon size={20} color={accent} weight="regular" />,
-    names_of_god: <FireIcon size={20} color={accent} weight="regular" />,
-    seasons: <CalendarIcon size={20} color={accent} weight="regular" />,
-    parables: <ChatCircleIcon size={20} color={accent} weight="regular" />,
+    personal_journey: <CompassIcon size={IconSize.xl} color={accent} weight="regular" />,
+    book_study: <BookOpenIcon size={IconSize.xl} color={accent} weight="regular" />,
+    character_study: <UsersIcon size={IconSize.xl} color={accent} weight="regular" />,
+    psalm_journey: <MusicNotesIcon size={IconSize.xl} color={accent} weight="regular" />,
+    beatitudes: <CrownIcon size={IconSize.xl} color={accent} weight="regular" />,
+    fruit_of_spirit: <LeafIcon size={IconSize.xl} color={accent} weight="regular" />,
+    lords_prayer: <ChatCircleIcon size={IconSize.xl} color={accent} weight="regular" />,
+    names_of_god: <FireIcon size={IconSize.xl} color={accent} weight="regular" />,
+    seasons: <CalendarIcon size={IconSize.xl} color={accent} weight="regular" />,
+    parables: <ChatCircleIcon size={IconSize.xl} color={accent} weight="regular" />,
   };
 }
 
@@ -602,7 +603,7 @@ function ProgressIndicator({
   const width = useSharedValue(progress);
 
   useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, { duration: 260, easing: Easing.out(Easing.ease) });
+    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Easing.out(Easing.ease) });
   }, [progress, reducedMotion, width]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -619,18 +620,26 @@ function ProgressIndicator({
       accessibilityValue={{ min: 0, max: totalSteps, now: currentStepIndex }}
       style={{
         height: 2,
-        marginHorizontal: 16,
-        borderRadius: 1,
+        marginHorizontal: Spacing[4],
+        borderRadius: Radius.full,
         backgroundColor: alpha(colors.text, 0.08),
         overflow: 'hidden',
       }}
     >
-      <Animated.View style={[{ width: '100%', height: 2, borderRadius: 1, backgroundColor: alpha(colors.text, 0.28), transformOrigin: 'left center' }, barStyle]} />
+      <Animated.View style={[{ width: '100%', height: 2, borderRadius: Radius.full, backgroundColor: alpha(colors.text, 0.28), transformOrigin: 'left center' }, barStyle]} />
     </View>
   );
 }
 
 export default function OnboardingScreen() {
+  return (
+    <AlwaysDarkTheme>
+      <OnboardingFlow />
+    </AlwaysDarkTheme>
+  );
+}
+
+function OnboardingFlow() {
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const { startAt, flow } = useLocalSearchParams<{
@@ -639,7 +648,6 @@ export default function OnboardingScreen() {
   }>();
   const requestedStartStepId = Array.isArray(startAt) ? startAt[0] : startAt;
   const isNewSeriesFlow = (Array.isArray(flow) ? flow[0] : flow) === 'newSeries';
-  const { colors: _themeColors, isDark: _themeIsDark } = useTheme();
   const colors = useOnboardingDarkColors();
   const isDark = true;
   const reducedMotion = useReducedMotion();
@@ -890,10 +898,10 @@ export default function OnboardingScreen() {
       // Screen 3: wait a beat, then gently wake particles and drift upward
       // Delay prevents the visual "jump" at transition
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.5, { duration: 4000, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 600);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-2.5, { duration: 5000, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 1200);
     } else if (currentStepId === 'hook') {
       // Reset everything for Screen 1
@@ -901,19 +909,19 @@ export default function OnboardingScreen() {
       chaosDrift.value = 0;
     } else if (currentStepId === 'shockStat') {
       // Shock stat: particles slow to near-still immediately, drift stops
-      chaosSpeed.value = withTiming(0.08, { duration: 800, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
+      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
       // When 11% reveals (~3000ms), freeze particles completely
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.01, { duration: 1000, easing: Easing.out(Easing.cubic) });
+        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
       }, 3000);
     } else if (currentStepId === 'growthGraph') {
       // Screen 10: hope arriving — particles begin slow warm drift upward
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.4, { duration: 3000, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Easing.out(Easing.quad) });
       }, 800);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-1.5, { duration: 4000, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 1500);
     }
   }, [currentStepId]);
@@ -1147,17 +1155,17 @@ export default function OnboardingScreen() {
     }
 
     ripple1.value = withRepeat(
-      withTiming(1, { duration: 1700, easing: Easing.out(Easing.ease) }),
+      withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }),
       -1,
       false
     );
     ripple2.value = withDelay(
       550,
-      withRepeat(withTiming(1, { duration: 1700, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
     );
     ripple3.value = withDelay(
       1100,
-      withRepeat(withTiming(1, { duration: 1700, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
     );
   }, [isLoadingAdaptive, reducedMotion, ripple1, ripple2, ripple3]);
 
@@ -1862,8 +1870,8 @@ export default function OnboardingScreen() {
       });
 
       // Reset particle + animation state when navigating back
-      chaosSpeed.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: 600, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
+      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
       setShowStillWord(false);
       setScreenReady(false);
 
@@ -2015,7 +2023,7 @@ export default function OnboardingScreen() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2042,7 +2050,7 @@ export default function OnboardingScreen() {
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
                 <PulsingText
                   text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
                 />
               </View>
             </View>
@@ -2061,7 +2069,7 @@ export default function OnboardingScreen() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2079,11 +2087,11 @@ export default function OnboardingScreen() {
                 lastWordPause={800}
                 onLastWordStart={() => {
                   // Pause starts — slow particles down as tension builds
-                  chaosSpeed.value = withTiming(0.15, { duration: 1000, easing: Easing.out(Easing.cubic) });
+                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
                   // Freeze + haptic when "still." actually appears (after the pause + a beat)
                   setTimeout(() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    chaosSpeed.value = withTiming(0.02, { duration: 400, easing: Easing.out(Easing.cubic) });
+                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
                   }, 1800); // well after lastWordPause so "still." is fully visible when freeze hits
                 }}
                 onComplete={() => {
@@ -2096,7 +2104,7 @@ export default function OnboardingScreen() {
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
                 <PulsingText
                   text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
                 />
               </View>
             </View>
@@ -2111,7 +2119,7 @@ export default function OnboardingScreen() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2134,7 +2142,7 @@ export default function OnboardingScreen() {
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
                 <PulsingText
                   text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
                 />
               </View>
             </View>
@@ -2149,7 +2157,7 @@ export default function OnboardingScreen() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2175,7 +2183,7 @@ export default function OnboardingScreen() {
 
               <TypewriterText
                 text={confirmation.text}
-                style={{ fontSize: 28, lineHeight: 37, letterSpacing: -0.15, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
+                style={{ fontSize: FontSize.headline, lineHeight: Leading[38], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
                 charDelay={34}
                 delay={350}
                 highlightWord={confirmation.highlightWord}
@@ -2186,7 +2194,7 @@ export default function OnboardingScreen() {
               <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
                 <PulsingText
                   text="Tap anywhere to continue"
-                  style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                  style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
                 />
               </View>
             </View>
@@ -2200,7 +2208,7 @@ export default function OnboardingScreen() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2216,7 +2224,7 @@ export default function OnboardingScreen() {
             <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Spacing['6'], opacity: screenReady ? 1 : 0 }}>
               <PulsingText
                 text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
               />
             </View>
           </TouchableOpacity>
@@ -2240,7 +2248,7 @@ export default function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2249,7 +2257,7 @@ export default function OnboardingScreen() {
           >
             {/* Personal pivot — first time the app uses their name */}
             <AnimatedText
-              entering={FadeIn.duration(800)}
+              entering={FadeIn.duration(Narrative.linger)}
               style={{
                 ...Typography.onboardingHeadline,
                 color: colors.text,
@@ -2260,12 +2268,12 @@ export default function OnboardingScreen() {
             </AnimatedText>
 
             <AnimatedText
-              entering={FadeIn.delay(600).duration(600)}
+              entering={FadeIn.delay(beat(3)).duration(Narrative.reveal)}
               style={{
                 fontFamily: FontFamily.body,
-                fontSize: 16,
+                fontSize: FontSize.base,
                 color: colors.textMuted,
-                lineHeight: 24,
+                lineHeight: Leading[24],
                 marginBottom: Spacing['8'],
               }}
             >
@@ -2273,7 +2281,7 @@ export default function OnboardingScreen() {
             </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
-            <Animated.View entering={FadeIn.delay(1400).duration(400)}>
+            <Animated.View entering={FadeIn.delay(beat(7)).duration(Narrative.settle)}>
               <GrowthGraph
                 colors={colors}
                 animationDelay={600}
@@ -2285,12 +2293,12 @@ export default function OnboardingScreen() {
 
             {/* Graph narration copy */}
             <AnimatedText
-              entering={FadeIn.delay(3200).duration(600)}
+              entering={FadeIn.delay(beat(16)).duration(Narrative.reveal)}
               style={{
                 fontFamily: FontFamily.bodyItalic,
-                fontSize: 17,
+                fontSize: FontSize.body,
                 color: colors.text,
-                lineHeight: 26,
+                lineHeight: Leading[26],
                 marginTop: Spacing['6'],
               }}
             >
@@ -2299,12 +2307,12 @@ export default function OnboardingScreen() {
 
             {/* Closer */}
             <AnimatedText
-              entering={FadeIn.delay(3800).duration(600)}
+              entering={FadeIn.delay(beat(19)).duration(Narrative.reveal)}
               style={{
                 fontFamily: FontFamily.body,
-                fontSize: 14,
+                fontSize: FontSize.sm,
                 color: colors.textMuted,
-                lineHeight: 22,
+                lineHeight: Leading[22],
                 marginTop: Spacing['3'],
               }}
             >
@@ -2312,10 +2320,10 @@ export default function OnboardingScreen() {
             </AnimatedText>
 
             {/* Tap anywhere */}
-            <Animated.View entering={FadeIn.delay(4400).duration(400)} style={{ marginTop: Spacing['8'] }}>
+            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle)} style={{ marginTop: Spacing['8'] }}>
               <PulsingText
                 text="Tap anywhere to continue"
-                style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.textMuted }}
+                style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
               />
             </Animated.View>
           </TouchableOpacity>
@@ -2331,7 +2339,7 @@ export default function OnboardingScreen() {
         return (
           <View style={{ gap: Spacing['0'] }}>
             {/* Theme/Topic option */}
-            <TouchableOpacity activeOpacity={1}
+            <TouchableOpacity activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2349,17 +2357,17 @@ export default function OnboardingScreen() {
                 borderBottomWidth: 1,
                 borderBottomColor: colors.border,
               }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
                     width: 56, height: 56, borderRadius: Radius.lg,
                     backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <HeartIcon size={26} color={colors.accent} weight="light" />
+                    <HeartIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
                   </View>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: -0.3 }}>A theme or topic</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: 15, color: colors.textMuted, marginTop: 8, lineHeight: 22 }}>
+                  <View style={{ flex: 1, paddingRight: Spacing[2] }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A theme or topic</Text>
+                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
                       Trust, courage, joy, lament, discipline...
                     </Text>
                   </View>
@@ -2371,7 +2379,7 @@ export default function OnboardingScreen() {
             </TouchableOpacity>
 
             {/* Study Type option */}
-            <TouchableOpacity activeOpacity={1}
+            <TouchableOpacity activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2389,17 +2397,17 @@ export default function OnboardingScreen() {
                 borderBottomWidth: 1,
                 borderBottomColor: colors.border,
               }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
                     width: 56, height: 56, borderRadius: Radius.lg,
                     backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <BookOpenIcon size={26} color={colors.accent} weight="light" />
+                    <BookOpenIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
                   </View>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: -0.3 }}>A style of study</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: 15, color: colors.textMuted, marginTop: 8, lineHeight: 22 }}>
+                  <View style={{ flex: 1, paddingRight: Spacing[2] }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A style of study</Text>
+                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
                       Book study, character study, psalms, parables...
                     </Text>
                   </View>
@@ -2411,7 +2419,7 @@ export default function OnboardingScreen() {
             </TouchableOpacity>
 
             {/* Just guide me option */}
-            <TouchableOpacity activeOpacity={1}
+            <TouchableOpacity activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2426,17 +2434,17 @@ export default function OnboardingScreen() {
               }}
             >
               <View style={{ paddingVertical: Spacing['7'] }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[4] }}>
                   <View style={{
                     width: 56, height: 56, borderRadius: Radius.lg,
                     backgroundColor: isDark ? alpha(colors.accent, 0.15) : alpha(colors.accent, 0.1),
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <MagicWandIcon size={26} color={colors.accent} weight="light" />
+                    <MagicWandIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
                   </View>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: -0.3 }}>Just guide me</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: 15, color: colors.textMuted, marginTop: 8, lineHeight: 22 }}>
+                  <View style={{ flex: 1, paddingRight: Spacing[2] }}>
+                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
+                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
                       We'll craft something based on what you share
                     </Text>
                   </View>
@@ -2464,7 +2472,7 @@ export default function OnboardingScreen() {
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: 13,
+                  fontSize: FontSize.footnote,
                   color: data.selectedThemes.length >= 3 ? colors.accent : colors.textMuted,
                 }}
               >
@@ -2480,7 +2488,7 @@ export default function OnboardingScreen() {
               onScroll={handleListScroll}
               scrollEventThrottle={16}
             >
-              <View style={{ paddingBottom: 200, gap: Spacing['6'] }}>
+              <View style={{ paddingBottom: Spacing[48], gap: Spacing['6'] }}>
                 {Object.entries(themeGroups).map(([groupName, themeIds]) => (
                   <View key={groupName} style={{ gap: Spacing['3'] }}>
                     <Text
@@ -2491,7 +2499,7 @@ export default function OnboardingScreen() {
                     >
                       {groupName}
                     </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2.5'] }}>
                       {themeIds.map((themeId) => {
                         const theme = THEME_CATEGORIES.find((t) => t.id === themeId);
                         if (!theme) return null;
@@ -2552,7 +2560,7 @@ export default function OnboardingScreen() {
               >
                 <LinearGradient
                   colors={[
-                    isDark ? 'rgba(0,0,0,0)' : 'rgba(250,248,245,0)',
+                    alpha(colors.background, 0),
                     colors.background
                   ]}
                   style={{
@@ -2567,7 +2575,7 @@ export default function OnboardingScreen() {
                   style={{
                     width: 32,
                     height: 4,
-                    borderRadius: 2,
+                    borderRadius: Radius.full,
                     backgroundColor: colors.border,
                   }}
                 />
@@ -2581,14 +2589,14 @@ export default function OnboardingScreen() {
         return (
           <View style={{ flex: 1 }}>
             <ScrollView showsVerticalScrollIndicator={false} onScroll={handleListScroll} scrollEventThrottle={16}>
-              <View style={{ gap: Spacing['2.5'], paddingBottom: 200 }}>
+              <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
                 {DEVOTIONAL_TYPES.map((type) => {
                   const isSelected = data.selectedType === type.id;
-                  const Icon = iconMap[type.id] || <BookOpenIcon size={20} color={colors.textMuted} weight="regular" />;
+                  const Icon = iconMap[type.id] || <BookOpenIcon size={IconSize.xl} color={colors.textMuted} weight="regular" />;
                   const needsSubject = TYPES_WITH_SUBJECT_SELECTION.includes(type.id);
 
                   return (
-                    <TouchableOpacity activeOpacity={1}
+                    <TouchableOpacity activeOpacity={PressOpacity.none}
                       key={type.id}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2602,7 +2610,7 @@ export default function OnboardingScreen() {
                     >
                           <View style={{
                             backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                            paddingHorizontal: 18,
+                            paddingHorizontal: Spacing[5],
                             paddingVertical: Spacing['4'],
                             borderRadius: Radius.md,
                             borderWidth: 1,
@@ -2611,12 +2619,12 @@ export default function OnboardingScreen() {
                             alignItems: 'center',
                             gap: Spacing['3'],
                           }}>
-                            <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: isDark ? alpha(colors.accent, 0.12) : alpha(colors.accent, 0.08), justifyContent: 'center', alignItems: 'center' }}>
+                            <View style={{ width: 40, height: 40, borderRadius: Radius.chip, backgroundColor: isDark ? alpha(colors.accent, 0.12) : alpha(colors.accent, 0.08), justifyContent: 'center', alignItems: 'center' }}>
                               {Icon}
                             </View>
                             <View style={{ flex: 1 }}>
-                              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: isSelected ? colors.accent : colors.text }}>{type.name}</Text>
-                              <Text style={{ fontFamily: FontFamily.body, fontSize: 13, color: colors.textMuted, marginTop: 2, lineHeight: 18 }}>{type.description}</Text>
+                              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: isSelected ? colors.accent : colors.text }}>{type.name}</Text>
+                              <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'], lineHeight: Leading[18] }}>{type.description}</Text>
                             </View>
                           </View>
                     </TouchableOpacity>
@@ -2634,8 +2642,8 @@ export default function OnboardingScreen() {
                     opacity: 0.7,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <CrownIcon size={18} color={colors.textMuted} weight="light" />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
+                    <CrownIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>More study types coming soon</Text>
                   </View>
                 </View>
@@ -2660,7 +2668,7 @@ export default function OnboardingScreen() {
             {characters.map((char) => {
               const isSelected = data.selectedStudySubject === char.name;
               return (
-                <TouchableOpacity activeOpacity={1}
+                <TouchableOpacity activeOpacity={PressOpacity.none}
                   key={char.name}
                   style={{ width: '48%' }}
                   onPress={() => {
@@ -2673,15 +2681,15 @@ export default function OnboardingScreen() {
                 >
                   <View style={{
                     backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                    paddingHorizontal: 14,
-                    paddingVertical: 12,
+                    paddingHorizontal: Spacing['3.5'],
+                    paddingVertical: Spacing[3],
                     borderRadius: Radius.md,
                     borderWidth: 1,
                     borderColor: isSelected ? colors.accent : colors.border,
                     minHeight: 72,
                   }}>
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: 12, color: colors.textMuted, marginTop: 3, lineHeight: 16 }} numberOfLines={3}>{char.description}</Text>
+                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[16] }} numberOfLines={3}>{char.description}</Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -2692,11 +2700,11 @@ export default function OnboardingScreen() {
         return (
           <View style={{ flex: 1 }}>
             <ScrollView showsVerticalScrollIndicator={false} onScroll={handleListScroll} scrollEventThrottle={16}>
-              <View style={{ gap: 10, paddingBottom: 200 }}>
-                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginBottom: 2 }}>Old Testament</Text>
+              <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
+                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginBottom: Spacing['0.5'] }}>Old Testament</Text>
                 {renderCharacterGrid(otCharacters)}
 
-                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginTop: 10, marginBottom: 2 }}>New Testament</Text>
+                <Text style={{ ...Typography.sectionHeader, color: colors.text, marginTop: Spacing['2.5'], marginBottom: Spacing['0.5'] }}>New Testament</Text>
                 {renderCharacterGrid(ntCharacters)}
               </View>
             </ScrollView>
@@ -2714,11 +2722,11 @@ export default function OnboardingScreen() {
       return (
         <View style={{ flex: 1 }}>
           <ScrollView showsVerticalScrollIndicator={false} onScroll={handleListScroll} scrollEventThrottle={16}>
-            <View style={{ gap: 10, paddingBottom: 200 }}>
+            <View style={{ gap: Spacing['2.5'], paddingBottom: Spacing[48] }}>
               {subjects.map((subject) => {
                 const isSelected = data.selectedStudySubject === subject.id;
                 return (
-                  <TouchableOpacity activeOpacity={1}
+                  <TouchableOpacity activeOpacity={PressOpacity.none}
                     key={subject.id}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2730,14 +2738,14 @@ export default function OnboardingScreen() {
                   >
                         <View style={{
                           backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                          paddingHorizontal: 18,
+                          paddingHorizontal: Spacing[5],
                           paddingVertical: Spacing['3.5'],
                           borderRadius: Radius.md,
                           borderWidth: 1,
                           borderColor: isSelected ? colors.accent : colors.border,
                         }}>
                           <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{subject.name}</Text>
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: 13, color: colors.textMuted, marginTop: 3, lineHeight: 18 }}>{subject.description}</Text>
+                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[18] }}>{subject.description}</Text>
                         </View>
                   </TouchableOpacity>
                 );
@@ -2752,26 +2760,14 @@ export default function OnboardingScreen() {
     if (step.type === 'text') {
       return (
         <View style={{ marginTop: Spacing['2'] }}>
-          <TextInput
+          <Input
             key={`name-input-${nameInputResetKey}`}
             defaultValue={data.name}
             onChangeText={commitName}
             onEndEditing={(e) => commitName(e.nativeEvent.text)}
             placeholder={step.placeholder}
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.lg,
-              color: colors.text,
-              paddingVertical: Spacing['4'],
-              paddingHorizontal: Spacing['5'],
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+            containerStyle={{ minHeight: 56, borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
             autoFocus
             autoCapitalize="words"
             textContentType="givenName"
@@ -2792,7 +2788,7 @@ export default function OnboardingScreen() {
 
     if (step.id === 'currentSituation') {
       return (
-        <View style={{ gap: 16 }}>
+        <View style={{ gap: Spacing[4] }}>
           <LifeContextInput
             value={data.currentSituation}
             colors={colors}
@@ -2811,7 +2807,7 @@ export default function OnboardingScreen() {
             useUnfoldStore.getState().setNewSeriesLifeDraft(null);
             advanceToNextStep();
           }}>
-            <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: 15 }}>Skip for now</Text>
+            <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>Skip for now</Text>
           </TouchableOpacity>
         </View>
       );
@@ -2837,7 +2833,7 @@ export default function OnboardingScreen() {
               {chips.map((chip) => {
                 const isChipSelected = currentChips.includes(chip);
                 return (
-                  <TouchableOpacity activeOpacity={1}
+                  <TouchableOpacity activeOpacity={PressOpacity.none}
                     key={chip}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2856,7 +2852,7 @@ export default function OnboardingScreen() {
                       paddingHorizontal: Spacing['3.5'],
                       paddingVertical: Spacing['3'],
                       borderRadius: Radius.xl,
-                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent, 0.18) : colors.inputBackground,
+                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                       borderWidth: 1,
                       borderColor: isChipSelected ? colors.accent : colors.border,
                     }}
@@ -2875,46 +2871,33 @@ export default function OnboardingScreen() {
           )}
 
           {/* Text input — primary for aboutMe, optional elaboration for discovery */}
-          <View style={{
-            flex: isDiscoveryStep ? undefined : 1,
-            backgroundColor: colors.inputBackground,
-            borderRadius: Radius.xl,
-            borderWidth: 1,
-            borderColor: colors.border,
-            padding: Spacing['5'],
-            minHeight: isDiscoveryStep ? 100 : 200,
-          }}>
-            <TextInput
-              value={data[step.id as keyof OnboardingData] as string}
-              onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
-              placeholder={isDiscoveryStep && currentChips.length > 0
-                ? 'Want to share more? (optional)'
-                : step.placeholder}
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              style={{
-                flex: isDiscoveryStep ? undefined : 1,
-                fontFamily: FontFamily.body,
-                fontSize: 17,
-                color: colors.text,
-                textAlignVertical: 'top',
-                paddingTop: 0,
-                minHeight: isDiscoveryStep ? 60 : undefined,
-              }}
-              multiline
-              autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
-              maxLength={INPUT_LIMITS.LONG_TEXT.max}
-              scrollEnabled
-            />
-          </View>
+          <Input
+            value={data[step.id as keyof OnboardingData] as string}
+            onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
+            placeholder={isDiscoveryStep && currentChips.length > 0
+              ? 'Want to share more? (optional)'
+              : step.placeholder}
+            wrapperStyle={isDiscoveryStep ? undefined : { flex: 1 }}
+            containerStyle={{
+              flex: isDiscoveryStep ? undefined : 1,
+              alignItems: 'stretch',
+              minHeight: isDiscoveryStep ? 100 : 200,
+              borderRadius: Radius.xl,
+              padding: Spacing['5'],
+            }}
+            style={{ fontSize: FontSize.body }}
+            multiline
+            autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
+            maxLength={INPUT_LIMITS.LONG_TEXT.max}
+            scrollEnabled
+          />
           {(() => {
             const label = remainingCharsLabel(
               ((data[step.id as keyof OnboardingData] as string) ?? '').length,
               INPUT_LIMITS.LONG_TEXT.max,
             );
             return label ? (
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 12, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
                 {label}
               </Text>
             ) : null;
@@ -2938,7 +2921,7 @@ export default function OnboardingScreen() {
           {isDiscoveryStep && (
             <Text style={{
               fontFamily: FontFamily.body,
-              fontSize: 13,
+              fontSize: FontSize.footnote,
               color: colors.textMuted,
               marginTop: Spacing['2.5'],
               opacity: 0.7,
@@ -3004,7 +2987,7 @@ export default function OnboardingScreen() {
               {currentQuestion.chips.map((chip) => {
                 const isChipSelected = diagnosticDraft === chip;
                 return (
-                  <TouchableOpacity activeOpacity={1}
+                  <TouchableOpacity activeOpacity={PressOpacity.none}
                     key={chip}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -3014,7 +2997,7 @@ export default function OnboardingScreen() {
                       paddingHorizontal: Spacing['3.5'],
                       paddingVertical: Spacing['3'],
                       borderRadius: Radius.xl,
-                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent, 0.18) : colors.inputBackground,
+                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                       borderWidth: 1,
                       borderColor: isChipSelected ? colors.accent : colors.border,
                     }}
@@ -3049,7 +3032,7 @@ export default function OnboardingScreen() {
               cursorColor={colors.accent}
               style={{
                 fontFamily: FontFamily.body,
-                fontSize: 17,
+                fontSize: FontSize.body,
                 color: colors.text,
                 textAlignVertical: 'top',
                 paddingTop: 0,
@@ -3063,7 +3046,7 @@ export default function OnboardingScreen() {
           {(() => {
             const label = remainingCharsLabel(diagnosticDraft.length, INPUT_LIMITS.LONG_TEXT.max);
             return label ? (
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 12, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
                 {label}
               </Text>
             ) : null;
@@ -3074,14 +3057,14 @@ export default function OnboardingScreen() {
           />
           <CrisisHelp words={diagnosticDraft} />
 
-          <TouchableOpacity activeOpacity={1}
+          <TouchableOpacity activeOpacity={PressOpacity.none}
             onPress={submitDiagnosticAnswer}
             disabled={!diagnosticDraft.trim()}
             style={{ marginTop: Spacing['5'] }}
           >
             <View style={{
               backgroundColor: diagnosticDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-              paddingVertical: 18,
+              paddingVertical: Spacing[5],
               paddingHorizontal: Spacing['6'],
               borderRadius: Radius.lg,
               alignItems: 'center',
@@ -3174,7 +3157,7 @@ export default function OnboardingScreen() {
               const isActive = count > 0;
               const chipA11y = keyPersonChipAccessibility(relationship, count, people.length);
               return (
-                <TouchableOpacity activeOpacity={1}
+                <TouchableOpacity activeOpacity={PressOpacity.none}
                   key={relationship}
                   onPress={() => addPerson(relationship)}
                   disabled={chipA11y.disabled}
@@ -3186,7 +3169,7 @@ export default function OnboardingScreen() {
                     paddingHorizontal: Spacing['3.5'],
                     paddingVertical: Spacing['3'],
                     borderRadius: Radius.xl,
-                    backgroundColor: isActive ? selectedAccentSurface(colors.accent, 0.18) : colors.inputBackground,
+                    backgroundColor: isActive ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                     borderWidth: 1,
                     borderColor: isActive ? colors.accent : colors.border,
                     // Same dim MultiSelectPills uses at its cap, so a locked
@@ -3212,8 +3195,8 @@ export default function OnboardingScreen() {
               style={{
                 fontFamily: FontFamily.ui,
                 fontSize: FontSize.sm,
-                // textMuted, not textHint: the caption is the only sighted
-                // explanation for the locked chips, and textHint sits at
+                // textMuted, not textMuted: the caption is the only sighted
+                // explanation for the locked chips, and textMuted sits at
                 // 2.0:1 dark / 2.5:1 light, under WCAG AA (WR-21 rule).
                 color: colors.textMuted,
                 marginTop: Spacing['3'],
@@ -3237,13 +3220,13 @@ export default function OnboardingScreen() {
                       }}>
                         {label}
                       </Text>
-                      <TouchableOpacity activeOpacity={1}
+                      <TouchableOpacity activeOpacity={PressOpacity.none}
                         onPress={() => removePerson(person.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${label}`}
                         hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
                       >
-                        <XIcon size={16} color={colors.textMuted} weight="light" />
+                        <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       </TouchableOpacity>
                     </View>
                     <TextInput
@@ -3275,7 +3258,7 @@ export default function OnboardingScreen() {
             </View>
           )}
 
-          <TouchableOpacity activeOpacity={1}
+          <TouchableOpacity activeOpacity={PressOpacity.none}
             onPress={handleNext}
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
@@ -3333,14 +3316,14 @@ export default function OnboardingScreen() {
               const chipDate = resolveQuickDateChip(chip.id);
               const isSelected = event.date === chipDate;
               return (
-                <TouchableOpacity activeOpacity={1}
+                <TouchableOpacity activeOpacity={PressOpacity.none}
                   key={chip.id}
                   onPress={() => setEventDate(chipDate)}
                   style={{
                     paddingHorizontal: Spacing['3.5'],
                     paddingVertical: Spacing['3'],
                     borderRadius: Radius.xl,
-                    backgroundColor: isSelected ? selectedAccentSurface(colors.accent, 0.18) : colors.inputBackground,
+                    backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                     borderWidth: 1,
                     borderColor: isSelected ? colors.accent : colors.border,
                   }}
@@ -3357,7 +3340,7 @@ export default function OnboardingScreen() {
             })}
           </View>
 
-          <TouchableOpacity activeOpacity={1}
+          <TouchableOpacity activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setShowUpcomingDatePicker((prev) => !prev);
@@ -3397,7 +3380,7 @@ export default function OnboardingScreen() {
             />
           )}
 
-          <TouchableOpacity activeOpacity={1}
+          <TouchableOpacity activeOpacity={PressOpacity.none}
             onPress={handleNext}
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
@@ -3432,7 +3415,7 @@ export default function OnboardingScreen() {
             const isLockedOption = false;
 
             return (
-              <TouchableOpacity activeOpacity={1}
+              <TouchableOpacity activeOpacity={PressOpacity.none}
                 key={option.value}
                 onPress={() => {
                   if (isLockedOption) {
@@ -3488,10 +3471,10 @@ export default function OnboardingScreen() {
                     <View style={{
                       backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                       paddingHorizontal: Spacing['5'],
-                      paddingVertical: 18,
+                      paddingVertical: Spacing[5],
                       borderRadius: Radius.lg,
                       borderWidth: isSelected ? 1.5 : 1,
-                      borderColor: isSelected ? colors.accent : isLockedOption ? `${colors.border}80` : colors.border,
+                      borderColor: isSelected ? colors.accent : isLockedOption ? alpha(colors.border, 0.06) : colors.border,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -3500,12 +3483,12 @@ export default function OnboardingScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{option.label}</Text>
                         {'description' in option && option.description && (
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{option.description}</Text>
+                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
                         )}
                       </View>
                       {isLockedOption && (
-                        <View style={{ marginLeft: 8 }}>
-                          <LockIcon size={14} color={colors.accent} weight="light" />
+                        <View style={{ marginLeft: Spacing[2] }}>
+                          <LockIcon size={IconSize.sm} color={colors.accent} weight="light" />
                         </View>
                       )}
                     </View>
@@ -3556,12 +3539,12 @@ export default function OnboardingScreen() {
 
           <View style={{ gap: Spacing['8'] }}>
             {/* Opening reflection */}
-            <Animated.View entering={FadeIn.duration(800).delay(200)}>
+            <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(1))}>
               <Text style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.lg,
                 color: colors.text,
-                lineHeight: 30,
+                lineHeight: Leading[30],
               }}>
                 {displayContent.reflection}
               </Text>
@@ -3570,7 +3553,7 @@ export default function OnboardingScreen() {
             {/* Scripture verse — framed by accent hairlines above/below with a
                 faint wash, matching the reader's blockquote (no left sliver) */}
             <Animated.View
-              entering={FadeIn.duration(800).delay(700)}
+              entering={FadeIn.duration(Narrative.linger).delay(beat(4))}
               style={{
                 paddingVertical: Spacing['4'],
                 paddingHorizontal: Spacing['4'],
@@ -3585,7 +3568,7 @@ export default function OnboardingScreen() {
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.lg,
                 color: alpha(colors.text, 0.85),
-                lineHeight: 30,
+                lineHeight: Leading[30],
               }}>
                 "{stripOuterQuotes(displayContent.verse)}"
               </Text>
@@ -3600,12 +3583,12 @@ export default function OnboardingScreen() {
             </Animated.View>
 
             {/* Anticipation */}
-            <Animated.View entering={FadeIn.duration(800).delay(1200)}>
+            <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(6))}>
               <Text style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
                 color: colors.textMuted,
-                lineHeight: 24,
+                lineHeight: Leading[24],
               }}>
                 {displayContent.anticipation}
               </Text>
@@ -3615,12 +3598,12 @@ export default function OnboardingScreen() {
                 for ratification. Visually distinct from the reflection above it:
                 italic, quieter — not another poetic beat. */}
             {displayContent.workingRead && (
-              <Animated.View entering={FadeIn.duration(800).delay(1450)}>
+              <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(7))}>
                 <Text style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.base,
                   color: alpha(colors.text, 0.65),
-                  lineHeight: 24,
+                  lineHeight: Leading[24],
                 }}>
                   {displayContent.workingRead}
                 </Text>
@@ -3629,12 +3612,12 @@ export default function OnboardingScreen() {
           </View>
 
           {/* Confirmation prompt */}
-          <Animated.View entering={FadeIn.duration(600).delay(1650)}>
+          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(8))}>
             <Text style={{
               fontFamily: FontFamily.bodyItalic,
               fontSize: FontSize.sm,
-              color: colors.textSubtle,
-              lineHeight: 20,
+              color: colors.textMuted,
+              lineHeight: Leading[20],
               marginTop: Spacing['8'],
             }}>
               Does this feel like where you are right now?
@@ -3644,11 +3627,11 @@ export default function OnboardingScreen() {
           {/* CTA buttons. The confirm pair is pinned below the scroll
               (renderMirrorBackActions); this spacer lets the last line
               scroll clear of it. */}
-          <Animated.View entering={FadeIn.duration(600).delay(1850)} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
+          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(9))} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
             {!showMirrorCorrection ? (
               <View testID="mirror-back-scroll-spacer" style={{ height: Math.max(0, mirrorBackActionsHeight - STANDARD_STEP_BOTTOM_PADDING) }} />
             ) : (
-              <Animated.View entering={FadeIn.duration(300)} style={{ gap: Spacing['3'] }}>
+              <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ gap: Spacing['3'] }}>
                 <View style={{
                   backgroundColor: colors.inputBackground,
                   borderRadius: Radius.xl,
@@ -3666,7 +3649,7 @@ export default function OnboardingScreen() {
                     cursorColor={colors.accent}
                     style={{
                       fontFamily: FontFamily.body,
-                      fontSize: 17,
+                      fontSize: FontSize.body,
                       color: colors.text,
                       textAlignVertical: 'top',
                       paddingTop: 0,
@@ -3679,7 +3662,7 @@ export default function OnboardingScreen() {
                 </View>
                 <CrisisHelp words={mirrorCorrectionDraft} />
 
-                <TouchableOpacity activeOpacity={1}
+                <TouchableOpacity activeOpacity={PressOpacity.none}
                   disabled={!mirrorCorrectionDraft.trim()}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -3689,7 +3672,7 @@ export default function OnboardingScreen() {
                 >
                   <View style={{
                     backgroundColor: mirrorCorrectionDraft.trim() ? colors.accent : alpha(colors.accent, 0.35),
-                    paddingVertical: 18,
+                    paddingVertical: Spacing[5],
                     paddingHorizontal: Spacing['6'],
                     borderRadius: Radius.lg,
                     alignItems: 'center',
@@ -3704,14 +3687,14 @@ export default function OnboardingScreen() {
                   </View>
                 </TouchableOpacity>
 
-                <TouchableOpacity activeOpacity={1}
+                <TouchableOpacity activeOpacity={PressOpacity.none}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handleBack();
                   }}
                 >
                   <View style={{
-                    paddingVertical: 14,
+                    paddingVertical: Spacing['3.5'],
                     paddingHorizontal: Spacing['6'],
                     borderRadius: Radius.lg,
                     alignItems: 'center',
@@ -3879,50 +3862,50 @@ export default function OnboardingScreen() {
           <View>
             {/* Gold accent line */}
             <Animated.View
-              entering={FadeIn.delay(200).duration(600)}
+              entering={FadeIn.delay(beat(1)).duration(Narrative.reveal)}
               style={{
                 width: 40,
                 height: 1.5,
                 backgroundColor: colors.accent,
                 opacity: 0.4,
                 marginBottom: Spacing['5'],
-                borderRadius: 1,
+                borderRadius: Radius.full,
               }}
             />
 
             {/* The note */}
             <View style={{ gap: Spacing['4'] }}>
               <AnimatedText
-                entering={FadeIn.delay(400).duration(700)}
+                entering={FadeIn.delay(beat(2)).duration(Narrative.linger)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: 30,
+                  lineHeight: Leading[30],
                 }}
               >
                 I built Unfold because I needed it. I craved something deeper than a daily verse notification — something that actually knew where I was and met me there.
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(700).duration(700)}
+                entering={FadeIn.delay(beat(4)).duration(Narrative.linger)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: 30,
+                  lineHeight: Leading[30],
                 }}
               >
                 So this app is for me just as much as it is for you. I believe people everywhere deserve a space that takes their spiritual life seriously — not as a product, but as something sacred.
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(1000).duration(700)}
+                entering={FadeIn.delay(beat(5)).duration(Narrative.linger)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.textMuted,
-                  lineHeight: 30,
+                  lineHeight: Leading[30],
                 }}
               >
                 I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
@@ -3931,14 +3914,14 @@ export default function OnboardingScreen() {
 
             {/* Signature */}
             <Animated.View
-              entering={FadeIn.delay(1400).duration(800)}
+              entering={FadeIn.delay(beat(7)).duration(Narrative.linger)}
               style={{ marginTop: Spacing['5'] }}
             >
               <Text
                 style={{
                   fontFamily: FontFamily.displayItalic,
-                  fontSize: 27,
-                  letterSpacing: -0.15,
+                  fontSize: FontSize.headline,
+                  letterSpacing: Tracking.snug,
                   color: colors.text,
                 }}
               >
@@ -3951,29 +3934,15 @@ export default function OnboardingScreen() {
                   backgroundColor: colors.accent,
                   opacity: 0.5,
                   marginTop: Spacing['1.5'],
-                  borderRadius: 1,
+                  borderRadius: Radius.full,
                 }}
               />
             </Animated.View>
           </View>
 
           {/* Bottom Continue button */}
-          <Animated.View entering={FadeIn.delay(1800).duration(600)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
-            <TouchableOpacity
-              activeOpacity={1}
-              onPress={handleNext}
-              accessibilityRole="button"
-              style={{
-                backgroundColor: colors.accent,
-                paddingVertical: Spacing['4'],
-                borderRadius: Radius.md,
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.background, letterSpacing: 0.3 }}>
-                Continue
-              </Text>
-            </TouchableOpacity>
+          <Animated.View entering={FadeIn.delay(beat(9)).duration(Narrative.reveal)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
+            <Button size="lg" haptic={false} label="Continue" onPress={handleNext} />
           </Animated.View>
         </View>
       );
@@ -4003,34 +3972,13 @@ export default function OnboardingScreen() {
               {faithOptions.map((opt) => {
                 const isSelected = data.faithBackground === opt.value;
                 return (
-                  <TouchableOpacity key={opt.value} activeOpacity={1}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    accessibilityLabel={`${opt.label}, ${opt.description}`}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setData((prev) => ({ ...prev, faithBackground: opt.value }));
-                    }}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                      paddingVertical: Spacing['4'], paddingHorizontal: 18, borderRadius: Radius.card,
-                      backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1.5, borderColor: isSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{opt.label}</Text>
-                      <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{opt.description}</Text>
-                    </View>
-                    <View style={{
-                      width: 20, height: 20, borderRadius: 10, borderWidth: 2,
-                      borderColor: isSelected ? colors.accent : colors.border,
-                      backgroundColor: isSelected ? colors.accent : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}>
-                      {isSelected && <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.background }} />}
-                    </View>
-                  </TouchableOpacity>
+                  <OptionCard
+                    key={opt.value}
+                    label={opt.label}
+                    description={opt.description}
+                    selected={isSelected}
+                    onPress={() => setData((prev) => ({ ...prev, faithBackground: opt.value }))}
+                  />
                 );
               })}
             </View>
@@ -4044,34 +3992,13 @@ export default function OnboardingScreen() {
               {lifeOptions.map((opt) => {
                 const isSelected = data.lifeStage === opt.value;
                 return (
-                  <TouchableOpacity key={opt.value} activeOpacity={1}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    accessibilityLabel={`${opt.label}, ${opt.description}`}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setData((prev) => ({ ...prev, lifeStage: opt.value }));
-                    }}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                      paddingVertical: Spacing['4'], paddingHorizontal: 18, borderRadius: Radius.card,
-                      backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1.5, borderColor: isSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{opt.label}</Text>
-                      <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{opt.description}</Text>
-                    </View>
-                    <View style={{
-                      width: 20, height: 20, borderRadius: 10, borderWidth: 2,
-                      borderColor: isSelected ? colors.accent : colors.border,
-                      backgroundColor: isSelected ? colors.accent : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}>
-                      {isSelected && <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.background }} />}
-                    </View>
-                  </TouchableOpacity>
+                  <OptionCard
+                    key={opt.value}
+                    label={opt.label}
+                    description={opt.description}
+                    selected={isSelected}
+                    onPress={() => setData((prev) => ({ ...prev, lifeStage: opt.value }))}
+                  />
                 );
               })}
             </View>
@@ -4103,37 +4030,14 @@ export default function OnboardingScreen() {
               {toneOptions.map((opt) => {
                 const isSelected = data.tone === opt.value;
                 return (
-                  <TouchableOpacity key={opt.value} activeOpacity={1}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    accessibilityLabel={`${opt.label}, ${opt.description}`}
-                    accessibilityHint={opt.example}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setData((prev) => ({ ...prev, tone: opt.value }));
-                    }}
-                    style={{
-                      paddingVertical: Spacing['4'], paddingHorizontal: 18, borderRadius: Radius.card,
-                      backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1.5, borderColor: isSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={{ flex: 1, marginRight: Spacing['3'] }}>
-                        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{opt.label}</Text>
-                        <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{opt.description}</Text>
-                        <Text style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, color: colors.textSubtle, marginTop: 6 }}>{opt.example}</Text>
-                      </View>
-                      <View style={{
-                        width: 20, height: 20, borderRadius: 10, borderWidth: 2,
-                        borderColor: isSelected ? colors.accent : colors.border,
-                        backgroundColor: isSelected ? colors.accent : 'transparent',
-                        justifyContent: 'center', alignItems: 'center',
-                      }}>
-                        {isSelected && <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.background }} />}
-                      </View>
-                    </View>
-                  </TouchableOpacity>
+                  <OptionCard
+                    key={opt.value}
+                    label={opt.label}
+                    description={opt.description}
+                    example={opt.example}
+                    selected={isSelected}
+                    onPress={() => setData((prev) => ({ ...prev, tone: opt.value }))}
+                  />
                 );
               })}
             </View>
@@ -4147,34 +4051,13 @@ export default function OnboardingScreen() {
               {depthOptions.map((opt) => {
                 const isSelected = data.depth === opt.value;
                 return (
-                  <TouchableOpacity key={opt.value} activeOpacity={1}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    accessibilityLabel={`${opt.label}, ${opt.description}`}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setData((prev) => ({ ...prev, depth: opt.value }));
-                    }}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                      paddingVertical: Spacing['4'], paddingHorizontal: 18, borderRadius: Radius.card,
-                      backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1.5, borderColor: isSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{opt.label}</Text>
-                      <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{opt.description}</Text>
-                    </View>
-                    <View style={{
-                      width: 20, height: 20, borderRadius: 10, borderWidth: 2,
-                      borderColor: isSelected ? colors.accent : colors.border,
-                      backgroundColor: isSelected ? colors.accent : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}>
-                      {isSelected && <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.background }} />}
-                    </View>
-                  </TouchableOpacity>
+                  <OptionCard
+                    key={opt.value}
+                    label={opt.label}
+                    description={opt.description}
+                    selected={isSelected}
+                    onPress={() => setData((prev) => ({ ...prev, depth: opt.value }))}
+                  />
                 );
               })}
             </View>
@@ -4236,7 +4119,7 @@ export default function OnboardingScreen() {
     && !(isLoadingMirrorBack && !aiMirrorBack);
   const renderMirrorBackActions = () => (
     <Animated.View
-      entering={FadeIn.duration(600).delay(1850)}
+      entering={FadeIn.duration(Narrative.reveal).delay(beat(9))}
       testID="mirror-back-actions"
       onLayout={(e) => setMirrorBackActionsHeight(Math.ceil(e.nativeEvent.layout.height))}
       pointerEvents="box-none"
@@ -4253,7 +4136,7 @@ export default function OnboardingScreen() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
-        <TouchableOpacity activeOpacity={1}
+        <TouchableOpacity activeOpacity={PressOpacity.none}
           accessibilityRole="button"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -4265,15 +4148,12 @@ export default function OnboardingScreen() {
         >
           <View style={{
             backgroundColor: colors.accent,
-            paddingVertical: 18,
+            paddingVertical: Spacing[5],
             paddingHorizontal: Spacing['6'],
             borderRadius: Radius.lg,
             alignItems: 'center',
             shadowColor: colors.accent,
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: 0.4,
-            shadowRadius: 16,
-            elevation: 8,
+            ...Glow.strong,
           }}>
             <Text style={{
               fontFamily: FontFamily.uiSemiBold,
@@ -4285,7 +4165,7 @@ export default function OnboardingScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity activeOpacity={1}
+        <TouchableOpacity activeOpacity={PressOpacity.none}
           accessibilityRole="button"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -4293,7 +4173,7 @@ export default function OnboardingScreen() {
           }}
         >
           <View style={{
-            paddingVertical: 14,
+            paddingVertical: Spacing['3.5'],
             paddingHorizontal: Spacing['6'],
             borderRadius: Radius.lg,
             alignItems: 'center',
@@ -4317,15 +4197,15 @@ export default function OnboardingScreen() {
       <View style={{ flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center' }}>
         <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} edges={['top', 'left', 'right']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginBottom: Spacing['4'] }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted }} />
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted, opacity: 0.6 }} />
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted, opacity: 0.3 }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.6 }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.3 }} />
           </View>
           <Text style={{
             fontFamily: FontFamily.ui,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.textMuted,
-            letterSpacing: 0.5,
+            letterSpacing: Tracking.wider,
             textAlign: 'center',
           }}>
             {preparingQuip}
@@ -4376,35 +4256,35 @@ export default function OnboardingScreen() {
 
       {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
-        <Animated.View entering={FadeIn.duration(1500)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
+        <Animated.View entering={FadeIn.duration(Narrative.hold)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
           <LinearGradient
-            colors={['transparent', `${colors.accent}20`, `${colors.accent}40`]}
+            colors={['transparent', alpha(colors.accent, 0.13), alpha(colors.accent, 0.25)]}
             style={{ height: 350 }}
           />
         </Animated.View>
       )}
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, minHeight: 52 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
             {currentStepIndex > 0 ? (
-              <TouchableOpacity activeOpacity={1}
+              <TouchableOpacity activeOpacity={PressOpacity.none}
                 onPress={handleBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
               >
-                <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
               </TouchableOpacity>
             ) : existingUser?.hasCompletedOnboarding ? (
-              <TouchableOpacity activeOpacity={1}
+              <TouchableOpacity activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
               >
-                <XIcon size={24} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
               </TouchableOpacity>
             ) : (
               <View style={{ width: 40, height: 40 }} />
@@ -4415,29 +4295,14 @@ export default function OnboardingScreen() {
                 Only rendered once a step can proceed; self-navigating and cinematic
                 "tap anywhere" steps keep their own affordance. */}
             {shouldShowOnboardingTopContinue({ canProceed: canProceed(), stepType: step.type }) ? (
-              <TouchableOpacity activeOpacity={1}
+              <Button
+                size="md"
+                shape="pill"
+                haptic={false}
+                label={isLastStep ? 'Create' : 'Continue'}
                 onPress={handleNext}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityRole="button"
-                accessibilityLabel={isLastStep ? 'Create' : 'Continue'}
-                style={{
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  paddingHorizontal: Spacing['4'],
-                  borderRadius: Radius.xl,
-                  backgroundColor: colors.accent,
-                }}
-              >
-                <Text style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: FontSize.sm,
-                  color: colors.background,
-                  letterSpacing: 0.3,
-                }}>
-                  {isLastStep ? 'Create' : 'Continue'}
-                </Text>
-              </TouchableOpacity>
+              />
             ) : (
               <View style={{ width: 40, height: 40 }} />
             )}
@@ -4453,8 +4318,8 @@ export default function OnboardingScreen() {
 
           <Animated.View
             key={`${currentStepId}-${currentStepId === 'diagnosticRound' ? diagnosticIndex : JSON.stringify(adaptedSteps[currentStepId] || {})}`}
-            entering={FadeIn.duration(180)}
-            exiting={FadeOut.duration(120)}
+            entering={FadeIn.duration(Duration.fast)}
+            exiting={FadeOut.duration(Duration.instant)}
             style={{ flex: 1 }}
           >
             {/* Full-screen steps that bypass the TypewriterText + showInput layout */}
@@ -4480,7 +4345,7 @@ export default function OnboardingScreen() {
                   </View>
                   {showInput && (
                     <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
-                      <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: 26 }}>
+                      <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                         {baseStep?.type === 'themeType' && themeSelectionMode === 'theme'
                           ? "Select up to 3 themes that resonate with where you are."
                           : baseStep?.type === 'themeType' && themeSelectionMode === 'type'
@@ -4511,7 +4376,7 @@ export default function OnboardingScreen() {
                                   position: 'absolute',
                                   width: 88,
                                   height: 88,
-                                  borderRadius: 44,
+                                  borderRadius: Radius.full,
                                   borderWidth: 1,
                                   borderColor: colors.accent,
                                 },
@@ -4524,7 +4389,7 @@ export default function OnboardingScreen() {
                                   position: 'absolute',
                                   width: 88,
                                   height: 88,
-                                  borderRadius: 44,
+                                  borderRadius: Radius.full,
                                   borderWidth: 1,
                                   borderColor: colors.accent,
                                 },
@@ -4537,7 +4402,7 @@ export default function OnboardingScreen() {
                                   position: 'absolute',
                                   width: 88,
                                   height: 88,
-                                  borderRadius: 44,
+                                  borderRadius: Radius.full,
                                   borderWidth: 1,
                                   borderColor: colors.accent,
                                 },
@@ -4555,9 +4420,9 @@ export default function OnboardingScreen() {
                           </View>
                           <Text style={{
                             fontFamily: FontFamily.body,
-                            fontSize: 15,
+                            fontSize: FontSize.subhead,
                             color: colors.textMuted,
-                            letterSpacing: 0.5,
+                            letterSpacing: Tracking.wider,
                             textAlign: 'center',
                             marginTop: Spacing['6'],
                           }}>
@@ -4574,7 +4439,7 @@ export default function OnboardingScreen() {
                         />
                         {showInput && (
                           <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
-                            <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: 26 }}>
+                            <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                               {getStepSubtext()}
                             </Text>
                           </Animated.View>
@@ -4624,14 +4489,14 @@ export default function OnboardingScreen() {
               right: 16,
               width: 36,
               minHeight: 44,
-              borderRadius: 18,
-              backgroundColor: 'rgba(200, 165, 92, 0.3)',
+              borderRadius: Radius.xl,
+              backgroundColor: alpha(DarkColors.accent, 0.3),
               alignItems: 'center',
               justifyContent: 'center',
               zIndex: 999,
             }}
           >
-            <Text style={{ fontSize: 14, color: colors.accent }}>⚙</Text>
+            <Text style={{ fontSize: FontSize.sm, color: colors.accent }}>⚙</Text>
           </TouchableOpacity>
 
           {devStepPickerVisible && (
@@ -4642,10 +4507,10 @@ export default function OnboardingScreen() {
                 right: 16,
                 width: 220,
                 maxHeight: 400,
-                backgroundColor: 'rgba(20, 18, 16, 0.95)',
+                backgroundColor: DarkColors.backgroundElevated,
                 borderRadius: Radius.md,
                 borderWidth: 1,
-                borderColor: 'rgba(200, 165, 92, 0.2)',
+                borderColor: alpha(DarkColors.accent, 0.2),
                 zIndex: 999,
                 overflow: 'hidden',
               }}
@@ -4653,19 +4518,19 @@ export default function OnboardingScreen() {
               <TouchableOpacity
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
-                  paddingVertical: 8,
-                  paddingHorizontal: 12,
+                  paddingVertical: Spacing[2],
+                  paddingHorizontal: Spacing[3],
                   borderBottomWidth: 1,
-                  borderBottomColor: 'rgba(200, 165, 92, 0.15)',
+                  borderBottomColor: alpha(DarkColors.accent, 0.15),
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: 11, color: colors.accent }}>
+                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.accent }}>
                   Show all steps
                 </Text>
-                <Text style={{ fontSize: 11, color: devShowAllSteps ? colors.accent : colors.textHint }}>
+                <Text style={{ fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
                   {devShowAllSteps ? 'ON' : 'OFF'}
                 </Text>
               </TouchableOpacity>
@@ -4682,16 +4547,16 @@ export default function OnboardingScreen() {
                       setDevStepPickerVisible(false);
                     }}
                     style={{
-                      paddingVertical: 8,
-                      paddingHorizontal: 12,
-                      backgroundColor: currentStepId === s.id ? 'rgba(200, 165, 92, 0.15)' : 'transparent',
+                      paddingVertical: Spacing[2],
+                      paddingHorizontal: Spacing[3],
+                      backgroundColor: currentStepId === s.id ? alpha(DarkColors.accent, 0.15) : 'transparent',
                       opacity: isFiltered && !devShowAllSteps ? 0.35 : 1,
                     }}
                   >
                     <Text style={{
                       fontFamily: FontFamily.ui,
-                      fontSize: 12,
-                      color: currentStepId === s.id ? colors.accent : isFiltered ? colors.textHint : colors.textMuted,
+                      fontSize: FontSize.xs,
+                      color: currentStepId === s.id ? colors.accent : isFiltered ? colors.textMuted : colors.textMuted,
                     }}>
                       {s.id}{isFiltered ? ' (skipped)' : ''}
                     </Text>
@@ -4724,13 +4589,13 @@ const obStyles = StyleSheet.create({
   selectionOrderBadge: {
     minWidth: 18,
     minHeight: 18,
-    borderRadius: 9,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: Spacing['1'],
   },
   selectionOrderText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
+    fontSize: FontSize.micro,
   },
 });

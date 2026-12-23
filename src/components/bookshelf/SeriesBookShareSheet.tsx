@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,11 +7,14 @@ import { captureRef } from 'react-native-view-shot';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 import { XIcon } from '@/components/icons';
 import { SeriesBookCover, type SeriesBookCoverProps } from './SeriesBookCover';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Button } from '@/components/ui/Button';
 
 type Book = SeriesBookCoverProps['devotional'];
 const BACKGROUND_GAP = 22;
@@ -110,7 +113,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
   return <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <Pressable onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={23} color={colors.textMuted} /></Pressable>
+        <Pressable onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></Pressable>
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
@@ -138,30 +141,37 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable cssInterop={false} onPress={() => { void share(); }} disabled={!ready || sharing} accessibilityRole="button" accessibilityLabel={!ready || sharing ? 'Preparing cover' : 'Share image'} accessibilityState={{ disabled: !ready || sharing, busy: sharing }} testID="share-book-image" style={({ pressed }) => [styles.share, { backgroundColor: colors.accent, opacity: !ready || sharing ? 0.55 : pressed ? 0.8 : 1 }]}>
-          {sharing || !ready ? <ActivityIndicator size="small" color="#17150F" /> : <ExportIcon size={21} color="#17150F" />}
-          <Text style={styles.shareText}>{sharing || !ready ? 'Preparing cover…' : 'Share image'}</Text>
-        </Pressable>
+        <Button
+          size="hero"
+          haptic={false}
+          icon={<ExportIcon />}
+          label="Share image"
+          accessibilityLabel={!ready || sharing ? 'Preparing cover' : 'Share image'}
+          loading={!ready || sharing}
+          loadingLabel="Preparing cover…"
+          onPress={() => { void share(); }}
+          testID="share-book-image"
+          style={styles.share}
+        />
       </View>
     </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 12, paddingTop: 8, paddingBottom: 16 },
-  title: { fontFamily: FontFamily.display, fontSize: 30, flex: 1 },
+  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], flex: 1 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingBottom: CONTENT_BOTTOM_PADDING },
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[6], paddingBottom: CONTENT_BOTTOM_PADDING },
   backgroundPicker: { flexShrink: 0, marginTop: BACKGROUND_GAP },
-  backgroundLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 4, marginBottom: 10 },
-  label: { fontFamily: FontFamily.ui, fontSize: 13 },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  backgroundLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing[3], rowGap: Spacing[1], marginBottom: Spacing['2.5'] },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing[2] },
   swatchTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  swatchRing: { width: 42, height: 42, padding: 3, borderRadius: 21, borderWidth: 1.5 },
-  swatch: { flex: 1, borderRadius: 18, overflow: 'hidden' },
-  footer: { flexShrink: 0, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 12, alignItems: 'center' },
-  share: { width: '100%', maxWidth: 400, minHeight: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 14 },
-  shareText: { fontFamily: FontFamily.uiMedium, fontSize: 16, color: '#17150F' },
+  swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: 1.5 },
+  swatch: { flex: 1, borderRadius: Radius.xl, overflow: 'hidden' },
+  footer: { flexShrink: 0, paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
+  share: { width: '100%', maxWidth: 400 },
 });

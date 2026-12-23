@@ -29,10 +29,10 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
@@ -422,13 +422,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     return (
       <TouchableOpacity
         onPress={startRecording}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Tap to speak"
         style={inline ? styles.micButtonInline : styles.micButton}
       >
         <View style={[styles.micInner, { backgroundColor: alpha(accent, 0.09), borderColor: alpha(accent, 0.19) }]}>
-          <MicrophoneIcon size={18} color={accent} weight="light" />
+          <MicrophoneIcon size={IconSize.lg} color={accent} weight="light" />
         </View>
       </TouchableOpacity>
     );
@@ -444,13 +444,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       {/* Cancel ✕ */}
       <TouchableOpacity
         onPress={cancelRecording}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Cancel voice input"
         style={styles.actionButton}
       >
         <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
-          <XIcon size={16} color={colors.textMuted} weight="light" />
+          <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </View>
       </TouchableOpacity>
 
@@ -466,7 +466,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
             />
           ))}
         </View>
-        <Text style={[styles.timer, { color: colors.textSubtle }]}>
+        <Text style={[styles.timer, { color: colors.textMuted }]}>
           {formatTimer(elapsedSeconds)}
         </Text>
       </View>
@@ -474,13 +474,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       {/* Accept ✓ */}
       <TouchableOpacity
         onPress={acceptRecording}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Accept voice input"
         style={styles.actionButton}
       >
         <View style={[styles.actionInner, { backgroundColor: accent }]}>
-          <CheckIcon size={16} color={colors.background} weight="bold" />
+          <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
         </View>
       </TouchableOpacity>
     </Animated.View>
@@ -515,36 +515,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   recordingBar: {
-    marginTop: 10,
+    marginTop: Spacing['2.5'],
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     gap: Spacing['3'],
   },
   waveformArea: {
     flex: 1,
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   barsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
     height: 32,
   },
   bar: {
     width: 4,
     height: BAR_MAX_H,
-    borderRadius: 2,
+    borderRadius: Radius.full,
   },
   timer: {
     fontFamily: FontFamily.mono,
-    fontSize: 11,
-    letterSpacing: 0.5,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wider,
   },
   actionButton: {
     width: HIT_TARGET,
