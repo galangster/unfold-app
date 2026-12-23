@@ -742,6 +742,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
                 ? 'No conversations match your search'
                 : 'Your conversations will appear here'}
             </Text>
+            {searchQuery.trim() ? (
+              <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
+            ) : null}
           </View>
         ) : (
           <FlatList
@@ -1052,6 +1055,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing['8'],
   },
+  emptyAction: { marginTop: Spacing['3'] },
   emptyText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,

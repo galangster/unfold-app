@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
@@ -55,13 +55,6 @@ export function PersonalContextSection() {
     setExpanded(true);
   }, [isSaving, storeCompanionName, user]);
 
-  const handleCancel = useCallback(() => {
-    if (isSaving) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setDraft(createPersonalContextDraft(user, storeCompanionName));
-    setExpanded(false);
-  }, [isSaving, storeCompanionName, user]);
-
   const handleSave = useCallback(async () => {
     if (!user || isSaving) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -79,6 +72,26 @@ export function PersonalContextSection() {
   }, [draft, isSaving, setCompanionName, updateUser, user]);
 
   const dirty = personalContextDraftHasChanges(draft, original);
+
+  // Nothing here saves until Save, so closing with changes asks first. The row
+  // at the top closes the editor too, and one stray tap there used to drop it all.
+  const handleCancel = useCallback(() => {
+    if (isSaving) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const close = () => {
+      setDraft(createPersonalContextDraft(user, storeCompanionName));
+      setExpanded(false);
+    };
+    if (!dirty) {
+      close();
+      return;
+    }
+    Alert.alert('Save your changes?', undefined, [
+      { text: 'Save', onPress: () => { void handleSave(); } },
+      { text: 'Discard', style: 'destructive', onPress: close },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }, [dirty, handleSave, isSaving, storeCompanionName, user]);
 
   return (
     <>
