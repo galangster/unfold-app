@@ -500,19 +500,19 @@ export function DevotionalContent({
         />
       ) : null}
       {displayScripture && onStayWithPassage ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={onStayWithPassage}
-          accessibilityRole="button"
+        <Button
+          variant="soft"
+          size="md"
+          haptic={false}
+          label="Stay with this passage"
           accessibilityHint="Opens this passage on its own, full screen"
+          onPress={onStayWithPassage}
           style={dcStyles.stayButton}
-        >
-          <Text style={[dcStyles.stayLabel, { color: colors.accent }]}>Stay with this passage</Text>
-        </TouchableOpacity>
+        />
       ) : null}
 
       {/* Section divider: scripture -> body */}
-      <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[5], marginBottom: Spacing[2] }} />
+      <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[8], marginBottom: Spacing[2] }} />
 
       <View
         ref={devotionalSectionRef}
@@ -721,15 +721,15 @@ export function DevotionalContent({
         </View>
       )}
       {day.closingPrayer && onStayWithPrayer ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={onStayWithPrayer}
-          accessibilityRole="button"
+        <Button
+          variant="soft"
+          size="md"
+          haptic={false}
+          label="Stay with this prayer"
           accessibilityHint="Opens this prayer on its own, full screen"
+          onPress={onStayWithPrayer}
           style={dcStyles.stayButton}
-        >
-          <Text style={[dcStyles.stayLabel, { color: colors.accent }]}>Stay with this prayer</Text>
-        </TouchableOpacity>
+        />
       ) : null}
 
       {/* Carry line — what leaves the page with the reader */}
@@ -882,6 +882,5 @@ const dcStyles = StyleSheet.create({
   prayerSection: {
     marginTop: Spacing['12'],
   },
-  stayButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: Spacing['3'] },
-  stayLabel: { ...Typography.uiMd },
+  stayButton: { alignSelf: 'flex-start', marginTop: Spacing['4'] },
 });
