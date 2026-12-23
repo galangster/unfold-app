@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { Fixed } from '@/constants/colors';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
@@ -32,6 +33,8 @@ import {
 } from '@/components/saved/SavedRows';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
+import MaskedView from '@react-native-masked-view/masked-view';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Chip } from '@/components/ui/Chip';
 import { Hold } from '@/constants/animations';
 
@@ -158,33 +161,43 @@ function SavedFilterRow({
     </View>
   );
   return (
-    <ScrollView
-      ref={rowRef}
-      horizontal
-      scrollEventThrottle={16}
-      onScroll={({ nativeEvent }) => {
-        row.current.x = nativeEvent.contentOffset.x;
-      }}
-      onLayout={({ nativeEvent }) => {
-        row.current.width = nativeEvent.layout.width;
-        reveal(selectedKey);
-      }}
-      showsHorizontalScrollIndicator={false}
-      style={styles.filters}
-      contentContainerStyle={styles.chipRow}
-    >
-      {chip('all', 'All', total, unfiltered, () => onChange('all', 'all'))}
-      {types.length > 1 || type !== 'all'
-        ? types.map(({ id, label }) =>
-            chip(id, label, counts.byType[id], type === id, () => onChange(source, type === id ? 'all' : id)))
-        : null}
-      {sources.length > 1 || source !== 'all'
-        ? sources.map(({ id, label }) =>
-            chip(id, label, counts.bySource[id], source === id, () => onChange(source === id ? 'all' : id, type)))
-        : null}
-    </ScrollView>
+    <MaskedView style={styles.filters} maskElement={FILTER_EDGE_FADE}>
+      <ScrollView
+        ref={rowRef}
+        horizontal
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => {
+          row.current.x = nativeEvent.contentOffset.x;
+        }}
+        onLayout={({ nativeEvent }) => {
+          row.current.width = nativeEvent.layout.width;
+          reveal(selectedKey);
+        }}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipRow}
+      >
+        {chip('all', 'All', total, unfiltered, () => onChange('all', 'all'))}
+        {types.length > 1 || type !== 'all'
+          ? types.map(({ id, label }) =>
+              chip(id, label, counts.byType[id], type === id, () => onChange(source, type === id ? 'all' : id)))
+          : null}
+        {sources.length > 1 || source !== 'all'
+          ? sources.map(({ id, label }) =>
+              chip(id, label, counts.bySource[id], source === id, () => onChange(source === id ? 'all' : id, type)))
+          : null}
+      </ScrollView>
+    </MaskedView>
   );
 }
+
+// Only as wide as the gutter, so no chip is faded while the row is at rest.
+const FILTER_EDGE_FADE = (
+  <View style={{ flex: 1, flexDirection: 'row' }}>
+    <LinearGradient style={{ width: Spacing['6'] }} colors={['transparent', Fixed.black]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} />
+    <View style={{ flex: 1, backgroundColor: Fixed.black }} />
+    <LinearGradient style={{ width: Spacing['6'] }} colors={[Fixed.black, 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} />
+  </View>
+);
 
 function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: boolean): { title: string; body: string } {
   if (searching) return { title: 'No matches', body: 'Try a different word or clear the search.' };
@@ -358,7 +371,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: Spacing['6'] },
-  // The row runs to both screen edges, so a cut-off chip shows there is more.
+  // The row runs to both screen edges, and a chip fades as it leaves.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
   chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
   empty: { paddingVertical: Spacing[12] },
