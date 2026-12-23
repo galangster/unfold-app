@@ -50,7 +50,7 @@ export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional)
     id: bookmark.id,
     source: 'devotional',
     kind: 'bookmark',
-    label: bookmark.dayTitle || day?.title || 'Saved Passage',
+    label: bookmark.dayTitle || day?.title || 'Saved passage',
     // Scripture shows its own reference and an excerpt its label (never the
     // day's passage, which it does not quote).
     reference: kind === 'excerpt'

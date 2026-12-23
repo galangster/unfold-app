@@ -184,7 +184,7 @@ function ctaLabel(page: number, totalPages: number, hasFreeTrial: boolean): stri
   if (page === 1) return 'See your free trial';
   // No dollar figure in the CTA: a zero-dollar price there was the most
   // conspicuous price on the screen, competing with the billed amount (3.1.2c).
-  return 'Start My Free Trial';
+  return 'Start my free trial';
 }
 
 const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
@@ -1206,7 +1206,7 @@ function BottomCTA({
               marginLeft: Spacing['1.5'],
             }}
           >
-            No Payment Due Now
+            No payment due now
           </Text>
         </View>
       )}

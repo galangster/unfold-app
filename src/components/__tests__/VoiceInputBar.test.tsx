@@ -371,7 +371,7 @@ describe('VoiceInputBar', () => {
   });
 
   // A journal field can unmount its voice bar inside the flush, for example on a
-  // switch from Free Write to SOAP. The words the reader accepted still arrive.
+  // switch from Free write to SOAP. The words the reader accepted still arrive.
   it('commits an accepted transcript when the bar unmounts before the flush ends', async () => {
     const onChangeText = jest.fn();
     let tree: any;

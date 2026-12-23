@@ -427,7 +427,7 @@ describe('dismissible Today/Home surfaces', () => {
     expect(style.elevation).toBeUndefined();
   });
 
-  it('wires the production Today stack under the hero and above Daily Rhythm only', () => {
+  it('wires the production Today stack under the hero and above Daily rhythm only', () => {
     const sourcePath = path.join(__dirname, '..', '..', '..', 'app', '(tabs)', '(today)', 'index.tsx');
     const source = fs.readFileSync(sourcePath, 'utf8');
     const renderStart = source.indexOf('<GreetingRow');

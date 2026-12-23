@@ -23,7 +23,7 @@ export function BentoGrid() {
 
   const items = [
     {
-      label: 'Past Devotionals',
+      label: 'Past devotionals',
       pathname: '/(tabs)/(today)/past-devotionals',
       params: { from: 'home' },
     },

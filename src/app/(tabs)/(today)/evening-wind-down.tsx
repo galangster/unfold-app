@@ -479,7 +479,7 @@ export default function EveningWindDownScreen() {
                 marginBottom: Spacing['2'],
               }}
             >
-              Evening Wind-Down
+              Evening wind-down
             </Text>
             <Text
               style={{
@@ -645,7 +645,7 @@ export default function EveningWindDownScreen() {
                       lineHeight: Leading[16],
                     }}
                   >
-                    Try Again
+                    Try again
                   </Text>
                 </TouchableOpacity>
               </Animated.View>

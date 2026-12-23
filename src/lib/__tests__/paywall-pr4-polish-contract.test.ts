@@ -138,7 +138,7 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
 
   it('ThreeStep CTA never renders a dollar figure like "Try for $0.00"', () => {
     expect(threeStep).not.toContain('Try for $0.00');
-    expect(threeStep).toContain("return 'Start My Free Trial';");
+    expect(threeStep).toContain("return 'Start my free trial';");
   });
 
   it('paywall route yearly row and CTA lead with the billed yearly price', () => {

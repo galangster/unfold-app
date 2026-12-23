@@ -167,7 +167,7 @@ const DEVOTIONAL: any = {
   ],
 };
 
-/** Day 1 entry: RQ0 answered from the reader's inline journal, AI prompts persisted by Go Deeper. */
+/** Day 1 entry: RQ0 answered from the reader's inline journal, AI prompts persisted by Go deeper. */
 function seed() {
   useUnfoldStore.getState().reset();
   useUnfoldStore.setState({
@@ -178,7 +178,7 @@ function seed() {
         id: 'journal-1',
         devotionalId: 'dev-1',
         dayNumber: 1,
-        content: 'A freewrite entry long enough for Go Deeper',
+        content: 'A freewrite entry long enough for Go deeper',
         journalMode: 'freewrite',
         createdAt: '2026-09-01T00:00:00.000Z',
         updatedAt: '2026-09-01T00:00:00.000Z',

@@ -145,8 +145,8 @@ describe('crash marker storage', () => {
     expect(getConsecutiveBootCrashCount()).toBe(1);
   });
 
-  it('counts a Try Again crash after the boot window and never clears a session that crashed at boot', () => {
-    // Launch → crash at 2 s → fallback → Try Again at 12 s crashes again. The
+  it('counts a Try again crash after the boot window and never clears a session that crashed at boot', () => {
+    // Launch → crash at 2 s → fallback → Try again at 12 s crashes again. The
     // retry crash is the same loop, and this launch never proved healthy, so
     // the streak must survive the 30 s timer.
     jest.useFakeTimers();
@@ -162,7 +162,7 @@ describe('crash marker storage', () => {
   it('keeps the streak while the recovery screen sits open past the healthy window, so a retry crash re-offers recovery', () => {
     // Two earlier launches crashed; this one crashes at 8 s (the third) and
     // the recovery screen opens. The user reads it past 30 s, taps Keep my
-    // data → Try Again at 35 s, and the subtree crashes again.
+    // data → Try again at 35 s, and the subtree crashes again.
     jest.useFakeTimers();
     seedCarriedOverCount(CRASH_LOOP_THRESHOLD - 1);
     armHealthyBootTimer();

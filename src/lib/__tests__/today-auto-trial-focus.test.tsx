@@ -637,7 +637,7 @@ describe('Today across local midnight', () => {
     // Applied, then written to disk, and only then the cursor.
     expect(applyOrder[applyOrder.length - 1]).toBeLessThan(flushOrder[flushOrder.length - 1]);
     expect(flushOrder[flushOrder.length - 1]).toBeLessThan(commitOrder[commitOrder.length - 1]);
-    // The card follows the watch again, so its Checking / Check Again action
+    // The card follows the watch again, so its Checking / Check again action
     // tracks the job, instead of a recovery-less "Check back in a moment".
     expect(mockDevotionalCardProps?.state).toEqual(expect.objectContaining({
       type: 'preparing',

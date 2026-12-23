@@ -58,7 +58,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               'Are you absolutely sure?',
               "This deletes app data and asks Unfold to erase synced content. Gift records remain unless you first use Profile > Gift a year of Unfold > Delete gift account. This cannot be undone.",
               [
-                { text: 'Go Back', style: 'cancel' },
+                { text: 'Go back', style: 'cancel' },
                 {
                   text: 'Reset app data',
                   style: 'destructive',

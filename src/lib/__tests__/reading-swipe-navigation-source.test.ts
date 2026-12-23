@@ -75,7 +75,7 @@ describe('reading swipe navigation source contract', () => {
     expect(readingSource).toContain('backgroundColor: retryCtaButtonBg');
     expect(readingSource).toContain('setHasAttemptedSyncCheck(true)');
     expect(readingSource).toContain('!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError)');
-    expect(readingSource).toContain('Prepare Remaining Readings');
+    expect(readingSource).toContain('Prepare remaining readings');
   });
 
   it('pulls persisted day content before enabling progressive job discovery', () => {

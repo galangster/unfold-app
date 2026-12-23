@@ -140,7 +140,7 @@ describe('feature announcement sequence', () => {
     renderAnnouncement();
     expect(screen.getByLabelText('Page 1 of 4')).toBeTruthy();
     expect(screen.getByText('Your new bookshelf.')).toBeTruthy();
-    expect(screen.getByText('Tap or swipe your book in the Devotional tab to open your reading. Find finished books and your first devotional in Profile, then Past Devotionals. Share book covers there, too.')).toBeTruthy();
+    expect(screen.getByText('Tap or swipe your book in the Devotional tab to open your reading. Find finished books and your first devotional in Profile, then Past devotionals. Share book covers there, too.')).toBeTruthy();
     expect(hasSeenAnnouncement(BOOKSHELF_LIBRARY_ANNOUNCEMENT_ID)).toBe(true);
     expect(hasSeenAnnouncement(COMPANION_ANNOUNCEMENT_ID)).toBe(false);
     fireEvent.press(screen.getByLabelText('Next'));

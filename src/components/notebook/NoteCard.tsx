@@ -28,7 +28,7 @@ export type { Note, NoteCategory };
 // Map categories to their phosphor icons and display labels
 const CATEGORY_CONFIG: Record<NoteCategory, { Icon: typeof NoteIcon; label: string }> = {
   sermon: { Icon: MicrophoneStageIcon, label: 'Sermon' },
-  'quiet-time': { Icon: SunHorizonIcon, label: 'Quiet Time' },
+  'quiet-time': { Icon: SunHorizonIcon, label: 'Quiet time' },
   study: { Icon: BookOpenIcon, label: 'Study' },
   prayer: { Icon: HandsPrayingIcon, label: 'Prayer' },
   general: { Icon: NoteIcon, label: 'General' },

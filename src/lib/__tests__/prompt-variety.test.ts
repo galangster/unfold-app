@@ -70,7 +70,7 @@ describe('prompt variety', () => {
     }
   });
 
-  it('gives Go Deeper three different angles, none of them drawn in the request before', () => {
+  it('gives Go deeper three different angles, none of them drawn in the request before', () => {
     for (const seed of SEEDS) {
       let previous: Set<string> | null = null;
       // The draw counts requests: dayIndex carries the request's number.

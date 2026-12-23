@@ -140,11 +140,11 @@ describe('Evening wind-down pages', () => {
     const hero = textOf(tree.root.findByProps({ testID: 'evening-wind-down-hero-page' }));
     const prayer = textOf(tree.root.findByProps({ testID: 'evening-wind-down-prayer-page' }));
 
-    expect(hero).toContain('Evening Wind-Down');
+    expect(hero).toContain('Evening wind-down');
     expect(hero).not.toContain('Goodnight');
     expect(prayer).toContain('Thank you for this day.');
     expect(prayer).toContain('Goodnight');
-    expect(prayer).not.toContain('Evening Wind-Down');
+    expect(prayer).not.toContain('Evening wind-down');
   });
 
   it('keeps both pages mounted when the device opens and closes', () => {
@@ -195,7 +195,7 @@ describe('Evening wind-down pages', () => {
     expect(tree.root.findByProps({ testID: 'evening-wind-down-prayer-page' })).toBe(prayer);
 
     const upper = textOf(tree.root.findByProps({ testID: 'evening-wind-down-scroll' }));
-    expect(upper).toContain('Evening Wind-Down');
+    expect(upper).toContain('Evening wind-down');
     expect(upper).toContain('Thank you for this day.');
     expect(upper).not.toContain('Goodnight');
 

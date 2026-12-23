@@ -2522,7 +2522,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           : needsActiveLookup
             ? isCheckResting ? 'Try again shortly' : 'Open active reading'
             : canRetryDailyJob
-              ? 'Try Again'
+              ? 'Try again'
               : isCheckResting
                 ? 'Checked just now'
                 : `Check for Day ${viewingDay}`;
@@ -2866,7 +2866,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       color: colors.textMuted,
                     }}
                   >
-                    Prepare Remaining Readings
+                    Prepare remaining readings
                   </Text>
                 </TouchableOpacity>
               )}
@@ -3168,7 +3168,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           letterSpacing: Tracking.wider,
                         }}
                       >
-                        Day Completed
+                        Day completed
                       </Text>
                     </View>
                   ) : (
@@ -3191,7 +3191,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                         }}
                         testID="reading-complete-day"
                         accessibilityRole="button"
-                        accessibilityLabel={isLastDay ? 'Complete Series' : 'Complete Day'}
+                        accessibilityLabel={isLastDay ? 'Complete series' : 'Complete day'}
                         style={{
                           paddingVertical: Spacing[5],
                           paddingHorizontal: Spacing['8'],
@@ -3210,7 +3210,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             letterSpacing: Tracking.wider,
                           }}
                         >
-                          {isLastDay ? 'Complete Series' : 'Complete Day'}
+                          {isLastDay ? 'Complete series' : 'Complete day'}
                         </Text>
                       </TouchableOpacity>
                     </Animated.View>
@@ -3344,7 +3344,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                                 color: retryCtaButtonText,
                               }}
                             >
-                              Prepare Remaining Readings
+                              Prepare remaining readings
                             </Text>
                           </TouchableOpacity>
                         ) : (

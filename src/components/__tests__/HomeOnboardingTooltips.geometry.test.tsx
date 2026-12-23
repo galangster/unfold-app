@@ -87,7 +87,7 @@ describe('HomeOnboardingTooltips', () => {
   it('draws the tour above the tab bar and spotlights the measured tabs', () => {
     startTour(NO_RECTS);
 
-    expect(screen.getByText('Read, Ask & Write')).toBeTruthy();
+    expect(screen.getByText('Read, ask & write')).toBeTruthy();
     expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
 
     const hole = screen.getByTestId('home-tooltip-spotlight').props;
@@ -118,13 +118,13 @@ describe('HomeOnboardingTooltips', () => {
 
     expect(onRevealTarget).toHaveBeenCalledTimes(1);
     expect(onRevealTarget.mock.calls[0][0]).toBeGreaterThan(0);
-    expect(screen.queryByText('Daily Rhythm')).toBeNull();
+    expect(screen.queryByText('Daily rhythm')).toBeNull();
 
     view.rerender(
       <HomeOnboardingTooltips layoutRects={{ ...NO_RECTS, rhythm: { ...belowTheTabBar, y: 640 } }} onRevealTarget={onRevealTarget} />,
     );
 
-    expect(screen.getByText('Daily Rhythm')).toBeTruthy();
+    expect(screen.getByText('Daily rhythm')).toBeTruthy();
     expect(onRevealTarget).toHaveBeenCalledTimes(1);
   });
 
@@ -138,7 +138,7 @@ describe('HomeOnboardingTooltips', () => {
     );
 
     expect(onRevealTarget).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText('Daily Rhythm')).toBeNull();
+    expect(screen.queryByText('Daily rhythm')).toBeNull();
   });
 
   it('scrolls Today back up when a target sits above the top of the screen', () => {
@@ -178,13 +178,13 @@ describe('HomeOnboardingTooltips', () => {
     useUIState.setState({ tabBarRowRect: null });
     startTour(NO_RECTS);
 
-    expect(screen.queryByText('Read, Ask & Write')).toBeNull();
+    expect(screen.queryByText('Read, ask & write')).toBeNull();
 
     act(() => {
       useUIState.setState({ tabBarRowRect: TAB_ROW });
     });
 
-    expect(screen.getByText('Read, Ask & Write')).toBeTruthy();
+    expect(screen.getByText('Read, ask & write')).toBeTruthy();
   });
 
   it('fades out and still closes when motion is on', () => {
@@ -206,13 +206,13 @@ describe('HomeOnboardingTooltips', () => {
       const onRevealTarget = jest.fn();
       startTour({ ...NO_RECTS, rhythm: { x: 24, y: 900, width: 392, height: 150 } }, { onRevealTarget });
 
-      expect(screen.queryByText('Daily Rhythm')).toBeNull();
+      expect(screen.queryByText('Daily rhythm')).toBeNull();
 
       act(() => {
         jest.advanceTimersByTime(1500);
       });
 
-      expect(screen.getByText('Daily Rhythm')).toBeTruthy();
+      expect(screen.getByText('Daily rhythm')).toBeTruthy();
       expect(screen.getByText('Next')).toBeTruthy();
       expect(screen.getByText('Skip')).toBeTruthy();
       expect(onRevealTarget).toHaveBeenCalledTimes(1);

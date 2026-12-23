@@ -161,6 +161,7 @@ Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, w
 The source gives three rules in its comments:
 
 - `sectionHeader` uses sentence case. It replaces a label with a rule above a content group.
+- Every label, button and title uses sentence case ("Try again", "Select a day"). Names keep their capitals: Streak Society, Unfold Premium, Old Testament, Privacy Policy.
 - `cardMeta` sits below the card title.
 - `FontSize.micro` (11) is for badges, counts and labels inside a drawing. Anything a reader reads as words is 12 or larger.
 - `onboardingHeadline` is the one scale for each onboarding question.

@@ -406,7 +406,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
       variant: 'completion',
       renderFallback: () => (
         <TouchableOpacity accessibilityLabel="Create a new devotional series" onPress={onCreateNew}>
-          <Text>Create Series</Text>
+          <Text>Create series</Text>
         </TouchableOpacity>
       ),
     });
@@ -415,7 +415,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     });
 
     const texts = renderedTexts(tree);
-    expect(texts.filter((text) => text === 'Create Series')).toHaveLength(1);
+    expect(texts.filter((text) => text === 'Create series')).toHaveLength(1);
     expect(texts).not.toContain('Create your own series');
     expect(texts).not.toContain('Finding your next thread.');
     act(() => tree.root.findByProps({ accessibilityLabel: 'Create a new devotional series' }).props.onPress());

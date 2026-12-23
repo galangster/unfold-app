@@ -289,7 +289,7 @@ export function MoveFolderSheet({
                     <Text style={[styles.breadcrumbText, { color: colors.accent }]}>
                       {sheetBreadcrumbs.length > 1
                         ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2].name
-                        : 'All Folders'}
+                        : 'All folders'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -330,7 +330,7 @@ export function MoveFolderSheet({
                         },
                       ]}
                     >
-                      All Notes
+                      All notes
                     </Text>
                     {!currentFolderId && (
                       <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
@@ -447,7 +447,7 @@ export function MoveFolderSheet({
                           },
                         ]}
                       >
-                        New Folder
+                        New folder
                       </Text>
                     </TouchableOpacity>
                   </>

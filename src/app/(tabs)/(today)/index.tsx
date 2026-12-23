@@ -1529,7 +1529,7 @@ export default function HomeScreen() {
   const heroCta = useMemo(() => heroCtaLabel(streakCurrent, variation), [streakCurrent, variation]);
   const getCtaText = () => {
     if (isFirstDay && streakCurrent === 0) return 'Begin Your Journey';
-    if (isFirstDay) return "Start Today's Reading";
+    if (isFirstDay) return "Start today's reading";
     if (isLastDay && !isJourneyComplete) return 'Finish Your Series';
     return heroCta;
   };
