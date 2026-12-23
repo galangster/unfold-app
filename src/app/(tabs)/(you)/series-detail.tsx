@@ -25,7 +25,6 @@ import { isPausedSeries } from '@/lib/devotional-day-access';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
-import { Button } from '@/components/ui/Button';
 import { MissingContent } from '@/components/MissingContent';
 import { PressScale } from '@/components/ui/PressScale';
 
@@ -93,15 +92,8 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
         /> : <View style={styles.emptyState}>
           <Text accessibilityRole="header" style={[styles.seriesTitle, { color: colors.text }]}>No series in progress.</Text>
-          <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin a series on Today and its whole arc appears here.</Text>
-          <Button
-            size="lg"
-            shape="pill"
-            haptic={false}
-            label="Go to Today"
-            onPress={() => router.navigate('/(tabs)/(today)')}
-            style={styles.emptyCta}
-          />
+          <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin one and its whole arc appears here, day by day.</Text>
+          <StartSeriesAction variant="button" />
           <PastSeriesLink onPress={openPastSeries} />
         </View>}
       </View>
@@ -146,7 +138,6 @@ const styles = StyleSheet.create({
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },
   emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center', lineHeight: Leading[24], marginTop: Spacing[3] },
-  emptyCta: { marginTop: Spacing[6] },
   pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], minHeight: 44, marginTop: Spacing[6], paddingHorizontal: Spacing[4] },
   pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
 });
