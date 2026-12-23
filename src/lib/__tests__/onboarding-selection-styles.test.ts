@@ -11,8 +11,10 @@ describe('onboarding selection styling', () => {
   it('keeps onboarding selected choices bright instead of neutral pressed/dim surfaces', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    expect(source).toContain('selectedAccentSurface(colors.accent)');
-    expect(source).toContain('borderColor: isSelected ? colors.accent : colors.border');
+    const card = readSource('src/components/ui/OptionCard.tsx');
+    expect(source).toContain('<OptionCard');
+    expect(card).toContain('backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground');
+    expect(card).toContain('borderColor: selected ? colors.accent : colors.border');
     expect(source).not.toContain('colors.buttonBackgroundPressed');
     expect(source).not.toContain('colors.borderFocused');
     expect(source).not.toContain('activeOpacity={0.7}');

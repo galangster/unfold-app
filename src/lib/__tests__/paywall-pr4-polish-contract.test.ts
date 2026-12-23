@@ -73,9 +73,7 @@ describe('#14 benefit + disclosure copy must never clamp mid-sentence on a payme
 
 describe('#19 SAVE badge dim behavior is identical across both paywall surfaces', () => {
   it('both surfaces dim the SAVE badge to the same shared opacity when yearly is unselected', () => {
-    expect(paywall).toContain('const SAVE_BADGE_DIMMED_OPACITY = 0.45;');
-    expect(threeStep).toContain('const SAVE_BADGE_DIMMED_OPACITY = 0.45;');
-    const rule = "opacity: selectedPlan === 'yearly' ? 1 : SAVE_BADGE_DIMMED_OPACITY,";
+    const rule = "backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,";
     expect(paywall).toContain(rule);
     expect(threeStep).toContain(rule);
   });

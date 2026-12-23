@@ -18,7 +18,6 @@ import {
   useWindowDimensions,
   Platform,
   StyleSheet,
-  LayoutAnimation,
   Keyboard,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -61,10 +60,11 @@ import {
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
 import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
-import { Hold, SpringConfig, Duration } from '@/constants/animations';
+import { Hold, SpringConfig } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { easeLayout } from '@/lib/ease-layout';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -546,13 +546,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       const conv = allWithMessages.find(c => c.id === id);
       const isPinned = conv?.pinned ?? false;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      if (!reducedMotion) {
-        LayoutAnimation.configureNext({
-          duration: Duration.normal,
-          update: { type: LayoutAnimation.Types.easeOut },
-          create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-        });
-      }
+      easeLayout(reducedMotion);
       updateConversation(id, { pinned: !isPinned });
     },
     [allWithMessages, updateConversation, reducedMotion],
@@ -588,11 +582,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (!activeActionConversation) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (!reducedMotion) {
-      LayoutAnimation.configureNext({
-        duration: Duration.normal,
-        update: { type: LayoutAnimation.Types.easeOut },
-        delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-      });
+      easeLayout(reducedMotion);
     }
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();

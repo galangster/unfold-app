@@ -1517,7 +1517,7 @@ const s = StyleSheet.create({
     fontSize: FontSize.body,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
     marginTop: Spacing['4'],
   },
 

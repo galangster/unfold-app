@@ -462,7 +462,7 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
               <Text style={{
                 fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
                 fontSize: FontSize.lg,
-                lineHeight: Leading[24],
+                lineHeight: Leading[26],
                 color: colors.text,
               }}>
                 {block.content}

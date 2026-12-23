@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,10 +12,12 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
+import { PRESS_SCALE } from '@/constants/animations';
 
 type Book = SeriesBookCoverProps['devotional'];
 const BACKGROUND_GAP = Spacing['6'];
@@ -114,7 +116,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
   return <SafeAreaView onAccessibilityEscape={() => { if (!busy.current) onClose(); }} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <Pressable onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></Pressable>
+        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
@@ -133,7 +135,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
               captureReady.current = false;
               setReady(false);
               onBackgroundChange(option);
-            }} style={({ pressed }) => [styles.swatchTarget, { transform: [{ scale: pressed ? 0.96 : 1 }], opacity: sharing ? 0.5 : 1 }]}>
+            }} style={({ pressed }) => [styles.swatchTarget, { transform: [{ scale: pressed ? PRESS_SCALE : 1 }], opacity: sharing ? DISABLED_OPACITY : 1 }]}>
               <View style={[styles.swatchRing, { borderColor: option.id === background.id ? colors.text : 'transparent' }]}>
                 <View style={styles.swatch}><BackgroundGradient background={option} /></View>
               </View>

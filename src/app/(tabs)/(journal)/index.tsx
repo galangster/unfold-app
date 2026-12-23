@@ -32,7 +32,6 @@ import {
   BookOpenIcon,
   MagnifyingGlassIcon,
   ArrowBendDownRightIcon,
-  CheckIcon,
   XIcon,
   PlusIcon,
   NotepadIcon,
@@ -43,7 +42,6 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
@@ -243,7 +241,6 @@ const emptyStyles = StyleSheet.create({
     padding: Spacing[5],
     opacity: 0.4,
     borderWidth: 1,
-    ...Shadow.sm,
   },
   ghostLine: {
     height: 10,
@@ -554,23 +551,12 @@ function FolderActionsSheet({
             accessibilityHint="Edit the folder name, then tap the save button"
             wrapperStyle={folderSheetStyles.renameInput}
           />
-          <PressScale
+          <Button
             onPress={handleSubmitRename}
             disabled={!isRenameEnabled}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
+            label="Save"
             accessibilityLabel="Save folder name"
-            accessibilityState={{ disabled: !isRenameEnabled }}
-            style={[
-              folderSheetStyles.saveButton,
-              {
-                backgroundColor: colors.accent,
-                opacity: isRenameEnabled ? 1 : 0.4,
-              },
-            ]}
-          >
-            <CheckIcon size={IconSize.xl} color={colors.background} weight="bold" />
-          </PressScale>
+          />
         </View>
       ) : (
         <View style={folderSheetStyles.actions}>
@@ -655,13 +641,6 @@ const folderSheetStyles = StyleSheet.create({
     gap: Spacing['3'],
   },
   renameInput: { flex: 1 },
-  saveButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
 
 // ============================================================================

@@ -468,7 +468,9 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           if (h > 0 && Math.abs(h - tooltipHeight) > 2) setTooltipHeight(h);
         }}
         style={[
-          styles.tooltipCard, elevated('lg', isDark),
+          styles.tooltipCard,
+          // The drawn outline is the dark edge; a border here would be square.
+          !isDark && elevated('lg', false),
           {
             top: tooltipTop,
             left: tooltipLeft,

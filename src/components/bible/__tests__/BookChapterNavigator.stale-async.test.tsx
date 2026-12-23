@@ -16,6 +16,15 @@ jest.mock('@/hooks/useBibleSearch', () => ({
   useBibleSearch: () => ({ query: '', setQuery: jest.fn(), results: [], isSearching: false }),
 }));
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: () => ({}),
+  useSharedValue: (value: unknown) => ({ value }),
+  withTiming: (value: unknown) => value,
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
+}));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
@@ -133,7 +142,7 @@ describe('BookChapterNavigator chapter selection (Greptile A7)', () => {
       void pressable(tree!.root, 'Chapter 3').props.onPress();
     });
     await act(async () => {
-      pressable(tree!.root, 'Book tab').props.onPress();
+      pressable(tree!.root, 'Book tab, 1 of 3').props.onPress();
     });
     await act(async () => {
       resolveCount(36);

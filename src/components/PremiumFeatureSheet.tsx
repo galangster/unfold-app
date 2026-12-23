@@ -233,7 +233,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               {
                 backgroundColor: colors.backgroundElevated,
                 maxHeight: sheetMaxHeight,
-                paddingBottom: Math.max(adaptiveLayout.insetBottom, 34),
+                paddingBottom: Math.max(adaptiveLayout.insetBottom, Spacing['9']),
               },
               sheetMotionStyle,
             ]}

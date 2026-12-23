@@ -54,7 +54,7 @@ const STARTER_ICONS: Record<StarterKind, React.ComponentType<any>> = {
 };
 
 /** Cards follow the greeting closely: a reader who came to ask can start. */
-const FIRST_CARD_DELAY_MS = 60;
+const FIRST_CARD_DELAY_MS = Delay.sm;
 
 function FadeSlideIn({
   delay,

@@ -33,7 +33,7 @@ describe('onboarding paywall accessibility contract', () => {
 
   it('renders the SAVE badge text with background ink on accent, not white (WCAG 8.48:1 vs 2.34:1)', () => {
     expect(src).not.toContain("{ color: colors.contrastText ?? '#FFFFFF' }");
-    const badgeTextColor = src.indexOf('{ color: colors.background }', src.indexOf('saveBadgeText'));
+    const badgeTextColor = src.indexOf("{ color: selectedPlan === 'yearly' ? colors.background : colors.textMuted }", src.indexOf('saveBadgeText'));
     expect(badgeTextColor).toBeGreaterThan(-1);
   });
 });

@@ -52,11 +52,9 @@ describe('PR4 onboarding de-slop', () => {
 
     it('turns selected option-card titles to the accent (accent border + tinted fill + accent text)', () => {
       // Every selected option title resolves to colors.accent.
-      expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : colors.text }]}>{label}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{type.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{subject.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : isLockedOption ? colors.textMuted : colors.text }}>{option.label}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}');
+      expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}');
+      // Study types, books, characters, times and lengths all use that card.
+      expect(source.match(/<OptionCard/g)!.length).toBeGreaterThanOrEqual(7);
       // No selected option title is left on the neutral text color.
       expect(source).not.toContain('color: colors.text }}>{opt.label}');
     });

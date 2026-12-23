@@ -25,7 +25,7 @@ import {
   breathCueFromPhaseDelta,
   type BreathCue,
 } from '@/lib/meaningful-motion';
-import { Spacing } from '@/constants/spacing';
+import { PressOpacity, Spacing } from '@/constants/spacing';
 
 const RING_OPACITIES = [0.5, 0.68, 0.86] as const;
 
@@ -142,7 +142,7 @@ export function BreathPrayerGuide({
         onPress={() => setUserStarted((current) => !current)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        style={[styles.control, { opacity: pressed ? 0.88 : 1 }]}
+        style={[styles.control, { opacity: pressed ? PressOpacity.default : 1 }]}
       >
         <View
           testID="breath-prayer-frame"

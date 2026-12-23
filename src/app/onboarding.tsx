@@ -9,7 +9,6 @@ import {
   Platform,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  LayoutAnimation,
   Keyboard,
   ActivityIndicator,
   StyleSheet,
@@ -35,11 +34,10 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, LockIcon, GavelIcon } from '@/components/icons';
+import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
-import { selectedAccentSurface } from '@/constants/contrast';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
@@ -173,6 +171,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { PressScale } from '@/components/ui/PressScale';
+import { easeLayout } from '@/lib/ease-layout';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
 // the quiet layers legible: welcome letter copy + "Tap anywhere", and the
@@ -284,61 +284,6 @@ export function remainingCharsLabel(length: number, max: number): string | null 
 }
 
 // MirrorBackContent type imported from devotional-service
-
-// ThemePill component - defined at module scope to avoid nested component definition
-interface ThemePillProps {
-  theme: {
-    id: ThemeCategory;
-    name: string;
-    description: string;
-    scriptureFocus: string[];
-    toneGuidance: string;
-    icon: React.ReactNode;
-  };
-  isSelected: boolean;
-  onPress: () => void;
-  selectionOrder?: number;
-  colors: {
-    inputBackground: string;
-    border: string;
-    textMuted: string;
-    accent: string;
-    background: string;
-  };
-}
-
-function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: ThemePillProps) {
-  return (
-    <PressScale
-      activeOpacity={PressOpacity.none}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: isSelected }}
-    >
-      <View
-        style={[
-          obStyles.themePillContainer,
-          {
-            backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-            borderColor: isSelected ? colors.accent : colors.border,
-          },
-        ]}
-      >
-        {theme.icon}
-        <Text style={[obStyles.themePillText, { color: isSelected ? colors.accent : colors.textMuted }]}>
-          {theme.name}
-        </Text>
-        {selectionOrder !== undefined && (
-          <View style={[obStyles.selectionOrderBadge, { backgroundColor: colors.accent }]}>
-            <Text style={[obStyles.selectionOrderText, { color: colors.background }]}>
-              {selectionOrder}
-            </Text>
-          </View>
-        )}
-      </View>
-    </PressScale>
-  );
-}
 
 // Icon map for themes and types — factory function so accent color is dynamic
 function getIconMap(accent: string): Record<string, React.ReactNode> {
@@ -1606,12 +1551,7 @@ function OnboardingFlow() {
 
     const nextStepId = STEPS[currentIdx + 1].id as StepId;
 
-    LayoutAnimation.configureNext({
-      duration: Duration.normal,
-      create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      update: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-    });
+    easeLayout(reducedMotion);
 
     setCurrentStepId(nextStepId);
     setScreenReady(false);
@@ -1688,19 +1628,11 @@ function OnboardingFlow() {
       if (themeSelectionMode === 'none' && data.selectedMainOption) {
         // User selected main option, now enter sub-mode or advance for guided
         if (data.selectedMainOption === 'theme') {
-          LayoutAnimation.configureNext({
-            duration: Duration.normal,
-            create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-            update: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-          });
+          easeLayout(reducedMotion);
           setThemeSelectionMode('theme');
           return;
         } else if (data.selectedMainOption === 'type') {
-          LayoutAnimation.configureNext({
-            duration: Duration.normal,
-            create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-            update: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-          });
+          easeLayout(reducedMotion);
           setThemeSelectionMode('type');
           return;
         } else if (data.selectedMainOption === 'guided') {
@@ -1859,12 +1791,7 @@ function OnboardingFlow() {
       // Dismiss keyboard first to prevent layout shift
       Keyboard.dismiss();
 
-      LayoutAnimation.configureNext({
-        duration: Duration.normal,
-        create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-        update: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-        delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      });
+      easeLayout(reducedMotion);
 
       // Reset particle + animation state when navigating back
       chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Ease.out });
@@ -1902,12 +1829,7 @@ function OnboardingFlow() {
       setIsPreparingDiscovery(false);
 
       // Advance to discovery
-      LayoutAnimation.configureNext({
-        duration: Duration.slow,
-        create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-        update: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-        delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      });
+      easeLayout(reducedMotion, Duration.slow);
 
       // Reset theme selection mode before advancing
       setThemeSelectionMode('none');
@@ -2522,17 +2444,14 @@ function OnboardingFlow() {
                         const isMaxedOut = data.selectedThemes.length >= 3 && !isSelected;
 
                         return (
-                          <ThemePill
+                          <Chip
                             key={themeId}
-                            theme={{
-                              id: theme.id,
-                              name: theme.name,
-                              description: theme.description,
-                              scriptureFocus: theme.scriptureFocus,
-                              toneGuidance: theme.toneGuidance,
-                              icon: iconMap[themeId] as React.ReactNode,
-                            }}
-                            isSelected={isSelected}
+                            variant="answer"
+                            size="touch"
+                            haptic={false}
+                            label={theme.name}
+                            icon={iconMap[themeId]}
+                            selected={isSelected}
                             onPress={() => {
                               if (isMaxedOut) return;
                               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2544,8 +2463,7 @@ function OnboardingFlow() {
                                 return { ...prev, selectedThemes: [...prev.selectedThemes, themeId] };
                               });
                             }}
-                            selectionOrder={selectionOrder}
-                            colors={colors}
+                            badge={selectionOrder}
                           />
                         );
                       })}
@@ -2608,40 +2526,20 @@ function OnboardingFlow() {
                   const needsSubject = TYPES_WITH_SUBJECT_SELECTION.includes(type.id);
 
                   return (
-                    <PressScale activeOpacity={PressOpacity.none}
+                    <OptionCard
                       key={type.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
+                      icon={Icon}
+                      label={type.name}
+                      description={type.description}
+                      selected={isSelected}
                       onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        const newType = isSelected ? undefined : type.id;
                         setData((prev) => ({
                           ...prev,
-                          selectedType: newType,
+                          selectedType: isSelected ? undefined : type.id,
                           selectedStudySubject: undefined,
                         }));
                       }}
-                    >
-                          <View style={{
-                            backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                            paddingHorizontal: Spacing[5],
-                            paddingVertical: Spacing['4'],
-                            borderRadius: Radius.md,
-                            borderWidth: 1,
-                            borderColor: isSelected ? colors.accent : colors.border,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: Spacing['3'],
-                          }}>
-                            <View style={{ width: 40, height: 40, borderRadius: Radius.chip, backgroundColor: isDark ? alpha(colors.accent, 0.12) : alpha(colors.accent, 0.08), justifyContent: 'center', alignItems: 'center' }}>
-                              {Icon}
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: isSelected ? colors.accent : colors.text }}>{type.name}</Text>
-                              <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'], lineHeight: Leading[18] }}>{type.description}</Text>
-                            </View>
-                          </View>
-                    </PressScale>
+                    />
                   );
                 })}
 
@@ -2681,32 +2579,19 @@ function OnboardingFlow() {
             {characters.map((char) => {
               const isSelected = data.selectedStudySubject === char.name;
               return (
-                <PressScale activeOpacity={PressOpacity.none}
+                <OptionCard
                   key={char.name}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  style={{ width: '48%' }}
+                  compact
+                  label={char.name}
+                  description={char.description}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setData((prev) => ({
                       ...prev,
                       selectedStudySubject: isSelected ? undefined : char.name,
                     }));
                   }}
-                >
-                  <View style={{
-                    backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                    paddingHorizontal: Spacing['3.5'],
-                    paddingVertical: Spacing[3],
-                    borderRadius: Radius.md,
-                    borderWidth: 1,
-                    borderColor: isSelected ? colors.accent : colors.border,
-                    minHeight: 72,
-                  }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[16] }} numberOfLines={3}>{char.description}</Text>
-                  </View>
-                </PressScale>
+                />
               );
             })}
           </View>
@@ -2741,30 +2626,18 @@ function OnboardingFlow() {
               {subjects.map((subject) => {
                 const isSelected = data.selectedStudySubject === subject.id;
                 return (
-                  <PressScale activeOpacity={PressOpacity.none}
+                  <OptionCard
                     key={subject.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
+                    label={subject.name}
+                    description={subject.description}
+                    selected={isSelected}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setData((prev) => ({
                         ...prev,
                         selectedStudySubject: isSelected ? undefined : subject.id,
                       }));
                     }}
-                  >
-                        <View style={{
-                          backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                          paddingHorizontal: Spacing[5],
-                          paddingVertical: Spacing['3.5'],
-                          borderRadius: Radius.md,
-                          borderWidth: 1,
-                          borderColor: isSelected ? colors.accent : colors.border,
-                        }}>
-                          <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{subject.name}</Text>
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[18] }}>{subject.description}</Text>
-                        </View>
-                  </PressScale>
+                  />
                 );
               })}
             </View>
@@ -3195,26 +3068,13 @@ function OnboardingFlow() {
                         <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       </PressScale>
                     </View>
-                    <TextInput
+                    <Input
                       value={person.name}
                       onChangeText={(text) => updatePersonName(person.id, text)}
                       autoFocus={person.id === lastAddedKeyPersonIdRef.current}
                       onFocus={() => consumeAutofocus(person.id)}
                       placeholder="Their name"
-                      placeholderTextColor={colors.textMuted}
-                      selectionColor={colors.accent}
-                      cursorColor={colors.accent}
-                      style={{
-                        fontFamily: FontFamily.body,
-                        fontSize: FontSize.lg,
-                        color: colors.text,
-                        paddingVertical: Spacing['3.5'],
-                        paddingHorizontal: Spacing['5'],
-                        backgroundColor: colors.inputBackground,
-                        borderRadius: Radius.lg,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                      }}
+                      style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
                       maxLength={INPUT_LIMITS.NAME.max}
                       returnKeyType="done"
                     />
@@ -3254,24 +3114,12 @@ function OnboardingFlow() {
 
       return (
         <View style={{ flex: 1 }}>
-          <TextInput
+          <Input
             value={event.label}
             onChangeText={(text) => setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, label: text } }))}
             placeholder="A move, a due date, a court date..."
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.lg,
-              color: colors.text,
-              paddingVertical: Spacing['4'],
-              paddingHorizontal: Spacing['5'],
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
+            accessibilityLabel="What is coming up?"
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
             maxLength={INPUT_LIMITS.SHORT_TEXT.max}
             returnKeyType="done"
           />
@@ -3375,8 +3223,15 @@ function OnboardingFlow() {
             const isLockedOption = false;
 
             return (
-              <PressScale activeOpacity={PressOpacity.none}
+              <OptionCard
                 key={option.value}
+                label={option.label}
+                description={'description' in option ? option.description : undefined}
+                detail={option.time ? formatReminderTime(option.time) : undefined}
+                selected={isSelected}
+                locked={isLockedOption}
+                haptic={false}
+                accessibilityLabel={isLockedOption ? `${option.label}, premium only` : option.accessibilityLabel ?? (option.time ? `${option.label}, ${formatReminderTime(option.time)}` : option.label)}
                 onPress={() => {
                   if (isLockedOption) {
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -3424,37 +3279,7 @@ function OnboardingFlow() {
                     setTimeout(() => advanceToNextStep(), 50);
                   }, 300);
                 }}
-                accessibilityRole="radio"
-                accessibilityLabel={isLockedOption ? `${option.label}, premium only` : option.accessibilityLabel ?? (option.time ? `${option.label}, ${formatReminderTime(option.time)}` : option.label)}
-                accessibilityState={{ selected: isSelected, disabled: isLockedOption }}
-              >
-                    <View style={{
-                      backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      paddingHorizontal: Spacing['5'],
-                      paddingVertical: Spacing[5],
-                      borderRadius: Radius.lg,
-                      borderWidth: isSelected ? 1.5 : 1,
-                      borderColor: isSelected ? colors.accent : isLockedOption ? alpha(colors.border, 0.06) : colors.border,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : isLockedOption ? colors.textMuted : colors.text }}>{option.label}</Text>
-                        {'description' in option && option.description && (
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
-                        )}
-                      </View>
-                      {option.time ? (
-                        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: isSelected ? colors.accent : colors.textMuted }}>{formatReminderTime(option.time)}</Text>
-                      ) : null}
-                      {isLockedOption && (
-                        <View style={{ marginLeft: Spacing[2] }}>
-                          <LockIcon size={IconSize.sm} color={colors.accent} weight="light" />
-                        </View>
-                      )}
-                    </View>
-              </PressScale>
+              />
             );
           })}
         </View>
@@ -3574,7 +3399,7 @@ function OnboardingFlow() {
           </View>
 
           {/* Confirmation prompt */}
-          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(8))}>
+          <Animated.View entering={FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(8))}>
             <Text style={{
               fontFamily: FontFamily.bodyItalic,
               fontSize: FontSize.sm,
@@ -3875,7 +3700,7 @@ function OnboardingFlow() {
           </View>
 
           {/* Bottom Continue button */}
-          <Animated.View entering={FadeIn.delay(beat(9)).duration(Narrative.reveal)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
+          <Animated.View entering={FadeIn.delay(beat(9)).duration(Narrative.reveal).easing(Ease.out)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
             <Button size="lg" haptic={false} label="Continue" onPress={handleNext} />
           </Animated.View>
         </View>
@@ -4469,7 +4294,7 @@ function OnboardingFlow() {
                       paddingVertical: Spacing[2],
                       paddingHorizontal: Spacing[3],
                       backgroundColor: currentStepId === s.id ? alpha(DarkColors.accent, 0.15) : 'transparent',
-                      opacity: isFiltered && !devShowAllSteps ? 0.35 : 1,
+                      opacity: isFiltered && !devShowAllSteps ? DISABLED_OPACITY : 1,
                     }}
                   >
                     <Text style={{
@@ -4491,30 +4316,3 @@ function OnboardingFlow() {
   );
 }
 
-const obStyles = StyleSheet.create({
-  themePillContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['4'],
-    borderRadius: Radius.xl,
-    borderWidth: 1.5,
-    gap: Spacing['2'],
-  },
-  themePillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-  },
-  selectionOrderBadge: {
-    minWidth: 18,
-    minHeight: 18,
-    borderRadius: Radius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: Spacing['1'],
-  },
-  selectionOrderText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
-  },
-});

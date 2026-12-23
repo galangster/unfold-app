@@ -164,7 +164,6 @@ import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideR
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { useSideRail } from '@/hooks/useSideRail';
 
 /** How long Undo stays on screen after a highlight. */
@@ -2310,7 +2309,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
   }, [isReadingFocused, retryMissingDevotionalPull]);
 
-  const fallbackBottomPadding = Math.max(insets.bottom + 96, 112);
+  const fallbackBottomPadding = Math.max(insets.bottom + Spacing['24'], Spacing['24'] + Spacing['4']);
 
   useEffect(() => {
     if (!params.bookOpening || !isReadingFocused) return;
@@ -2755,7 +2754,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: Spacing[2],
-                    opacity: isCheckingForSyncedDay || readBudgetBlocked ? DISABLED_OPACITY : 1,
                   }}
                 >
                   <ArrowsClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight="light" />

@@ -328,7 +328,6 @@ export function SupportSection() {
             padding: Spacing['4'],
             borderBottomWidth: 1,
             borderBottomColor: colors.border,
-            opacity: isExportingData ? 0.6 : 1,
           }}
         >
           <View

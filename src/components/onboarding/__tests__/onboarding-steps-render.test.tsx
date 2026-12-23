@@ -469,7 +469,7 @@ describe('onboarding series length cards', () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
   }
 
-  type Radio = { props: { accessibilityLabel: string; accessibilityState: { selected: boolean }; onPress: () => void } };
+  type Radio = { props: { accessibilityLabel: string; accessibilityState: { checked: boolean }; onPress: () => void } };
   function radios(root: Tree): Radio[] {
     const found = root.root.findAll((n: { props?: { accessibilityRole?: string; onPress?: unknown } }) =>
       n.props?.accessibilityRole === 'radio' && typeof n.props?.onPress === 'function') as Radio[];
@@ -490,9 +490,9 @@ describe('onboarding series length cards', () => {
     expect(textNodes(root, '4 weeks')).not.toHaveLength(0);
     expect(textNodes(root, 'Four weekly chapters. Each week is prepared as you go.')).not.toHaveLength(0);
     const card = () => radios(root).find((radio) => radio.props.accessibilityLabel.startsWith('4 weeks'))!;
-    expect(card().props.accessibilityState.selected).toBe(false);
+    expect(card().props.accessibilityState.checked).toBe(false);
     await act(async () => { card().props.onPress(); });
-    expect(card().props.accessibilityState.selected).toBe(true);
+    expect(card().props.accessibilityState.checked).toBe(true);
     await settleAutoAdvance();
   });
 
@@ -505,7 +505,7 @@ describe('onboarding series length cards', () => {
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(before);
     const last = radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!;
     await act(async () => { last.props.onPress(); });
-    expect(radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!.props.accessibilityState.selected).toBe(true);
+    expect(radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!.props.accessibilityState.checked).toBe(true);
     await settleAutoAdvance();
   });
 
