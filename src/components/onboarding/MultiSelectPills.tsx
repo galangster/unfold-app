@@ -45,11 +45,11 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
       accessibilityState={{ selected: isSelected, disabled: isDisabled }}
       style={{
         paddingVertical: Spacing['3'],
-        paddingHorizontal: Spacing['4'],
-        borderRadius: Radius['2xl'],
-        borderWidth: 1.5,
+        paddingHorizontal: Spacing['3.5'],
+        borderRadius: Radius.xl,
+        borderWidth: 1,
         borderColor: isSelected ? colors.accent : colors.border,
-        backgroundColor: isSelected ? alpha(colors.accent, 0.18) : 'transparent',
+        backgroundColor: isSelected ? alpha(colors.accent, 0.18) : colors.inputBackground,
         opacity: isDisabled ? 0.4 : 1,
       }}
     >
