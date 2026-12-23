@@ -77,6 +77,8 @@ import {
   MIGRATION_KEY as GENERATION_MIGRATION_KEY,
 } from '@/lib/generation-migration';
 import { STORE_KEY as ONBOARDING_SAMPLE_JOB_KEY } from '@/lib/onboarding-sample-job-store';
+import { PULLED_PROFILE_KEY } from '@/lib/reader-profile-restore';
+import { FRESH_START_KEY } from '@/lib/returning-reader';
 import { STORE_KEY as ONBOARDING_DRAFT_KEY } from '@/lib/onboarding-draft-store';
 // A stale marker would silence the next abandonment report on this device.
 import {
@@ -141,6 +143,8 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   // A wiped install must start onboarding cold — never resume the erased
   // user's saved answers.
   ONBOARDING_DRAFT_KEY,
+  PULLED_PROFILE_KEY,
+  FRESH_START_KEY,
   ONBOARDING_ABANDON_MARKER_KEY,
   ONBOARDING_COMPLETED_MARKER_KEY,
   AUTO_TRIAL_INTENT_KEY,

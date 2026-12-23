@@ -22,6 +22,9 @@ let mockColors = DarkColors;
 let mockIsDark = true;
 let mockFontScale = 1;
 
+const mockCarryOn = jest.fn(async () => {});
+let mockReturning: unknown = null;
+jest.mock('@/hooks/useReturningReader', () => ({ useReturningReader: () => mockReturning }));
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useSegments: () => mockSegments }));
 jest.mock('expo-haptics', () => ({
   impactAsync: () => mockHaptic(), ImpactFeedbackStyle: { Light: 'light' },
@@ -76,6 +79,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockDraft.mockReturnValue(null);
+  mockReturning = null;
   mockCompleted = false;
   mockPending = false;
   mockHydrated = true;
@@ -227,4 +231,49 @@ it('cancels a pending redirect on deep-link navigation and resumes only on retur
   rerender(<WelcomeScreen />);
   expect(mockRouter.replace).toHaveBeenCalledTimes(1);
   expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/(today)');
+});
+
+describe('a reader whose series came back with the first sync', () => {
+  const returning = {
+    name: 'Sam',
+    series: { id: 'd1', title: 'Learning to Wait', readDays: 4, totalDays: 14 },
+    carryOn: mockCarryOn,
+  };
+
+  it('offers the series first and a new start second, on the first frame', () => {
+    mockReturning = returning;
+    render(<WelcomeScreen />);
+    expect(screen.getByRole('header', { name: 'Welcome back, Sam.' })).toBeVisible();
+    expect(screen.getByLabelText('Learning to Wait, 4 of 14 days read')).toBeVisible();
+    expect(screen.queryByRole('button', { name: label })).toBeNull();
+    expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel))
+      .toEqual(['Continue your series', 'Start something new']);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+    expect(mockCarryOn).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('opens the questions for a new start', () => {
+    mockReturning = returning;
+    render(<WelcomeScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Start something new' }));
+    expect(mockCarryOn).not.toHaveBeenCalled();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('ignores a tap that was meant for the button a late sync replaced', () => {
+    const { rerender } = render(<WelcomeScreen />);
+    act(() => { jest.advanceTimersByTime(4000); });
+    mockReturning = returning;
+    rerender(<WelcomeScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Start something new' }));
+    expect(mockCarryOn).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    act(() => { jest.advanceTimersByTime(700); });
+    fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+    expect(mockCarryOn).toHaveBeenCalledTimes(1);
+  });
 });

@@ -13,6 +13,7 @@ import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
 import { isSeriesComplete } from './book-of-seasons';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
+import { rememberPulledProfile } from './reader-profile-restore';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
 import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
@@ -988,6 +989,7 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
 }
 
 export function applyPulledUserData(payload: SyncPullResponse): void {
+  rememberPulledProfile(payload.changes.users);
   applyMainStoreChanges(payload);
   applyCompanionChanges(payload);
 }

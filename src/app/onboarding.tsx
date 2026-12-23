@@ -70,6 +70,7 @@ import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
 import { Current } from '@/components/Current';
 import { ScatterTitle } from '@/components/ScatterTitle';
+import { ReturningReaderSheet } from '@/components/onboarding/ReturningReaderSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { submitGenerationJob } from '@/lib/generation-api';
 import {
@@ -4455,6 +4456,14 @@ function OnboardingFlow() {
           }}
         />
       ) : null}
+
+      <ReturningReaderSheet
+        stepId={currentStepId}
+        onContinue={() => {
+          retireDraftAutosave();
+          router.replace('/(tabs)/(today)');
+        }}
+      />
 
       {/* Premium upsell sheet for gated onboarding options */}
       <PremiumFeatureSheet
