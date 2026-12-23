@@ -65,9 +65,9 @@ function reply(body: unknown): Response {
 const current = () => useUnfoldStore.getState().currentDevotionalId;
 const local = (id: string) => useUnfoldStore.getState().devotionals.find((series) => series.id === id);
 
-function confirmSwitch(): Promise<string> {
+function confirmSwitch(devotionalId = 'earlier'): Promise<string> {
   return createPausedSeriesResume({
-    devotionalId: 'earlier', expectedActiveId: current(), session: captureSyncSession(), isViewCurrent: () => true,
+    devotionalId, expectedActiveId: current(), session: captureSyncSession(), isViewCurrent: () => true,
   }).run().then(() => 'finished', () => 'failed');
 }
 
@@ -272,5 +272,72 @@ describe('the reader\'s next steps after a lost reply', () => {
     await pullAllUserData({ full: true });
     expect(current()).toBe('earlier');
     expect(local('later')!.archivedAt).toBeTruthy();
+  });
+
+  describe('when another switch follows', () => {
+    beforeEach(() => {
+      const other = row('other', '2026-07-02T18:00:00.000Z', '2026-07-03T17:00:00.000Z');
+      server.set(other.id, other);
+      useUnfoldStore.setState((state) => ({ devotionals: [...state.devotionals, held(other)] }));
+    });
+
+    it('that never arrived, Today moves to the one the server took', async () => {
+      await confirmSwitch();
+      pushMode = 'never arrives';
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await confirmSwitch('other');
+      pushMode = 'answered';
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await pullAllUserData({ full: true });
+      expect(current()).toBe('earlier');
+      expect(local('later')!.archivedAt).toBeTruthy();
+      expect(local('other')!.archivedAt).toBeTruthy();
+    });
+
+    it('whose reply is lost too, Today moves to the later one', async () => {
+      await confirmSwitch();
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await confirmSwitch('other');
+      await pullAllUserData({ full: true });
+      expect(current()).toBe('other');
+    });
+
+    it('and reaches the server only after the first one finished here, Today follows it', async () => {
+      await confirmSwitch();
+      pushMode = 'never arrives';
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await confirmSwitch('other');
+      const { attempts } = JSON.parse(String(mmkvStorage.getItem(CONFIRMED_SERIES_RESUME_KEY))) as { attempts: { clock: string }[] };
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      await pullAllUserData({ full: true });
+      expect(current()).toBe('earlier');
+
+      Object.assign(server.get('other')!, { archivedAt: null, archivedStateAt: attempts[1].clock, updatedAt: attempts[1].clock });
+      await pullAllUserData({ full: true });
+      expect(current()).toBe('other');
+      expect(local('earlier')!.archivedAt).toBeTruthy();
+    });
+
+    it('and is still out, a sync leaves Today alone until it settles', async () => {
+      await confirmSwitch();
+      jest.setSystemTime(new Date(Date.now() + 60_000));
+      const answer = global.fetch;
+      global.fetch = jest.fn(async (url: string, init: { body: string }) => {
+        if (String(url).includes('/sync/push') && init.body.includes('"other"')) {
+          const behind = structuredClone([...server.values()]);
+          const push = answer(url, init as unknown as RequestInit);
+          const late = new Map(server);
+          server = new Map(behind.map((saved) => [saved.id, saved]));
+          await pullAllUserData({ full: true });
+          expect(current()).toBe('later');
+          server = late;
+          return push;
+        }
+        return answer(url, init as unknown as RequestInit);
+      }) as unknown as typeof fetch;
+      pushMode = 'answered';
+      expect(await confirmSwitch('other')).toBe('finished');
+      expect(current()).toBe('other');
+    });
   });
 });

@@ -65,8 +65,8 @@ export function createPausedSeriesResume(options: {
         if (batch.length !== 1) throw new Error('Series continuation is too large');
         assertCurrent();
         // The server may save this and the reply still be lost. A later pull finishes it then.
-        rememberConfirmedResume({ devotionalId: options.devotionalId, expectedActiveId: options.expectedActiveId,
-          previousClock: previous.archivedStateAt }, intentClock);
+        rememberConfirmedResume(options.expectedActiveId,
+          { devotionalId: options.devotionalId, previousClock: previous.archivedStateAt, clock: intentClock });
         const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
           method: 'POST', headers, body, signal: operation.signal,
         }));

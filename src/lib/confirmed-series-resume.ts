@@ -22,36 +22,48 @@ import { captureSyncSession } from './sync-session-fence';
 
 export const CONFIRMED_SERIES_RESUME_KEY = 'confirmed-series-resume-v1';
 
-interface ConfirmedSeriesResume {
+/** One request sent for a switch. Any of them may have landed. */
+interface ResumeAttempt {
   devotionalId: string;
-  /** The series Today showed when the reader confirmed. */
-  expectedActiveId: string | null;
   /** The resumed series' lifecycle clock before the switch. */
   previousClock?: string;
-  /** The clock of each request sent for this switch: any of them may have landed. */
-  clocks: string[];
+  clock: string;
+  /** This phone's time when it was sent. `clock` can run ahead of it. */
+  sentAt: number;
+}
+
+/** Longer than one request can take (15 s). */
+const REQUEST_MS = 20_000;
+
+interface ConfirmedSeriesResume {
+  /** The series Today showed when the reader confirmed. */
+  expectedActiveId: string | null;
+  /** Oldest first. A switch that failed can be followed by one to another series. */
+  attempts: ResumeAttempt[];
 }
 
 function readConfirmedResume(): ConfirmedSeriesResume | null {
   try {
     const raw = mmkvStorage.getItem(CONFIRMED_SERIES_RESUME_KEY);
     const value = typeof raw === 'string' ? JSON.parse(raw) as ConfirmedSeriesResume : null;
-    return value && typeof value.devotionalId === 'string' && Array.isArray(value.clocks) ? value : null;
+    return value && Array.isArray(value.attempts) && value.attempts.length > 0 ? value : null;
   } catch {
     return null;
   }
 }
 
-export function rememberConfirmedResume(resume: Omit<ConfirmedSeriesResume, 'clocks'>, clock: string): void {
-  const known = readConfirmedResume();
-  const sameSwitch = known?.devotionalId === resume.devotionalId && known.expectedActiveId === resume.expectedActiveId;
+function writeConfirmedResume(resume: ConfirmedSeriesResume): void {
   try {
-    mmkvStorage.setItem(CONFIRMED_SERIES_RESUME_KEY, JSON.stringify({
-      ...resume, clocks: [...(sameSwitch ? known.clocks : []), clock],
-    }));
+    mmkvStorage.setItem(CONFIRMED_SERIES_RESUME_KEY, JSON.stringify(resume));
   } catch {
     // The switch itself goes on. Only finishing it after a lost reply is off.
   }
+}
+
+export function rememberConfirmedResume(expectedActiveId: string | null, attempt: Omit<ResumeAttempt, 'sentAt'>): void {
+  const known = readConfirmedResume();
+  const earlier = known?.expectedActiveId === expectedActiveId ? known.attempts : [];
+  writeConfirmedResume({ expectedActiveId, attempts: [...earlier, { ...attempt, sentAt: Date.now() }] });
 }
 
 /** The switch finished, or Today moved to another series since. */
@@ -64,7 +76,10 @@ export function forgetConfirmedResume(): void {
  * resumed series itself is the same choice, and the pause is still owed.
  */
 export function forgetConfirmedResumeUnlessTo(devotionalId: string): void {
-  if (readConfirmedResume()?.devotionalId !== devotionalId) forgetConfirmedResume();
+  const resume = readConfirmedResume();
+  const attempts = resume?.attempts.filter((attempt) => attempt.devotionalId === devotionalId) ?? [];
+  if (!resume || attempts.length === 0) forgetConfirmedResume();
+  else if (attempts.length < resume.attempts.length) writeConfirmedResume({ ...resume, attempts });
 }
 
 /**
@@ -80,23 +95,48 @@ export function finishConfirmedResume(pulled?: readonly ActiveSeriesCandidate[])
   // Loaded only while a switch is unfinished: the store calls this after a pull.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { useUnfoldStore } = require('./store') as typeof import('./store');
-  const { devotionals, currentDevotionalId, activateAcknowledgedDevotionalResume } = useUnfoldStore.getState();
-  if (currentDevotionalId !== resume.expectedActiveId && currentDevotionalId !== resume.devotionalId) {
+  const { currentDevotionalId } = useUnfoldStore.getState();
+  if (currentDevotionalId !== resume.expectedActiveId
+    && !resume.attempts.some((attempt) => attempt.devotionalId === currentDevotionalId)) {
     forgetConfirmedResume();
     return;
   }
-  const target = devotionals.find((series) => series.id === resume.devotionalId);
-  if (!target || isSeriesComplete(target)) return;
+  // While the latest request may still be out, only it can finish: moving Today
+  // for an older one would cancel it. A later pull finishes the older one.
+  const { attempts, expectedActiveId } = resume;
+  const latestAgo = Date.now() - attempts[attempts.length - 1].sentAt;
+  const latestIsOut = latestAgo >= 0 && latestAgo < REQUEST_MS;
+  const latestId = attempts[attempts.length - 1].devotionalId;
+  // Only the series the server writes can finish, so at most one does.
+  const done = attempts.findIndex((attempt) => (!latestIsOut || attempt.devotionalId === latestId)
+    && finishAttempt(attempt, expectedActiveId, pulled));
+  if (done < 0) return;
+  // Activation forgot the switch. A later one may still reach the server.
+  const finished = attempts[done].devotionalId;
+  const later = attempts.slice(done + 1).filter((attempt) => attempt.devotionalId !== finished);
+  if (later.length > 0) writeConfirmedResume({ expectedActiveId: finished, attempts: later });
+}
+
+function finishAttempt(
+  attempt: ResumeAttempt,
+  expectedActiveId: string | null,
+  pulled?: readonly ActiveSeriesCandidate[],
+): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useUnfoldStore } = require('./store') as typeof import('./store');
+  const { devotionals, activateAcknowledgedDevotionalResume } = useUnfoldStore.getState();
+  const target = devotionals.find((series) => series.id === attempt.devotionalId);
+  if (!target || isSeriesComplete(target)) return false;
   // A pull of one series leaves the other rows' clocks to the full sync, so read the proof from the pulled row.
   const proof = pulled?.find((series) => series.id === target.id) ?? target;
-  const clock = proof.archivedStateAt;
-  if (proof.archivedAt !== null || !clock || !resume.clocks.includes(clock)) return;
+  if (proof.archivedAt !== null || proof.archivedStateAt !== attempt.clock) return false;
   const resumed = devotionals.map((series) => (series.id === target.id
-    ? { ...series, archivedAt: null, archivedStateAt: clock } : series));
-  if (!canPulledSeriesTakeEmptyToday(target.id, resumed, pulled)) return;
+    ? { ...series, archivedAt: null, archivedStateAt: attempt.clock } : series));
+  if (!canPulledSeriesTakeEmptyToday(target.id, resumed, pulled)) return false;
   // Activation forgets the switch and pauses the series it replaces, as the reader was told.
-  if (!activateAcknowledgedDevotionalResume(target.id, resume.expectedActiveId, resume.previousClock, clock)) return;
+  if (!activateAcknowledgedDevotionalResume(target.id, expectedActiveId, attempt.previousClock, attempt.clock)) return false;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const recovery = require('./daily-generation-recovery') as typeof import('./daily-generation-recovery');
   recovery.acknowledgeDailyGenerationResume(captureSyncSession(), target.id);
+  return true;
 }

@@ -3,6 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from './api-config';
 import { authenticatedFetch } from './device-credential';
 import { asNextPick, asTrimmedString, isAutoTrialSeries, shouldInsertPulledDevotional } from './auto-trial-series';
+import { finishConfirmedResume } from './confirmed-series-resume';
 import {
   didDevotionalLifecycleChange,
   extractDevotionalLifecycle,
@@ -14,7 +15,6 @@ import { isSeriesComplete } from './book-of-seasons';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
-import { finishConfirmedResume } from './confirmed-series-resume';
 import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
