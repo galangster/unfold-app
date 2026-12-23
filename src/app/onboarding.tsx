@@ -1226,6 +1226,10 @@ function OnboardingFlow() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   // Filter steps based on what we already know
+  // Past the first reading with no reading: its pages would be empty on the way back.
+  const wentOnWithoutFirstReading = !onboardingDevotionalDay
+    && ALL_STEP_IDS.indexOf(currentStepId) > ALL_STEP_IDS.indexOf('celebration');
+
   const STEPS = useMemo(() => {
     // Dev: bypass all filtering to show every screen
     if (__DEV__ && devShowAllSteps) return ALL_STEPS;
@@ -1234,8 +1238,9 @@ function OnboardingFlow() {
       selectedMainOption: data.selectedMainOption,
       selectedType: data.selectedType,
       autoTrialActive: autoTrialMode,
+      wentOnWithoutFirstReading,
     });
-  }, [existingUser, data.selectedMainOption, data.selectedType, autoTrialMode, devShowAllSteps]);
+  }, [existingUser, data.selectedMainOption, data.selectedType, autoTrialMode, devShowAllSteps, wentOnWithoutFirstReading]);
 
   // Find current step from filtered STEPS array
   const step = useMemo(() => STEPS.find((s) => s.id === currentStepId), [STEPS, currentStepId]);
@@ -3529,6 +3534,11 @@ function OnboardingFlow() {
             // clears it once onboarding actually finishes.
           }}
           onContinue={advanceToNextStep}
+          onContinueWithout={() => {
+            easeLayout(reducedMotion);
+            setScreenReady(false);
+            setCurrentStepId('commitment1');
+          }}
         />
       );
     }
