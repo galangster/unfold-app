@@ -1736,7 +1736,8 @@ export default function JournalHubScreen() {
               {/* Today's reflection: the day opens free write, and its next question
                   opens the day's questions. One card, so the reader's own entries
                   come right after it. */}
-              {!isSearchingReflections && currentDevotional && (
+              {/* Today's prompts step aside while search is open, so the entries to search lead. */}
+              {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && currentDevotional && (
                 <Animated.View
                   entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
                   style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, 0.035), borderColor: alpha(colors.accent, 0.14) }]}
