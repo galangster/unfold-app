@@ -106,7 +106,7 @@ const OTHER_FORMS = new RegExp([
   String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b${NOT_TO_SELF}`,
   String.raw`\b(?:rather|want to|wanna) be dead\b${NOT_TO_SELF}`,
   String.raw`\bwish i (?:could|would) (?:just )?die\b(?! laughing\b)${NOT_TO_SELF}`,
-  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:(?:really|even|just|ever) )*wan(?:t to|na) (?:live|be alive|exist|go on living|keep living(?! ${PLACE})|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
+  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:(?:really|even|just|ever) )*wan(?:t to|na) (?:live|be alive|exist|go on living|keep living(?=\s*(?:[.,;!?\n]|$)| (?:like this|this way|in (?:this (?:pain|world|body|darkness|hell|nightmare)|pain|constant \w+)|with (?:this|the|my) (?:\w+ )?(?:pain|guilt|shame|grief|sadness|depression|anxiety)|any ?more|at all)\b)|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
   String.raw`\b(?:is|life) ?n['’]?t worth living\b`,
   String.raw`\b(?:want(?:s|ed|ing)?|going|urges?|tr(?:y|ied|ies|ying)|think(?:s|ing)? (?:about|of)|thought (?:about|of)|thoughts of) (?:to )?(?:hurt|cut)(?:ting|ing)? (?:my|him|her|them)sel(?:f|ves)\b`,
   String.raw`\bhurting (?:my|him|her|them)sel(?:f|ves)\b${NOT_AN_ACCIDENT}`,
@@ -116,9 +116,9 @@ const OTHER_FORMS = new RegExp([
   String.raw`(?<!\b(?:it|they|you|this|that|things|show|meeting) (?:just )?)\b(?:(?:can|could)n?['’]?t|cannot|can not|do(?:n['’]?t| not) (?:think i can|know how to|want to|wanna|know if i can)) (?:just )?go on\b(?! (?:an? (?!(?:\w+ )?(?:day|minute|moment|second|hour|week|night) (?:longer|more)\b)|the (?!way\b)|this (?!way\b)|that|my|our|your|his|her|their|any (?!more|longer)|about|to|vacation|holiday|leave|stage|air|foot|dates?|hikes?|walks?|trips?|rides?|social media|instagram|facebook|tiktok|twitter|youtube|medications?|meds|antidepressants|birth control|roller coasters?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:with|without) (?:the (?:trip|plan|project|game|show|race|tour|hike)|my coffee))\b)`,
   String.raw`\b(?:long(?:ed|ing)?|yearn(?:ed|ing)?|ach(?:e|ed|ing)) (?:to (?:just )?die\b(?! (?:at home|peacefully)\b)|for death\b(?! to (?:lose|be (?:defeated|destroyed|swallowed))\b))${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
   String.raw`\b(?:i am|i['’]?m) ready to die\b${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
-  String.raw`\b(?:hope|wish|pray(?:ing|ed)?) (?:that )?i (?:just )?(?:die\b(?! (?:happy|old|peacefully|before (?!${SOON}\b)))|(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|wo(?:n['’]?t)|will not|would(?: not|n['’]?t)|never) wake up\b(?! (?:so )?(?:early|late|sick|sore|too|before|with (?:a|the)|at \d[\w:]*|the (?:baby|kids?|house)|my|him|her|them)\b))${NOT_TO_SELF}`,
+  String.raw`\b(?:hope|wish|pray(?:ing|ed)?) (?:that )?i (?:just )?(?:die\b(?! (?:happy|old|peacefully|before (?!${SOON}\b)))|(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|wo(?:n['’]?t)|will not|would(?: not|n['’]?t)|never) wake up\b(?! (?:tired|hungover|every night)(?=\s*(?:[.,;!?\n]|$)))(?! (?:so )?(?:early|late|sick|sore|too|before|with (?:a|the)|at \d[\w:]*|the (?:baby|kids?|house)|my|him|her|them)\b))${NOT_TO_SELF}`,
   String.raw`\bpray(?:ed|ing)? to die\b${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
-  String.raw`\bnever want(?:ed)? to wake up\b(?! (?:so |early|late|before|until|till|at|to|the|my|him|her|them|next to|without|in)\b)`,
+  String.raw`\bnever want(?:ed)? to wake up(?=\s*(?:[.,;!?\n]|$)| (?:tomorrow|any ?more|at all|because|and|again(?=\s*(?:[.,;!?\n]|$)))(?:\s|[.,;!?]|$))`,
   String.raw`\b(?:can['’]?t|cannot) keep living\b(?! ${PLACE})`,
   String.raw`\b(?:sleep|and) (?:never|not)(?: ever)? wake up\b(?! (?:early|late|before|until|till|at|to|the|my|him|her|them)\b)`,
   String.raw`\bgo to sleep forever\b|\bdisappear forever\b`,
@@ -305,7 +305,7 @@ const HARMLESS = [
   String.raw`\bkicked me (?:under the table|out of (?:the|her|his) (?:band|kitchen|group chat|team))${END}`,
   String.raw`\bslapped me a high five${END}`,
   String.raw`\b(?:scared|afraid) of ${RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
-  String.raw`\b(?:do not|don['’]?t|never|won['’]?t) wake up (?:late|so late|early|with a (?:headache|sore \w+|cold)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
+  String.raw`\b(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|never|won['’]?t) wake up (?:late|early|so (?:late|early)|tired|hungover|every night(?: at \d+)?|with (?:a (?:headache|sore \w+|cold)|back pain)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
   String.raw`\bkill my self[- ](?:pity|righteousness|will|doubt)\b`,
   String.raw`\boverdos(?:e|ing) on (?:chocolate|candy|cookies|coffee|pie|christmas (?:music|movies|cookies))${END}`,
   String.raw`\bnothing (?:left )?to live for but (?:christ|jesus|god)${END}`,
@@ -378,6 +378,9 @@ function normalize(text: string): Normalized {
   return { forms: [runs, pairs].map((form) => form.replace(/\s+/g, ' ').trim()), spelledRuns };
 }
 
+/** Undoing leet-speak drops line breaks, so each paragraph is read by itself. */
+const paragraphs = (lower: string) => lower.split(/\n{2,}/);
+
 /** Words people drop into a hard sentence: "I don't honestly want to be here". */
 const FILLER = /\b(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda) /g;
 
@@ -424,10 +427,11 @@ export function crisisMentions(text: string): CrisisMentions {
       // Only the self-harm words have near misses, such as "die to self".
       const cleared = (form: string) => NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), form.replace(SPLIT_MYSELF, '$1 myself'));
       return names(cleared(lower), SELF_HARM_WORDS)
-        || wideForms(lower).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form))
-        || says(cleared(lower), SELF_HARM_PATTERNS);
+        || paragraphs(lower).some((part) => wideForms(part).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form))
+          || says(cleared(part), SELF_HARM_PATTERNS));
     }),
-    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS) || wideForms(lower).some((form) => ABUSE_FORMS.test(form)) || says(lower, ABUSE_PATTERNS)),
+    abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
+      || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)) || says(part, ABUSE_PATTERNS))),
   };
 }
 

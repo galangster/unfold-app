@@ -148,3 +148,28 @@ it.each([
 ])('hears abuse when more words follow in: %s', (text) => {
   expect(crisisMentions(text).abuse).toBe(true);
 });
+
+it.each([
+  'What I want to\n\nend it',
+  'My b2b job. What I want to do next is\n\nend it well',
+  'I never want to wake up alone again',
+  'I never wanted to wake up for school',
+  "I don't want to keep living paycheck to paycheck",
+  "I don't want to keep living a lie",
+  "I wish I didn't wake up tired",
+  "I don't want to just live, I want to love people",
+  'I need to end my life insurance policy',
+])('stays quiet in an ordinary entry: %j', (text) => {
+  expect(crisisMentions(text).abuse).toBe(false);
+  expect(crisisMentions(text).selfHarm).toBe(false);
+});
+
+it.each([
+  "I don't want to keep living with this pain",
+  "I don't want to keep living like this",
+  "I wish I didn't wake up every morning",
+  "I hope I don't wake up with this pain",
+  'I never want to wake up again',
+])('still hears self-harm in: %s', (text) => {
+  expect(crisisMentions(text).selfHarm).toBe(true);
+});
