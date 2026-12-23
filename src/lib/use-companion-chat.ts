@@ -495,7 +495,7 @@ export function useCompanionChat() {
   // ── Send message ───────────────────────────────────────────────────────
 
   const runTurn = useCallback(
-    async (text: string, regenerate?: RegenerateTurn): Promise<SendOutcome> => {
+    async (text: string, regenerate?: RegenerateTurn, userTurnExists = false): Promise<SendOutcome> => {
       const trimmedText = text.trim();
       if (!trimmedText) return 'noop';
 
@@ -541,14 +541,16 @@ export function useCompanionChat() {
       } else {
         // User message — uuid ids: Date.now() collides when two messages land
         // in the same millisecond (retry taps, chip + send race).
-        const userMsg: CompanionMessage = {
-          id: uuidv4(),
-          role: 'user',
-          content: trimmedText,
-          timestamp: Date.now(),
-          status: 'sent',
-        };
-        addMessage(userMsg);
+        if (!userTurnExists) {
+          const userMsg: CompanionMessage = {
+            id: uuidv4(),
+            role: 'user',
+            content: trimmedText,
+            timestamp: Date.now(),
+            status: 'sent',
+          };
+          addMessage(userMsg);
+        }
 
         // Companion placeholder
         companionId = uuidv4();
@@ -940,6 +942,13 @@ export function useCompanionChat() {
     [runTurn]
   );
 
+  // Ask again for the reader's last message when nothing answers it: they
+  // stopped the reply before any text arrived. Their message stays one row.
+  const answerLastMessage = useCallback(async (): Promise<SendOutcome> => {
+    const last = selectActiveMessages(useCompanionChatStore.getState()).at(-1);
+    return last?.role === 'user' ? runTurn(last.content, undefined, true) : 'noop';
+  }, [runTurn]);
+
   // Rewrite one finished reply in place. Same quota rules as a send: the
   // screen charges a free message on 'sent'. An explicit companionId retries
   // that row (including an older error) instead of the latest reply.
@@ -992,6 +1001,7 @@ export function useCompanionChat() {
     suggestions,
     error,
     sendMessage,
+    answerLastMessage,
     regenerateReply,
     stopGeneration,
     startNewConversation,

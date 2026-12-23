@@ -145,7 +145,7 @@ const MessageItem = React.memo(function MessageItem({
       <View>
         {divider}
         <View style={gapStyle}>
-          <UserMessageBubble message={item} fontScale={fontScale} />
+          <UserMessageBubble message={item} fontScale={fontScale} onSendAgain={onRetry} />
         </View>
       </View>
     );
@@ -285,6 +285,7 @@ export default function CompanionScreen() {
     isSearching,
     suggestions,
     sendMessage,
+    answerLastMessage,
     regenerateReply,
     stopGeneration,
     startNewConversation,
@@ -475,6 +476,9 @@ export default function CompanionScreen() {
     },
     [regenerateReply, runWithQuota]
   );
+  const handleSendAgain = useCallback(() => {
+    runWithQuota(() => answerLastMessage());
+  }, [answerLastMessage, runWithQuota]);
   const handleRetryRef = useRef(handleRetry);
   handleRetryRef.current = handleRetry;
   const retryHandlersRef = useRef(new Map<string, () => void>());
@@ -523,6 +527,10 @@ export default function CompanionScreen() {
         }
       }
 
+      // Stopped before any text arrived: the reply row is gone, so the way to
+      // ask again sits under the reader's own message.
+      if (item.role === 'user' && isLastMessage && !isStreaming) onRetry = handleSendAgain;
+
       return (
         <MessageItem
           item={item}
@@ -542,7 +550,7 @@ export default function CompanionScreen() {
         />
       );
     },
-    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress]
+    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain]
   );
 
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);

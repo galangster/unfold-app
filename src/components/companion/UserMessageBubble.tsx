@@ -14,6 +14,8 @@ import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Spacing } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { ArrowClockwiseIcon } from '@/components/icons';
 import { Typography } from '@/constants/typography';
 import { buildBubblePath } from '@/lib/bubble-path';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
@@ -38,9 +40,11 @@ const USER_BUBBLE_RADIUS = {
 interface Props {
   message: CompanionMessage;
   fontScale: number;
+  /** Set while nothing answers this message, the newest one. */
+  onSendAgain?: () => void;
 }
 
-export function UserMessageBubble({ message, fontScale }: Props) {
+export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null);
@@ -105,6 +109,17 @@ export function UserMessageBubble({ message, fontScale }: Props) {
           {message.content}
         </Text>
       </View>
+      {onSendAgain && (
+        <Button
+          variant="secondary"
+          shape="pill"
+          label="Send again"
+          accessibilityHint="Asks for a reply to this message"
+          icon={<ArrowClockwiseIcon weight="regular" />}
+          onPress={onSendAgain}
+          style={{ marginTop: Spacing['3'], marginRight: USER_BUBBLE_TAIL_WIDTH }}
+        />
+      )}
     </Animated.View>
   );
 }
