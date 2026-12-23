@@ -1,0 +1,9 @@
+name: Build iOS for the store
+
+# Builds only. Check the finished build (docs/RELEASE-SMOKE.md, step 7) before it is submitted.
+jobs:
+  build_ios:
+    type: build
+    params:
+      platform: ios
+      profile: production
