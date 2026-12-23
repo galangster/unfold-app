@@ -70,6 +70,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { CompanionDrawer } from '../CompanionDrawer';
+import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
 import { useCompanionChatStore, type Conversation } from '@/lib/companion-chat-store';
 
 function conversation(id: string, title: string): Conversation {
@@ -201,6 +202,62 @@ describe('CompanionDrawer docked mode', () => {
     press('Delete conversation');
     press('Permanently delete conversation');
     expect(useCompanionChatStore.getState().conversations.map((c) => c.id)).toEqual(['b']);
+  });
+
+  describe('after a delete', () => {
+    const controls = (tree: any) => (label: string) => act(() => {
+      tree.root.findAll((node: any) => node.props.accessibilityLabel === label && node.props.onPress)[0].props.onPress();
+    });
+    const remove = (press: (label: string) => void, title: string) => {
+      press(`Conversation options for ${title}`);
+      press('Delete conversation');
+      press('Permanently delete conversation');
+    };
+    const ids = () => useCompanionChatStore.getState().conversations.map((c) => c.id).sort();
+
+    it('undo brings the chat back, open again, with its unsent words', () => {
+      writeCompanionDraft('a', 'Half a thought');
+      const { tree } = renderDrawer({ docked: true });
+      const press = controls(tree);
+      remove(press, 'Morning psalm');
+      expect(ids()).toEqual(['b']);
+      expect(hasText(tree, 'Conversation deleted')).toBe(true);
+
+      press('Undo');
+      expect(ids()).toEqual(['a', 'b']);
+      expect(useCompanionChatStore.getState().activeConversationId).toBe('a');
+      expect(readCompanionDraft('a')).toBe('Half a thought');
+      expect(hasControl(tree, 'Undo')).toBe(false);
+      writeCompanionDraft('a', '');
+    });
+
+    it('undo brings back every chat deleted in a row, and not over the open one', () => {
+      act(() => useCompanionChatStore.setState({
+        conversations: [conversation('a', 'Morning psalm'), conversation('b', 'Anxious week'), conversation('c', 'Rest')],
+        activeConversationId: 'a',
+      }));
+      const { tree } = renderDrawer({ docked: true });
+      const press = controls(tree);
+      remove(press, 'Morning psalm');
+      act(() => useCompanionChatStore.getState().setActiveConversation('c'));
+      remove(press, 'Anxious week');
+      expect(hasText(tree, '2 conversations deleted')).toBe(true);
+      press('Undo');
+      expect(ids()).toEqual(['a', 'b', 'c']);
+      expect(useCompanionChatStore.getState().activeConversationId).toBe('c');
+    });
+
+    it('stops offering undo after five seconds', () => {
+      jest.useFakeTimers();
+      const { tree } = renderDrawer({ docked: true });
+      remove(controls(tree), 'Anxious week');
+      act(() => jest.advanceTimersByTime(4900));
+      expect(hasControl(tree, 'Undo')).toBe(true);
+      act(() => jest.advanceTimersByTime(200));
+      expect(hasControl(tree, 'Undo')).toBe(false);
+      expect(ids()).toEqual(['a']);
+      jest.useRealTimers();
+    });
   });
 
   it('does not listen for the keyboard while docked', () => {
