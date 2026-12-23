@@ -54,7 +54,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = require('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
@@ -461,7 +461,7 @@ describe('new series from Today', () => {
     // No diagnostic questions come back, so the next step is spiritualSeeking.
     await type(tree.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0], 'More patience.');
     await tap({ label: 'Continue' });
-    await tap({ label: 'Continue' }); // upcomingEvent is optional
+    await tap({ label: 'Skip for now' }); // upcomingEvent is optional
     await tap({ label: '15 minutes' });
     await tap({ label: '7 days' });
 

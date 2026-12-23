@@ -53,7 +53,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = jest.requireActual('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
@@ -526,5 +526,43 @@ describe('onboarding series length cards', () => {
     mockChapteredSeriesEnabled = true;
     await act(async () => { mockConfigListeners.forEach((listener) => listener()); });
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(['3 days', '7 days', '14 days', '30 days']);
+  });
+});
+
+describe('first-run "6 months from now" step', () => {
+  it('offers the choices first, then one line for your own words with the microphone inside', async () => {
+    const root = await openAt('aspiration');
+    const chip = () => root.root.findAll((n: { props?: { accessibilityRole?: string; accessibilityLabel?: string; onPress?: unknown } }) =>
+      n.props?.accessibilityRole === 'checkbox' && n.props?.accessibilityLabel === 'Hearing God clearly' && typeof n.props?.onPress === 'function')[0];
+
+    expect(chip().props.accessibilityState).toEqual({ checked: false });
+    await act(async () => { chip().props.onPress(); });
+    expect(chip().props.accessibilityState).toEqual({ checked: true });
+
+    const { VoiceInputBar } = jest.requireMock('@/components/VoiceInputBar');
+    const [mic] = root.root.findAll((n: { type?: unknown }) => n.type === VoiceInputBar);
+    expect(mic.props.inline).toBe(true);
+    expect(root.root.findAll((n: { props?: { accessibilityLabel?: string } }) => n.props?.accessibilityLabel === 'In your own words')).not.toHaveLength(0);
+    expect(textNodes(root, 'The more you share, the more personal your devotional becomes.')).toHaveLength(0);
+  });
+});
+
+describe('optional first-run steps', () => {
+  const labels = (root: Tree) =>
+    ['Skip', 'Skip for now', 'Continue'].filter((label) => textNodes(root, label).length > 0
+      || root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length > 0);
+
+  it('has one way on, which becomes Continue once a person is added', async () => {
+    const root = await openAt('keyPeople');
+    expect(labels(root)).toEqual(['Skip for now']);
+    const [spouse] = root.root.findAll((n: { props?: { accessibilityLabel?: string; onPress?: unknown } }) =>
+      /Spouse/.test(n.props?.accessibilityLabel ?? '') && typeof n.props?.onPress === 'function');
+    await act(async () => { spouse.props.onPress(); });
+    expect(labels(root)).toEqual(['Continue']);
+  });
+
+  it('offers to skip an upcoming event until one is entered', async () => {
+    const root = await openAt('upcomingEvent');
+    expect(labels(root)).toEqual(['Skip for now']);
   });
 });
