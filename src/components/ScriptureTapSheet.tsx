@@ -13,6 +13,7 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useUnfoldStore } from '@/lib/store';
@@ -74,6 +75,7 @@ export function ScriptureTapSheet({
     source: 'fetch' | 'saved';
   } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const { copied, copy, reset: resetCopied } = useCopyConfirmation();
   const [showExplainSheet, setShowExplainSheet] = useState(false);
 
@@ -162,7 +164,7 @@ export function ScriptureTapSheet({
         cancelled = true;
       };
     }
-  }, [visible, reference, readerTranslation, savedPassage, resetCopied]);
+  }, [visible, reference, readerTranslation, savedPassage, resetCopied, attempt]);
 
   const handleCopy = () => {
     if (!verse) return;
@@ -364,9 +366,18 @@ export function ScriptureTapSheet({
                 )}
               </>
             ) : (
-              <Text style={[s.errorText, { color: colors.textMuted }]}>
-                Couldn't load this passage. Try again later.
-              </Text>
+              <View style={s.errorWrap}>
+                <Text accessibilityRole="alert" style={[s.errorText, { color: colors.textMuted }]}>
+                  Couldn't load this passage. Check your connection and try again.
+                </Text>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
+                  label="Try again"
+                  onPress={() => setAttempt((count) => count + 1)}
+                />
+              </View>
             )}
           </ScrollView>
         </Animated.View>
@@ -543,6 +554,10 @@ const s = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
     textAlign: 'center',
+  },
+  errorWrap: {
+    alignItems: 'center',
+    gap: Spacing[4],
     paddingVertical: Spacing[8],
   },
 });

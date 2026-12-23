@@ -314,6 +314,28 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(content).toContain('Read in Bible');
   }, 15000);
 
+  it('offers a retry when a passage fails to load, and shows it once the retry works', async () => {
+    mockFetchVerseLocal.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      reference: 'Psalm 13:1',
+      text: 'How long, O LORD?',
+      translation: 'kjv',
+    });
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Psalm 13:1" onClose={jest.fn()} />);
+    });
+    const retry = () => tree.root.findAll((node: any) => node.props.label === 'Try again' && node.props.onPress);
+    expect(retry()).toHaveLength(1);
+
+    await act(async () => {
+      retry()[0].props.onPress();
+    });
+    expect(mockFetchVerseLocal).toHaveBeenCalledTimes(2);
+    expect(retry()).toHaveLength(0);
+    expect(JSON.stringify(tree.toJSON())).toContain('How long, O LORD?');
+    act(() => tree.unmount());
+  });
+
   it('shows Save despite another bookmark on the day and saves the displayed translation', async () => {
     mockStoreState.bookmarks.push({
       id: 'quote-1',
