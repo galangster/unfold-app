@@ -8,7 +8,7 @@
 
 import { useCallback, useState } from 'react';
 import type { ComponentType } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
@@ -20,10 +20,11 @@ import {
   SpeakerHighIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Delay, Duration, Ease } from '@/constants/animations';
+import { Button } from '@/components/ui/Button';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
@@ -31,6 +32,7 @@ import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { alpha } from '@/components/ui/utils/alpha';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
+import { Glow } from '@/constants/shadows';
 
 type IconWeight = 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
 
@@ -143,7 +145,7 @@ export function PremiumNudgeCard({
   return (
     <>
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(300).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         style={[
           styles.container,
@@ -166,7 +168,7 @@ export function PremiumNudgeCard({
         ) : null}
         <View style={styles.headerRow}>
           <View style={[styles.iconContainer, { backgroundColor: alpha(colors.accent, 0.11), borderColor: alpha(colors.accent, 0.18) }]}>
-            <IconComponent size={18} color={colors.accent} weight="light" />
+            <IconComponent size={IconSize.lg} color={colors.accent} weight="light" />
           </View>
 
           <View style={styles.headingGroup}>
@@ -190,28 +192,22 @@ export function PremiumNudgeCard({
         </Text>
 
         <View style={[styles.footerRow, useCompactLayout && styles.footerRowCompact]}>
-          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textSubtle }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
             {tone.footnote}
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={0.76}
-            onPress={handleAction}
-            accessibilityRole="button"
+          <Button
+            variant="soft"
+            shape="pill"
+            haptic={false}
+            label={cta}
+            icon={<ArrowRightIcon weight="bold" />}
+            iconPosition="right"
             accessibilityLabel={`${cta}. Opens Premium details`}
             accessibilityHint="Shows details about this Premium feature"
-            style={[
-              styles.ctaButton,
-              useCompactLayout && styles.ctaButtonCompact,
-              {
-                backgroundColor: alpha(colors.accent, 0.12),
-                borderColor: alpha(colors.accent, 0.28),
-              },
-            ]}
-          >
-            <Text style={[styles.ctaText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{cta}</Text>
-            <ArrowRightIcon size={13} color={colors.accent} weight="bold" />
-          </TouchableOpacity>
+            onPress={handleAction}
+            style={useCompactLayout && styles.ctaButtonCompact}
+          />
         </View>
       </Animated.View>
 
@@ -235,10 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     borderWidth: 1,
     padding: Spacing['5'],
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 22,
-    elevation: 4,
+    ...Glow.card,
   },
   glassBlur: {
     borderRadius: Radius.xl,
@@ -250,8 +243,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['4'],
-    shadowOpacity: 0,
-    elevation: 0,
+    ...Glow.none,
   },
   containerCompact: {
     padding: Spacing['4'],
@@ -268,7 +260,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 1,
+    marginTop: Spacing.px,
   },
   headingGroup: {
     flex: 1,
@@ -276,12 +268,12 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...Typography.cardMeta,
-    marginBottom: 3,
+    marginBottom: Spacing[1],
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
   },
   dismissButton: {
     position: 'absolute',
@@ -292,8 +284,8 @@ const styles = StyleSheet.create({
   message: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
     marginTop: Spacing['4'],
   },
   messageCompact: {
@@ -314,31 +306,14 @@ const styles = StyleSheet.create({
   footnote: {
     flex: 1,
     fontFamily: FontFamily.body,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   footnoteCompact: {
     flex: 0,
     width: '100%',
   },
-  ctaButton: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
   ctaButtonCompact: {
     alignSelf: 'stretch',
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    letterSpacing: 0.15,
   },
 });

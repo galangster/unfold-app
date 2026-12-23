@@ -66,7 +66,7 @@ const CONTEXTUAL_SITUATION_CHIPS: Record<string, string[]> = {
   parables: ['Confused by parables', 'Wanting fresh perspective', 'Familiar but shallow', 'Ready for depth', 'Seeking hidden meaning', 'Storyteller', 'Practical learner', 'Curious'],
 };
 
-const TOP_CONTINUE_HIDDEN_STEP_TYPES = new Set([
+const CONTINUE_HIDDEN_STEP_TYPES = new Set([
   'hook',
   'solution',
   'unfoldIntro',
@@ -80,7 +80,6 @@ const TOP_CONTINUE_HIDDEN_STEP_TYPES = new Set([
   'devotionalSegue',
   'readDevotional',
   'threeStepPaywall',
-  'founderNote',
   'vulnerabilityValidation',
   'celebration',
   'commitment1',
@@ -114,7 +113,9 @@ const RETURNING_USER_ONLY_SKIPS = new Set([
   'threeStepPaywall',
   'purchaseConfirmation',
   'stylePreferences1',
+  'lifeStage',
   'stylePreferences2',
+  'contentDepth',
 ]);
 
 export const AUTO_TRIAL_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
@@ -152,14 +153,24 @@ export function getContextualSituationChips({
   return DEFAULT_DISCOVERY_CHIPS;
 }
 
-export function shouldShowOnboardingTopContinue({
+/** Choice steps that open with an answer already chosen, so there must be a way to accept it. */
+const PRECHOSEN_STEP_IDS: ReadonlySet<string> = new Set(['readingDuration', 'devotionalLength', 'reminderTime']);
+
+/** Whether this step ever uses the shared Continue bar. Others advance on their own. */
+export function canStepShowContinue(stepType?: string, stepId?: string): boolean {
+  return PRECHOSEN_STEP_IDS.has(stepId ?? '') || !CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
+}
+
+export function shouldShowOnboardingContinue({
   canProceed,
   stepType,
+  stepId,
 }: {
   canProceed: boolean;
   stepType?: string;
+  stepId?: string;
 }): boolean {
-  return canProceed && !TOP_CONTINUE_HIDDEN_STEP_TYPES.has(stepType ?? '');
+  return canProceed && canStepShowContinue(stepType, stepId);
 }
 
 export function isFullScreenOnboardingStepType(stepType?: string): boolean {

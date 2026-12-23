@@ -27,22 +27,22 @@ describe('Phase 9 accessibility source contracts', () => {
     const source = readSource('src/components/companion/CompanionDrawer.tsx');
     const actionPanel = extractBlock(source, 'function ConversationActionPanel', '// ── CompanionDrawer');
 
-    expect(source).toContain('accessibilityLabel={`Conversation options for ${title}`}');
+    expect(source).toContain('accessibilityLabel={`Chat options for ${title}`}');
     expect(source).toContain('onLongPress={handleLongPress}');
     expect(actionPanel).toContain('accessibilityRole="button"');
-    expect(actionPanel).toContain('accessibilityState={{ disabled: !canSaveRename }}');
-    expect(actionPanel).toContain('accessibilityLabel="Permanently delete conversation"');
+    expect(actionPanel).toContain('disabled={!canSaveRename}');
+    expect(actionPanel).toContain('accessibilityLabel="Confirm delete chat"');
     expect(source).not.toContain('ActionSheetIOS');
     expect(source).not.toContain('Alert.prompt');
-    expect(source).toContain('Search conversation titles');
-    expect(source).toContain('No conversations match that title');
+    expect(source).toContain('Search chats');
+    expect(source).toContain('No chats match your search');
     expect(source).toContain('accessibilityLabel="Close history"');
     expect(source).toContain('accessibilityLabel="Close options"');
     expect(source).toContain('accessibilityRole="header"');
     expect(source).toContain('Chats');
-    expect(source).toContain('New Chat');
+    expect(source).toContain('New chat');
     expect(source).toContain('numberOfLines={2}');
-    expect(source).toContain('searchClear');
+    expect(source).toContain('clearLabel="Clear search"');
     expect(source).toContain('width: 44');
     expect(source).toContain('height: 44');
     expect(source).toContain('accessibilityElementsHidden={activeActionConversation != null}');
@@ -57,15 +57,18 @@ describe('Phase 9 accessibility source contracts', () => {
 
   it('keeps touched reader/settings controls on the shared 44pt accessible-control contract', () => {
     const appearanceSource = readSource('src/components/reader/ReaderAppearanceControls.tsx');
+    const stepperSource = readSource('src/components/reader/TextSizeStepper.tsx');
     const libraryRowSource = readSource('src/components/reader/ReaderLibraryRow.tsx');
     const bibleSheetSource = readSource('src/components/bible/ReadingSettingsSheet.tsx');
 
-    expect(appearanceSource).toContain('minHeight: 44');
-    expect(appearanceSource).toContain('width: 44');
-    expect(appearanceSource).toContain('height: 44');
+    const segmentSource = readSource('src/components/ui/SegmentButton.tsx');
+
+    expect(segmentSource).toContain('minHeight: 44');
+    expect(stepperSource).toContain('width: 44');
+    expect(stepperSource).toContain('height: 44');
     expect(appearanceSource).toContain('accessibilityRole="button"');
     expect(appearanceSource).toContain('accessibilityLabel={accessibilityLabel}');
-    expect(appearanceSource).toContain('accessibilityState={{ selected }}');
+    expect(segmentSource).toContain('accessibilityState={{ selected }}');
     expect(appearanceSource).toContain('accessibilityState={{ disabled: false }}');
     expect(appearanceSource).toContain('accessibilityRole="adjustable"');
 
@@ -74,8 +77,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(libraryRowSource).toContain('accessibilityLabel={accessibilityLabel');
     expect(libraryRowSource).toContain('accessibilityState={{ disabled: false }}');
 
-    expect(bibleSheetSource).toContain('minHeight: 44');
-    expect(bibleSheetSource).toContain('accessibilityRole="button"');
-    expect(bibleSheetSource).toContain('accessibilityState={{ selected }}');
+    expect(bibleSheetSource).toContain('<SegmentButton');
+    expect(segmentSource).toContain('accessibilityRole="button"');
   });
 });

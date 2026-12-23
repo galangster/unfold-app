@@ -9,6 +9,10 @@ const { act } = renderer;
 const mockFetchScriptureExplanation = jest.fn();
 const mockLogEvent = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
+}));
+
 jest.mock('@/lib/scripture-explain-api', () => ({
   fetchScriptureExplanation: (...args: unknown[]) => mockFetchScriptureExplanation(...args),
   ScriptureExplainApiError: class ScriptureExplainApiError extends Error {
@@ -47,49 +51,16 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    body: 'Body',
-    display: 'Display',
-    ui: 'System',
-    uiMedium: 'System-Medium',
-    uiSemiBold: 'System-Semibold',
-  },
-  FontSize: {
-    xs: 12,
-    sm: 14,
-    base: 16,
-    lg: 18,
-    xl: 20,
-    '2xl': 24,
-    '4xl': 36,
-  },
-  LineHeight: {
-    tight: 1.2,
-    normal: 1.5,
-  },
-}));
-
-jest.mock('@/constants/radius', () => ({
-  Radius: { md: 12, lg: 16, xl: 20, '2xl': 28 },
-}));
-
-jest.mock('@/constants/spacing', () => ({
-  Spacing: {
-    '1': 4,
-    '2': 8,
-    '3': 12,
-    '4': 16,
-    '5': 20,
-    '6': 24,
-    '8': 32,
-    '10': 40,
-    '12': 48,
-  },
-}));
+jest.mock('@/components/ui/Sheet', () => {
+  const { View } = require('react-native');
+  return {
+    Sheet: ({ visible, onClose, children, footer }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode); footer?: React.ReactNode }) =>
+      visible ? <View>{typeof children === 'function' ? children(onClose) : children}{footer}</View> : null,
+  };
+});
 
 jest.mock('@/constants/animations', () => ({
-  Duration: { fast: 120, normal: 220 },
+  Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
 
@@ -104,6 +75,15 @@ jest.mock('react-native-reanimated', () => ({
   FadeInDown: { duration: () => ({ easing: () => undefined }) },
   FadeOut: { duration: () => ({ easing: () => undefined }) },
   useReducedMotion: () => true,
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+}));
+jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
+jest.mock('@/lib/store', () => ({
+  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { companionName: 'Theo' }, companionName: null }),
 }));
 
 jest.mock('phosphor-react-native', () => ({
@@ -145,6 +125,31 @@ function textContent(tree: any): string {
 describe('ScriptureExplainSheet', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('offers the companion while the explanation loads, and when it fails', async () => {
+    const onAsk = jest.fn();
+    const ask = (tree: any) => tree.root.findAll((node: any) => node.props.testID === 'scripture-explain-ask' && node.props.onPress)[0];
+    let fail: (error: Error) => void = () => undefined;
+    mockFetchScriptureExplanation.mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureExplainSheet {...baseProps} onAsk={onAsk} />);
+    });
+    expect(ask(tree).props.label).toBe('Ask Theo about this');
+    await act(async () => { fail(new Error('offline')); });
+    expect(textContent(tree)).toContain("This didn't load.");
+    act(() => ask(tree).props.onPress());
+    expect(onAsk).toHaveBeenCalledWith({ reference: 'Romans 8:28-30', text: baseProps.passageText, translation: expect.any(String) });
+  });
+
+  it('leaves the companion out where the reader is already talking to it', async () => {
+    mockFetchScriptureExplanation.mockResolvedValue(successResponse);
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureExplainSheet {...baseProps} />);
+    });
+    expect(tree.root.findAll((node: any) => node.props.testID === 'scripture-explain-ask')).toHaveLength(0);
   });
 
   it('renders nothing and does not fetch while hidden', async () => {

@@ -79,7 +79,7 @@ export const UserProperties = {
   READING_DURATION: 'reading_duration', // '5', '15', '30'
   DEVOTIONAL_LENGTH: 'devotional_length', // '3', '7', '14', '30'
   THEME_MODE: 'theme_mode', // 'light', 'dark', 'system'
-  FONT_SIZE: 'font_size', // 'small', 'medium', 'large'
+  FONT_SIZE: 'font_size', // 'small' to 'xxlarge'
   STREAK_COUNT: 'streak_count', // number as string
   TOTAL_DEVOTIONALS_COMPLETED: 'total_devotionals_completed',
   TOTAL_JOURNAL_ENTRIES: 'total_journal_entries',

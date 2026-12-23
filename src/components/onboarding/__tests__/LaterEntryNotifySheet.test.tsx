@@ -37,22 +37,30 @@ jest.mock('@/lib/auto-trial-telemetry', () => ({
   trackNotificationPermissionAnswered: jest.fn(),
 }));
 
-jest.mock('react-native-reanimated', () => {
+jest.mock('@/components/ui/Sheet', () => {
   const { View } = require('react-native');
   return {
-    __esModule: true,
-    default: { View },
-    FadeIn: {},
+    Sheet: ({ children, onClose }: { children: React.ReactNode | ((dismiss: () => void) => React.ReactNode); onClose: () => void }) => (
+      <View testID="notify-sheet" onAccessibilityEscape={onClose}>
+        {typeof children === 'function' ? children(onClose) : children}
+      </View>
+    ),
   };
 });
 
-jest.mock('@/components/icons', () => ({
-  BellIcon: () => null,
-}));
+jest.mock('@/components/ui/Button', () => {
+  const { Text, TouchableOpacity } = require('react-native');
+  return {
+    Button: ({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) => (
+      <TouchableOpacity accessibilityLabel={accessibilityLabel ?? label} onPress={onPress}><Text>{label}</Text></TouchableOpacity>
+    ),
+  };
+});
 
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     colors: {
+      text: '#F5F0EB',
       backgroundElevated: '#111214',
       border: '#24262B',
       textMuted: '#A0A6B1',
@@ -173,5 +181,19 @@ describe('G10 LaterEntryNotifySheet and requestLaterEntryNotifyAsk', () => {
 
     expect(useUIState.getState().laterEntryNotifyAskPending).toBe(true);
     expect(textOf(tree!)).not.toContain('We’ll nudge you');
+  });
+
+  it('can be put off without asking for permission', async () => {
+    useUIState.getState().setLaterEntryNotifyAskPending(true);
+    let tree: Parameters<typeof pressByLabel>[0] & { toJSON: () => unknown; unmount: () => void };
+    await act(async () => {
+      tree = renderer.create(<LaterEntryNotifySheet />);
+    });
+    mounted.push(tree!);
+
+    await pressByLabel(tree!, 'Not now');
+
+    expect(useUIState.getState().laterEntryNotifyAskPending).toBe(false);
+    expect(mockRequestNotificationPermissions).not.toHaveBeenCalled();
   });
 });

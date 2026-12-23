@@ -14,6 +14,8 @@ import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Spacing } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { ArrowClockwiseIcon } from '@/components/icons';
 import { Typography } from '@/constants/typography';
 import { buildBubblePath } from '@/lib/bubble-path';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
@@ -26,7 +28,7 @@ import type { CompanionMessage } from '@/lib/companion-chat-store';
  * ───────────────────────────────────────────────────────── */
 
 const ENTERING = FadeInDown.duration(Duration.normal).easing(Ease.out);
-const USER_BUBBLE_TAIL_WIDTH = 10;
+const USER_BUBBLE_TAIL_WIDTH = Spacing['2.5'];
 const USER_BUBBLE_TAIL_HEIGHT = 20;
 const USER_BUBBLE_RADIUS = {
   topLeft: 20,
@@ -35,12 +37,20 @@ const USER_BUBBLE_RADIUS = {
   bottomLeft: 20,
 };
 
+/** From the row's right edge to the bubble's, past the tail. */
+export const USER_BUBBLE_INSET = Spacing['4'] + USER_BUBBLE_TAIL_WIDTH;
+
+/** From here up the reader has chosen large text. */
+const LARGE_TEXT_SCALE = 1.3;
+
 interface Props {
   message: CompanionMessage;
   fontScale: number;
+  /** Set while nothing answers this message, the newest one. */
+  onSendAgain?: () => void;
 }
 
-export function UserMessageBubble({ message, fontScale }: Props) {
+export function UserMessageBubble({ message, fontScale, onSendAgain }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null);
@@ -62,7 +72,7 @@ export function UserMessageBubble({ message, fontScale }: Props) {
   return (
     <Animated.View
       entering={reducedMotion ? undefined : ENTERING}
-      style={{ alignItems: 'flex-end', paddingRight: Spacing['4'], paddingLeft: 60 }}
+      style={{ alignItems: 'flex-end', paddingRight: Spacing['4'], paddingLeft: Spacing[16] }}
     >
       <View
         onLayout={(event) => {
@@ -72,10 +82,11 @@ export function UserMessageBubble({ message, fontScale }: Props) {
           }
         }}
         style={{
-          maxWidth: '78%',
+          // Large text needs the whole row, or a few words fill each line.
+          maxWidth: fontScale >= LARGE_TEXT_SCALE ? '100%' : '78%',
           marginRight: USER_BUBBLE_TAIL_WIDTH,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
+          paddingHorizontal: Spacing['3.5'],
+          paddingVertical: Spacing['2.5'],
           overflow: 'visible',
           // Plain-color fallback so the text always sits on a bubble, even
           // during the one frame before onLayout reports a size and the
@@ -97,6 +108,9 @@ export function UserMessageBubble({ message, fontScale }: Props) {
         )}
         <Text
           key={`font-scale-${fontScale}`}
+          // Sight tells the speakers apart by side and bubble. This is the same
+          // cue for a screen reader; everything without it is the companion.
+          accessibilityLabel={`You said: ${message.content}`}
           style={{
             ...Typography.bodyRelaxed,
             color: colors.text,
@@ -105,6 +119,17 @@ export function UserMessageBubble({ message, fontScale }: Props) {
           {message.content}
         </Text>
       </View>
+      {onSendAgain && (
+        <Button
+          variant="secondary"
+          shape="pill"
+          label="Send again"
+          accessibilityHint="Asks for a reply to this message"
+          icon={<ArrowClockwiseIcon weight="regular" />}
+          onPress={onSendAgain}
+          style={{ marginTop: Spacing['3'], marginRight: USER_BUBBLE_TAIL_WIDTH }}
+        />
+      )}
     </Animated.View>
   );
 }

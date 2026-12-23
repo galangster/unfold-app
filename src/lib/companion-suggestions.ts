@@ -58,6 +58,13 @@ export function readSuggestionList(value: unknown): string[] | undefined {
 /** A word for reaching a line, in any form: "call", "calling", "texted", "contact", "reach". */
 const REACH = String.raw`\b(?:call|text|dial|phone|chat|contact|reach)\w*`;
 
+const TEXT_LINE_NUMBER = /\b741[- ]?741\b/;
+const ABUSE_HOTLINE_NUMBER = /\b799[- .]?(?:7233|safe)\b/i;
+const ABUSE_TEXT_NUMBER = /\b88788\b/;
+const ASSAULT_HOTLINE_NUMBER = /\b656[- .]?(?:4673|hope)\b/i;
+const ASSAULT_TEXT_NUMBER = /\b64673\b/;
+const CHILD_HOTLINE_NUMBER = /\b422[- .]?4453\b|\b4[- ]?a[- ]?child\b/i;
+
 /**
  * Crisis lines as a reply can give them, matched loosely on purpose: hiding
  * chips under a reply that did not need it costs little, and a chip under a
@@ -74,7 +81,9 @@ const REACH = String.raw`\b(?:call|text|dial|phone|chat|contact|reach)\w*`;
  * - A lifeline, hotline, helpline or crisis line by name, plural too, and
  *   inside an address (thehotline.org). The metaphor counts too.
  * - The numbers: 741741 for the Crisis Text Line; 799-7233, 799-SAFE and
- *   88788 for the domestic violence hotline; 273-8255 and 273-TALK, the old
+ *   88788 for the domestic violence hotline; 656-4673, 656-HOPE and 64673
+ *   for the sexual assault hotline; 422-4453 and 4-A-CHILD for the child
+ *   abuse hotline; 273-8255 and 273-TALK, the old
  *   Lifeline number. Any dash or a space may sit inside them.
  */
 const CRISIS_LINES: readonly RegExp[] = [
@@ -82,8 +91,12 @@ const CRISIS_LINES: readonly RegExp[] = [
   new RegExp(String.raw`${REACH}\b[^.!?]{0,60}\b(?:988|911)\b`, 'i'),
   new RegExp(String.raw`\b(?:988|911)\b[^.!?]{0,60}${REACH}`, 'i'),
   /(?:life|hot|help)lines?\b|\bcrisis (?:text )?lines?\b/i,
-  /\b741[- ]?741\b|\b88788\b/,
-  /\b799[- .]?(?:7233|safe)\b/i,
+  TEXT_LINE_NUMBER,
+  ABUSE_TEXT_NUMBER,
+  ABUSE_HOTLINE_NUMBER,
+  ASSAULT_HOTLINE_NUMBER,
+  ASSAULT_TEXT_NUMBER,
+  CHILD_HOTLINE_NUMBER,
   /\b273[- .]?(?:8255|talk)\b/i,
 ];
 
@@ -119,6 +132,28 @@ function namesNineEightEight(text: string): boolean {
 export function sharesCrisisLine(text: string): boolean {
   const readable = crisisReadable(text);
   return namesNineEightEight(readable) || CRISIS_LINES.some((pattern) => pattern.test(readable));
+}
+
+/** The lines a reply gives by number, so each can have a button that opens it. */
+export function crisisLinesIn(text: string): {
+  lifeline: boolean;
+  textLine: boolean;
+  abuseHotline: boolean;
+  abuseText: boolean;
+  assaultHotline: boolean;
+  assaultText: boolean;
+  childHotline: boolean;
+} {
+  const readable = crisisReadable(text);
+  return {
+    lifeline: namesNineEightEight(readable),
+    textLine: TEXT_LINE_NUMBER.test(readable),
+    abuseHotline: ABUSE_HOTLINE_NUMBER.test(readable),
+    abuseText: ABUSE_TEXT_NUMBER.test(readable),
+    assaultHotline: ASSAULT_HOTLINE_NUMBER.test(readable),
+    assaultText: ASSAULT_TEXT_NUMBER.test(readable),
+    childHotline: CHILD_HOTLINE_NUMBER.test(readable),
+  };
 }
 
 /**
@@ -161,4 +196,29 @@ export function replySuggestions(
   if (sharesCrisisLine(replyText)) return [];
   if (sent) return [...sent];
   return fallbackSuggestions(fallback);
+}
+
+/** The parts of a stored turn that decide its chips. */
+interface StoredTurn {
+  role: 'user' | 'companion';
+  status?: string;
+  content: string;
+  suggestions?: readonly string[];
+}
+
+const NO_CHIPS: readonly string[] = [];
+
+/**
+ * The chips for a conversation as it stands: those stored with its newest
+ * turn, when that is a finished reply. They come back with the conversation
+ * after a switch or a relaunch.
+ *
+ * Replies stored by older versions kept whatever the server sent, so the
+ * crisis check and the fixed trio are read again here.
+ */
+export function suggestionsForConversation(messages: readonly StoredTurn[]): readonly string[] {
+  const last = messages[messages.length - 1];
+  if (last?.role !== 'companion' || last.status !== 'complete') return NO_CHIPS;
+  if (sharesCrisisLine(last.content)) return NO_CHIPS;
+  return readSuggestionList(last.suggestions) ?? NO_CHIPS;
 }

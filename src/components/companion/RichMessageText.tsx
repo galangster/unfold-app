@@ -9,17 +9,20 @@
  * (TouchableOpacity can't be nested inside Text in RN).
  */
 import { memo, useMemo, useState, useRef, useCallback } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing } from '@/constants/spacing';
+import { PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
+import { parseCitationSpans } from '@/lib/bible-constants';
 import { smartQuotes } from '@/lib/smart-quotes';
+import { useReadingFont } from '@/lib/useReadingFont';
 
 interface Props {
   text: string;
@@ -44,17 +47,66 @@ type TextSegment = InlineSegment | { type: 'verse'; reference: string };
  */
 export const VERSE_PILL_PAD = '\u202F';
 
+const BULLET = '\u2022';
+/** A list line after preprocessing: its marker, then its words. */
+const LIST_LINE = /^(\u2022|\d+\.) ([\s\S]*)$/;
+
+const styles = StyleSheet.create({
+  header: {
+    fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[26],
+  },
+  listItem: { flexDirection: 'row' },
+  listItemGap: { marginTop: Spacing['2'] },
+  listMarker: {
+    ...Typography.bodyRelaxed,
+    minWidth: Spacing['6'],
+    // "10." and larger text sizes outgrow the column; keep them off the words.
+    paddingRight: Spacing['1.5'],
+    fontVariant: ['tabular-nums'],
+  },
+  listContent: { flex: 1 },
+  quote: {
+    paddingVertical: Spacing['4'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  quoteWithReference: { paddingBottom: 0 },
+  quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[30] },
+  quoteReference: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  quoteReferenceLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
+});
+
 // ── Pre-process full text: strip markdown line-level syntax ──────────────
+
+/** Less common markdown, rewritten as the bold and italic the parser reads. */
+function normalizeInlineMarks(line: string): string {
+  return line
+    .replace(/\[([^\]]+)\]\(https?:[^)\s]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '**$1**')
+    // Words must touch the marks, so a blank to fill in ("____") stays as it is.
+    .replace(/(^|\W)__([^\s_](?:[^_]*[^\s_])?)__(?!\w)/g, '$1**$2**')
+    .replace(/(^|\W)_([^\s_](?:[^_]*[^\s_])?)_(?!\w)/g, '$1*$2*');
+}
 
 export function preprocessMarkdown(text: string): string {
   // Process line by line, building paragraphs. Headers and blank lines create paragraph breaks.
   const lines = text.split('\n');
   const paragraphs: string[] = [];
   let currentLines: string[] = [];
+  let quoteLines: string[] = [];
 
   const isListLine = (line: string) => /^(• |\d+\. )/.test(line);
 
   const flushCurrent = () => {
+    if (quoteLines.length > 0) {
+      // Each line keeps its place: verse is set in lines, and the reference
+      // often stands on its own under the words.
+      paragraphs.push(`> ${quoteLines.join('\n')}`);
+      quoteLines = [];
+    }
     if (currentLines.length > 0) {
       // Prose lines reflow into one line; list items keep their own line so
       // consecutive bullets don't collapse into a single run-on sentence.
@@ -67,13 +119,22 @@ export function preprocessMarkdown(text: string): string {
   };
 
   for (const line of lines) {
-    const trimmed = line.trim();
+    const trimmed = normalizeInlineMarks(line.trim());
 
     // Blank line = paragraph break
     if (!trimmed) {
       flushCurrent();
       continue;
     }
+
+    // Quotes: consecutive > lines are one quote, and anything else ends it.
+    if (trimmed.startsWith('>')) {
+      if (quoteLines.length === 0) flushCurrent();
+      const quoted = trimmed.replace(/^(>\s*)+/, '');
+      if (quoted) quoteLines.push(quoted);
+      continue;
+    }
+    if (quoteLines.length > 0) flushCurrent();
 
     // Markdown headers (# Header) become their own paragraph block
     if (/^#{1,6}\s+/.test(trimmed)) {
@@ -91,17 +152,18 @@ export function preprocessMarkdown(text: string): string {
       continue;
     }
 
-    // Lines starting with bold (**Header:** body text) — split into header + body
-    const boldStartMatch = trimmed.match(/^\*\*([^*]+)\*\*\s*(.+)/);
-    if (boldStartMatch) {
+    // A bold label (**Header:** body text) splits into header + body. Without
+    // the colon the bold is part of the sentence, so it stays in it.
+    const boldLabelMatch = trimmed.match(/^\*\*([^*]+:)\*\*\s*(.+)/) ?? trimmed.match(/^\*\*([^*]+)\*\*:\s*(.+)/);
+    if (boldLabelMatch) {
       flushCurrent();
-      paragraphs.push(`__HEADER__${boldStartMatch[1]}__HEADER__`);
-      currentLines.push(boldStartMatch[2]);
+      paragraphs.push(`__HEADER__${boldLabelMatch[1]}__HEADER__`);
+      currentLines.push(boldLabelMatch[2]);
       continue;
     }
 
-    // Horizontal rules
-    if (/^[-*_]{3,}\s*$/.test(trimmed)) {
+    // Horizontal rules, spaced ones ("* * *") included
+    if (/^(?:[-*_]\s*){3,}$/.test(trimmed)) {
       flushCurrent();
       continue;
     }
@@ -113,7 +175,7 @@ export function preprocessMarkdown(text: string): string {
     }
 
     // Numbered lists: 1. item -- preserve the ordinal marker instead of flattening to a bullet
-    const numberedMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+    const numberedMatch = trimmed.match(/^(\d+)[.)]\s+(.*)$/);
     if (numberedMatch) {
       currentLines.push(`${numberedMatch[1]}. ${numberedMatch[2]}`);
       continue;
@@ -137,7 +199,7 @@ export function preprocessMarkdown(text: string): string {
  * citation split across markers (`**Read Acts** 5:27-32`) still chips.
  */
 export function parseSegments(text: string): TextSegment[] {
-  const inline = parseInlineMarkdown(text);
+  const inline = parseInlineMarkdown(openMixedBrackets(text));
   const concatenated = inline.map((seg) => seg.content).join('');
   const refs = extractVerseRefs(concatenated);
   if (refs.length === 0) return inline;
@@ -180,6 +242,16 @@ export function parseSegments(text: string): TextSegment[] {
   return chunks;
 }
 
+/**
+ * Brackets that hold more than one citation, or words around one, lose the
+ * brackets. "[Psalm 13:1; Psalm 22:1]" as a single pill names no passage that
+ * can open; as two pills, each does.
+ */
+function openMixedBrackets(text: string): string {
+  return text.replace(/\[([^\]]+)\]/g, (bracketed, inner: string) =>
+    !parseCitationSpans(inner) && parseScriptureReferences(inner).length > 0 ? inner : bracketed);
+}
+
 function extractVerseRefs(text: string): ScriptureRef[] {
   const bracketRefs: ScriptureRef[] = [];
   const bracketRegex = /\[([^\]]+)\]/g;
@@ -187,8 +259,8 @@ function extractVerseRefs(text: string): ScriptureRef[] {
 
   while ((match = bracketRegex.exec(text)) !== null) {
     const inner = match[1];
-    const parsed = parseScriptureReferences(inner);
-    if (parsed.length > 0) {
+    // The resolver also knows short names ("Rom 8:28") the scanner does not.
+    if (parseCitationSpans(inner) || parseScriptureReferences(inner).length > 0) {
       bracketRefs.push({
         reference: inner,
         startIndex: match.index,
@@ -243,6 +315,33 @@ function parseInlineMarkdown(text: string): InlineSegment[] {
   return result;
 }
 
+/**
+ * The reference that closes a quote ("… sees me. — [Genesis 16:13]"), apart
+ * from its words. A reference anywhere else is part of the sentence.
+ */
+export function splitQuoteReference(text: string): { words: string; reference?: string } {
+  const last = extractVerseRefs(text).at(-1);
+  if (!last || !/^[\s).*]*$/.test(text.slice(last.endIndex))) return { words: text };
+  const before = text.slice(0, last.startIndex);
+  const words = before.replace(/(?:\s*[—–-]\s*|\s*\(|\s*\n\s*)[*]*$/, '');
+  if (words === before || !words.trim()) return { words: text };
+  return { words, reference: last.reference };
+}
+
+/**
+ * A reply as it reads on screen, for pasting or sending to someone: the same
+ * paragraphs, lists and quotes, without the marks that style them.
+ */
+export function plainReply(text: string): string {
+  return preprocessMarkdown(smartQuotes(text))
+    .split('\n')
+    .map((line) => {
+      const words = line.replace(/^__HEADER__(.+?)__HEADER__$/, '$1').replace(/^> /, '');
+      return parseSegments(words).map((seg) => (seg.type === 'verse' ? seg.reference : seg.content)).join('');
+    })
+    .join('\n');
+}
+
 /* ─────────────────────────────────────────────────────────
  * ANIMATION STORYBOARD — Verse Citation Tap
  *
@@ -255,11 +354,14 @@ function parseInlineMarkdown(text: string): InlineSegment[] {
 function InlineText({
   text,
   onVersePress,
-  isBlockquote,
+  quoteFont,
+  isHeader,
 }: {
   text: string;
   onVersePress: (ref: string) => void;
-  isBlockquote?: boolean;
+  /** Sets the words as a quoted passage, in this font. */
+  quoteFont?: string;
+  isHeader?: boolean;
 }) {
   const { colors } = useTheme();
   const [flashKey, setFlashKey] = useState<string | null>(null);
@@ -280,18 +382,86 @@ function InlineText({
   // routinely drops the last wrapped line of a long run (Jordan item 4).
   return (
     <>
-      {lines.map((line, lineIndex) => (
-        <MessageLine
-          key={lineIndex}
-          text={line}
-          lineIndex={lineIndex}
-          onVersePress={handleVersePress}
-          flashKey={flashKey}
-          isBlockquote={isBlockquote}
-          colors={colors}
-        />
-      ))}
+      {lines.map((line, lineIndex) => {
+        const item = line.match(LIST_LINE);
+        const content = (
+          <MessageLine
+            key={lineIndex}
+            text={item ? item[2] : line}
+            lineIndex={lineIndex}
+            onVersePress={handleVersePress}
+            flashKey={flashKey}
+            quoteFont={quoteFont}
+            isHeader={isHeader}
+            colors={colors}
+          />
+        );
+        if (!item) return content;
+        // The marker keeps its own column, so wrapped lines align with the
+        // words above them instead of running back under the number.
+        const isBullet = item[1] === BULLET;
+        return (
+          <View key={lineIndex} style={[styles.listItem, lineIndex > 0 && styles.listItemGap]}>
+            <Text
+              accessibilityElementsHidden={isBullet}
+              importantForAccessibility={isBullet ? 'no-hide-descendants' : 'auto'}
+              style={[styles.listMarker, { color: colors.textMuted }]}
+            >
+              {item[1]}
+            </Text>
+            <View style={styles.listContent}>{content}</View>
+          </View>
+        );
+      })}
     </>
+  );
+}
+
+/**
+ * A quoted passage, set the way the day's reading sets its own: the reader's
+ * reading font between two fine gold rules. The reference stands under the
+ * words, because a reply writes it last and nothing above it should move.
+ */
+function QuotedPassage({
+  text,
+  onVersePress,
+  style,
+}: {
+  text: string;
+  onVersePress: (reference: string) => void;
+  style?: ViewStyle;
+}) {
+  const { colors } = useTheme();
+  const readingFont = useReadingFont();
+  const { words, reference } = useMemo(() => splitQuoteReference(text), [text]);
+
+  return (
+    <View
+      testID="companion-quote"
+      style={[
+        styles.quote,
+        // The reference's touch area is the space below it.
+        reference ? styles.quoteWithReference : null,
+        { borderTopColor: alpha(colors.accent, 0.3), borderBottomColor: alpha(colors.accent, 0.3) },
+        style,
+      ]}
+    >
+      <InlineText text={words} onVersePress={onVersePress} quoteFont={readingFont.body} />
+      {reference && (
+        <PressScale
+          activeOpacity={PressOpacity.default}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onVersePress(reference);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${reference}`}
+          style={styles.quoteReference}
+        >
+          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{reference}</Text>
+        </PressScale>
+      )}
+    </View>
   );
 }
 
@@ -300,15 +470,18 @@ function MessageLine({
   lineIndex,
   onVersePress,
   flashKey,
-  isBlockquote,
+  quoteFont,
+  isHeader,
   colors,
 }: {
   text: string;
   lineIndex: number;
   onVersePress: (key: string, reference: string) => void;
   flashKey: string | null;
-  isBlockquote?: boolean;
-  colors: { text: string; accent: string };
+  /** Sets the words as a quoted passage, in this font. */
+  quoteFont?: string;
+  isHeader?: boolean;
+  colors: { text: string; textMuted: string; accent: string };
 }) {
   const segments = useMemo(() => parseSegments(text), [text]);
 
@@ -316,9 +489,11 @@ function MessageLine({
     <Text
       style={{
         ...Typography.bodyRelaxed,
-        fontFamily: isBlockquote ? FontFamily.bodyMedium : FontFamily.body,
+        fontFamily: FontFamily.body,
         color: colors.text,
         fontStyle: 'normal',
+        ...(isHeader && styles.header),
+        ...(quoteFont ? { ...styles.quoteWords, fontFamily: quoteFont } : null),
       }}
     >
       {segments.map((seg, i) => {
@@ -340,12 +515,14 @@ function MessageLine({
               style={{
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.sm,
-                lineHeight: FontSize.sm * 1.8,
+                // The same as the text around it, so a line that holds a
+                // reference is no taller than its neighbours.
+                lineHeight: Typography.bodyRelaxed.lineHeight,
                 color: colors.accent,
                 backgroundColor: alpha(colors.accent, flashKey === key ? 0.30 : 0.10),
-                borderRadius: 6,
-                paddingHorizontal: 6,
-                paddingVertical: 4,
+                borderRadius: Radius.tag,
+                paddingHorizontal: Spacing['1.5'],
+                paddingVertical: Spacing[1],
               }}
             >
               {VERSE_PILL_PAD}{seg.reference}{VERSE_PILL_PAD}
@@ -423,45 +600,27 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
         if (block.type === 'header') {
           return (
             <View key={i} style={{ marginTop: i > 0 ? Spacing['5'] : 0, marginBottom: Spacing['2'] }}>
-              <Text style={{
-                fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
-                fontSize: FontSize.lg,
-                lineHeight: 24,
-                color: colors.text,
-              }}>
-                {block.content}
-              </Text>
+              <InlineText text={block.content} onVersePress={onVersePress} isHeader />
             </View>
           );
         }
 
         if (block.type === 'blockquote') {
           return (
-            <View
+            <QuotedPassage
               key={i}
+              text={block.content}
+              onVersePress={onVersePress}
               style={{
-                paddingHorizontal: Spacing['3'],
-                paddingVertical: Spacing['2'],
-                marginVertical: 4,
-                borderRadius: Radius.sm,
-                backgroundColor: alpha(colors.accent, 0.05),
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderTopColor: alpha(colors.accent, 0.24),
-                borderBottomColor: alpha(colors.accent, 0.14),
+                marginTop: i > 0 ? Spacing['4'] : 0,
+                marginBottom: i < blocks.length - 1 ? Spacing['1'] : 0,
               }}
-            >
-              <InlineText
-                text={block.content}
-                onVersePress={onVersePress}
-                isBlockquote
-              />
-            </View>
+            />
           );
         }
 
         return (
-          <View key={i} style={i > 0 ? { marginTop: Spacing['3'] } : undefined}>
+          <View key={i} style={i > 0 ? { marginTop: Spacing['4'] } : undefined}>
             <InlineText text={block.content} onVersePress={onVersePress} />
           </View>
         );

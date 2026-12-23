@@ -4,6 +4,7 @@ import {
   findNodeHandle,
   Platform,
   Pressable,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
@@ -43,6 +44,9 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
+import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 function EndedTimerNotice({
   onDismiss,
@@ -61,33 +65,35 @@ function EndedTimerNotice({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 14,
+        paddingHorizontal: Spacing['3.5'],
+        paddingVertical: Spacing['2.5'],
+        borderRadius: Radius.card,
         backgroundColor: colors.backgroundElevated,
       }}
     >
       <AmbientText style={{ fontFamily: FontFamily.body, color: colors.text, flex: 1 }}>
         Your time is up. Stay as long as you like.
       </AmbientText>
-      <Pressable
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Dismiss timer notice"
         onPress={onDismiss}
         style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <XIcon size={18} color={colors.textMuted} />
-      </Pressable>
+        <XIcon size={IconSize.lg} color={colors.textMuted} />
+      </TouchableOpacity>
     </View>
   );
 }
 
 function EnabledAmbientSoundOverlay() {
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const adaptiveLayout = useAdaptiveLayout();
   // The dock centers in the safe area. A paired window centers it in the
   // trailing pane instead, so its controls never sit on the fold.
-  const dock = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: 16, maxWidth: 528 });
+  const dock = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing[4], maxWidth: 528 });
   const pathname = usePathname();
   const router = useRouter();
   const { colors } = useTheme();
@@ -239,9 +245,9 @@ function EnabledAmbientSoundOverlay() {
             position: 'absolute',
             top: insets.top + 8,
             left: 16 + insets.left,
-            padding: 14,
+            padding: Spacing['3.5'],
             backgroundColor: colors.backgroundElevated,
-            borderRadius: 14,
+            borderRadius: Radius.card,
           }}
         >
           <AmbientText style={{ fontFamily: FontFamily.ui, color: colors.accent }}>
@@ -254,7 +260,7 @@ function EnabledAmbientSoundOverlay() {
           pointerEvents="box-none"
           style={{ position: 'absolute', top: insets.top + 4, right: 12 + insets.right }}
         >
-          <AmbientMusicEntry />
+          <AmbientMusicEntry placement="floating" />
         </View>
       ) : null}
       {showDock ? (
@@ -264,9 +270,9 @@ function EnabledAmbientSoundOverlay() {
           style={{
             position: 'absolute',
             left: dock.left,
-            bottom: insets.bottom + 64,
+            bottom: insets.bottom + 8 + tabBarContentHeight,
             width: dock.width,
-            gap: 8,
+            gap: Spacing[2],
           }}
         >
           {timerEnded ? (

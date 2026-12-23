@@ -35,7 +35,7 @@ describe('#13 paywall route — fade mask at scroll boundaries', () => {
     // The mask gradient must go transparent at each edge to soften the clip.
     const maskBlock = paywall.slice(paywall.indexOf('<MaskedView'), paywall.indexOf('<ScrollView'));
     expect(maskBlock).toContain("'transparent'");
-    expect(maskBlock).toContain("'black'");
+    expect(maskBlock).toContain('Fixed.black');
   });
 
   it('uses an opacity-only (theme-agnostic) mask so it reads the same on dark and light routes', () => {
@@ -73,9 +73,7 @@ describe('#14 benefit + disclosure copy must never clamp mid-sentence on a payme
 
 describe('#19 SAVE badge dim behavior is identical across both paywall surfaces', () => {
   it('both surfaces dim the SAVE badge to the same shared opacity when yearly is unselected', () => {
-    expect(paywall).toContain('const SAVE_BADGE_DIMMED_OPACITY = 0.45;');
-    expect(threeStep).toContain('const SAVE_BADGE_DIMMED_OPACITY = 0.45;');
-    const rule = "opacity: selectedPlan === 'yearly' ? 1 : SAVE_BADGE_DIMMED_OPACITY,";
+    const rule = "backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,";
     expect(paywall).toContain(rule);
     expect(threeStep).toContain(rule);
   });
@@ -94,11 +92,10 @@ describe('#19 SAVE badge dim behavior is identical across both paywall surfaces'
   });
 });
 
-describe('#27 social proof is honest (no invented store rating on an unreleased app)', () => {
-  // App Review rejection 2026-08-28 (Guideline 2.3.1 exposure): the app has no
-  // App Store rating, so no aggregate rating, star fill, or "Trusted by
-  // thousands" claim may appear on any paywall surface. Testimonials are framed
-  // as early-reader quotes, without star rows.
+describe('#27 social proof is honest (real reviews, no hardcoded rating)', () => {
+  // App Review rejection 2026-08-28 (Guideline 2.3.1 exposure): no hardcoded
+  // aggregate rating, star fill, or "Trusted by thousands" claim may appear on
+  // any paywall surface. The quotes come from the app's own App Store page.
   it('renders no hardcoded aggregate rating or fabricated trust claims', () => {
     expect(threeStep).not.toContain('APP_STORE_RATING');
     expect(threeStep).not.toContain('Trusted by thousands');
@@ -109,8 +106,11 @@ describe('#27 social proof is honest (no invented store rating on an unreleased 
     expect(threeStep).not.toContain('rating=');
   });
 
-  it('frames the testimonial carousel as early-reader quotes', () => {
-    expect(threeStep).toContain('What early readers are saying');
+  it('quotes only App Store reviewers, and says where the quotes come from', () => {
+    expect(threeStep).toContain('What readers say on the App Store');
+    const reviews = threeStep.slice(threeStep.indexOf('const REVIEWS = ['), threeStep.indexOf('] as const;', threeStep.indexOf('const REVIEWS = [')));
+    expect([...reviews.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual(['slotplayer25..', 'AJ.22.B', 'beer.troupes']);
+    expect(reviews).not.toContain('location');
   });
 });
 
@@ -138,7 +138,7 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
 
   it('ThreeStep CTA never renders a dollar figure like "Try for $0.00"', () => {
     expect(threeStep).not.toContain('Try for $0.00');
-    expect(threeStep).toContain("return 'Start My Free Trial';");
+    expect(threeStep).toContain("return 'Start my free trial';");
   });
 
   it('paywall route yearly row and CTA lead with the billed yearly price', () => {
@@ -150,8 +150,8 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
     const equivalentAt = paywall.indexOf('{perMonthFromYearly}/mo');
     expect(equivalentAt).toBeGreaterThan(-1);
     const equivalentText = paywall.slice(paywall.lastIndexOf('<Text', equivalentAt), equivalentAt);
-    expect(equivalentText).toContain('fontSize: 12');
-    expect(equivalentText).not.toContain('fontSize: 15');
+    expect(equivalentText).toContain('fontSize: FontSize.xs');
+    expect(equivalentText).not.toContain('fontSize: FontSize.subhead');
   });
 });
 

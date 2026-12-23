@@ -1,4 +1,5 @@
 import type { BibleCategory } from '@/lib/bible-constants';
+import { compositeHex } from './contrast';
 
 /**
  * Historical hub text colors from `42f1f99c^:src/lib/bible-constants.ts`.
@@ -6,10 +7,7 @@ import type { BibleCategory } from '@/lib/bible-constants';
  * 4.5:1 on an 8% fill composited over LightColors.background.
  */
 export const BIBLE_HUB_FILL_ALPHA = 0.08;
-export const BIBLE_HUB_SELECTED_FILL_ALPHA = 0.16;
-export const BIBLE_HUB_MIN_TEXT_CONTRAST = 4.5;
-export const BIBLE_HUB_INK_BLACK = '#000000';
-export const BIBLE_HUB_INK_WHITE = '#FFFFFF';
+export const BIBLE_HUB_SELECTED_FILL_ALPHA = 0.15;
 
 export const BIBLE_HUB_CATEGORY_TEXT_DARK: Record<BibleCategory, string> = {
   pentateuch: '#F59378',
@@ -57,55 +55,6 @@ export function bibleHubCategoryText(category: BibleCategory, isDark: boolean): 
   return isDark
     ? BIBLE_HUB_CATEGORY_TEXT_DARK[category]
     : BIBLE_HUB_CATEGORY_TEXT_LIGHT[category];
-}
-
-function hexRgb(hex: string): [number, number, number] {
-  const match = /^#([0-9A-Fa-f]{6})$/.exec(hex.trim());
-  if (!match) {
-    throw new Error(`Expected a 6-digit hex color, received ${hex}`);
-  }
-  const value = parseInt(match[1], 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
-function channelToLinear(channel: number): number {
-  const value = channel / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(hex: string): number {
-  const [r, g, b] = hexRgb(hex);
-  return 0.2126 * channelToLinear(r) + 0.7152 * channelToLinear(g) + 0.0722 * channelToLinear(b);
-}
-
-export function contrastRatio(foreground: string, background: string): number {
-  const first = relativeLuminance(foreground);
-  const second = relativeLuminance(background);
-  const [lighter, darker] = first > second ? [first, second] : [second, first];
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-export function bibleHubContrastInk(background: string): typeof BIBLE_HUB_INK_BLACK | typeof BIBLE_HUB_INK_WHITE {
-  const black = contrastRatio(BIBLE_HUB_INK_BLACK, background);
-  const white = contrastRatio(BIBLE_HUB_INK_WHITE, background);
-  return white > black ? BIBLE_HUB_INK_WHITE : BIBLE_HUB_INK_BLACK;
-}
-
-/** Ink on an accent fill. Keep theme `contrastText` when it is AA; otherwise pick black or white. */
-export function accentFillInk(accent: string, preferred: string): string {
-  if (contrastRatio(preferred, accent) >= BIBLE_HUB_MIN_TEXT_CONTRAST) return preferred;
-  return bibleHubContrastInk(accent);
-}
-
-function compositeHex(foreground: string, background: string, opacity: number): string {
-  const [fr, fg, fb] = hexRgb(foreground);
-  const [br, bg, bb] = hexRgb(background);
-  const clamped = Math.min(1, Math.max(0, opacity));
-  const mix = (fore: number, back: number) => Math.round(fore * clamped + back * (1 - clamped));
-  return `#${[mix(fr, br), mix(fg, bg), mix(fb, bb)]
-    .map((channel) => channel.toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase()}`;
 }
 
 export function bibleHubCategoryFill(

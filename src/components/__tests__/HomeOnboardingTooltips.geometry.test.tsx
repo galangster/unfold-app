@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 import { HomeOnboardingTooltips, type OnboardingLayoutRects } from '@/components/HomeOnboardingTooltips';
 import { useUIState } from '@/lib/ui-state';
 import { useUnfoldStore } from '@/lib/store';
@@ -87,7 +87,7 @@ describe('HomeOnboardingTooltips', () => {
   it('draws the tour above the tab bar and spotlights the measured tabs', () => {
     startTour(NO_RECTS);
 
-    expect(screen.getByText('Read, Ask & Write')).toBeTruthy();
+    expect(screen.getByText('Read, ask & write')).toBeTruthy();
     expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
 
     const hole = screen.getByTestId('home-tooltip-spotlight').props;
@@ -99,6 +99,30 @@ describe('HomeOnboardingTooltips', () => {
     expect(hole.y + hole.height).toBeLessThanOrEqual(iconsBottom + 8);
   });
 
+  it('spotlights every tab after Today when the tabs stack in the side rail', () => {
+    const rail = { x: 384, y: 382, width: 68, height: 260 };
+    useUIState.setState({ tabBarRowRect: rail });
+    startTour(NO_RECTS);
+
+    const hole = screen.getByTestId('home-tooltip-spotlight').props;
+    expect(hole.y).toBeGreaterThan(rail.y + 26);
+    expect(hole.y).toBeLessThanOrEqual(rail.y + 52);
+    expect(hole.y + hole.height).toBeGreaterThanOrEqual(rail.y + rail.height);
+    expect(hole.x).toBeGreaterThanOrEqual(rail.x - 8);
+  });
+
+  it('keeps the tip phone-sized and beside its target on a wide display', () => {
+    const windowSize = jest.spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 951, height: 956, scale: 3, fontScale: 1 });
+    const context = { x: 540, y: 420, width: 300, height: 200 };
+    startTour({ ...NO_RECTS, context });
+
+    const tip = StyleSheet.flatten(screen.getByTestId('home-tooltip-card').props.style);
+    expect(tip.width).toBe(392);
+    expect(tip.left + tip.width / 2).toBe(context.x + context.width / 2);
+    windowSize.mockRestore();
+  });
+
   it('asks Today to bring an off-screen target into view before pointing at it', () => {
     const onRevealTarget = jest.fn();
     const belowTheTabBar = { x: 24, y: 900, width: 392, height: 150 };
@@ -106,13 +130,13 @@ describe('HomeOnboardingTooltips', () => {
 
     expect(onRevealTarget).toHaveBeenCalledTimes(1);
     expect(onRevealTarget.mock.calls[0][0]).toBeGreaterThan(0);
-    expect(screen.queryByText('Daily Rhythm')).toBeNull();
+    expect(screen.queryByText('Daily rhythm')).toBeNull();
 
     view.rerender(
       <HomeOnboardingTooltips layoutRects={{ ...NO_RECTS, rhythm: { ...belowTheTabBar, y: 640 } }} onRevealTarget={onRevealTarget} />,
     );
 
-    expect(screen.getByText('Daily Rhythm')).toBeTruthy();
+    expect(screen.getByText('Daily rhythm')).toBeTruthy();
     expect(onRevealTarget).toHaveBeenCalledTimes(1);
   });
 
@@ -126,7 +150,7 @@ describe('HomeOnboardingTooltips', () => {
     );
 
     expect(onRevealTarget).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText('Daily Rhythm')).toBeNull();
+    expect(screen.queryByText('Daily rhythm')).toBeNull();
   });
 
   it('scrolls Today back up when a target sits above the top of the screen', () => {
@@ -166,13 +190,13 @@ describe('HomeOnboardingTooltips', () => {
     useUIState.setState({ tabBarRowRect: null });
     startTour(NO_RECTS);
 
-    expect(screen.queryByText('Read, Ask & Write')).toBeNull();
+    expect(screen.queryByText('Read, ask & write')).toBeNull();
 
     act(() => {
       useUIState.setState({ tabBarRowRect: TAB_ROW });
     });
 
-    expect(screen.getByText('Read, Ask & Write')).toBeTruthy();
+    expect(screen.getByText('Read, ask & write')).toBeTruthy();
   });
 
   it('fades out and still closes when motion is on', () => {
@@ -194,13 +218,13 @@ describe('HomeOnboardingTooltips', () => {
       const onRevealTarget = jest.fn();
       startTour({ ...NO_RECTS, rhythm: { x: 24, y: 900, width: 392, height: 150 } }, { onRevealTarget });
 
-      expect(screen.queryByText('Daily Rhythm')).toBeNull();
+      expect(screen.queryByText('Daily rhythm')).toBeNull();
 
       act(() => {
         jest.advanceTimersByTime(1500);
       });
 
-      expect(screen.getByText('Daily Rhythm')).toBeTruthy();
+      expect(screen.getByText('Daily rhythm')).toBeTruthy();
       expect(screen.getByText('Next')).toBeTruthy();
       expect(screen.getByText('Skip')).toBeTruthy();
       expect(onRevealTarget).toHaveBeenCalledTimes(1);

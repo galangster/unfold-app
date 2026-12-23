@@ -16,7 +16,7 @@ export interface ColorTheme {
   text: string;
   /** Readable meta (12–15px). Dark 6.56:1 / light 5.94:1. Use this for real secondary copy. */
   textMuted: string;
-  /** Icons and placeholders only. Dark 3.46:1 / light 3.88:1 — fails 4.5:1 as text. */
+  /** Icons only. Dark 3.46:1 / light 3.88:1 — fails 4.5:1 as text. */
   textSubtle: string;
   /** Non-text chrome. Dark 2.04:1 / light 2.52:1. */
   textHint: string;
@@ -26,6 +26,12 @@ export interface ColorTheme {
   inputBackgroundFocused: string;
   buttonBackground: string;
   buttonBackgroundPressed: string;
+
+  // Fills — ink tints for controls that sit inside a surface
+  /** Resting fill for segmented controls, list rows and setting groups. */
+  fillSubtle: string;
+  /** Selected segment or option inside a `fillSubtle` group. */
+  fillSelected: string;
 
   // Borders
   border: string;
@@ -40,7 +46,7 @@ export interface ColorTheme {
   accent: string;
   /**
    * Ink on accent fills. Same value as `background` so filled accent
-   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 4.73:1
+   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 5.60:1
    * on the theme accent.
    */
   contrastText?: string;
@@ -64,6 +70,8 @@ export const DarkColors: ColorTheme = {
   textHint: 'rgba(245, 240, 235, 0.25)',
 
   // Interactive elements
+  fillSubtle: 'rgba(245, 240, 235, 0.055)',
+  fillSelected: 'rgba(245, 240, 235, 0.16)',
   inputBackground: 'rgba(245, 240, 235, 0.05)',
   inputBackgroundFocused: 'rgba(245, 240, 235, 0.08)',
   buttonBackground: 'rgba(245, 240, 235, 0.08)',
@@ -101,6 +109,8 @@ export const LightColors: ColorTheme = {
   textHint: 'rgba(28, 23, 16, 0.40)',
 
   // Interactive elements
+  fillSubtle: 'rgba(28, 23, 16, 0.045)',
+  fillSelected: 'rgba(28, 23, 16, 0.10)',
   inputBackground: 'rgba(28, 23, 16, 0.06)',
   inputBackgroundFocused: 'rgba(28, 23, 16, 0.09)',
   buttonBackground: 'rgba(28, 23, 16, 0.10)',
@@ -115,15 +125,60 @@ export const LightColors: ColorTheme = {
   glassBackground: 'rgba(255, 255, 255, 0.9)',
   glassBorder: 'rgba(28, 23, 16, 0.08)',
 
-  // Accent - deep warm gold for light mode (4.73:1 on cream — WCAG AA)
-  accent: '#866B2F',
+  // Accent - deep warm gold for light mode. 5.60:1 on cream and 4.5:1 on a
+  // 15% wash of itself, which is how selected chips and callouts use it.
+  accent: '#78602B',
   contrastText: '#FAF7F2',
 
   // Status
   success: 'rgba(34, 197, 94, 0.9)',
-  // 4.70:1 on #FAF7F2 — same hue as #EF4444, darker lightness
-  error: 'rgba(204, 25, 38, 0.9)',
+  // 5.90:1 on the page and 4.58:1 on a 15% wash of itself, which is how the
+  // Delete action uses it.
+  error: 'rgba(184, 18, 30, 0.95)',
 };
+
+/**
+ * Accent choices (premium feature). Every value holds 4.5:1 as text on the page,
+ * on a 15% wash of itself, and as a button fill; accent-contrast.test.ts checks each one.
+ */
+export type AccentThemeId = 'gold' | 'ocean' | 'rose' | 'forest' | 'lavender' | 'ember' | 'slate';
+
+export interface AccentTheme {
+  id: AccentThemeId;
+  name: string;
+  dark: string;
+  light: string;
+}
+
+export const ACCENT_THEMES: AccentTheme[] = [
+  { id: 'gold', name: 'Gold', dark: DarkColors.accent, light: LightColors.accent },
+  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#366794' },
+  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#934E5D' },
+  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3C6E48' },
+  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#675A9A' },
+  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#8B5635' },
+  { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
+];
+
+/**
+ * Fixed inks and scrims for surfaces that do not follow the theme: photos,
+ * camera and video, modal scrims, and always-dark art.
+ */
+export const Fixed = {
+  /** Words of Jesus. Theme pairs, because they sit on the reading page. */
+  redLetterDark: '#F56B5E',
+  redLetterLight: '#C0392B',
+  /** Verse that is currently selected, on the selection overlay. */
+  white: '#FFFFFF',
+  black: '#000000',
+  /** Behind sheets and dialogs. */
+  scrim: 'rgba(0, 0, 0, 0.5)',
+  /** Behind full-screen previews and lock states. */
+  scrimStrong: 'rgba(0, 0, 0, 0.7)',
+  /** Floating toolbars and toasts on dark pages. */
+  toolbarDark: 'rgba(30, 30, 30, 0.95)',
+  toolbarDarkRaised: 'rgba(60, 60, 60, 0.95)',
+} as const;
 
 // Default export for backwards compatibility - will be overridden by theme context
 export const Colors = DarkColors;

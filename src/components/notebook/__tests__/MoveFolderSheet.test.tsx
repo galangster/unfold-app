@@ -44,7 +44,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View },
     FadeIn: { duration: () => ({ easing: () => ({}) }) },
     FadeOut: { duration: () => ({ easing: () => ({}) }) },
-    Easing: { out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useReducedMotion: () => true,
     useSharedValue: (value: unknown) => ({ value }),
@@ -111,6 +111,29 @@ describe('MoveFolderSheet (WR-08)', () => {
       );
     });
     expect(tree!.root.findAllByProps({ accessibilityLabel: 'View subfolders of Sermons' }).length).toBeGreaterThan(0);
+    act(() => tree!.unmount());
+  });
+
+  // VoiceOver reads the row as one element, so the arrow and the bin drawn
+  // inside it can only be reached as actions of the row.
+  it('offers subfolders and delete as actions of the row', () => {
+    const onDeleteFolder = jest.fn();
+    let tree: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <MoveFolderSheet
+          visible
+          onClose={jest.fn()}
+          folders={FOLDERS}
+          onSelect={jest.fn()}
+          onDeleteFolder={onDeleteFolder}
+        />,
+      );
+    });
+    const row = () => tree!.root.findAllByProps({ accessibilityLabel: 'Move to Sermons' })[0];
+    expect(row().props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['drillIn', 'delete']);
+    act(() => row().props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
+    expect(onDeleteFolder).toHaveBeenCalledWith('parent');
     act(() => tree!.unmount());
   });
 });

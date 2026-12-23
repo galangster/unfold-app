@@ -6,9 +6,9 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 
@@ -23,7 +23,7 @@ export function BentoGrid() {
 
   const items = [
     {
-      label: 'Past Devotionals',
+      label: 'Past devotionals',
       pathname: '/(tabs)/(today)/past-devotionals',
       params: { from: 'home' },
     },
@@ -36,14 +36,14 @@ export function BentoGrid() {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(260).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       style={styles.container}
     >
       <View style={styles.row}>
         {items.map((item) => (
           <TouchableOpacity
             key={item.label}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push({ pathname: item.pathname as any, params: { ...item.params, at: String(Date.now()) } });
@@ -61,7 +61,7 @@ export function BentoGrid() {
               >
                 {item.label}
               </Text>
-              <CaretRightIcon size={13} color={colors.textSubtle} weight="light" />
+              <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
             </GlassSurface>
           </TouchableOpacity>
         ))}

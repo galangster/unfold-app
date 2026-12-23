@@ -1,4 +1,6 @@
 import type { ViewStyle } from 'react-native';
+import { VERSE_SELECTION } from '@/constants/palettes';
+import { Radius } from '@/constants/radius';
 
 export type BibleTextLine = {
   x: number;
@@ -17,10 +19,7 @@ export const BIBLE_TEXT_OVERLAY_METRICS = {
   bottomExtension: 1,
 } as const;
 
-export const BIBLE_SELECTED_OVERLAY_BG = {
-  light: 'rgba(78, 68, 54, 0.30)',
-  dark: 'rgba(255, 246, 224, 0.72)',
-} as const;
+export const BIBLE_SELECTED_OVERLAY_BG = VERSE_SELECTION;
 
 const OVERLAY_BG_BY_VARIANT: Record<BibleOverlayVariant, string> = {
   selectedDark: BIBLE_SELECTED_OVERLAY_BG.dark,
@@ -62,7 +61,7 @@ export function getBibleHighlightStrokeStyle(
     top: Math.round(line.y + emBoxTop + fit.top * fontSize),
     width: line.width + HIGHLIGHT_STROKE_INSET * 2,
     height: Math.round(fit.height * fontSize),
-    borderRadius: 2,
+    borderRadius: Radius.bar,
   };
 }
 

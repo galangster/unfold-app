@@ -9,19 +9,15 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Alert, Linking, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withRepeat,
-  withSequence,
   withTiming,
-  withDelay,
   FadeIn,
   FadeOut,
-  Easing,
-  cancelAnimation,
+  type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
@@ -29,13 +25,16 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { accentFillInk } from '@/constants/contrast';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
 import {
   acquireSpeechRecognitionSession,
@@ -46,11 +45,12 @@ import {
  * ANIMATION STORYBOARD
  *
  *   Idle       mic icon button — tap to start
- *   0ms        recording bar fades in (200ms)
- *   +80ms ea.  5 bars stagger into their breathing loops
- *   loop       each bar scaleY-cycles min→max→min every 600-900ms
- *   reduce     static waveform, repeating motion cancelled
- *   on stop    bars freeze, transcript merged into field value
+ *   0ms        recording bar fades in, bars at rest, "Listening…"
+ *   speaking   bars rise with the reader's voice, centre bar highest
+ *   silence    bars settle back to rest, so stillness means nothing is heard
+ *   words      the words appear above, at reading size, the latest always in view
+ *   reduce     static waveform; the words are the sign that it hears you
+ *   on stop    transcript merged into field value
  * ───────────────────────────────────────────────────────── */
 
 const BAR_COUNT = 5;
@@ -63,9 +63,30 @@ const HIT_TARGET = 44;
 const MIC_VISUAL = 36;
 const ACTION_VISUAL = 34;
 const INLINE_MIC_INSET = 8;
+/** Enough to follow a thought without pushing the screen away. */
+const HEARD_LINES = 4;
 
-const BAR_DURATIONS = [700, 550, 800, 600, 720] as const;
-const BAR_DELAYS    = [0,   80,  160, 40,  240] as const;
+/** How far each bar rises with the voice. The centre leads and the edges follow. */
+const BAR_REACH = [0.5, 0.8, 1, 0.7, 0.45] as const;
+/** Edge bars take a little longer, so the row moves as one wave rather than a block. */
+const BAR_SETTLE_MS = [Duration.normal, Duration.fast, Duration.instant, Duration.fast, Duration.normal] as const;
+
+/** The recognizer reports volume from -2 (-60 dB) to 10 (0 dB). A quiet room
+ * sits below the floor and close speech near the ceiling. */
+const VOLUME_FLOOR = 1;
+const VOLUME_CEILING = 7;
+const RECOGNITION_OPTIONS = {
+  lang: 'en-US',
+  interimResults: true,
+  maxAlternatives: 1,
+  continuous: true,
+  volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+};
+
+export function voiceLevelFromVolume(volume: number): number {
+  if (!Number.isFinite(volume)) return 0;
+  return Math.min(1, Math.max(0, (volume - VOLUME_FLOOR) / (VOLUME_CEILING - VOLUME_FLOOR)));
+}
 
 let activeRecorder: symbol | null = null;
 let activeRecorderHandoff: (() => void) | null = null;
@@ -91,58 +112,41 @@ function joinTranscriptParts(...parts: string[]): string {
   return parts.map((part) => part.trim()).filter(Boolean).join(' ');
 }
 
-// ── Single animated bar ──────────────────────────────────
+// ── Single bar, driven by the voice ──────────────────────
 function WaveBar({
   barIndex,
   accent,
+  level,
   reducedMotion,
 }: {
   barIndex: number;
   accent: string;
+  level: SharedValue<number>;
   reducedMotion: boolean;
 }) {
-  const scaleY = useSharedValue(reducedMotion ? BAR_STATIC_SCALES[barIndex] : BAR_MIN_SCALE);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      cancelAnimation(scaleY);
-      scaleY.value = BAR_STATIC_SCALES[barIndex];
-      return () => {
-        cancelAnimation(scaleY);
-      };
-    }
-
-    scaleY.value = withDelay(
-      BAR_DELAYS[barIndex],
-      withRepeat(
-        withSequence(
-          withTiming(1, {
-            duration: BAR_DURATIONS[barIndex],
-            easing: Easing.inOut(Easing.sin),
-          }),
-          withTiming(BAR_MIN_SCALE, {
-            duration: BAR_DURATIONS[barIndex],
-            easing: Easing.inOut(Easing.sin),
-          }),
-        ),
-        -1,
-        false,
-      ),
-    );
-    return () => {
-      cancelAnimation(scaleY);
-      scaleY.value = BAR_MIN_SCALE;
-    };
-  }, [barIndex, reducedMotion, scaleY]);
-
   const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: scaleY.value }],
-  }));
+    transform: [{
+      scaleY: reducedMotion
+        ? BAR_STATIC_SCALES[barIndex]
+        : withTiming(BAR_MIN_SCALE + (1 - BAR_MIN_SCALE) * BAR_REACH[barIndex] * level.value, {
+          duration: BAR_SETTLE_MS[barIndex],
+          easing: Ease.out,
+        }),
+    }],
+  }), [barIndex, reducedMotion]);
 
   return (
     <Animated.View style={[styles.bar, barStyle, { backgroundColor: accent }]} />
   );
 }
+
+/**
+ * Why a recording ended without the reader ending it, or with nothing to show.
+ * `empty`: nothing was heard. `failed`: it stopped before any words.
+ * `stopped`: it stopped early and the words were kept.
+ * `limit`: it reached the longest recording and the words were kept.
+ */
+export type VoiceInputOutcome = 'empty' | 'failed' | 'stopped' | 'limit';
 
 // ── Props ────────────────────────────────────────────────
 interface VoiceInputBarProps {
@@ -151,6 +155,10 @@ interface VoiceInputBarProps {
   accentColor?: string;
   /** Place mic icon inside the input card (absolute bottom-right) instead of below it */
   inline?: boolean;
+  /** Show what is already written before the new words, where the bar hides the field */
+  showsValue?: boolean;
+  /** Name the button in words, on its own line under the writing */
+  named?: boolean;
   /** Start recording immediately on mount (skip idle mic button state) */
   autoStart?: boolean;
   /** Called when recording is cancelled — lets parent exit voice mode */
@@ -158,16 +166,32 @@ interface VoiceInputBarProps {
   /** Called when the mic permission is denied — lets parent exit voice mode
    * and explain, instead of silently doing nothing */
   onPermissionDenied?: () => void;
+  /** Called when the bar is really recording, so the parent can make room. */
+  onStarted?: () => void;
+  /** Called when a recording ends with no words, or ends on its own, so the
+   * parent can leave voice mode and say why. Kept words are added first. */
+  onEnded?: (outcome: VoiceInputOutcome) => void;
 }
 
 // ── Component ────────────────────────────────────────────
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied }: VoiceInputBarProps) {
+/** iOS asks for the microphone once. After a no, only Settings can turn it on. */
+function sayMicrophoneIsOff() {
+  Alert.alert('Microphone access is off', 'Turn on Microphone and Speech Recognition for Unfold in Settings, or type instead.', [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+  ]);
+}
+
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, named, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
 
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [heard, setHeard] = useState('');
+  const heardScrollRef = useRef<ScrollView>(null);
+  const level = useSharedValue(0);
 
   const MAX_DURATION_SECONDS = 60;
 
@@ -183,10 +207,14 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   const startGenerationRef = useRef(0);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChangeText);
+  const onStartedRef = useRef(onStarted);
+  const onEndedRef = useRef(onEnded);
 
   // Keep refs in sync
   useEffect(() => { valueRef.current = value; }, [value]);
   useEffect(() => { onChangeRef.current = onChangeText; }, [onChangeText]);
+  useEffect(() => { onStartedRef.current = onStarted; }, [onStarted]);
+  useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
 
   const commitCurrentSegment = useCallback(() => {
     const transcript = (finalTranscriptRef.current || interimTranscriptRef.current).trim();
@@ -206,6 +234,12 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       finalTranscriptRef.current = transcript;
       commitCurrentSegment();
     }
+    setHeard(joinTranscriptParts(committedSegmentsRef.current, interimTranscriptRef.current));
+  });
+
+  useSpeechRecognitionEvent('volumechange', (e) => {
+    if (!isRecordingRef.current || activeRecorder !== instanceId.current) return;
+    level.value = voiceLevelFromVolume(e.value);
   });
 
   useSpeechRecognitionEvent('error', (e) => {
@@ -213,7 +247,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     if (e.error !== 'no-speech') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
-    resetRecordingState();
+    finishRecording(e.error === 'no-speech' ? 'empty' : 'failed');
   });
 
   useSpeechRecognitionEvent('end', () => {
@@ -225,13 +259,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
         : null;
       void lease?.configure().then((ready) => {
         if (!ready || !lease.isActive() || !isRecordingRef.current || activeRecorder !== instanceId.current || userStoppedRef.current) return;
-        ExpoSpeechRecognitionModule.start({
-          lang: 'en-US',
-          interimResults: true,
-          maxAlternatives: 1,
-          continuous: true,
-        });
-      }).catch(() => resetRecordingState());
+        ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
+      }).catch(() => finishRecording('failed'));
     }
   });
 
@@ -262,11 +291,15 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     finalTranscriptRef.current = '';
     interimTranscriptRef.current = '';
     clearTimer();
+    level.value = 0;
     setIsRecording(false);
     setElapsedSeconds(0);
-  }, [clearTimer]);
+    setHeard('');
+  }, [clearTimer, level]);
 
-  const doCommit = useCallback(() => {
+  /** Ends the recording. Words already heard always reach the field; with none,
+   * the parent hears why. */
+  const finishRecording = useCallback((outcome: 'empty' | 'failed' | 'limit') => {
     const transcript = joinTranscriptParts(
       committedSegmentsRef.current,
       finalTranscriptRef.current || interimTranscriptRef.current,
@@ -275,10 +308,18 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       const base = valueRef.current;
       const separator = base.trim() ? ' ' : '';
       onChangeRef.current(base + separator + transcript);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (outcome !== 'failed') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     resetRecordingState();
+    if (!mountedRef.current) return;
+    if (!transcript) onEndedRef.current?.(outcome === 'limit' ? 'empty' : outcome);
+    else if (outcome !== 'empty') onEndedRef.current?.(outcome === 'failed' ? 'stopped' : 'limit');
   }, [resetRecordingState]);
+
+  /** The flush after ✓. An error during it may already have ended the recording. */
+  const doCommit = useCallback((outcome: 'empty' | 'limit' = 'empty') => {
+    if (isRecordingRef.current) finishRecording(outcome);
+  }, [finishRecording]);
 
   // ── Lifecycle ────────────────────────────────────────────
   useEffect(() => {
@@ -303,13 +344,20 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   // ── Start ────────────────────────────────────────────────
   const startRecording = useCallback(async () => {
     const generation = ++startGenerationRef.current;
-    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    let granted: boolean;
+    try {
+      ({ granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync());
+    } catch {
+      if (mountedRef.current && generation === startGenerationRef.current) onEndedRef.current?.('failed');
+      return;
+    }
     // The permission prompt can outlive this field: an unmounted bar must not
     // claim the recognizer, start it, or leak the elapsed-time interval.
     if (!mountedRef.current || generation !== startGenerationRef.current) return;
     if (!granted) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      onPermissionDenied?.();
+      if (onPermissionDenied) onPermissionDenied();
+      else sayMicrophoneIsOff();
       return;
     }
 
@@ -334,10 +382,11 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       if (activeRecorder === owner && isRecordingRef.current) {
         ExpoSpeechRecognitionModule.stop();
       }
-      if (activeRecorder === owner) resetRecordingState();
+      if (activeRecorder === owner) finishRecording('failed');
     });
     if (!lease) {
       if (activeRecorder === owner) resetRecordingState();
+      onEndedRef.current?.('failed');
       return;
     }
 
@@ -352,24 +401,25 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     try {
       const ready = await lease.configure();
       if (!ready || !lease.isActive() || !mountedRef.current || generation !== startGenerationRef.current || activeRecorder !== instanceId.current) {
+        const superseded = !mountedRef.current
+          || generation !== startGenerationRef.current
+          || activeRecorder !== instanceId.current;
         resetRecordingState();
+        if (!superseded) onEndedRef.current?.('failed');
         return;
       }
     } catch {
       resetRecordingState();
+      onEndedRef.current?.('failed');
       return;
     }
 
     isRecordingRef.current = true;
     setIsRecording(true);
+    onStartedRef.current?.();
     setElapsedSeconds(0);
 
-    ExpoSpeechRecognitionModule.start({
-      lang: 'en-US',
-      interimResults: true,
-      maxAlternatives: 1,
-      continuous: true,
-    });
+    ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     timerRef.current = setInterval(() => {
@@ -380,12 +430,12 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
           userStoppedRef.current = true;
           ExpoSpeechRecognitionModule.stop();
           // Slight delay to let final result arrive before committing
-          setTimeout(() => doCommit(), FINAL_RESULT_FLUSH_MS);
+          setTimeout(() => doCommit('limit'), FINAL_RESULT_FLUSH_MS);
         }
         return next;
       });
     }, 1000);
-  }, [doCommit, resetRecordingState, onPermissionDenied]);
+  }, [doCommit, finishRecording, resetRecordingState, onPermissionDenied]);
 
   // ── Auto-start on mount (when rendered from CompanionInput voice mode) ──
   const autoStartedRef = useRef(false);
@@ -419,18 +469,30 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     // When auto-started from parent (CompanionInput), don't show idle mic — parent handles that
     if (autoStart) return null;
 
+    if (named) {
+      return (
+        <Button
+          variant="soft"
+          label={value.trim() ? 'Add by voice' : 'Say it instead'}
+          icon={<MicrophoneIcon />}
+          onPress={startRecording}
+          style={styles.namedButton}
+        />
+      );
+    }
+
     return (
-      <TouchableOpacity
+      <PressScale
         onPress={startRecording}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Tap to speak"
         style={inline ? styles.micButtonInline : styles.micButton}
       >
         <View style={[styles.micInner, { backgroundColor: alpha(accent, 0.09), borderColor: alpha(accent, 0.19) }]}>
-          <MicrophoneIcon size={18} color={accent} weight="light" />
+          <MicrophoneIcon size={IconSize.lg} color={accent} weight="light" />
         </View>
-      </TouchableOpacity>
+      </PressScale>
     );
   }
 
@@ -439,50 +501,68 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
       exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-      style={[styles.recordingBar, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
+      style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
     >
-      {/* Cancel ✕ */}
-      <TouchableOpacity
-        onPress={cancelRecording}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="Cancel voice input"
-        style={styles.actionButton}
+      {/* What was heard, first and large enough to read while speaking. Past a
+          few lines it scrolls, and the latest words stay in view. */}
+      <ScrollView
+        ref={heardScrollRef}
+        style={styles.heardArea}
+        onContentSizeChange={() => heardScrollRef.current?.scrollToEnd({ animated: false })}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
-          <XIcon size={16} color={colors.textMuted} weight="light" />
-        </View>
-      </TouchableOpacity>
-
-      {/* Waveform + timer */}
-      <View style={styles.waveformArea}>
-        <View style={styles.barsContainer}>
-          {Array.from({ length: BAR_COUNT }, (_, i) => (
-            <WaveBar
-              key={i}
-              barIndex={i}
-              accent={accent}
-              reducedMotion={reducedMotion}
-            />
-          ))}
-        </View>
-        <Text style={[styles.timer, { color: colors.textSubtle }]}>
-          {formatTimer(elapsedSeconds)}
+        <Text testID="voice-heard" style={[styles.heard, { color: heard ? colors.text : colors.textMuted }]}>
+          {showsValue && value.trim() ? <Text style={{ color: colors.textMuted }}>{`${value.trim()} `}</Text> : null}
+          {heard || 'Listening…'}
         </Text>
-      </View>
+      </ScrollView>
 
-      {/* Accept ✓ */}
-      <TouchableOpacity
-        onPress={acceptRecording}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="Accept voice input"
-        style={styles.actionButton}
-      >
-        <View style={[styles.actionInner, { backgroundColor: accent }]}>
-          <CheckIcon size={16} color={colors.background} weight="bold" />
+      <View style={styles.controls}>
+        {/* Cancel ✕ */}
+        <PressScale
+          onPress={cancelRecording}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel voice input"
+          style={styles.actionButton}
+        >
+          <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
+            <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+          </View>
+        </PressScale>
+
+        {/* Waveform + timer */}
+        <View style={styles.waveformArea}>
+          <View style={styles.barsContainer}>
+            {Array.from({ length: BAR_COUNT }, (_, i) => (
+              <WaveBar
+                key={i}
+                barIndex={i}
+                accent={accent}
+                level={level}
+                reducedMotion={reducedMotion}
+              />
+            ))}
+          </View>
+          <Text style={[styles.timer, { color: colors.textMuted }]}>
+            {formatTimer(elapsedSeconds)}
+          </Text>
         </View>
-      </TouchableOpacity>
+
+        {/* Accept ✓ */}
+        <PressScale
+          onPress={acceptRecording}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel="Accept voice input"
+          style={styles.actionButton}
+        >
+          <View style={[styles.actionInner, { backgroundColor: accent }]}>
+            <CheckIcon size={IconSize.md} color={accentFillInk(accent, colors.contrastText ?? colors.background)} weight="bold" />
+          </View>
+        </PressScale>
+      </View>
     </Animated.View>
   );
 }
@@ -506,6 +586,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  namedButton: { alignSelf: 'flex-start', marginTop: Spacing['3'] },
   micInner: {
     width: MIC_VISUAL,
     height: MIC_VISUAL,
@@ -514,37 +595,54 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fullRow: { width: '100%' },
   recordingBar: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
+    marginTop: Spacing['2.5'],
     borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
+    gap: Spacing['2'],
+  },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing['3'],
+  },
+  heardArea: {
+    flexGrow: 0,
+    maxHeight: Leading[24] * HEARD_LINES,
+    marginHorizontal: Spacing['1'],
+    marginTop: Spacing['0.5'],
+  },
+  heard: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   waveformArea: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    gap: Spacing['3'],
   },
   barsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
     height: 32,
   },
   bar: {
     width: 4,
     height: BAR_MAX_H,
-    borderRadius: 2,
+    borderRadius: Radius.full,
   },
   timer: {
-    fontFamily: FontFamily.mono,
-    fontSize: 11,
-    letterSpacing: 0.5,
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wider,
   },
   actionButton: {
     width: HIT_TARGET,

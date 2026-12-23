@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
+import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { Duration, Ease } from '@/constants/animations';
-import { Radius } from '@/constants/radius';
+import { Button } from '@/components/ui/Button';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -28,9 +29,9 @@ const KEEP_AWAKE_TAG = 'unfold-stay';
 /** The screen stays awake this long after the last touch, then may sleep. */
 const STAY_KEEP_AWAKE_MS = 15 * 60 * 1000;
 
-const MISSING_TEXT: Record<StayFocus, string> = {
-  prayer: 'This prayer is not available on this device yet.',
-  passage: 'This passage is not available on this device yet.',
+const MISSING_TITLE: Record<StayFocus, string> = {
+  prayer: 'This prayer isn’t here',
+  passage: 'This passage isn’t here',
 };
 
 /**
@@ -111,9 +112,17 @@ export default function StayScreen() {
 
   const handleDone = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    dismissOr(router, '/(tabs)/(today)');
+    // With no reading there is nothing to go back to, so the button says where it leads.
+    if (!day) router.replace('/(tabs)/(today)');
+    else dismissOr(router, '/(tabs)/(today)');
   };
 
+  // Says what this is, for someone who comes back to a device left standing.
+  const kind = day ? (
+    <Text testID="stay-kind" style={[styles.kind, !panes && day.title ? styles.kindAboveTitle : null, { color: colors.text }]}>
+      {`${focus === 'prayer' ? 'Prayer' : 'Passage'} for Day ${dayNumber}`}
+    </Text>
+  ) : null;
   const label = day?.title ? (
     <Text accessibilityRole="header" numberOfLines={2} style={[styles.label, { color: colors.textMuted }]}>
       {day.title}
@@ -136,7 +145,7 @@ export default function StayScreen() {
             color: primary ? colors.text : colors.textMuted,
           }}
         >
-          {body ? body : MISSING_TEXT[kind]}
+          {body}
         </Text>
         {kind === 'passage' && body && day?.scriptureReference ? (
           <Text style={[styles.reference, { color: colors.accent }]}>{day.scriptureReference}</Text>
@@ -146,16 +155,17 @@ export default function StayScreen() {
   };
 
   const done = (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={handleDone}
-      accessibilityRole="button"
+    <Button
+      variant="secondary"
+      size="lg"
+      shape="pill"
+      haptic={false}
+      label="Done"
       accessibilityHint="Returns to the reading"
       testID="stay-done"
-      style={[styles.doneButton, { borderColor: colors.border }]}
-    >
-      <Text style={[styles.doneLabel, { color: colors.text }]}>Done</Text>
-    </TouchableOpacity>
+      onPress={handleDone}
+      style={styles.doneButton}
+    />
   );
 
   const primaryPage = (
@@ -165,6 +175,7 @@ export default function StayScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={adaptiveFrameStyle(ADAPTIVE_READABLE_MEASURE)}>
+        {kind}
         {panes ? null : label}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
           {readerText(focus, true)}
@@ -172,6 +183,26 @@ export default function StayScreen() {
       </View>
     </ScrollView>
   );
+
+  if (!texts[focus]) {
+    return (
+      <SafeAreaView
+        style={[styles.fill, { backgroundColor: colors.background }]}
+        edges={['top', 'left', 'right', 'bottom']}
+        onAccessibilityEscape={handleDone}
+        testID="stay-screen"
+      >
+        <Stack.Screen options={{ animation: reducedMotion ? 'none' : 'fade' }} />
+        <MissingContent
+          title={MISSING_TITLE[focus]}
+          message="Its reading may have been removed, or hasn’t synced to this device yet."
+          actionLabel={day ? 'Back to the reading' : 'Go to Today'}
+          onAction={handleDone}
+          testID="stay-missing"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -218,6 +249,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['10'],
   },
+  kind: { ...Typography.cardMeta, marginBottom: Spacing['6'] },
+  kindAboveTitle: { marginBottom: Spacing['1'] },
   label: {
     ...Typography.cardMeta,
     marginBottom: Spacing['6'],
@@ -225,14 +258,5 @@ const styles = StyleSheet.create({
   facing: { marginBottom: Spacing['10'] },
   reference: { ...Typography.cardMeta, marginTop: Spacing['3'] },
   singleDone: { alignItems: 'center', paddingVertical: Spacing['6'] },
-  doneButton: {
-    minHeight: 44,
-    minWidth: 120,
-    paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneLabel: { ...Typography.uiLg },
+  doneButton: { minWidth: 120 },
 });

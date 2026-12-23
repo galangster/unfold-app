@@ -4,34 +4,32 @@
  * BEHAVIOR:
  *   - Empty field, not streaming → show mic button (STT)
  *   - Text entered, not streaming → show send arrow (accent)
- *   - Streaming → show stop button (red)
+ *   - Streaming → show stop button (neutral: stopping is not an error)
  *   - Multiline: grows up to 5 lines (~120px), then scrolls internally
  *   - Voice recording replaces the entire input bar with waveform UI
  */
 import { memo, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
+  AccessibilityInfo,
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   Platform,
+  Linking,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-  useSharedValue,
-} from 'react-native-reanimated';
-import { ArrowUpIcon, StopCircleIcon, MicrophoneIcon } from '@/components/icons';
+import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { alpha } from '@/components/ui';
+import { accentFillInk } from '@/constants/contrast';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
-import { VoiceInputBar } from '@/components/VoiceInputBar';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { PressScale } from '@/components/ui/PressScale';
+import { Button } from '@/components/ui/Button';
+import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
+import { passageOpening } from '@/lib/ask-companion';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
 import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
@@ -41,7 +39,27 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
 const MAX_APP_FONT_SCALE = 1.8;
 
+/** Why the last recording ended. One line, cleared by the next try or edit. */
+type VoiceNotice = VoiceInputOutcome | 'denied';
+const VOICE_NOTICES: Record<VoiceNotice, string> = {
+  denied: 'Microphone access is off. Allow it in Settings, then tap the mic to try again.',
+  empty: 'I didn’t hear anything. Tap the mic to try again.',
+  failed: 'Voice input stopped. Tap the mic to try again, or type instead.',
+  stopped: 'Recording stopped. Your words are saved.',
+  limit: 'Recording stops after one minute. Your words are saved.',
+};
+
 const styles = StyleSheet.create({
+  notice: {
+    alignItems: 'center',
+    marginBottom: Spacing['2'],
+    paddingHorizontal: Spacing['2'],
+  },
+  noticeText: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.xs,
+    textAlign: 'center',
+  },
   actionFrame: {
     width: 44,
     height: 44,
@@ -64,73 +82,90 @@ interface Props {
   fontScale?: number;
   /** The active conversation. Each keeps its own unsent text. */
   conversationId: string | null;
+  /** The passage a new chat was opened about. What is sent begins with it. */
+  passageReference?: string;
+  /** Whether there are unsent words, so the page can step aside for them. */
+  onWritingChange?: (writing: boolean) => void;
+  /** The side rail stands at this bar's edge, so the field keeps clear of it. */
+  besideRail?: boolean;
 }
 
 // Memoized: the companion screen re-renders on every streaming token flush —
 // the input bar's props (stable callbacks + isStreaming/fontScale) only change
 // at stream or text-size boundaries, so the memo skips token-flush rerenders.
-export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId }: Props) {
+export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference, onWritingChange, besideRail = false }: Props) {
   const { colors, isDark } = useTheme();
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
   const [isVoiceMode, setIsVoiceMode] = useState(false);
+  // The bar shows only once the microphone is on. Until then the field stays.
+  const [isRecording, setIsRecording] = useState(false);
   const [recordingToken, setRecordingToken] = useState<number | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   if (shown.draftKey !== draftKey) {
     // Another conversation shows its own unsent text. A recording in progress
     // ends, so words meant for one conversation are never sent to another,
     // unless the store created this conversation from the recording's slot.
     setShown({ draftKey, text: readCompanionDraft(draftKey) });
+    setVoiceNotice(null);
     if (companionRecordingSlot(recordingToken) !== draftKey) setIsVoiceMode(false);
   }
   const { text } = shown;
   const setText = useCallback((next: string) => {
     writeCompanionDraft(draftKey, next);
     setShown({ draftKey, text: next });
+    setVoiceNotice(null);
   }, [draftKey]);
   // A voice result belongs to the conversation it was recorded in.
   const activeKeyRef = useRef(draftKey);
   useEffect(() => {
     activeKeyRef.current = draftKey;
   }, [draftKey]);
-  const [micPermissionDenied, setMicPermissionDenied] = useState(false);
   const inputRef = useRef<TextInput>(null);
-  const sendScale = useSharedValue(1);
 
   // One placeholder per local day from the bag. The day moves at midnight
   // and on resume, so a tab left mounted overnight shows the next day's.
   const calendarNow = useCalendarNow();
   const placeholderDay = dayIndexFor(calendarNow);
-  const placeholder = useMemo(
+  const dailyPlaceholder = useMemo(
     () => companionInputPlaceholder({ seed: copySeed(), dayIndex: placeholderDay }),
     [placeholderDay],
   );
+  const placeholder = passageReference ? `Ask about ${passageReference}` : dailyPlaceholder;
 
-  const canSend = text.trim().length > 0 && !isStreaming;
-  const showMic = !canSend && !isStreaming;
-  const messageLength = text.trim().length;
+  const writing = text.trim().length > 0;
+  useEffect(() => {
+    onWritingChange?.(writing);
+  }, [writing, onWritingChange]);
+  const canSend = writing && !isStreaming;
+  const opening = passageReference ? passageOpening(passageReference) : '';
+  const messageLength = opening.length + text.trim().length;
   const showCharacterCounter = messageLength > COMPANION_MESSAGE_COUNTER_THRESHOLD;
   const isOverMessageLimit = messageLength > COMPANION_MESSAGE_MAX_CHARS;
+
+  const over = messageLength - COMPANION_MESSAGE_MAX_CHARS;
+  const tooLong = isOverMessageLimit
+    ? `Too long to send. Shorten it by ${over.toLocaleString()} ${over === 1 ? 'character' : 'characters'}.`
+    : null;
 
   const handleSend = useCallback(() => {
     if (!canSend) return;
 
-    const trimmed = text.trim();
+    const message = opening + text.trim();
+    // The line above the field already says so; a tap says it aloud as well.
+    if (tooLong) AccessibilityInfo.announceForAccessibility(tooLong);
     // Take the draft out first: sending with no conversation creates one, and
     // the store hands it whatever unsent text is still waiting.
     const putDraftBack = holdCompanionDraftForSend(draftKey);
-    if (onSend(trimmed) === false) {
+    if (onSend(message) === false) {
       putDraftBack();
       return;
     }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    sendScale.value = withTiming(0.9, { duration: 50 }, () => {
-      sendScale.value = withTiming(1, { duration: Duration.instant });
-    });
-
     setText('');
-  }, [canSend, text, onSend, sendScale, setText, draftKey]);
+  }, [canSend, text, opening, tooLong, onSend, setText, draftKey]);
 
   const handleStop = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -138,18 +173,22 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   }, [onStop]);
 
   const handleMicPress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // No vibration here: the bar gives one when it is really recording.
     // Re-tapping the mic after a permission denial retries the request
     // (iOS won't re-prompt, but the user may have flipped it in Settings).
-    setMicPermissionDenied(false);
+    setVoiceNotice(null);
+    setIsRecording(false);
     setRecordingToken(startCompanionRecording(draftKey));
     setIsVoiceMode(true);
   }, [draftKey]);
 
-  const handleMicPermissionDenied = useCallback(() => {
+  // Leaving voice mode matters as much as the words: a bar left mounted after
+  // its recording ended is invisible and makes the next tap on the mic do nothing.
+  const handleVoiceEnded = useCallback((notice: VoiceNotice) => {
     setIsVoiceMode(false);
-    setMicPermissionDenied(true);
+    setVoiceNotice(notice);
   }, []);
+  const handleMicPermissionDenied = useCallback(() => handleVoiceEnded('denied'), [handleVoiceEnded]);
 
   // When voice input changes text, auto-send or update field. The callback
   // holds its recording's token: a late result of an earlier recording, or one
@@ -162,61 +201,72 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     setTimeout(() => inputRef.current?.focus(), 100);
   }, [setText, recordingToken]);
 
-  const sendAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sendScale.value }],
-  }));
-
   return (
     <View
       style={{
-        backgroundColor: colors.backgroundElevated,
+        backgroundColor: colors.background,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.border,
-        paddingHorizontal: Spacing['2'],
+        paddingHorizontal: besideRail ? Spacing['4'] : Spacing['2'],
         paddingVertical: Spacing['2'],
       }}
     >
-      {/* Voice recording bar — shown above the text input, not replacing it */}
+      {/* The recording takes the field's place: one place to put words at a time. */}
       {isVoiceMode && (
-        <View style={{ marginBottom: Spacing['2'] }}>
+        <View>
           <VoiceInputBar
             value={text}
             onChangeText={handleVoiceText}
             accentColor={colors.accent}
             autoStart
+            showsValue
             onCancel={() => setIsVoiceMode(false)}
+            onStarted={() => setIsRecording(true)}
             onPermissionDenied={handleMicPermissionDenied}
+            onEnded={handleVoiceEnded}
           />
         </View>
       )}
 
-      {/* Mic permission denied — explain instead of silently doing nothing */}
-      {micPermissionDenied && !isVoiceMode && (
-        <Text
-          key={`permission-font-scale-${fontScale}`}
-          accessibilityRole="alert"
-          style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.xs,
-            color: colors.textMuted,
-            textAlign: 'center',
-            marginBottom: Spacing['2'],
-            paddingHorizontal: Spacing['2'],
-          }}
-        >
-          Microphone access is off. Allow it in Settings, then tap the mic to try again.
-        </Text>
+      {/* A recording that ends on its own says why instead of silently closing */}
+      {voiceNotice && !isVoiceMode && (
+        <View style={styles.notice}>
+          <Text
+            key={`voice-notice-font-scale-${fontScale}`}
+            accessibilityRole="alert"
+            style={[styles.noticeText, { color: colors.textMuted }]}
+          >
+            {VOICE_NOTICES[voiceNotice]}
+          </Text>
+          {voiceNotice === 'denied' && (
+            <Button
+              variant="ghost"
+              size="md"
+              label="Open Settings"
+              onPress={() => void Linking.openSettings()}
+            />
+          )}
+        </View>
+      )}
+      {tooLong && (
+        <View style={styles.notice}>
+          <Text key={`too-long-font-scale-${fontScale}`} style={[styles.noticeText, { color: colors.error }]}>
+            {tooLong}
+          </Text>
+        </View>
       )}
       <View
         style={{
+          display: isVoiceMode && isRecording ? 'none' : 'flex',
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: colors.inputBackground,
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: 22,
+          // A pill at one line. Fixed, so taller text stays inside the corners.
+          borderRadius: Radius['2xl'],
           paddingLeft: Spacing['4'],
-          paddingRight: 2,
+          paddingRight: Spacing['0.5'],
           minHeight: 44,
         }}
       >
@@ -262,7 +312,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
-              color: isOverMessageLimit ? colors.error : colors.textHint,
+              color: isOverMessageLimit ? colors.error : colors.textMuted,
               marginLeft: Spacing['1.5'],
               minWidth: 74,
               textAlign: 'right',
@@ -273,52 +323,50 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           </Text>
         )}
 
-        {/* Action button: mic / send / stop */}
-        <Animated.View style={[styles.actionFrame, sendAnimStyle]}>
-          {isStreaming ? (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleStop}
-              accessibilityLabel="Stop generating"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: alpha(colors.error, 0.60) }]}>
-                <StopCircleIcon size={18} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="fill" />
-              </View>
-            </TouchableOpacity>
-          ) : showMic ? (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleMicPress}
-              accessibilityLabel="Voice input"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
-                <MicrophoneIcon size={18} color={colors.textMuted} weight="light" />
-              </View>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleSend}
-              disabled={!canSend}
-              testID="companion-send"
-              accessibilityLabel="Send message"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
-                <ArrowUpIcon
-                  size={18}
-                  color={isDark ? '#FFFFFF' : colors.backgroundPure}
-                  weight="bold"
-                />
-              </View>
-            </TouchableOpacity>
-          )}
-        </Animated.View>
+        {/* The mic stays beside send, so a reader can add to what is written. */}
+        {isStreaming ? null : (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleMicPress}
+            accessibilityLabel="Voice input"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
+              <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+            </View>
+          </PressScale>
+        )}
+        {isStreaming ? (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleStop}
+            accessibilityLabel="Stop generating"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
+              <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
+            </View>
+          </PressScale>
+        ) : canSend ? (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleSend}
+            testID="companion-send"
+            accessibilityLabel="Send message"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
+              <ArrowUpIcon
+                size={IconSize.lg}
+                color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
+                weight="bold"
+              />
+            </View>
+          </PressScale>
+        ) : null}
       </View>
     </View>
   );

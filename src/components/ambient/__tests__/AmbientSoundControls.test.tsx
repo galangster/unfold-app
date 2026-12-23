@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -51,7 +52,7 @@ jest.mock('react-native-reanimated', () => {
     withSpring: (value: unknown) => value,
     cancelAnimation: jest.fn(),
     runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
-    Easing: { out: (easing: unknown) => easing, in: (easing: unknown) => easing, inOut: (easing: unknown) => easing, cubic: (value: number) => value },
+    Easing: { bezier: () => (value: number) => value, out: (easing: unknown) => easing, in: (easing: unknown) => easing, inOut: (easing: unknown) => easing, cubic: (value: number) => value },
   };
 });
 jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
@@ -159,7 +160,7 @@ describe('native sound controls', () => {
   it('offers music from the top entry without starting playback', () => {
     render(<AmbientMusicEntry />);
     expect(playAmbientSound).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByLabelText('Open music'));
+    fireEvent.press(screen.getByLabelText('Open music and timer'));
     expect(playAmbientSound).not.toHaveBeenCalled();
   });
 
@@ -206,6 +207,11 @@ describe('native sound controls', () => {
     expect(setAmbientTimer).toHaveBeenCalledWith(15);
   });
 
+  it.each([['sounds', 'Music'], ['timer', 'Timer']] as const)('names the %s panel', (panel, title) => {
+    render(<AmbientSoundSheet visible initialPanel={panel} onClose={jest.fn()} />);
+    expect(screen.getByText(title).props.accessibilityRole).toBe('header');
+  });
+
   it('dismisses through the native sheet close path', async () => {
     const close = jest.fn();
     render(<AmbientSoundSheet visible onClose={close} />);
@@ -213,10 +219,18 @@ describe('native sound controls', () => {
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
   });
 
-  it('reserves the header timer slot before a countdown starts', () => {
-    render(<AmbientMusicEntry />);
+  it('reserves the floating timer slot before a countdown starts', () => {
+    render(<AmbientMusicEntry placement="floating" />);
     expect(screen.getByTestId('ambient-timer-countdown-slot')).toHaveTextContent('30:00');
     expect(screen.getByLabelText('Set a timer')).toBeTruthy();
+  });
+
+  it('keeps a header to one control until a timer runs', () => {
+    render(<AmbientMusicEntry />);
+    expect(screen.queryByTestId('ambient-timer-open')).toBeNull();
+    expect(screen.getByLabelText('Open music and timer')).toBeTruthy();
+    act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
+    expect(screen.getByLabelText('10:00 remaining. Change timer')).toBeTruthy();
   });
 
   it('keeps a local volume draft until the slider settles', () => {

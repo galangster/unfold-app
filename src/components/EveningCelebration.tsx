@@ -38,10 +38,11 @@ import Animated, {
   Easing,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Narrative, beat } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   SKY_INTRO_MS,
@@ -51,6 +52,7 @@ import {
   snapTwinklePeriod,
   starFrame,
 } from '@/lib/evening-twinkle';
+import { DarkColors } from '@/constants/colors';
 
 // ─── Single twinkling star ───────────────────────────────────────────────────
 // A star owns no animation: it reads the shared sky clocks and derives its
@@ -115,8 +117,8 @@ function DarkExpansion({ bgColor, width, height }: { bgColor: string; width: num
 
   useEffect(() => {
     scale.value = withTiming(1, {
-      duration: 800,
-      easing: Easing.out(Easing.cubic),
+      duration: Narrative.linger,
+      easing: Ease.drift,
     });
   }, [scale]);
 
@@ -155,10 +157,10 @@ export function EveningCelebration({
   // regardless of the user's theme preference. A white "evening" screen with
   // grey stars looked wrong — night is night. These values are hardcoded so
   // the celebration stays thematically consistent for light-mode users too.
-  const overlayBg = '#08080F';
-  const starColor = '#F5F0EB';
-  const messageColor = 'rgba(245, 240, 235, 0.85)';
-  const hintColor = 'rgba(245, 240, 235, 0.18)';
+  const overlayBg = DarkColors.background;
+  const starColor = DarkColors.text;
+  const messageColor = DarkColors.text;
+  const hintColor = DarkColors.textMuted;
 
   // Generate stars fresh each time celebration shows. Positions are fractions
   // of the window, so a resize moves the sky without reshuffling it.
@@ -214,6 +216,10 @@ export function EveningCelebration({
     };
   }, [visible, reducedMotion, skyIntro, skyPhase]);
 
+  // The sky fills the window. The words stay out of a side strip.
+  const { left, right } = useSafeAreaInsets();
+  const sideInsets = { left, right };
+
   // Text animation values
   const overlayOpacity = useSharedValue(0);
   const textOpacity = useSharedValue(0);
@@ -234,27 +240,27 @@ export function EveningCelebration({
 
       // Overlay appears
       overlayOpacity.value = withTiming(1, {
-        duration: 400,
-        easing: Easing.out(Easing.cubic),
+        duration: Narrative.settle,
+        easing: Ease.drift,
       });
 
       // Message text fades in after stars have populated
       textOpacity.value = withDelay(
-        2400,
-        withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) })
+        beat(12),
+        withTiming(1, { duration: Narrative.linger, easing: Ease.drift })
       );
       textTranslateY.value = withDelay(
-        2400,
-        withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) })
+        beat(12),
+        withTiming(0, { duration: Narrative.linger, easing: Ease.drift })
       );
 
       // Dismiss hint
       hintOpacity.value = withDelay(
-        3600,
-        withTiming(1, { duration: 600 })
+        beat(18),
+        withTiming(1, { duration: Narrative.reveal, easing: Ease.out })
       );
     } else {
-      overlayOpacity.value = withTiming(0, { duration: Duration.slow });
+      overlayOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
       textOpacity.value = 0;
       textTranslateY.value = 10;
       hintOpacity.value = 0;
@@ -278,7 +284,7 @@ export function EveningCelebration({
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={onDismiss}>
+      <TouchableOpacity accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
         <Animated.View style={[StyleSheet.absoluteFill, overlayStyle]}>
 
           {/* Expanding dark circle fills the screen */}
@@ -319,7 +325,7 @@ export function EveningCelebration({
           ))}
 
           {/* Single message line — centered */}
-          <View style={styles.textContainer}>
+          <View style={[styles.textContainer, sideInsets]}>
             <Animated.View style={textStyle}>
               <Text style={[styles.messageText, { color: messageColor }]}>
                 {message}
@@ -328,7 +334,7 @@ export function EveningCelebration({
           </View>
 
           {/* Dismiss hint */}
-          <Animated.View style={[styles.hintContainer, hintStyle]}>
+          <Animated.View style={[styles.hintContainer, sideInsets, hintStyle]}>
             <Text style={[styles.hintText, { color: hintColor }]}>
               Tap anywhere to continue
             </Text>
@@ -348,17 +354,17 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize['2xl'],
+    fontSize: FontSize['2xl'], lineHeight: Leading[32],
     textAlign: 'center',
-    letterSpacing: -0.3,
+    letterSpacing: Tracking.tight,
   },
   hintContainer: {
     position: 'absolute',
     bottom: 80,
-    alignSelf: 'center',
+    alignItems: 'center',
   },
   hintText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

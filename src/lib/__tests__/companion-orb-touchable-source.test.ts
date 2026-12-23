@@ -25,17 +25,12 @@ describe('CompanionOrb touchable-only-when-pressable source contract', () => {
   });
 
   it('the Ask toolbar keeps one non-pressable CompanionOrb paused when the tab is hidden', () => {
-    const typingIndicator = readFileSync(
-      join(__dirname, '../../components/companion/TypingIndicator.tsx'),
-      'utf8',
-    );
     const messageContent = readFileSync(
       join(__dirname, '../../components/companion/CompanionMessageContent.tsx'),
       'utf8',
     );
     const askIndex = readFileSync(join(__dirname, '../../app/(tabs)/(ask)/index.tsx'), 'utf8');
 
-    expect(typingIndicator).not.toContain('CompanionOrb');
     expect(messageContent).not.toContain('CompanionOrb');
     expect(messageContent).toContain('testID="companion-pending-ellipsis"');
     expect(askIndex.match(/<CompanionOrb/g)).toHaveLength(1);

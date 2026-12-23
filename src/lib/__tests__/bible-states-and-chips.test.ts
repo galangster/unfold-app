@@ -12,6 +12,9 @@ function readSource(relativePath: string): string {
 describe('Bible search empty state (#24)', () => {
   const source = readSource('src/app/(tabs)/(bible)/search.tsx');
 
+  // The icon, headline and body are the shared empty screen's.
+  const shared = readSource('src/components/ui/EmptyState.tsx');
+
   it('replaces the bare grey hint/no-results text with a designed empty-state component', () => {
     expect(source).toContain('function SearchEmptyState');
     // The old undesigned fallbacks must be gone.
@@ -21,16 +24,20 @@ describe('Bible search empty state (#24)', () => {
   });
 
   it('matches the Companion/Notebook quality bar: serif headline + warm body copy', () => {
-    expect(source).toContain('fontFamily: FontFamily.display');
-    expect(source).toContain('color: colors.textMuted'); // warm body subtext, not grey default
-    expect(source).toContain("Search the Scriptures");
+    expect(source).toContain('<EmptyState');
+    expect(shared).toContain('fontFamily: FontFamily.display');
+    expect(shared).toContain('color: colors.textMuted'); // warm body subtext, not grey default
+    // Before typing, the field names the page, so only the examples show.
+    expect(source).not.toContain("Search the Scriptures");
+    expect(source).toContain("Try a word or a theme");
     expect(source).toContain('Nothing turned up');
   });
 
   it('uses a soft accent icon treatment, never a hardcoded gold hex', () => {
-    expect(source).toContain('alpha(colors.accent, 0.15)');
-    expect(source).toContain('BookOpenTextIcon');
-    expect(source).toContain('color={colors.accent}');
+    expect(shared).toContain('alpha(colors.accent, 0.15)');
+    expect(source).toContain('MagnifyingGlassIcon');
+    expect(shared).toContain('color={colors.accent}');
+    expect(shared).not.toMatch(/#[0-9A-Fa-f]{6}/);
     // accent discipline — no hardcoded warm-gold hexes leaked into this surface
     expect(source).not.toMatch(/#[Cc]8[Aa]55[Cc]/);
     expect(source).not.toMatch(/#[0-9A-Fa-f]{6}/);

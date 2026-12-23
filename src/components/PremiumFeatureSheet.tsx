@@ -9,28 +9,20 @@
  */
 
 import { useRef, useEffect, useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, type StyleProp, type TextStyle } from 'react-native';
+import { View, StyleSheet, Modal, Pressable, ScrollView, type StyleProp, type TextStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
+import { FREE_COMPANION_DAILY_LIMIT } from '@/lib/premium-gating';
 import { premiumLengthDescription } from '@/lib/series-length-copy';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, adaptiveViewportMaxHeight } from '@/lib/adaptive-layout';
 import Animated, {
-  FadeIn,
-  SlideInDown,
-  SlideOutDown,
-  FadeOut,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  runOnJS,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
-  SpeakerHighIcon,
   PaletteIcon,
   BookOpenTextIcon,
   CrownIcon,
@@ -43,12 +35,16 @@ import {
   CalendarIcon,
   HourglassIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, IconSize } from '@/constants/spacing';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { elevated } from '@/constants/shadows';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -122,7 +118,7 @@ const FEATURES: Record<string, FeatureConfig> = {
   companion: {
     icon: ChatCircleIcon,
     headline: 'Unlimited conversations',
-    description: 'Free users get 5 messages per day. Premium unlocks unlimited companion conversations.',
+    description: `You've used today's ${FREE_COMPANION_DAILY_LIMIT} free messages. You get ${FREE_COMPANION_DAILY_LIMIT} more tomorrow, and anything you've typed stays here. With Premium you can keep going now.`,
     cta: 'Unlock Premium',
   },
   highlight: {
@@ -161,9 +157,7 @@ interface PremiumFeatureSheetProps {
 }
 
 // Dismiss threshold — drag down this many points to close
-const DISMISS_THRESHOLD = 100;
 // Rubber-band factor for drag up (0–1, lower = more resistance)
-const RUBBER_BAND_FACTOR = 0.3;
 
 /** The length row reads the chapters switch, so only this sheet asks for it (rows 3, 4). */
 function SeriesLengthDescription({ style }: { style: StyleProp<TextStyle> }) {
@@ -172,7 +166,7 @@ function SeriesLengthDescription({ style }: { style: StyleProp<TextStyle> }) {
 }
 
 export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatureSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
@@ -184,14 +178,10 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
   const paywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Shared value for vertical drag translation
-  const translateY = useSharedValue(0);
+  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion) });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
 
   useEffect(() => {
-    // Reset translate when sheet becomes visible
-    if (visible) {
-      translateY.value = 0;
-    }
     return () => {
       if (paywallTimerRef.current) clearTimeout(paywallTimerRef.current);
     };
@@ -206,47 +196,12 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
     onClose();
   };
 
-  const handleMaybeLater = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  };
-
   const dismissSheet = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  }, [onClose]);
+    slideOut(onClose);
+  }, [onClose, slideOut]);
 
-  // Pan gesture — drag down to dismiss, rubber-band on drag up
-  const panGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      'worklet';
-      if (event.translationY < 0) {
-        // Dragging up — rubber-band resistance
-        translateY.value = event.translationY * RUBBER_BAND_FACTOR;
-      } else {
-        // Dragging down — 1:1 tracking
-        translateY.value = event.translationY;
-      }
-    })
-    .onEnd((event) => {
-      'worklet';
-      if (event.translationY > DISMISS_THRESHOLD) {
-        // Past threshold — dismiss
-        runOnJS(dismissSheet)();
-      } else {
-        // Spring back to rest — critically damped (no bounce)
-        translateY.value = withSpring(0, {
-          damping: 20,
-          stiffness: 300,
-          mass: 0.5,
-          overshootClamping: true,
-        });
-      }
-    });
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   if (!visible) return null;
 
@@ -256,17 +211,12 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={pfStyles.gestureRoot}>
         {/* Backdrop — tap to dismiss */}
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={pfStyles.backdrop}
-        >
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
-        </Animated.View>
+        <SheetScrim motion={sheetMotion} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismissSheet} accessible={false} />
 
         {/* The handle owns dismissal so the body can scroll. */}
         <View
@@ -277,17 +227,16 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
             ]}
           >
           <Animated.View
-            entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
-              pfStyles.sheet,
+              pfStyles.sheet, elevated('sheet', isDark),
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,
                 maxHeight: sheetMaxHeight,
-                paddingBottom: Math.max(adaptiveLayout.insetBottom, 34),
+                paddingBottom: Math.max(adaptiveLayout.insetBottom, Spacing['9']),
               },
-              sheetAnimatedStyle,
+              sheetMotionStyle,
             ]}
             accessibilityViewIsModal
             onAccessibilityEscape={dismissSheet}
@@ -299,11 +248,11 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={pfStyles.content}>
               {/* Icon + headline */}
               <View style={pfStyles.centerContent}>
-                <View style={[pfStyles.iconContainer, { backgroundColor: `${colors.accent}14` }]}>
-                  <IconComponent size={28} color={colors.accent} weight="light" />
+                <View style={[pfStyles.iconContainer, { backgroundColor: alpha(colors.accent, 0.08) }]}>
+                  <IconComponent size={IconSize['3xl']} color={colors.accent} weight="light" />
                 </View>
 
-                <Text style={[pfStyles.headline, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[pfStyles.headline, { color: colors.text }]}>
                   {config.headline}
                 </Text>
 
@@ -317,36 +266,25 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               </View>
 
               {/* CTA button */}
-              <TouchableOpacity activeOpacity={0.7}
-                onPress={handleStartTrial}
-                accessibilityRole="button"
-                accessibilityLabel={config.cta}
-                style={[pfStyles.ctaButton, { backgroundColor: colors.accent }]}
-              >
-                <Text style={[pfStyles.ctaText, { color: colors.background }]}>
-                  {config.cta}
-                </Text>
-              </TouchableOpacity>
+              <Button size="lg" haptic={false} label={config.cta} onPress={handleStartTrial} />
 
               {/* Trial reassurance */}
               <View style={pfStyles.reassuranceRow}>
-                <ShieldCheckIcon size={13} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
-                <Text style={[pfStyles.reassuranceText, { color: colors.textSubtle }]}>
+                <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
+                <Text style={[pfStyles.reassuranceText, { color: colors.textMuted }]}>
                   Cancel anytime. No commitment.
                 </Text>
               </View>
 
               {/* Maybe later */}
-              <TouchableOpacity activeOpacity={0.7}
-                onPress={handleMaybeLater}
-                accessibilityRole="button"
-                accessibilityLabel="Maybe later"
-                style={pfStyles.maybeLaterButton}
-              >
-                <Text style={[pfStyles.maybeLaterText, { color: colors.textHint ?? colors.textSubtle }]}>
-                  Maybe later
-                </Text>
-              </TouchableOpacity>
+              <Button
+                variant="ghost"
+                quiet
+                fullWidth
+                haptic={false}
+                label="Maybe later"
+                onPress={dismissSheet}
+              />
             </ScrollView>
           </Animated.View>
           </View>
@@ -358,10 +296,6 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 const pfStyles = StyleSheet.create({
   gestureRoot: {
     flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   sheetGutter: {
     position: 'absolute',
@@ -375,7 +309,7 @@ const pfStyles = StyleSheet.create({
     borderTopRightRadius: Radius['2xl'],
   },
   content: {
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
   },
   centerContent: {
@@ -391,27 +325,17 @@ const pfStyles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.xl,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   description: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: Leading[22],
     marginBottom: Spacing['6'],
     paddingHorizontal: Spacing['2'],
-  },
-  ctaButton: {
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius.card,
-    alignItems: 'center',
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    letterSpacing: 0.2,
   },
   reassuranceRow: {
     flexDirection: 'row',
@@ -420,19 +344,10 @@ const pfStyles = StyleSheet.create({
     marginTop: Spacing['3'],
   },
   shieldIcon: {
-    marginRight: 5,
+    marginRight: Spacing['1.5'],
   },
   reassuranceText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-  },
-  maybeLaterButton: {
-    alignItems: 'center',
-    marginTop: Spacing['3'],
-    paddingVertical: Spacing['2'],
-  },
-  maybeLaterText: {
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
   },
 });

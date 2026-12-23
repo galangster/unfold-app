@@ -1,4 +1,5 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { AppText as Text } from '@/components/ui/AppText';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -7,14 +8,14 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  Easing,
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 
 // Single character that animates in with gold → text color fade
@@ -27,7 +28,7 @@ function StatChar({ char, delay, fontSize, colors }: {
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
     return () => {
       cancelAnimation(opacity);
     };
@@ -42,10 +43,10 @@ function StatChar({ char, delay, fontSize, colors }: {
     <Animated.Text style={[{
       fontFamily: FontFamily.display,
       fontSize,
-      letterSpacing: -1.1,
+      letterSpacing: Tracking.display,
       // PP Editorial New digits reach 0.82em above the baseline. iOS keeps the
       // descender and cuts from the top when lineHeight is below the font's own
-      // (~1.4em), so 1.05 clipped the tops of "93%" / "11%". 1.25 matches the
+      // (~1.4em), so 1.05 clipped the tops of "62%" / "31%". 1.25 matches the
       // display hero in unfolded.tsx.
       lineHeight: fontSize * 1.25,
     }, style]}>
@@ -76,6 +77,11 @@ function TypewriterNumber({ text, startDelay, fontSize, colors }: {
   );
 }
 
+// Both figures come from one survey: Lifeway Research, State of Discipleship,
+// 2,130 U.S. Protestant churchgoers, March 19-26, 2025. 62% agree that after
+// several days without reading the Bible they desperately miss the time with
+// God; 31% read it every day.
+// https://research.lifeway.com/wp-content/uploads/2026/02/State-of-Discipleship-Protestant-Churchgoer-Engaging-the-Bible-Report.pdf
 interface ShockStatProps {
   colors: ColorTheme;
   onReady?: () => void;
@@ -88,11 +94,11 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
     // Haptic when stats land
     const timer1 = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    }, 800); // after 93% lands
+    }, 1000); // after 62% lands
     const timer2 = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       onReady?.();
-    }, 4800); // after 11% + description lands (slower animations)
+    }, reducedMotion ? 600 : 3000); // after 31% and its sentence land
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
@@ -100,73 +106,74 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
   }, []);
 
   // Sequence:
-  // t=0      Screen fades in (340ms)
-  // t=200    93% typewriter starts (3 chars + % = ~400ms)
-  // t=900    "of Christians..." fades in
-  // t=3000   11% typewriter starts (+1s extra pause after first stat)
-  // t=3600   "read the Bible daily." fades in
-  // t=4800   haptic + onReady
+  // t=0      The point fades in
+  // t=400    62% types in, and its sentence follows
+  // t=1700   31% types in, its sentence and the source follow
+  // t=3000   haptic + onReady
 
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ flexGrow: 1 }}>
       <View
         style={{
           flexGrow: 1,
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           paddingHorizontal: Spacing['6'],
-          paddingTop: Spacing['8'],
-          paddingBottom: Spacing['4'],
+          paddingVertical: Spacing['8'],
           gap: Spacing['8'],
         }}
       >
-        {/* 93% — top-left, desire. The number types in one character at a
-            time, so each stat carries its whole sentence for VoiceOver. */}
-        <View accessible accessibilityLabel="93% of Christians want a deeper relationship with God.">
-          <TypewriterNumber
-            text="93%"
-            startDelay={200}
-            fontSize={72}
-            colors={colors}
-          />
-          <AnimatedText
-            entering={reducedMotion ? undefined : FadeIn.delay(900).duration(Duration.slow).easing(Ease.out)}
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: 16,
-              color: colors.textMuted,
-              lineHeight: 24,
-              marginTop: Spacing['2'],
-              maxWidth: 260,
-            }}
-          >
-            of Christians want a deeper{'\n'}relationship with God.
-          </AnimatedText>
-        </View>
+        {/* The point first, then the two figures behind it, down one edge. */}
+        <Text accessibilityRole="header" style={{ ...Typography.onboardingHeadline, color: colors.text }}>
+          We miss it more than we read it.
+        </Text>
 
-        {/* 11% — bottom-right, reality (extra 1s pause after first stat) */}
-        <View accessible accessibilityLabel="11% read the Bible daily." style={{ alignItems: 'flex-end' }}>
-          <TypewriterNumber
-            text="11%"
-            startDelay={3000}
-            fontSize={72}
-            colors={colors}
-          />
-          <AnimatedText
-            entering={reducedMotion ? undefined : FadeIn.delay(3600).duration(Duration.slow).easing(Ease.out)}
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: 16,
-              color: colors.textMuted,
-              lineHeight: 24,
-              marginTop: Spacing['2'],
-              textAlign: 'right',
-              maxWidth: 260,
-            }}
-          >
-            read the Bible daily.
-          </AnimatedText>
-        </View>
+        <Figure
+          value="62%"
+          words="of churchgoers miss their time with God after a few days without the Bible."
+          startDelay={400}
+          wordsDelay={beat(6)}
+          colors={colors}
+          reducedMotion={reducedMotion}
+        />
+        <Figure
+          value="31%"
+          words="read it every day."
+          startDelay={1700}
+          wordsDelay={beat(12)}
+          colors={colors}
+          reducedMotion={reducedMotion}
+        />
+
+        <AnimatedText
+          entering={reducedMotion ? undefined : FadeIn.delay(beat(12)).duration(Duration.slow).easing(Ease.out)}
+          style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, lineHeight: Leading[22] }}
+        >
+          U.S. Protestant churchgoers, Lifeway Research, 2025
+        </AnimatedText>
       </View>
     </Animated.View>
+  );
+}
+
+/** One figure and its sentence. The number types in one character at a time,
+ * so VoiceOver gets the two together. */
+function Figure({ value, words, startDelay, wordsDelay, colors, reducedMotion }: {
+  value: string;
+  words: string;
+  startDelay: number;
+  wordsDelay: number;
+  colors: ColorTheme;
+  reducedMotion: boolean;
+}) {
+  return (
+    <View accessible accessibilityLabel={`${value} ${words}`}>
+      <TypewriterNumber text={value} startDelay={reducedMotion ? 0 : startDelay} fontSize={FontSize['6xl']} colors={colors} />
+      <AnimatedText
+        entering={reducedMotion ? undefined : FadeIn.delay(wordsDelay).duration(Duration.slow).easing(Ease.out)}
+        style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.text, lineHeight: Leading[26] }}
+      >
+        {words}
+      </AnimatedText>
+    </View>
   );
 }

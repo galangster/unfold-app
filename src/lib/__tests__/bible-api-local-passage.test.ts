@@ -9,7 +9,7 @@ jest.mock('@/lib/external-fetch', () => ({ externalFetch: jest.fn() }));
 jest.mock('@/lib/rate-limit', () => ({ checkRateLimit: jest.fn(), incrementRateLimit: jest.fn() }));
 jest.mock('@/lib/mmkv-storage', () => ({ getSharedEncryptionKey: () => 'test-key' }));
 
-import { fetchVerseLocal } from '../bible-api';
+import { fetchCitationLocal, fetchVerseLocal } from '../bible-api';
 import { getBibleDbStatus, getChapter, getVerseByReference } from '../bible-db';
 import { externalFetch } from '../external-fetch';
 
@@ -134,4 +134,24 @@ it('loads a BSB chapter that omits a numbered verse', async () => {
   const result = await fetchVerseLocal('Matthew 17', 'BSB');
   expect(getChapter).toHaveBeenCalledTimes(1);
   expect(result?.passage?.verses.map((v) => v.verse)).toEqual(numbers);
+});
+
+describe('fetchCitationLocal', () => {
+  const rows = (chapter: number, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => verse(from + i, { bookId: 23, chapter, translation: 'BSB' }));
+
+  it('loads a range across chapters whole, a paragraph for each chapter', async () => {
+    (getVerseByReference as jest.Mock).mockImplementation(async (_book, chapter, from, to) => rows(chapter, from, to ?? from));
+    const result = await fetchCitationLocal('Isaiah 52:13-53:12', 'BSB');
+    expect(getVerseByReference).toHaveBeenCalledWith(23, 52, 13, 15, 'BSB');
+    expect(getVerseByReference).toHaveBeenCalledWith(23, 53, 1, 12, 'BSB');
+    expect(result?.reference).toBe('Isaiah 52:13-53:12');
+    expect(result?.translation).toBe('BSB');
+    expect(result?.text.split('\n\n')).toHaveLength(2);
+  });
+
+  it('never shows a citation short of one of its parts', async () => {
+    (getVerseByReference as jest.Mock).mockResolvedValueOnce(rows(53, 3, 3)).mockResolvedValueOnce([]);
+    expect(await fetchCitationLocal('Isaiah 53:3, 5', 'BSB')).toBeNull();
+  });
 });

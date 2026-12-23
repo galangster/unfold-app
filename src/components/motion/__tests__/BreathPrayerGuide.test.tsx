@@ -21,7 +21,7 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (value: unknown) => value,
     withRepeat: (value: unknown) => value,
     cancelAnimation: jest.fn(),
-    Easing: { cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
   };
 });
 
@@ -119,7 +119,7 @@ describe('BreathPrayerGuide', () => {
     act(() => {
       toggle(tree!).props.onPressIn();
     });
-    expect(StyleSheet.flatten(toggle(tree!).props.style).opacity).toBe(0.88);
+    expect(StyleSheet.flatten(toggle(tree!).props.style).opacity).toBe(0.7);
     act(() => {
       toggle(tree!).props.onPressOut();
       toggle(tree!).props.onPress();

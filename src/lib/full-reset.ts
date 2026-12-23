@@ -70,6 +70,7 @@ import { cacheDirectory, deleteAsync, documentDirectory, readDirectoryAsync } fr
 // RS13-1: import the canonical keys — don't repeat the string literals here.
 import { OUTBOX_KEY } from '@/lib/sync-outbox';
 import { DEVOTIONAL_PULL_CURSOR_KEY } from '@/lib/devotional-pull-cursor';
+import { DAMAGED_LIBRARY_KEY } from '@/lib/damaged-library';
 import { LAST_PULLED_AT_KEY } from '@/lib/full-sync-pull';
 import { USER_PROFILE_CONFLICT_KEY } from '@/lib/user-profile-sync';
 import {
@@ -77,6 +78,8 @@ import {
   MIGRATION_KEY as GENERATION_MIGRATION_KEY,
 } from '@/lib/generation-migration';
 import { STORE_KEY as ONBOARDING_SAMPLE_JOB_KEY } from '@/lib/onboarding-sample-job-store';
+import { PULLED_PROFILE_KEY } from '@/lib/reader-profile-restore';
+import { FRESH_START_KEY } from '@/lib/returning-reader';
 import { STORE_KEY as ONBOARDING_DRAFT_KEY } from '@/lib/onboarding-draft-store';
 // A stale marker would silence the next abandonment report on this device.
 import {
@@ -134,6 +137,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   // from scratch, re-run the (idempotent) generation migration, never resume
   // a stale onboarding sample job, and drop the cached prompt example.
   LAST_PULLED_AT_KEY,
+  DAMAGED_LIBRARY_KEY,
   USER_PROFILE_CONFLICT_KEY,
   GENERATION_MIGRATION_KEY,
   ARC_RECONCILIATION_KEY,
@@ -141,6 +145,8 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   // A wiped install must start onboarding cold — never resume the erased
   // user's saved answers.
   ONBOARDING_DRAFT_KEY,
+  PULLED_PROFILE_KEY,
+  FRESH_START_KEY,
   ONBOARDING_ABANDON_MARKER_KEY,
   ONBOARDING_COMPLETED_MARKER_KEY,
   AUTO_TRIAL_INTENT_KEY,

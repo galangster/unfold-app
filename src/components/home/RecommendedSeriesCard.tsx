@@ -13,9 +13,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
+import { ArrowRightIcon, CaretRightIcon } from '@/components/icons';
+import { PressScale } from '@/components/ui/PressScale';
+import { THEME_CATEGORIES, type ThemeCategory } from '@/constants/devotional-types';
+import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
@@ -30,6 +34,7 @@ import { mmkvStorage } from '@/lib/mmkv-storage';
 import { cleanRecommendationReason } from '@/lib/recommendation-text';
 import type { NextPick } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { Glow } from '@/constants/shadows';
 
 /** The fields the backend serves and a stored pick carries. */
 interface RecommendationFields {
@@ -96,6 +101,51 @@ function formatRecommendationType(type: string) {
   return type
     .replace(/[-_]/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/** Themes that suit most seasons, in the order they are offered. */
+const IDEA_ORDER: ThemeCategory[] = ['rest', 'trust', 'hope', 'presence', 'gratitude', 'courage'];
+const IDEA_LENGTH = 7;
+
+/** Two themes this reader has not had a series on yet, from Unfold's own list. */
+function seriesIdeas(readThemes: (string | undefined)[]) {
+  const unread = IDEA_ORDER.filter((id) => !readThemes.includes(id));
+  const ids = unread.length >= 2 ? unread : IDEA_ORDER;
+  return ids.slice(0, 2).flatMap((id) => THEME_CATEGORIES.find((theme) => theme.id === id) ?? []);
+}
+
+/**
+ * Stands in for the recommendation on an empty Today when it can't load, so
+ * the page still has something to begin. A tap starts the same way.
+ */
+function SeriesIdeas({ onStart }: { onStart: (fields: RecommendationFields) => void }) {
+  const { colors } = useTheme();
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const ideas = useMemo(() => seriesIdeas(devotionals.map((d) => d.themeCategory)), [devotionals]);
+  return (
+    <View>
+      <Text accessibilityRole="header" style={[styles.ideasTitle, { color: colors.textMuted }]}>{`Or ${IDEA_LENGTH} days on one of these`}</Text>
+      <View>
+        {ideas.map((theme, index) => (
+          <PressScale
+            key={theme.id}
+            onPress={() => onStart({ theme: theme.id, themeName: theme.name, type: 'personal', suggestedLength: IDEA_LENGTH })}
+            accessibilityRole="button"
+            accessibilityLabel={`${theme.name}, ${IDEA_LENGTH} days. ${theme.description}`}
+            accessibilityHint="Starts a new series on this theme"
+          >
+            <View style={[styles.idea, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, 0.12) }]}>
+              <View style={styles.ideaCopy}>
+                <Text style={[styles.ideaName, { color: colors.text }]}>{theme.name}</Text>
+                <Text style={[styles.ideaDescription, { color: colors.textMuted }]}>{theme.description}</Text>
+              </View>
+              <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
+            </View>
+          </PressScale>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
@@ -182,12 +232,11 @@ export function RecommendedSeriesCard({
     return () => { cancelled = true; };
   }, [qaRecommendation, storedRecommendation]);
 
-  const handleStartStudy = () => {
+  const startStudy = (fields: RecommendationFields, isIdea = false) => {
     if (startingRef.current) return;
-    if (!recommendation) return;
     startingRef.current = true;
     const allowed = gateCreation();
-    if (storedPick !== undefined) {
+    if (storedPick !== undefined && !isIdea) {
       const gateAction = allowed
         ? 'allow'
         : getChurnedCreationGateAction({
@@ -206,16 +255,17 @@ export function RecommendedSeriesCard({
     clearInitialGenerationRequestId();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     updateUser({
-      selectedTheme: recommendation.theme as any,
-      selectedType: recommendation.type as any,
-      selectedStudySubject: recommendation.subject,
-      devotionalLength: recommendation.suggestedLength as any,
+      selectedTheme: fields.theme as any,
+      selectedType: fields.type as any,
+      selectedStudySubject: fields.subject,
+      devotionalLength: fields.suggestedLength as any,
     });
     router.navigate({ pathname: '/life-update', params: { next: 'series' } });
   };
 
   if (error || (!loading && !recommendation)) {
-    return renderFallback ? <>{renderFallback()}</> : null;
+    if (renderFallback) return <>{renderFallback()}</>;
+    return variant === 'empty' ? <SeriesIdeas onStart={(fields) => startStudy(fields, true)} /> : null;
   }
 
   const isCompletion = variant === 'completion';
@@ -224,7 +274,7 @@ export function RecommendedSeriesCard({
   const otherLabel = isCompletion ? 'Create your own series' : 'Choose another direction';
   const otherAction = (
     <TouchableOpacity
-      activeOpacity={0.72}
+      activeOpacity={PressOpacity.default}
       onPress={onChooseOther}
       accessibilityRole="button"
       accessibilityLabel={isCompletion ? otherLabel : 'Choose a different devotional direction'}
@@ -237,7 +287,7 @@ export function RecommendedSeriesCard({
 
   if (loading) {
     return (
-      <Animated.View entering={entering(FadeIn.duration(200).easing(Ease.out))}>
+      <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
         <GlassSurface
           radius={Radius.xl}
           style={[
@@ -247,7 +297,7 @@ export function RecommendedSeriesCard({
           ]}
         >
           <View accessible accessibilityRole="progressbar" accessibilityLabel="Finding a recommended devotional series">
-            <Text style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
+            <Text accessibilityRole="header" style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
             <Text style={[styles.loadingCopy, { color: colors.textMuted }]}>Unfold is matching a devotional to your story and rhythm.</Text>
 
             <View style={styles.loadingMetaRow}>
@@ -301,7 +351,7 @@ export function RecommendedSeriesCard({
         ]}
       >
         <View style={styles.contentColumn}>
-          <Text style={[styles.themeName, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.themeName, { color: colors.text }]}>
             {themeName}
           </Text>
 
@@ -320,25 +370,20 @@ export function RecommendedSeriesCard({
             )}
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.72}
-            onPress={handleStartStudy}
-            accessibilityRole="button"
+          <Button
+            variant="soft"
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={actionLabel}
+            icon={<ArrowRightIcon />}
+            iconPosition="right"
+            onPress={() => startStudy(recommendation!)}
             accessibilityLabel={`${actionLabel}: ${themeName}`}
             accessibilityHint={opensPremium
               ? 'Shows Premium options for this recommended devotional series'
               : 'Starts generation for this recommended devotional series'}
-            style={[
-              styles.primaryAction,
-              {
-                backgroundColor: alpha(colors.accent, 0.1),
-                borderColor: alpha(colors.accent, 0.3),
-              },
-            ]}
-          >
-            <Text style={[styles.primaryText, { color: colors.text }]}>{actionLabel}</Text>
-            <Text style={[styles.primaryArrow, { color: colors.accent }]}>→</Text>
-          </TouchableOpacity>
+          />
 
           {otherAction}
         </View>
@@ -351,10 +396,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing['6'],
     position: 'relative',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.11,
-    shadowRadius: 24,
-    elevation: 5,
+    ...Glow.card,
   },
   loadingCard: {
     minHeight: 214,
@@ -365,16 +407,16 @@ const styles = StyleSheet.create({
   loadingTitle: {
     width: '100%',
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    lineHeight: 30,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['2'],
   },
   loadingCopy: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
     marginBottom: Spacing['5'],
   },
   loadingMetaRow: {
@@ -384,7 +426,7 @@ const styles = StyleSheet.create({
   loadingPill: {
     width: 74,
     height: 28,
-    borderRadius: 999,
+    borderRadius: Radius.full,
     borderWidth: 1,
   },
   loadingSpinner: {
@@ -395,16 +437,16 @@ const styles = StyleSheet.create({
   themeName: {
     width: '100%',
     fontFamily: FontFamily.display,
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   descriptor: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     marginBottom: Spacing['5'],
   },
   metaRow: {
@@ -415,39 +457,36 @@ const styles = StyleSheet.create({
   },
   metaPill: {
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: Radius.full,
     paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['3'],
   },
   metaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.4,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
+    letterSpacing: Tracking.wider,
   },
-  primaryAction: {
-    alignSelf: 'flex-start',
+  ideasTitle: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.sm,
+    marginBottom: Spacing['1'],
+  },
+  idea: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    minHeight: 48,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
-    borderRadius: 999,
-    borderWidth: 1,
+    gap: Spacing['3'],
+    paddingVertical: Spacing['4'],
   },
-  primaryText: {
+  ideaCopy: { flex: 1, gap: Spacing['0.5'] },
+  ideaName: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.2,
+    fontSize: FontSize.base,
   },
-  primaryArrow: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+  ideaDescription: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
   },
   secondaryAction: {
     alignSelf: 'flex-start',
@@ -458,7 +497,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
   },
 });

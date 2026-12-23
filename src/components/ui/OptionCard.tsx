@@ -1,0 +1,125 @@
+/**
+ * Unfold Design System — OptionCard
+ * One choice in a single-select list: a title, a description, an optional
+ * example, icon and detail, and a radio mark. Announced as a radio button.
+ */
+
+import React, { useCallback } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { AppText as Text } from '@/components/ui/AppText';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Radius } from '@/constants/radius';
+import { PressScale } from './PressScale';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { useTheme } from '@/lib/theme';
+import { alpha } from './utils';
+import { LockIcon } from '@/components/icons';
+
+interface OptionCardProps {
+  label: string;
+  description?: string;
+  /** A sample of what this choice produces, shown in italics. */
+  example?: string;
+  selected: boolean;
+  /** Before the title, such as a study type's icon. */
+  icon?: React.ReactNode;
+  /** After the title, such as a time or a chapter count. */
+  detail?: string;
+  /** Half-width, in a grid: no radio mark. */
+  compact?: boolean;
+  /** Premium only. A tap still answers, so the reader learns why. */
+  locked?: boolean;
+  accessibilityLabel?: string;
+  disabled?: boolean;
+  /** `false` when `onPress` plays its own. */
+  haptic?: boolean;
+  onPress: () => void;
+}
+
+const MARK_SIZE = 20;
+const DOT_SIZE = 7;
+
+export function OptionCard({ label, description, example, selected, icon, detail, compact = false, locked = false, accessibilityLabel, disabled = false, haptic = true, onPress }: OptionCardProps) {
+  const { colors } = useTheme();
+  // A live text-size change has to measure the words again, not the card.
+  const { fontScale } = useWindowDimensions();
+
+  const handlePress = useCallback(() => {
+    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onPress();
+  }, [haptic, onPress]);
+
+  return (
+    <PressScale
+      activeOpacity={PressOpacity.default}
+      onPress={handlePress}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={accessibilityLabel ?? [label, detail, description].filter(Boolean).join(', ')}
+      accessibilityHint={example}
+      style={[
+        styles.card,
+        compact && styles.compact,
+        {
+          backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground,
+          borderColor: selected ? colors.accent : colors.border,
+        },
+      ]}
+    >
+      {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, 0.1) }]}>{icon}</View> : null}
+      <View style={[styles.copy, compact && styles.compactCopy]}>
+        <View style={styles.titleRow}>
+          <Text key={`label-${fontScale}`} style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
+          {detail ? <Text key={`detail-${fontScale}`} style={[styles.detail, { color: selected ? colors.accent : colors.textMuted }]}>{detail}</Text> : null}
+        </View>
+        {description ? (
+          <Text key={`description-${fontScale}`} style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
+        ) : null}
+        {example ? <Text key={`example-${fontScale}`} style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
+      </View>
+      {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight="light" /> : compact ? null : <View
+        style={[
+          styles.mark,
+          {
+            borderColor: selected ? colors.accent : colors.border,
+            backgroundColor: selected ? colors.accent : 'transparent',
+          },
+        ]}
+      >
+        {selected && <View style={[styles.dot, { backgroundColor: colors.background }]} />}
+      </View>}
+    </PressScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing[4],
+    paddingHorizontal: Spacing[5],
+    borderRadius: Radius.card,
+    borderWidth: 1.5,
+  },
+  compact: { width: '48%', minHeight: 72, alignItems: 'flex-start', paddingVertical: Spacing[3], paddingHorizontal: Spacing['3.5'] },
+  icon: { width: 40, height: 40, borderRadius: Radius.chip, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
+  copy: { flex: 1, marginRight: Spacing[3] },
+  compactCopy: { marginRight: 0 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing[3] },
+  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16] },
+  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
+  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
+  example: { fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
+  mark: {
+    width: MARK_SIZE,
+    height: MARK_SIZE,
+    borderRadius: Radius.full,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: Radius.full },
+});

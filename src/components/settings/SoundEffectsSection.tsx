@@ -3,21 +3,22 @@ import { View, Switch, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { SpeakerHighIcon } from '@/components/icons';
+import { SettingsIcon } from './SettingsRow';
 
-export function SoundEffectsSection() {
+/** The sound switch: one row for the end of a settings card. */
+export function SoundEffectsRow() {
   const { colors } = useTheme();
   const [enabled, setEnabled] = useState(getSoundEffectsEnabled);
   return (
-    <View>
-      <SettingsSectionHeader label="Sound" />
-      <View style={[getSettingsCardStyle(colors), styles.row]}>
+      <View style={styles.row}>
+        <SettingsIcon icon={SpeakerHighIcon} />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.text }]}>Sound effects</Text>
           <Text style={[styles.description, { color: colors.textMuted }]}>
-            Gentle sounds for new readings and moments of completion. Quiet in Silent mode.
+            For new readings and finished days. Quiet in Silent mode.
           </Text>
         </View>
         <Switch
@@ -31,13 +32,12 @@ export function SoundEffectsSection() {
           }}
         />
       </View>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['4'], minHeight: 64 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: 64 },
   copy: { flex: 1 },
-  title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: 20, marginTop: Spacing['1'] },
+  title: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
 });

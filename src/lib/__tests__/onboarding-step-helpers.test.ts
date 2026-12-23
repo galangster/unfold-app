@@ -23,7 +23,8 @@ import {
   withKeyPersonIds,
   type KeyPersonRow,
   shapeUpcomingEvent,
-  shouldShowOnboardingTopContinue,
+  canStepShowContinue,
+  shouldShowOnboardingContinue,
   shouldStartOnboardingSampleGeneration,
 } from '../onboarding-step-helpers';
 
@@ -34,7 +35,9 @@ const FIRST_RUN_STEP_IDS = [
   'name',
   'aboutMe',
   'stylePreferences1',
+  'lifeStage',
   'stylePreferences2',
+  'contentDepth',
   'relationshipWithGod',
   'bibleFrequency',
   'shockStat',
@@ -75,7 +78,9 @@ describe('onboarding step helpers', () => {
     { id: 'name', skipIfHasValue: true },
     { id: 'aboutMe', skipIfHasValue: true },
     { id: 'stylePreferences1' },
+    { id: 'lifeStage' },
     { id: 'stylePreferences2' },
+    { id: 'contentDepth' },
     { id: 'relationshipWithGod' },
     { id: 'bibleFrequency' },
     { id: 'founderNote' },
@@ -217,10 +222,19 @@ describe('onboarding step helpers', () => {
   });
 
   it('classifies onboarding chrome and full-screen step types', () => {
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'multiline' })).toBe(true);
-    expect(shouldShowOnboardingTopContinue({ canProceed: false, stepType: 'multiline' })).toBe(false);
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'choice' })).toBe(false);
-    expect(shouldShowOnboardingTopContinue({ canProceed: true, stepType: 'threeStepPaywall' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'multiline' })).toBe(true);
+    expect(shouldShowOnboardingContinue({ canProceed: false, stepType: 'multiline' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'choice' })).toBe(false);
+    expect(shouldShowOnboardingContinue({ canProceed: true, stepType: 'threeStepPaywall' })).toBe(false);
+
+    // The bar holds its space before the step can proceed, so nothing moves when it appears.
+    expect(canStepShowContinue('multiline')).toBe(true);
+    expect(canStepShowContinue('choice')).toBe(false);
+    // These open with an answer chosen, so it can be accepted without tapping it again.
+    expect(canStepShowContinue('choice', 'readingDuration')).toBe(true);
+    expect(canStepShowContinue('choice', 'devotionalLength')).toBe(true);
+    expect(canStepShowContinue('timeChoice', 'reminderTime')).toBe(true);
+    expect(canStepShowContinue('choice', 'bibleFrequency')).toBe(false);
 
     expect(isFullScreenOnboardingStepType('hook')).toBe(true);
     expect(isFullScreenOnboardingStepType('featureSummary')).toBe(true);

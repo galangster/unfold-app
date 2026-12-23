@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { StyleSheet, Platform, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
+import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { litTabGroup } from '@/lib/lit-tab';
+import { SideRailTabs } from '@/components/SideRailTabs';
+import { foldsSideRail } from '@/lib/side-rail';
 import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
 import Animated, {
   useSharedValue,
@@ -17,16 +22,18 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Ease, Duration } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { TAB_BAR_HORIZONTAL_PADDING, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
+import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { Radius } from '@/constants/radius';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
 type TabBarProps = {
@@ -34,12 +41,6 @@ type TabBarProps = {
   descriptors: Record<string, { options: Record<string, any> }>;
   navigation: { emit: (event: any) => any; navigate: (...args: any[]) => void };
 };
-
-// Dynamic Type cap for tab labels. Without a cap the iOS XXL/AX traits clip
-// "Companion" → "Compani" / "Today" → "Toda" mid-word; with the cap +
-// numberOfLines the label truncates at a glyph boundary instead of splitting
-// a word, and the row never blows out its fixed height (brief §3 #14b).
-const TAB_LABEL_MAX_SCALE = 1.2;
 
 // Opacity of the solid plane painted UNDER the blur so the gold "Complete Day"
 // pill's accent glow cannot bleed through the translucent tab bar (brief §3
@@ -58,6 +59,7 @@ function NoteDraftDock() {
   const clearDraft = useNoteDraftDock((s) => s.clearDraft);
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const dockOffset = getNoteDraftDockOffset({
+    tabBarContentHeight: useTabBarContentHeight(),
     safeAreaBottom: insets.bottom,
     tabBarHidden,
   });
@@ -66,7 +68,7 @@ function NoteDraftDock() {
   useEffect(() => {
     dockTranslateY.value = reducedMotion
       ? dockOffset.translateY
-      : withTiming(dockOffset.translateY, { duration: Duration.fast });
+      : withTiming(dockOffset.translateY, { duration: Duration.fast, easing: Ease.out });
   }, [dockOffset.translateY, dockTranslateY, reducedMotion]);
 
   const dockAnimatedStyle = useAnimatedStyle(() => ({
@@ -90,8 +92,8 @@ function NoteDraftDock() {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
-      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
       pointerEvents="box-none"
       style={[
         styles.draftDockWrap,
@@ -99,23 +101,23 @@ function NoteDraftDock() {
         dockAnimatedStyle,
       ]}
     >
-      <TouchableOpacity
+      <PressScale
         onPress={handleRestore}
-        activeOpacity={0.82}
+        activeOpacity={PressOpacity.soft}
         accessibilityRole="button"
         accessibilityLabel="Restore minimized note"
         accessibilityHint="Opens the minimized note in edit mode"
         style={[
           styles.draftDock,
             {
-            backgroundColor: isDark ? 'rgba(28, 24, 20, 0.96)' : 'rgba(255, 252, 247, 0.98)',
+            backgroundColor: colors.backgroundElevated,
           },
             // elevated() last: its dark ring must win the style merge (review #1)
             elevated('lg', isDark),
         ]}
       >
         <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, 0.1) }]}>
-          <BookOpenIcon size={18} color={colors.accent} weight="light" />
+          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight="light" />
         </View>
         <View style={styles.draftDockCopy}>
           <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
@@ -126,7 +128,7 @@ function NoteDraftDock() {
           </Text>
         </View>
         <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   );
 }
@@ -136,9 +138,20 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabClusterStyle = adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE);
+  const { width: windowWidth } = useWindowDimensions();
+  // Dynamic Type grows the labels only as far as "Companion" still fits whole.
+  // Holding a tab shows its name large.
+  const labelMaxScale = tabLabelMaxScale(
+    Math.min(windowWidth - insets.left - insets.right, ADAPTIVE_CLUSTER_MEASURE),
+  );
+  const foldedRow = foldedTabRow(useAdaptiveLayout());
   const reducedMotion = useReducedMotion();
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
+  const sideRail = useSideRail();
+  const sideRailFolded = foldsSideRail(useSegments());
+  const { from } = useGlobalSearchParams<{ from?: string }>();
+  const litTab = litTabGroup(state.routes[state.index]?.name ?? '', from ? FROM_TO_TAB[from] : undefined);
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
@@ -157,6 +170,13 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     const timer = setTimeout(publishTabRowRect, Duration.normal);
     return () => clearTimeout(timer);
   }, [publishTabRowRect, tabBarHidden]);
+
+  const publishRailRect = useCallback((view: View | null) => {
+    view?.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      useUIState.getState().setTabBarRowRect({ x, y, width, height });
+    });
+  }, []);
 
   // Audio player auto-collapse: sheet → pill on tab switch
   const playerTier = useAudioPlayerState((s) => s.playerTier);
@@ -188,10 +208,10 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         // Was instant-hidden, now showing via slide → slide up from bottom
         translateY.value = 100;
         opacity.value = 1;
-        translateY.value = withTiming(0, { duration: Duration.normal });
+        translateY.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
       } else {
         opacity.value = 1;
-        translateY.value = withTiming(tabBarHidden ? 100 : 0, { duration: Duration.normal });
+        translateY.value = withTiming(tabBarHidden ? 100 : 0, { duration: Duration.normal, easing: Ease.out });
       }
     }
     lastModeRef.current = tabBarHideMode;
@@ -201,6 +221,113 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     transform: [{ translateY: translateY.value }],
     opacity: opacity.value,
   }));
+
+  const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
+    const { options } = descriptors[route.key];
+    const isFocused = state.index === index;
+    const isLit = route.name === litTab;
+
+    const activeColor = colors.accent;
+    const inactiveColor = colors.textMuted;
+    const currentColor = isLit ? activeColor : inactiveColor;
+
+    const label =
+      typeof options.title === 'string'
+        ? options.title
+        : titleForVisibleTab(route.name) ?? 'You';
+
+    const onPress = () => {
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
+
+      if (!event.defaultPrevented) {
+        // Today always returns to its root in one tap, including when a
+        // reader is sitting in an inactive Today stack. Other tabs keep
+        // their stacks until the already-active tab is tapped again.
+        if (route.name === '(today)' || isFocused) {
+          navigation.navigate(route.name, { screen: 'index' });
+        } else {
+          navigation.navigate(route.name, route.params);
+        }
+
+        // Auto-collapse audio player to pill on tab switch
+        if (playerTier === 'sheet') {
+          setPlayerTier('pill');
+        }
+      }
+    };
+
+    const onLongPress = () => {
+      navigation.emit({
+        type: 'tabLongPress',
+        target: route.key,
+      });
+    };
+
+    const renderIcon = () => {
+      const iconProps = {
+        size: 22,
+        color: currentColor,
+        weight: (isLit ? 'fill' : 'light') as 'fill' | 'light',
+      };
+
+      switch (route.name) {
+        case '(today)':
+          return <HouseIcon {...iconProps} />;
+        case '(bible)':
+          return <BookBookmarkIcon {...iconProps} />;
+        case '(ask)':
+          return <ChatCircleIcon {...iconProps} />;
+        case '(journal)':
+          return <BookOpenIcon {...iconProps} />;
+        case '(study)':
+          return <StepsIcon {...iconProps} />;
+        case '(you)':
+          return <UserIcon {...iconProps} />;
+        default:
+          return <HouseIcon {...iconProps} />;
+      }
+    };
+
+    return {
+      options,
+      label,
+      isLit,
+      currentColor,
+      onPress,
+      onLongPress,
+      renderIcon,
+    };
+  };
+
+  if (sideRail) {
+    return (
+      <SideRailTabs
+        rail={sideRail}
+        folded={sideRailFolded}
+        // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
+        hidden={tabBarHidden && tabBarHideMode === 'instant'}
+        onRowRect={publishRailRect}
+        tabs={state.routes.flatMap((route, index) => {
+          if (route.name === '(you)') return [];
+          const { options, label, isLit, onPress, onLongPress, renderIcon } = describeTab(route, index);
+          return [{
+            key: route.key,
+            label,
+            accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
+            testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
+            selected: isLit,
+            renderIcon,
+            onPress,
+            onLongPress,
+          }];
+        })}
+      />
+    );
+  }
 
   return (
     // The bar is pinned to the bottom, so a window that changes height moves it
@@ -264,6 +391,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           paddingTop: TAB_BAR_ROW_PADDING_TOP,
           paddingBottom: tabBarRowPaddingBottom(insets.bottom),
           paddingHorizontal: TAB_BAR_HORIZONTAL_PADDING,
+          // Full width, with each tab placed on its own page.
+          ...(foldedRow ? { maxWidth: undefined, paddingHorizontal: 0 } : null),
           // Dark matches colors.background exactly; light matches colors.backgroundPure.
           backgroundColor: Platform.OS === 'ios'
             ? 'transparent'
@@ -273,78 +402,12 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         }}
       >
         {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
           // Hide You tab — accessed via profile avatar on home screen
           if (route.name === '(you)') return null;
-          const isFocused = state.index === index;
-
-          const activeColor = colors.accent;
-          const inactiveColor = colors.textMuted;
-          const currentColor = isFocused ? activeColor : inactiveColor;
-
-          const label =
-            typeof options.title === 'string'
-              ? options.title
-              : titleForVisibleTab(route.name) ?? 'You';
-
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-
-            if (!event.defaultPrevented) {
-              // Today always returns to its root in one tap, including when a
-              // reader is sitting in an inactive Today stack. Other tabs keep
-              // their stacks until the already-active tab is tapped again.
-              if (route.name === '(today)' || isFocused) {
-                navigation.navigate(route.name, { screen: 'index' });
-              } else {
-                navigation.navigate(route.name, route.params);
-              }
-
-              // Auto-collapse audio player to pill on tab switch
-              if (playerTier === 'sheet') {
-                setPlayerTier('pill');
-              }
-            }
-          };
-
-          const onLongPress = () => {
-            navigation.emit({
-              type: 'tabLongPress',
-              target: route.key,
-            });
-          };
-
-          const renderIcon = () => {
-            const iconProps = {
-              size: 22,
-              color: currentColor,
-              weight: (isFocused ? 'fill' : 'light') as 'fill' | 'light',
-            };
-
-            switch (route.name) {
-              case '(today)':
-                return <HouseIcon {...iconProps} />;
-              case '(bible)':
-                return <BookBookmarkIcon {...iconProps} />;
-              case '(ask)':
-                return <ChatCircleIcon {...iconProps} />;
-              case '(journal)':
-                return <BookOpenIcon {...iconProps} />;
-              case '(study)':
-                return <StepsIcon {...iconProps} />;
-              case '(you)':
-                return <UserIcon {...iconProps} />;
-              default:
-                return <HouseIcon {...iconProps} />;
-            }
-          };
+          const { options, label, isLit, currentColor, onPress, onLongPress, renderIcon } = describeTab(route, index);
 
           return (
-            <TouchableOpacity activeOpacity={1}
+            <TouchableOpacity activeOpacity={PressOpacity.none}
               key={route.key}
               onPress={onPress}
               onLongPress={onLongPress}
@@ -352,28 +415,29 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               testID={`bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`}
               importantForAccessibility="yes"
               accessibilityRole="button"
-              accessibilityState={{ selected: isFocused }}
+              accessibilityState={{ selected: isLit }}
               accessibilityLabel={`${options.tabBarAccessibilityLabel ?? label} tab`}
               accessibilityHint={`Switches to the ${label} tab`}
+              accessibilityShowsLargeContentViewer
+              accessibilityLargeContentTitle={label}
               style={{
-                flex: 1,
+                ...foldedTabStyle(foldedRow, route.name),
                 alignItems: 'center',
                 justifyContent: 'center',
                 minHeight: 44,
-                paddingVertical: 2,
+                paddingVertical: Spacing['0.5'],
               }}
             >
               {renderIcon()}
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+                maxFontSizeMultiplier={labelMaxScale}
                 style={{
                   alignSelf: 'stretch',
-                  paddingHorizontal: 4,
                   fontFamily: FontFamily.uiMedium,
                   fontSize: FontSize.xs,
                   color: currentColor,
-                  marginTop: 2,
+                  marginTop: Spacing['0.5'],
                   letterSpacing: 0,
                   textAlign: 'center',
                 }}
@@ -463,7 +527,7 @@ const styles = StyleSheet.create({
   },
   draftDock: {
     minHeight: 56,
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
@@ -475,7 +539,7 @@ const styles = StyleSheet.create({
   draftDockIcon: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -485,15 +549,15 @@ const styles = StyleSheet.create({
   },
   draftDockTitle: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 14,
+    fontSize: FontSize.sm,
   },
   draftDockPreview: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: FontSize.xs,
+    marginTop: Spacing['0.5'],
   },
   draftDockAction: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

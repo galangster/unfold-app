@@ -6,7 +6,9 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Fixed } from '@/constants/colors';
+import { elevated } from '@/constants/shadows';
 
 interface UndoToastProps {
   visible: boolean;
@@ -14,6 +16,8 @@ interface UndoToastProps {
   onUndo: () => void;
   onDismiss: () => void;
   duration?: number;
+  /** Takes its own place in the layout instead of floating over what is there. */
+  inline?: boolean;
 }
 
 export function UndoToast({
@@ -22,6 +26,7 @@ export function UndoToast({
   onUndo,
   onDismiss,
   duration = 3000,
+  inline = false,
 }: UndoToastProps) {
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -36,24 +41,23 @@ export function UndoToast({
       exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
       style={[
         styles.container,
+        inline ? styles.inline : styles.floating,
         {
-          backgroundColor: isDark
-            ? 'rgba(30, 30, 30, 0.95)'
-            : 'rgba(255, 255, 255, 0.97)',
-          borderWidth: isDark ? 0 : StyleSheet.hairlineWidth,
-          borderColor: isDark ? 'transparent' : colors.border,
-          shadowColor: '#000',
+          backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border,
+          ...elevated('lg', isDark),
         },
       ]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
-      <Text style={[styles.message, { color: isDark ? '#FFFFFF' : colors.text }]} numberOfLines={1}>
+      <Text style={[styles.message, { color: isDark ? Fixed.white : colors.text }]} numberOfLines={1}>
         {message}
       </Text>
       <TouchableOpacity
         onPress={onUndo}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
         accessibilityLabel="Undo"
@@ -66,21 +70,23 @@ export function UndoToast({
 
 const styles = StyleSheet.create({
   container: {
+    borderRadius: Radius.card,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[5],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  floating: {
     position: 'absolute',
     bottom: 100,
     left: 24,
     right: 24,
-    borderRadius: Radius.card,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
     zIndex: 200,
+  },
+  inline: {
+    marginHorizontal: Spacing['4'],
+    marginVertical: Spacing['3'],
   },
   message: {
     fontFamily: FontFamily.ui,

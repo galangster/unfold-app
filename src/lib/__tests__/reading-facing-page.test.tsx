@@ -673,7 +673,7 @@ describe('reader next step after a finished day', () => {
     return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
   }
 
-  it('offers one quiet return to Today under Day Completed', async () => {
+  it('offers one quiet return to Today under Day completed', async () => {
     seedReader({ isRead: true });
     const tree = await renderAt(PHONE);
 

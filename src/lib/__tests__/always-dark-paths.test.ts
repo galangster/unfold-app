@@ -1,0 +1,11 @@
+import { isAlwaysDarkPath } from '../always-dark-paths';
+
+describe('isAlwaysDarkPath', () => {
+  it.each(['/onboarding', '/how-it-works', '/share-card', '/unfolded'])('is dark at %s', (path) => {
+    expect(isAlwaysDarkPath(path)).toBe(true);
+  });
+
+  it.each(['/', '/paywall', '/feelings', '/settings'])('follows the theme at %s', (path) => {
+    expect(isAlwaysDarkPath(path)).toBe(false);
+  });
+});

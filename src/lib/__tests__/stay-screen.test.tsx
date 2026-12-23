@@ -160,10 +160,43 @@ describe('StayScreen', () => {
     expect(hosts(tree, 'stay-passage')).toHaveLength(0);
   });
 
+  it('says which day the prayer or passage belongs to, beside the text in focus', () => {
+    expect(text(host(render(), 'stay-kind'))).toBe('Prayer for Day 2');
+    mockParams.focus = 'passage';
+    expect(text(host(render(), 'stay-kind'))).toBe('Passage for Day 2');
+    Object.assign(mockWindow, OPEN_DUO);
+    expect(paneOf(host(render(), 'stay-kind'))).toBe('first');
+  });
+
+  it('leaves the day out when its reading is missing', () => {
+    mockParams.dayNumber = '9';
+    expect(hosts(render(), 'stay-kind')).toHaveLength(0);
+  });
+
   it('returns to the reader on Done', () => {
     const tree = render();
     act(() => tree.root.findByProps({ testID: 'stay-done' }).props.onPress());
     expect(mockDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('says a missing reading isn’t here, with one way on to Today', () => {
+    mockParams.dayNumber = '9';
+    const tree = render();
+    const missing = tree.root.findByProps({ testID: 'stay-missing' }).props;
+    expect(missing.title).toBe('This prayer isn’t here');
+    expect(missing.actionLabel).toBe('Go to Today');
+    expect(hosts(tree, 'stay-done')).toHaveLength(0);
+  });
+
+  it('leads back to the reading when only the passage is missing', () => {
+    mockParams.dayNumber = '3';
+    mockParams.focus = 'passage';
+    const tree = render();
+    const missing = tree.root.findByProps({ testID: 'stay-missing' }).props;
+    expect(missing.title).toBe('This passage isn’t here');
+    expect(missing.actionLabel).toBe('Back to the reading');
+    act(() => missing.onAction());
+    expect(mockDismiss).toHaveBeenCalled();
   });
 
   it('focuses the passage and its reference in one column', () => {

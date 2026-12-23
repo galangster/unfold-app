@@ -1,5 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 import type { projectBook } from "@/lib/series-book-geometry";
+import { BOOK_SHADOW } from '@/constants/palettes';
 import type { SeriesCover } from "@/lib/series-cover";
 
 interface Props {
@@ -9,8 +10,6 @@ interface Props {
   point: ReturnType<typeof projectBook>["point"];
 }
 
-const PAGE_SHADOW = "#4A2F17";
-const BOARD_SHADOW = "#120D08";
 const SECTIONS = [0.22, 0.26, 0.36, 0.47, 0.51, 0.64, 0.73, 0.78, 0.84];
 
 /** Two cloth boards enclose a recessed stack. Paths share the same projected corners. */
@@ -24,19 +23,19 @@ export function BookBlock({ width, height, point: p, cover }: Props) {
   return (
     <Svg width={width} height={height} pointerEvents="none">
       <Path d={block(0, 1)} fill={cover.cloth} />
-      <Path d={block(0, 1)} fill={BOARD_SHADOW} opacity={0.52} />
+      <Path d={block(0, 1)} fill={BOOK_SHADOW.board} opacity={0.52} />
       <Path d={block(0.9, 0.95)} fill={cover.cloth} />
       <Path d={corner(0.91)} fill="none" stroke={cover.gold} strokeWidth={width * 0.002} opacity={0.65} />
       <Path d={pages} fill={cover.paper} />
       <Path
         d={`M${p(0, 1, 0)} L${p(1, 1, 0)} L${p(0.991, 0.991, 0.89)} L${p(0.025, 0.991, 0.89)} Z`}
-        fill={PAGE_SHADOW}
+        fill={BOOK_SHADOW.page}
         opacity={0.34}
       />
       <Path
         d={SECTIONS.map((z) => corner(z, 0.009)).join(" ")}
         fill="none"
-        stroke={PAGE_SHADOW}
+        stroke={BOOK_SHADOW.page}
         strokeWidth={width * 0.0018}
         opacity={0.48}
       />
@@ -57,9 +56,9 @@ export function BookBlock({ width, height, point: p, cover }: Props) {
         stroke={cover.gold}
         strokeWidth={width * 0.002}
       />
-      <Path d={block(0.1, 0.34, 0.009)} fill={PAGE_SHADOW} opacity={0.25} />
+      <Path d={block(0.1, 0.34, 0.009)} fill={BOOK_SHADOW.page} opacity={0.25} />
       <Path d={block(0, 0.13)} fill={cover.cloth} />
-      <Path d={block(0, 0.13)} fill={BOARD_SHADOW} opacity={0.36} />
+      <Path d={block(0, 0.13)} fill={BOOK_SHADOW.board} opacity={0.36} />
     </Svg>
   );
 }

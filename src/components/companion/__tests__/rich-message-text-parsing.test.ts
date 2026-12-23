@@ -1,10 +1,11 @@
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE' } }),
 }));
 
-import { parseSegments, preprocessMarkdown } from '../RichMessageText';
+import { parseSegments, plainReply, preprocessMarkdown } from '../RichMessageText';
 
 describe('parseSegments — emphasis markers around verse references', () => {
   it('swallows ** that directly wraps a bare verse reference instead of leaking asterisks', () => {
@@ -62,6 +63,21 @@ describe('parseSegments — emphasis markers around verse references', () => {
       { type: 'verse', reference: 'Acts 5:27-32' },
       { type: 'bold', content: ' aloud together.' },
     ]);
+  });
+
+  const shown = (text: string) => parseSegments(text)
+    .map((seg) => (seg.type === 'verse' ? `<${seg.reference}>` : seg.content)).join('');
+
+  it.each([
+    ['[Psalm 13:1-2; Psalm 22:1]', '<Psalm 13:1-2>; <Psalm 22:1>'],
+    ['[see Psalm 13:1]', 'see <Psalm 13:1>'],
+    ['[Isaiah 40:31 (NIV)]', '<Isaiah 40:31> (NIV)'],
+    ['[Matthew 5:3, 5]', '<Matthew 5:3, 5>'],
+    ['[Isaiah 52:13-53:12]', '<Isaiah 52:13-53:12>'],
+    ['[Rom 8:28]', '<Rom 8:28>'],
+    ['[a friend]', '[a friend]'],
+  ])('shows %s as pills that can each open', (text, expected) => {
+    expect(shown(text)).toBe(expected);
   });
 
   it('still chips a citation when emphasis splits the book from the chapter', () => {
@@ -139,5 +155,50 @@ describe('preprocessMarkdown — list handling', () => {
   it('keeps paragraph breaks and headers intact', () => {
     const out = preprocessMarkdown('# Title\n\nBody text.');
     expect(out).toBe('__HEADER__Title__HEADER__\n\nBody text.');
+  });
+});
+
+describe('preprocessMarkdown — quotes and headings', () => {
+  it('keeps a quote and its reference together, without a stray >', () => {
+    expect(preprocessMarkdown('> You are the God who sees me.\n> — Genesis 16:13')).toBe(
+      '> You are the God who sees me.\n— Genesis 16:13',
+    );
+    expect(preprocessMarkdown('> First.\n>\n> Second.')).toBe('> First.\nSecond.');
+  });
+
+  it('ends the quote where the words around it begin', () => {
+    expect(preprocessMarkdown('He says:\n> Be still.\nThat is all.')).toBe('He says:\n\n> Be still.\n\nThat is all.');
+  });
+
+  it('keeps a sentence that opens in bold as one sentence', () => {
+    expect(preprocessMarkdown('**Trust** is a slow word.')).toBe('**Trust** is a slow word.');
+    expect(preprocessMarkdown('**When you are angry:** read it aloud.')).toBe(
+      '__HEADER__When you are angry:__HEADER__\n\nread it aloud.',
+    );
+  });
+
+  it('reads the less common marks too', () => {
+    expect(preprocessMarkdown('_One_ and __two__ and ***three***')).toBe('*One* and **two** and **three**');
+    expect(preprocessMarkdown('Say `Abba`, see [this](https://example.com/a).')).toBe('Say Abba, see this.');
+    expect(preprocessMarkdown('1) One\n2) Two\n\n* * *\n\nAfter')).toBe('1. One\n2. Two\n\nAfter');
+  });
+
+  it('leaves blanks to fill in and names with underscores alone', () => {
+    const text = 'Lord, help me with ____ and ____. See snake_case_name.';
+    expect(preprocessMarkdown(text)).toBe(text);
+  });
+});
+
+describe('plainReply', () => {
+  it('copies what the reader sees, without the marks', () => {
+    expect(plainReply(
+      '**Trust** is slow.\n\n## Read [Psalm 13] first\n\n> How long, Lord?\n> — [Psalm 13:1]\n\n1. **Sit** down.\n2. Breathe.\n\n- One\n- *Two*',
+    )).toBe(
+      'Trust is slow.\n\nRead Psalm 13 first\n\nHow long, Lord?\n— Psalm 13:1\n\n1. Sit down.\n2. Breathe.\n\n• One\n• Two',
+    );
+  });
+
+  it('keeps brackets that hold a word to fill in', () => {
+    expect(plainReply('Lord, be with [name] and ____.')).toBe('Lord, be with [name] and ____.');
   });
 });

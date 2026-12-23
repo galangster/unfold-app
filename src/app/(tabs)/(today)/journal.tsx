@@ -8,8 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  ScrollView,
-  ActivityIndicator,
   AccessibilityInfo,
   StyleSheet,
 } from 'react-native';
@@ -20,12 +18,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
   FadeIn,
   FadeInDown,
-  FadeOut,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
   withTiming,
-  withSequence,
   withDelay,
   interpolateColor,
 } from 'react-native-reanimated';
@@ -39,13 +35,13 @@ import {
   CheckCircleIcon,
   CaretDownIcon,
   CaretUpIcon,
-  ArrowRightIcon,
+  CaretRightIcon,
   PlusIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE } from '@/constants/spacing';
+import { Delay, Duration, Ease, Spring, stagger } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -62,6 +58,7 @@ import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
+import { Button } from '@/components/ui/Button';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { buildFreeWritePlaceholder } from '@/lib/journal-freewrite-placeholder';
@@ -83,9 +80,11 @@ import {
 } from '@/lib/autosave-controller';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
   {
@@ -132,18 +131,18 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
       return;
     }
     if (isAnswered) {
-      fillProgress.value = withTiming(1, { duration: Duration.slow });
-      checkScale.value = withDelay(100, withSpring(1, { damping: 25, stiffness: 300, mass: 0.5 }));
+      fillProgress.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
+      checkScale.value = withDelay(Delay.sm, withSpring(1, Spring.press));
     } else {
-      fillProgress.value = withTiming(0, { duration: Duration.normal });
-      checkScale.value = withTiming(0, { duration: Duration.fast });
+      fillProgress.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+      checkScale.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
     }
   }, [isAnswered, reducedMotion, fillProgress, checkScale]);
 
   const circleStyle = useAnimatedStyle(() => ({
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: Radius.full,
     borderWidth: fillProgress.value > 0.5 ? 0 : 1.5,
     borderColor: hintColor,
     backgroundColor: interpolateColor(fillProgress.value, [0, 1], ['transparent', accentColor]),
@@ -159,11 +158,16 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
   return (
     <Animated.View style={circleStyle}>
       <Animated.View style={checkStyle}>
-        <CheckIcon size={12} color={checkColor} weight="bold" />
+        <CheckIcon size={IconSize.xs} color={checkColor} weight="bold" />
       </Animated.View>
     </Animated.View>
   );
 }
+
+const MODE_TABS = [
+  { id: 'freewrite', label: 'Free write' },
+  { id: 'soap', label: 'SOAP' },
+] as const satisfies readonly { id: JournalMode; label: string }[];
 
 export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const router = useRouter();
@@ -914,8 +918,34 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     { insetBottom: adaptiveLayout.insetBottom, reducedMotion },
   );
 
+  // What this entry is about, and the way back to it. A quiet line, so the
+  // question and the words lead the page.
+  const sourceLink = currentDay ? (
+    <TouchableOpacity
+      activeOpacity={PressOpacity.default}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        router.push({
+          pathname: resolveStackRoute(hostTab, 'reading'),
+          params: {
+            dayNumber: String(dayNumber),
+            ...(devotionalId ? { devotionalId } : {}),
+          },
+        });
+      }}
+      style={jStyles.scriptureAnchor}
+      accessibilityLabel={`Return to reading: ${currentDay.title}`}
+      accessibilityRole="link"
+    >
+      <Text style={[jStyles.scriptureAnchorText, { color: colors.textMuted }]}>
+        {[currentDay.title, currentDay.scriptureReference].filter(Boolean).join(' · ')}
+      </Text>
+      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
+    </TouchableOpacity>
+  ) : null;
+
   return (
-    <TouchableOpacity accessible={false} activeOpacity={1} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
+    <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
       <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* The draft is always the second pane: an unpaired window stacks it
             alone, so it keeps one tree position in every layout. */}
@@ -931,55 +961,51 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           {/* Header */}
           <View style={clusterFrameStyle}>
           <View style={jStyles.headerRow}>
-            <TouchableOpacity
+            <PressScale
               onPress={handleSkip}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel="Close journal"
               style={jStyles.headerButton}
             >
-              <XIcon size={22} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+            </PressScale>
 
-            <TouchableOpacity
-              onPress={handleDone}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={0.6}
-              accessibilityRole="button"
-              accessibilityLabel="Save journal entry"
-              style={jStyles.headerButton}
+            {/* In the header, so the keyboard and the tab bar never cover it. */}
+            <AnimatedText
+              key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
+              testID="journal-save-status"
+              numberOfLines={1}
+              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              style={[jStyles.saveStatus, { color: colors.textMuted }]}
             >
-              <CheckIcon size={22} color={content.trim() || soapCompletedCount > 0 ? colors.text : colors.textHint} weight="bold" />
-            </TouchableOpacity>
+              {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Saves as you write'}
+            </AnimatedText>
+
+            {/* Words save as they are typed, so this only says "I'm finished". With
+                nothing written there is nothing to finish, and Close is enough. */}
+            {content.trim() || soapCompletedCount > 0 ? (
+              <PressScale
+                onPress={handleDone}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                activeOpacity={PressOpacity.default}
+                accessibilityRole="button"
+                accessibilityLabel="Done"
+                accessibilityHint="Saves and closes"
+                testID="journal-done"
+                style={jStyles.doneButton}
+              >
+                <Text style={[jStyles.doneText, { color: colors.accent }]}>Done</Text>
+              </PressScale>
+            ) : (
+              // Keeps the status centered while there is nothing to finish.
+              <View style={jStyles.doneButton} />
+            )}
           </View>
 
           {/* Mode Selector */}
-          <View style={jStyles.modeSelector}>
-            {([
-              { mode: 'freewrite' as JournalMode, label: 'Free Write' },
-              { mode: 'soap' as JournalMode, label: 'SOAP' },
-            ]).map(({ mode, label }) => (
-              <TouchableOpacity
-                key={mode}
-                onPress={() => handleModeSwitch(mode)}
-                activeOpacity={0.7}
-                style={[jStyles.modeTab, { borderBottomColor: activeMode === mode ? colors.accent : 'transparent' }]}
-              >
-                <Text
-                  style={[
-                    jStyles.modeTabText,
-                    {
-                      fontFamily: activeMode === mode ? FontFamily.uiMedium : FontFamily.ui,
-                      color: activeMode === mode ? colors.text : colors.textMuted,
-                    },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <SegmentTabs tabs={MODE_TABS} value={activeMode} onChange={handleModeSwitch} haptic={false} inset={false} style={jStyles.modeSelector} />
           </View>
 
           {/* Content */}
@@ -992,105 +1018,62 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             bottomOffset={20}
             extraKeyboardSpace={120}
           >
-            {/* Scripture anchor — tappable link back to today's reading */}
-            {currentDay && (
-              <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.push({
-                      pathname: resolveStackRoute(hostTab, 'reading'),
-                      params: {
-                        dayNumber: String(dayNumber),
-                        ...(devotionalId ? { devotionalId } : {}),
-                      },
-                    });
-                  }}
-                  style={[jStyles.scriptureAnchor, { backgroundColor: colors.inputBackground }]}
-                  accessibilityLabel={`Return to reading: ${currentDay.title}`}
-                  accessibilityRole="link"
-                >
-                  <Text style={[jStyles.scriptureAnchorText, { color: colors.textMuted }]}>
-                    {currentDay.title}
-                    {currentDay.scriptureReference ? ` — ${currentDay.scriptureReference}` : ''}
-                  </Text>
-                  <ArrowRightIcon size={14} color={colors.textMuted} weight="light" style={{ marginLeft: 8 }} />
-                </TouchableOpacity>
-              </Animated.View>
-            )}
+            {activeMode === 'soap' && sourceLink}
 
             {/* ===== FREE WRITE MODE ===== */}
             {activeMode === 'freewrite' && (
               <>
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                  <Text style={[jStyles.freewriteTitle, { color: colors.text }]}>
+                  <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text, marginBottom: sourceLink ? 0 : Spacing['6'] }]}>
                     What's stirring?
                   </Text>
+                  {sourceLink}
                 </Animated.View>
 
-                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}>
+                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
                   <TextInput
                     ref={inputRef}
                     value={content}
                     onChangeText={handleTextChange}
                     placeholder={buildFreeWritePlaceholder({ reflectionQuestions: currentDay?.reflectionQuestions })}
-                    placeholderTextColor={colors.textHint}
+                    placeholderTextColor={colors.textMuted}
                     selectionColor={colors.accent}
                     cursorColor={colors.accent}
                     multiline
                     textAlignVertical="top"
                     keyboardAppearance={isDark ? 'dark' : 'light'}
                     accessibilityLabel="Journal entry"
-                    style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: 40, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                    style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
-                  <VoiceInputBar inline value={content} onChangeText={handleTextChange} />
+                  {/* What can be done with the writing, in one row. A recording takes the whole row. */}
+                  <View style={jStyles.writingActions}>
+                    <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                    {showDeeperButton && (
+                      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
+                        <Button
+                          variant="soft"
+                          label="Go deeper"
+                          loading={loadingDeeper}
+                          loadingLabel="Reflecting…"
+                          icon={isPremium ? <SparkleIcon /> : <LockIcon />}
+                          onPress={handleGoDeeper}
+                          haptic={false}
+                          accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
+                        />
+                      </Animated.View>
+                    )}
+                  </View>
                 </Animated.View>
-
-                {/* Go Deeper button */}
-                {showDeeperButton && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.deeperButtonWrapper}>
-                    <TouchableOpacity
-                      onPress={handleGoDeeper}
-                      disabled={loadingDeeper}
-                      activeOpacity={0.6}
-                      accessibilityRole="button"
-                      accessibilityLabel={isPremium ? "Go deeper" : "Go deeper, premium feature"}
-                      style={[jStyles.deeperButton, { borderColor: colors.accent, opacity: loadingDeeper ? 0.6 : 0.9 }]}
-                    >
-                      {loadingDeeper ? (
-                        <>
-                          <ActivityIndicator size="small" color={colors.accent} />
-                          <Text style={[jStyles.deeperButtonText, { color: colors.accent }]}>
-                            Reflecting...
-                          </Text>
-                        </>
-                      ) : (
-                        <>
-                          {isPremium ? (
-                            <SparkleIcon size={16} color={colors.accent} weight="light" />
-                          ) : (
-                            <LockIcon size={14} color={colors.accent} weight="light" />
-                          )}
-                          <Text
-                            style={[jStyles.deeperButtonText, { color: colors.accent }]}
-                          >
-                            Go Deeper
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </Animated.View>
-                )}
 
                 {/* Error state */}
                 {deeperError && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.errorWrapper}>
-                    <TouchableOpacity onPress={handleGoDeeper} activeOpacity={0.6}>
-                      <Text style={[jStyles.errorText, { color: colors.textMuted }]}>
-                        Couldn't generate prompts. Tap to try again.
-                      </Text>
-                    </TouchableOpacity>
+                    <Button
+                      variant="ghost"
+                      haptic={false}
+                      label="Couldn’t load the questions. Try again."
+                      onPress={handleGoDeeper}
+                    />
                   </Animated.View>
                 )}
 
@@ -1111,12 +1094,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       return (
                         <Animated.View
                           key={`q-${index}`}
-                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(index * 100).easing(Ease.out)}
+                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(index, Delay.sm)).easing(Ease.out)}
                           style={jStyles.questionItem}
                         >
                           <TouchableOpacity
                             onPress={() => handleToggleQuestion(index)}
-                            activeOpacity={0.7}
+                            activeOpacity={PressOpacity.default}
                             accessibilityRole="button"
                             accessibilityLabel={`Reflection prompt ${index + 1}: ${prompt}`}
                             accessibilityState={{ expanded: isExpanded }}
@@ -1124,11 +1107,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           >
                             <View style={jStyles.questionIconWrapper}>
                               {isAnswered ? (
-                                <CheckCircleIcon size={16} color={colors.accent} weight="fill" />
+                                <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" />
                               ) : isExpanded ? (
-                                <CaretUpIcon size={14} color={colors.textSubtle} weight="light" />
+                                <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
                               ) : (
-                                <CaretDownIcon size={14} color={colors.textSubtle} weight="light" />
+                                <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
                               )}
                             </View>
                             <Text style={[jStyles.questionText, { color: colors.text }]}>
@@ -1149,14 +1132,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                                   value={responseText}
                                   onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
                                   placeholder="Write your response..."
-                                  placeholderTextColor={colors.textHint}
+                                  placeholderTextColor={colors.textMuted}
                                   selectionColor={colors.accent}
                                   cursorColor={colors.accent}
                                   multiline
                                   textAlignVertical="top"
                                   keyboardAppearance={isDark ? 'dark' : 'light'}
                                   accessibilityLabel={`Response to prompt ${index + 1}`}
-                                  style={[jStyles.questionTextInput, { color: colors.text, paddingBottom: 40, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                                  style={[jStyles.questionTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                                 />
                                 <VoiceInputBar
                                   inline
@@ -1169,7 +1152,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
                           {!isExpanded && isAnswered && (
                             <TouchableOpacity
-                              activeOpacity={0.6}
+                              activeOpacity={PressOpacity.default}
                               onPress={() => handleToggleQuestion(index)}
                               accessibilityRole="button"
                               accessibilityLabel={`Edit your response to prompt ${index + 1}`}
@@ -1204,12 +1187,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   return (
                     <Animated.View
                       key={section.key}
-                      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(idx * 80).easing(Ease.out)}
-                      style={{ marginBottom: isExpanded ? 20 : 12 }}
+                      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(idx, Delay.sm)).easing(Ease.out)}
+                      style={{ marginBottom: isExpanded ? Spacing[5] : Spacing[3] }}
                     >
                       <TouchableOpacity
                         onPress={() => handleSoapSectionTap(section.key)}
-                        activeOpacity={0.7}
+                        activeOpacity={PressOpacity.default}
                         accessibilityRole="button"
                         accessibilityLabel={`${section.label} section`}
                         accessibilityState={{ expanded: isExpanded }}
@@ -1225,13 +1208,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               ? alpha(colors.accent, 0.19)
                               : hasContent
                               ? alpha(colors.accent, 0.08)
-                              : alpha(colors.border, 0.38),
+                              : colors.border,
                           },
                         ]}
                       >
                         {/* Letter badge */}
-                        <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : alpha(colors.border, 0.50) }]}>
-                          <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textSubtle }]}>
+                        <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : colors.buttonBackground }]}>
+                          <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textMuted }]}>
                             {section.letter}
                           </Text>
                         </View>
@@ -1241,7 +1224,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         </Text>
 
                         {hasContent && !isExpanded && (
-                          <CheckCircleIcon size={16} color={colors.accent} weight="fill" />
+                          <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" />
                         )}
                       </TouchableOpacity>
 
@@ -1257,14 +1240,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               value={soapValues[section.key]}
                               onChangeText={(text) => handleSoapChange(section.key, text)}
                               placeholder={section.placeholder}
-                              placeholderTextColor={colors.textHint}
+                              placeholderTextColor={colors.textMuted}
                               selectionColor={colors.accent}
                               cursorColor={colors.accent}
                               multiline
                               textAlignVertical="top"
                               keyboardAppearance={isDark ? 'dark' : 'light'}
                               accessibilityLabel={`${section.label} journal entry`}
-                              style={[jStyles.soapTextInput, { color: colors.text, paddingBottom: 40, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                              style={[jStyles.soapTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                             />
                             <VoiceInputBar
                               inline
@@ -1292,8 +1275,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
             {/* ===== PRAYER REQUESTS SECTION ===== */}
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(400).easing(Ease.out)}
-              style={{ marginTop: activeMode === 'soap' ? 32 : allQuestions.length > 0 ? 0 : 40 }}
+              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
+              style={{ marginTop: activeMode === 'soap' ? Spacing[8] : allQuestions.length > 0 ? 0 : Spacing[10] }}
             >
               {/* Existing prayer requests */}
               {prayerRequests.map((prayer) => (
@@ -1304,7 +1287,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 >
                   <TouchableOpacity
                     onPress={() => handleTogglePrayer(prayer.id)}
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                     accessibilityRole="checkbox"
                     accessibilityLabel={prayer.text}
@@ -1316,7 +1299,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       jStyles.prayerItemButton,
                       {
                         backgroundColor: prayer.isAnswered ? alpha(colors.accent, 0.05) : 'transparent',
-                        borderColor: prayer.isAnswered ? alpha(colors.accent, 0.19) : alpha(colors.border, 0.38),
+                        borderColor: prayer.isAnswered ? alpha(colors.accent, 0.19) : colors.border,
                       },
                     ]}
                   >
@@ -1350,7 +1333,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       value={newPrayerText}
                       onChangeText={handlePrayerTextChange}
                       placeholder="What would you like to pray for?"
-                      placeholderTextColor={colors.textHint}
+                      placeholderTextColor={colors.textMuted}
                       selectionColor={colors.accent}
                       cursorColor={colors.accent}
                       multiline
@@ -1358,56 +1341,39 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       autoFocus
                       keyboardAppearance={isDark ? 'dark' : 'light'}
                       accessibilityLabel="New prayer request"
-                      style={[jStyles.prayerTextInput, { color: colors.text, paddingBottom: 40, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                      style={[jStyles.prayerTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                       onSubmitEditing={handleAddPrayer}
                       blurOnSubmit
                     />
                     <VoiceInputBar inline value={newPrayerText} onChangeText={handlePrayerTextChange} />
                   </View>
                   {/* Action buttons below input */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 10 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing[4], marginTop: Spacing['2.5'] }}>
                     <TouchableOpacity
+                      accessibilityRole="button"
                       onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
-                      activeOpacity={0.6}
+                      activeOpacity={PressOpacity.default}
                       hitSlop={8}
                     >
                       <Text style={[jStyles.prayerCancelText, { color: colors.textMuted }]}>
                         Cancel
                       </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={handleAddPrayer}
-                      activeOpacity={0.6}
-                      disabled={!newPrayerText.trim()}
-                      hitSlop={8}
-                      style={{
-                        backgroundColor: newPrayerText.trim() ? colors.accent : alpha(colors.accent, 0.25),
-                        paddingHorizontal: Spacing['5'],
-                        paddingVertical: Spacing['2'],
-                        borderRadius: Radius.lg,
-                        opacity: newPrayerText.trim() ? 1 : 0.5,
-                      }}
-                      accessibilityLabel="Add prayer"
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: !newPrayerText.trim() }}
-                    >
-                      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 13, color: colors.background }}>
-                        Add prayer
-                      </Text>
-                    </TouchableOpacity>
+                    <Button label="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                   </View>
                 </Animated.View>
               ) : (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => {
                     if (!gate()) return;
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setShowPrayerInput(true);
                   }}
-                  activeOpacity={0.6}
+                  activeOpacity={PressOpacity.default}
                   style={jStyles.addPrayerButton}
                 >
-                  <PlusIcon size={14} color={colors.textMuted} weight="light" />
+                  <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
                   <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
                     Add a prayer request
                   </Text>
@@ -1415,21 +1381,6 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               )}
             </Animated.View>
           </KeyboardAwareScrollView>
-
-          {/* Bottom hint — crossfade between states */}
-          <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(400).easing(Ease.out)}
-            style={[jStyles.bottomHint, clusterFrameStyle]}
-          >
-            <AnimatedText
-              key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-              style={[jStyles.bottomHintText, { color: justSaved ? colors.accent : colors.textMuted }]}
-            >
-              {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Your response is saved automatically'}
-            </AnimatedText>
-          </Animated.View>
             </>
           }
         />
@@ -1456,6 +1407,7 @@ const jStyles = StyleSheet.create({
     flex: 1,
   },
   headerRow: {
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1465,83 +1417,53 @@ const jStyles = StyleSheet.create({
   headerButton: {
     padding: Spacing['2'],
   },
-  modeSelector: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing['6'],
-    marginBottom: Spacing['2'],
-    gap: 0,
-  },
-  modeTab: {
-    paddingVertical: Spacing['2'],
-    paddingHorizontal: Spacing['4'],
-    borderBottomWidth: 2,
-  },
-  modeTabText: {
-    fontSize: 13,
-    letterSpacing: 0.3,
-  },
+  doneButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
+  saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
+  modeSelector: { marginHorizontal: Spacing['6'], marginBottom: Spacing['2'] },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['6'],
-    paddingBottom: 300,
+    paddingBottom: KEYBOARD_CLEARANCE,
   },
   scriptureAnchor: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing['6'],
-    borderRadius: Radius.md,
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['3'],
+    alignSelf: 'flex-start',
+    gap: Spacing['1'],
+    minHeight: 44,
+    marginBottom: Spacing['2'],
   },
   scriptureAnchorText: {
-    flex: 1,
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: FontSize.sm,
-    lineHeight: 20,
+    flexShrink: 1,
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
   },
   freewriteTitle: {
     fontFamily: FontFamily.display,
-    // Rescaled from 30 (ex-FontSize['3xl']) for the display serif's larger optical size.
+    // Rescaled from 30 (ex-FontSize.headline) for the display serif's larger optical size.
     // "What's stirring?" is short enough not to wrap at common widths.
-    fontSize: 27,
-    letterSpacing: -0.15,
-    marginBottom: Spacing['8'],
+    fontSize: FontSize.headline,
+    letterSpacing: Tracking.snug,
   },
   freewriteInput: {
-    minHeight: 160,
+    minHeight: 120,
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 26,
+    lineHeight: Leading[26],
     paddingTop: 0,
   },
-  deeperButtonWrapper: {
-    marginTop: Spacing['6'],
-  },
-  deeperButton: {
+  writingActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing['2'],
-    paddingVertical: 14,
-    paddingHorizontal: Spacing['6'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    backgroundColor: 'transparent',
-    alignSelf: 'center',
-  },
-  deeperButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
   errorWrapper: {
     marginTop: Spacing['6'],
     alignItems: 'center',
-  },
-  errorText: {
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
-    textAlign: 'center',
   },
   deeperPromptsSection: {
     marginTop: Spacing['8'],
@@ -1558,58 +1480,52 @@ const jStyles = StyleSheet.create({
     fontSize: FontSize.xs,
   },
   questionItem: {
-    marginBottom: 14,
+    marginBottom: Spacing['3.5'],
   },
   questionRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   questionIconWrapper: {
-    marginTop: 3,
+    marginTop: Spacing[1],
   },
   questionText: {
     flex: 1,
     fontFamily: FontFamily.bodyItalic,
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
   },
   questionInputWrapper: {
-    marginLeft: 26,
-    marginTop: 10,
+    marginLeft: Spacing[7],
+    marginTop: Spacing['2.5'],
   },
   questionInputCard: {
     borderRadius: Radius.md,
     borderWidth: 1,
-    padding: 14,
-  },
-  questionInputPromptHint: {
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 8,
+    padding: Spacing['3.5'],
   },
   questionTextInput: {
     minHeight: 80,
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     padding: 0,
   },
   questionPreview: {
     marginLeft: Spacing['10'],
-    marginTop: 6,
+    marginTop: Spacing['1.5'],
   },
   questionPreviewText: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
   },
   soapSectionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: Spacing['3'],
-    paddingHorizontal: 14,
+    paddingHorizontal: Spacing['3.5'],
     borderRadius: Radius.md,
     borderWidth: 1,
   },
@@ -1628,42 +1544,42 @@ const jStyles = StyleSheet.create({
   soapSectionLabel: {
     flex: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
   },
   soapExpandedWrapper: {
-    marginTop: 10,
-    paddingHorizontal: 4,
+    marginTop: Spacing['2.5'],
+    paddingHorizontal: Spacing[1],
   },
   soapInputCard: {
     borderRadius: Radius.md,
     borderWidth: 1,
-    padding: 14,
+    padding: Spacing['3.5'],
   },
   soapTextInput: {
     minHeight: 100,
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     padding: 0,
   },
   soapPreview: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-    marginLeft: 54,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
+    marginTop: Spacing['1.5'],
+    marginLeft: Spacing[14],
     marginRight: Spacing['2'],
   },
   prayerItemWrapper: {
-    marginBottom: 10,
+    marginBottom: Spacing['2.5'],
   },
   prayerItemButton: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 10,
+    gap: Spacing['2.5'],
+    paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['3'],
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     borderWidth: 1,
   },
   // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
@@ -1671,10 +1587,10 @@ const jStyles = StyleSheet.create({
     flex: 1,
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
   },
   prayerInputMargin: {
-    marginTop: 4,
+    marginTop: Spacing[1],
   },
   prayerInputCard: {
     borderRadius: Radius.md,
@@ -1686,19 +1602,8 @@ const jStyles = StyleSheet.create({
     minHeight: 44,
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
     padding: 0,
-  },
-  prayerSubmitButton: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  prayerCancelButton: {
-    alignSelf: 'center',
-    marginTop: Spacing['2'],
   },
   prayerCancelText: {
     fontFamily: FontFamily.ui,
@@ -1707,23 +1612,13 @@ const jStyles = StyleSheet.create({
   addPrayerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    minHeight: 44,
     gap: Spacing['1.5'],
-    paddingVertical: Spacing['3'],
     marginTop: Spacing['1'],
   },
   addPrayerText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-  },
-  bottomHint: {
-    paddingHorizontal: Spacing['6'],
-    paddingBottom: Spacing['6'],
-    alignItems: 'center',
-  },
-  bottomHintText: {
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
-    textAlign: 'center',
+    fontSize: FontSize.footnote,
   },
 });

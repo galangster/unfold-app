@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { TomorrowPreview } from '../TomorrowPreview';
 
 jest.mock('@/components/icons', () => ({
@@ -41,7 +41,7 @@ describe('TomorrowPreview', () => {
     const teaserStyle = StyleSheet.flatten(tree!.root.findByProps({ testID: 'tomorrow-teaser' }).props.style);
     expect(rowStyle.alignSelf).toBe('flex-start');
     expect(labelStyle.fontFamily).toBe(FontFamily.ui);
-    expect(labelStyle.fontSize).toBe(11);
+    expect(labelStyle.fontSize).toBe(FontSize.xs);
     expect(labelStyle.textAlign).toBe('left');
     expect(titleStyle.fontFamily).toBe(FontFamily.display);
     expect(titleStyle.textAlign).toBe('left');

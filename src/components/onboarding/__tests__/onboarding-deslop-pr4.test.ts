@@ -22,19 +22,22 @@ describe('PR4 onboarding de-slop', () => {
   describe('#17 — one advance-affordance language', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    it('renders the top-right advance control as an accent-filled primary pill (not grey chrome)', () => {
-      // The single primary-advance vocabulary: an accent-filled pill with
-      // light text, gated on shouldShowOnboardingTopContinue.
-      const block = source.slice(
-        source.indexOf('shouldShowOnboardingTopContinue({ canProceed: canProceed()'),
-      );
-      const advanceControl = block.slice(0, block.indexOf('<View style={{ width: 40, height: 40 }} />'));
+    it('renders one accent-filled Continue under the step, within reach of the thumb', () => {
+      const bar = source.slice(source.indexOf('{canStepShowContinue(step.type, step.id) ? ('));
+      const advanceControl = bar.slice(0, bar.indexOf('</KeyboardStickyView>'));
 
-      expect(advanceControl).toContain('backgroundColor: colors.accent');
-      expect(advanceControl).toContain('color: colors.background');
-      expect(advanceControl).toContain('accessibilityRole="button"');
+      // The shared Button's primary variant owns the fill, ink and role.
+      expect(advanceControl).toContain('<Button');
+      expect(advanceControl).toContain('size="lg"');
+      expect(advanceControl).toContain("variant={isOptionalAndEmpty ? 'ghost' : 'primary'}");
+      expect(advanceControl).toContain('quiet={isOptionalAndEmpty}');
+      expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
       // It must still be one control that says Continue / Create.
-      expect(advanceControl).toContain("{isLastStep ? 'Create' : 'Continue'}");
+      expect(advanceControl).toContain("isLastStep ? 'Create my series' : 'Continue'}");
+      // It follows the step content, so it is read and reached after the question.
+      expect(source.indexOf('{canStepShowContinue(step.type, step.id) ? (')).toBeGreaterThan(
+        source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),
+      );
     });
 
     it('keeps the cinematic "tap anywhere" affordance intact (brief §4 #5)', () => {
@@ -45,24 +48,25 @@ describe('PR4 onboarding de-slop', () => {
   describe('#18 — one selection-state vocabulary', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    it('uses a single accent tint for selected option surfaces (aligned with chips at 0.18)', () => {
-      expect(source).toContain('const selectedAccentSurface = (accent: string, opacity = 0.18)');
+    it('uses a single accent tint for selected option surfaces (light enough to hold 4.5:1 for accent titles)', () => {
+      expect(readSource('src/constants/contrast.ts')).toContain('selectedAccentSurface = (accent: string) => alpha(accent, 0.1)');
     });
 
     it('turns selected option-card titles to the accent (accent border + tinted fill + accent text)', () => {
       // Every selected option title resolves to colors.accent.
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{opt.label}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{type.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{subject.name}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }}>{option.label}');
-      expect(source).toContain('color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}');
+      expect(readSource('src/components/ui/OptionCard.tsx')).toContain('{ color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}');
+      // Study types, books, characters, times and lengths all use that card.
+      expect(source.match(/<OptionCard/g)!.length).toBeGreaterThanOrEqual(7);
+      expect(readSource('src/components/onboarding/StudyBookList.tsx')).toContain('<OptionCard');
       // No selected option title is left on the neutral text color.
       expect(source).not.toContain('color: colors.text }}>{opt.label}');
     });
 
     it('keeps chip controls on accent text + accent border when selected', () => {
       const multiSelect = readSource('src/components/onboarding/MultiSelectPills.tsx');
-      expect(multiSelect).toContain('color: isSelected ? colors.accent : colors.text');
+      expect(multiSelect).toContain('variant="answer"');
+      const chip = readSource('src/components/ui/Chip.tsx');
+      expect(chip).toContain("case 'answer':\n        return selected ? colors.accent : colors.text;");
     });
   });
 

@@ -1,5 +1,5 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
-import { Appearance, Pressable, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
+import { Appearance, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { logBugError } from '@/lib/bug-logger';
 import {
@@ -10,9 +10,11 @@ import {
 } from '@/lib/crash-marker';
 import { performFullLocalReset } from '@/lib/full-reset';
 import { addAppBreadcrumb } from '@/lib/sentry';
+import { useUnfoldStore, type ThemeMode } from '@/lib/store';
 import { DarkColors, LightColors, type ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { RecoveryButton } from '@/components/RecoveryButton';
 import { Spacing } from '@/constants/spacing';
 
 /** Boundary resets that may end in another catch before "Go to Today" is offered. */
@@ -47,7 +49,17 @@ interface State {
   resetFailed: boolean;
 }
 
-/** The theme provider lives inside the boundary, so the fallback follows the system scheme. */
+/**
+ * The theme provider lives inside the boundary, so the fallback reads the
+ * reader's saved choice itself. Dark is the app's default, as in ThemeProvider.
+ */
+export function resolveBoundaryScheme(
+  themeMode: ThemeMode | null | undefined,
+  system: ColorSchemeName | null | undefined,
+): ColorSchemeName | null | undefined {
+  return themeMode === 'system' ? system : themeMode ?? 'dark';
+}
+
 export function resolveBoundaryColors(scheme: ColorSchemeName | null | undefined): ColorTheme {
   return scheme === 'light' ? LightColors : DarkColors;
 }
@@ -65,53 +77,13 @@ function readSystemColorScheme(): ColorSchemeName | null | undefined {
   }
 }
 
-interface BoundaryButtonProps {
-  label: string;
-  onPress: () => void;
-  colors: ColorTheme;
-  testID: string;
-  primary?: boolean;
-  subtle?: boolean;
-  disabled?: boolean;
-}
-
-// Pressable with a style callback: no state writes during the press. A
-// setState in onPressIn/onPressOut re-rendered mid-press and dropped the
-// responder on react-native-web, so onPress never fired. Plain RN Pressable
-// also needs no GestureHandlerRootView, which lives inside the boundary.
-function BoundaryButton({
-  label,
-  onPress,
-  colors,
-  testID,
-  primary = false,
-  subtle = false,
-  disabled = false,
-}: BoundaryButtonProps) {
-  const textColor = subtle ? colors.textMuted : primary ? colors.accent : colors.text;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      testID={testID}
-      hitSlop={8}
-      style={({ pressed }) => [
-        styles.button,
-        subtle
-          ? styles.buttonSubtle
-          : {
-              backgroundColor: pressed ? colors.buttonBackgroundPressed : colors.buttonBackground,
-              borderColor: primary ? colors.accent : pressed ? colors.borderFocused : colors.border,
-            },
-        disabled ? styles.buttonDisabled : null,
-      ]}
-    >
-      <Text style={[styles.buttonText, { color: textColor }]}>{label}</Text>
-    </Pressable>
-  );
+/** The store itself may be what crashed, so a failed read falls back to the default. */
+function readThemeMode(): ThemeMode | undefined {
+  try {
+    return useUnfoldStore.getState().user?.themeMode;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -235,7 +207,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return null;
     return (
       <>
-        <BoundaryButton
+        <RecoveryButton
           label={showDetails ? 'Hide details' : 'Details'}
           onPress={this.handleToggleDetails}
           colors={colors}
@@ -245,7 +217,7 @@ export class ErrorBoundary extends Component<Props, State> {
         {showDetails && (
           <Text
             selectable
-            style={[styles.errorDetail, { color: colors.textSubtle }]}
+            style={[styles.errorDetail, { color: colors.textMuted }]}
             testID="error-boundary-details"
           >
             {`${error.name}: ${error.message}`}
@@ -266,7 +238,7 @@ export class ErrorBoundary extends Component<Props, State> {
             : 'This screen ran into a problem. Trying again usually clears it.'}
         </Text>
         {offerHome && (
-          <BoundaryButton
+          <RecoveryButton
             label="Go to Today"
             onPress={this.handleNavigateHome}
             colors={colors}
@@ -274,8 +246,8 @@ export class ErrorBoundary extends Component<Props, State> {
             testID="error-boundary-home"
           />
         )}
-        <BoundaryButton
-          label="Try Again"
+        <RecoveryButton
+          label="Try again"
           onPress={this.handleRetry}
           colors={colors}
           primary={!offerHome}
@@ -311,7 +283,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 The reset didn't finish. Please try again, or reinstall Unfold.
               </Text>
             )}
-            <BoundaryButton
+            <RecoveryButton
               label={resetting ? 'Resetting…' : 'Reset and start fresh'}
               onPress={this.handleConfirmReset}
               colors={colors}
@@ -319,7 +291,7 @@ export class ErrorBoundary extends Component<Props, State> {
               disabled={resetting}
               testID="error-boundary-reset-confirm"
             />
-            <BoundaryButton
+            <RecoveryButton
               label="Keep my data"
               onPress={this.handleCancelReset}
               colors={colors}
@@ -329,14 +301,14 @@ export class ErrorBoundary extends Component<Props, State> {
           </View>
         ) : (
           <>
-            <BoundaryButton
-              label="Try Again"
+            <RecoveryButton
+              label="Try again"
               onPress={this.handleContinue}
               colors={colors}
               primary
               testID="error-boundary-recovery-retry"
             />
-            <BoundaryButton
+            <RecoveryButton
               label="Reset local data"
               onPress={this.handleAskReset}
               colors={colors}
@@ -354,7 +326,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return <Fragment key={this.state.subtreeKey}>{this.props.children}</Fragment>;
     }
 
-    const colors = resolveBoundaryColors(readSystemColorScheme());
+    const colors = resolveBoundaryColors(
+      resolveBoundaryScheme(readThemeMode(), readSystemColorScheme()),
+    );
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} testID="error-boundary-fallback">
         <View style={styles.content}>
@@ -383,20 +357,20 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['8'],
-    letterSpacing: 2,
+    letterSpacing: Tracking.label,
   },
   iconContainer: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['6'],
   },
   icon: {
-    fontSize: 28,
+    fontSize: FontSize.headline,
   },
   title: {
     fontFamily: FontFamily.uiSemiBold,
@@ -406,9 +380,9 @@ const styles = StyleSheet.create({
   },
   message: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
   },
   confirmBlock: {
@@ -422,32 +396,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   errorDetail: {
-    fontFamily: FontFamily.mono,
-    fontSize: FontSize.xs,
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.xs, lineHeight: Leading[16],
     textAlign: 'center',
     marginTop: Spacing['2'],
     paddingHorizontal: Spacing['4'],
-  },
-  button: {
-    minWidth: 220,
-    alignItems: 'center',
-    paddingVertical: Spacing['4'],
-    paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    marginTop: Spacing['3'],
-  },
-  buttonSubtle: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    paddingVertical: Spacing['2'],
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
   },
 });
 

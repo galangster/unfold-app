@@ -3,7 +3,6 @@ import { View, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-n
 import { AppText as Text } from '@/components/ui/AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   clamp,
   interpolate,
   useAnimatedStyle,
@@ -12,12 +11,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
+import { actionsRestOpen } from '@/components/ui/swipe-motion';
 
 const ACTION_WIDTH = 72;
-const TIMING_CONFIG = { duration: Duration.normal, easing: Easing.out(Easing.cubic) };
+const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
 
 interface SwipeToDeleteRowProps {
   children: ReactNode;
@@ -85,7 +88,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
           translateX.value = clamp(contextX.value + e.translationX, -actionWidth, 0);
         })
         .onEnd((e) => {
-          const open = translateX.value < -snapThreshold || e.velocityX < -500;
+          const open = actionsRestOpen(translateX.value, e.velocityX, snapThreshold);
           translateX.value = withTiming(open ? -actionWidth : 0, TIMING_CONFIG);
         }),
     [contextX, translateX, snapThreshold, actionWidth],
@@ -113,15 +116,15 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
         <Animated.View style={[styles.actions, { width: actionWidth }, actionStyle]}>
           <TouchableOpacity
             onPress={handleDelete}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${accessibilityLabel}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
-              <TrashIcon size={17} color={isDark ? '#FFFFFF' : colors.backgroundPure} weight="regular" />
+              <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight="regular" />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.textSubtle }]}>Remove</Text>
+            <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Remove</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -162,20 +165,20 @@ const styles = StyleSheet.create({
   actionButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 4,
+    gap: Spacing['1.5'],
+    paddingVertical: Spacing[1],
   },
   actionCircle: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
     textAlign: 'center',
   },
 });

@@ -1,16 +1,29 @@
 /** @jsxImportSource react */
 import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { ClockIcon, MusicNotesIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
+import { useSideRail } from '@/hooks/useSideRail';
 import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
+import { PressScale } from '@/components/ui/PressScale';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 
-export function AmbientMusicEntry() {
+export function AmbientMusicEntry({ placement = 'header' }: {
+  /**
+   * `header` steps aside where the side rail holds the entry, and shows the clock
+   * only while a timer runs: the music sheet has the Timer row for starting one.
+   * `rail` and `floating` always show both.
+   */
+  placement?: 'header' | 'rail' | 'floating';
+}) {
   const { colors } = useTheme();
+  const sideRail = useSideRail();
+  const inRail = placement === 'rail';
+  const elsewhere = placement === 'header' && sideRail !== null;
   const focused = useIsFocused();
   const status = useAmbientAudioState((state) => state.status);
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
@@ -23,32 +36,37 @@ export function AmbientMusicEntry() {
   const timerRef = useRef<View>(null);
   const playing = status === 'playing';
   const timerRunning = timerStatus === 'running';
+  const showTimer = timerRunning || placement !== 'header';
 
   useEffect(() => {
-    if (!focused) return;
+    if (!focused || elsewhere) return;
     registerEntry(musicRef);
     return () => {
       if (useAmbientSoundChrome.getState().returnFocusRef === musicRef) registerEntry(null);
     };
-  }, [focused, registerEntry]);
+  }, [elsewhere, focused, registerEntry]);
+
+  if (elsewhere) return null;
 
   return (
-    <View style={styles.headerActions}>
-      <Pressable
+    <View style={inRail ? styles.railActions : styles.headerActions}>
+      <PressScale
+        activeOpacity={PressOpacity.default}
         ref={musicRef}
         testID="ambient-sound-open"
         onPress={() => openSheet('sounds', musicRef)}
         accessibilityRole="button"
-        accessibilityLabel={playing ? 'Music playing. Change music' : 'Open music'}
-        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        accessibilityLabel={playing ? 'Music playing. Change music' : showTimer ? 'Open music' : 'Open music and timer'}
+        style={styles.iconButton}
       >
         <MusicNotesIcon
-          size={19}
+          size={IconSize.xl}
           color={playing ? colors.accent : colors.text}
           weight={playing ? 'fill' : 'light'}
         />
-      </Pressable>
-      <Pressable
+      </PressScale>
+      {showTimer ? <PressScale
+        activeOpacity={PressOpacity.default}
         ref={timerRef}
         testID="ambient-timer-open"
         onPress={() => openSheet('timer', timerRef)}
@@ -58,52 +76,55 @@ export function AmbientMusicEntry() {
             ? `${formatAmbientRemaining(remainingSeconds)} remaining. Change timer`
             : 'Set a timer'
         }
-        style={({ pressed }) => [styles.timerButton, pressed && styles.pressed]}
+        style={[styles.timerButton, inRail && styles.railTimer]}
       >
         <ClockIcon
-          size={18}
+          size={IconSize.lg}
           color={timerRunning ? colors.accent : colors.text}
           weight="light"
         />
-        <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
-          <AmbientText
-            style={[styles.timerLabel, styles.countdownReserve]}
-            importantForAccessibility="no"
-            accessibilityElementsHidden
-          >
-            30:00
-          </AmbientText>
-          {timerRunning ? (
-            <AmbientText style={[styles.timerLabel, styles.countdownValue, { color: colors.accent }]}>
-              {formatAmbientRemaining(remainingSeconds)}
+        {!inRail || timerRunning ? (
+          <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
+            <AmbientText
+              style={[styles.timerLabel, styles.countdownReserve]}
+              importantForAccessibility="no"
+              accessibilityElementsHidden
+            >
+              30:00
             </AmbientText>
-          ) : null}
-        </View>
-      </Pressable>
+            {timerRunning ? (
+              <AmbientText style={[styles.timerLabel, styles.countdownValue, { color: colors.accent }]}>
+                {formatAmbientRemaining(remainingSeconds)}
+              </AmbientText>
+            ) : null}
+          </View>
+        ) : null}
+      </PressScale> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center' },
+  railActions: { alignSelf: 'stretch' },
+  railTimer: { flexDirection: 'column', justifyContent: 'center', gap: 0 },
   iconButton: {
     minWidth: 44,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: Spacing['1.5'],
   },
   timerButton: {
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: 6,
+    paddingHorizontal: Spacing['1.5'],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   countdownSlot: { justifyContent: 'center' },
-  timerLabel: { fontFamily: FontFamily.ui, fontSize: 12, fontVariant: ['tabular-nums'] },
+  timerLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   countdownReserve: { color: 'transparent' },
   countdownValue: { position: 'absolute', left: 0, right: 0 },
-  pressed: { opacity: 0.65 },
 });

@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Spacing } from '@/constants/spacing';
 
 interface SparkleBurstProps {
   trigger: boolean;
@@ -134,8 +135,8 @@ const SparkleParticle = React.memo(function SparkleParticle({ particle, color, t
           position: 'absolute',
           width: 10,
           height: 10,
-          marginLeft: -5,
-          marginTop: -5,
+          marginLeft: -Spacing['1.5'],
+          marginTop: -Spacing['1.5'],
         },
         animatedStyle,
       ]}

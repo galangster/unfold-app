@@ -1,12 +1,14 @@
 import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
-import { RichMessageText, VERSE_PILL_PAD } from '../RichMessageText';
+import { Typography } from '@/constants/typography';
+import { RichMessageText, splitQuoteReference, VERSE_PILL_PAD } from '../RichMessageText';
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('@/lib/theme', () => ({
-  useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE' } }),
+  useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE', textMuted: '#999' } }),
 }));
 
 /** Every string leaf in render order — the text a reader would actually see. */
@@ -61,6 +63,8 @@ describe('RichMessageText verse pills', () => {
     // cramped 1x \u2014 the earlier padding-only fix did nothing for tap comfort
     // since nested Text ignores padding on iOS/Android.
     expect(pill.props.style.lineHeight).toBeGreaterThan(pill.props.style.fontSize * 1.4);
+    // The same as the text around it, so lines with a reference are not taller.
+    expect(pill.props.style.lineHeight).toBe(Typography.bodyRelaxed.lineHeight);
   });
 
   it('renders Acts 5-7 as a single chapter-range pill', () => {
@@ -123,6 +127,17 @@ describe('RichMessageText list items', () => {
     expect(instanceVisibleText(item5)).not.toContain('does that mean you chose wrong?');
   });
 
+  it('gives the marker its own column so wrapped lines align with the words', () => {
+    const tree = render('- First thing\n- Second thing');
+    const bullets = tree.root.findAllByType(Text).filter((node: any) => node.props.children === '\u2022');
+    expect(bullets).toHaveLength(2);
+    // The bullet is decoration. A number is read out.
+    expect(bullets[0].props.accessibilityElementsHidden).toBe(true);
+    const numbered = render('1. First thing');
+    const number = numbered.root.findAllByType(Text).find((node: any) => node.props.children === '1.');
+    expect(number.props.accessibilityElementsHidden).toBe(false);
+  });
+
   it('does not reintroduce ** on the stable Jordan list', () => {
     const tree = render(
       [
@@ -132,5 +147,49 @@ describe('RichMessageText list items', () => {
       ].join('\n'),
     );
     expect(visibleText(tree.toJSON())).not.toContain('*');
+  });
+});
+
+describe('RichMessageText headings and quotes', () => {
+  it('opens a passage named in a heading, with no brackets around it', () => {
+    const tree = render('## Read [Psalm 13] first');
+    const pill = tree.root.findAllByType(Text).find((node: any) => node.props.accessibilityRole === 'button');
+    expect(pill.props.accessibilityLabel).toBe('Open Psalm 13');
+    expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe('Read Psalm 13 first');
+  });
+
+  it('shows a quoted verse without its marks', () => {
+    const tree = render('> You are the God who sees me.\n> — [Genesis 16:13]');
+    expect(visibleText(tree.toJSON())).not.toMatch(/[>[\]]/);
+  });
+
+  it('sets a quoted verse in the reading font, with its reference to tap underneath', () => {
+    const onVersePress = jest.fn();
+    let tree: any;
+    act(() => {
+      tree = renderer.create(
+        <RichMessageText text={'> You are the God who sees me.\n> — [Genesis 16:13]'} onVersePress={onVersePress} />,
+      );
+    });
+    const words = tree.root
+      .findAllByType(Text)
+      .find((node: any) => node.props.style?.fontFamily === 'ReaderSerif');
+    expect(instanceVisibleText(words)).toBe('You are the God who sees me.');
+    act(() => {
+      tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Open Genesis 16:13' && node.props.onPress)[0].props.onPress();
+    });
+    expect(onVersePress).toHaveBeenCalledWith('Genesis 16:13');
+  });
+
+  it.each([
+    ['Be still. — [Psalm 46:10]', 'Be still.', 'Psalm 46:10'],
+    ['Be still. (Psalm 46:10)', 'Be still.', 'Psalm 46:10'],
+    ['Be still.\nPsalm 46:10', 'Be still.', 'Psalm 46:10'],
+    ['I keep going back to [Psalm 46:10]', 'I keep going back to [Psalm 46:10]', undefined],
+    ['[Psalm 46:10] says to be still.', '[Psalm 46:10] says to be still.', undefined],
+    ['— [Psalm 46:10]', '— [Psalm 46:10]', undefined],
+    ['Lord, make me an instrument.', 'Lord, make me an instrument.', undefined],
+  ])('takes only a closing reference out of a quote: %s', (text, words, reference) => {
+    expect(splitQuoteReference(text)).toEqual(reference ? { words, reference } : { words });
   });
 });

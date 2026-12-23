@@ -16,9 +16,21 @@ const mockAddBookmark = jest.fn();
 const mockRemoveBookmark = jest.fn();
 const mockRouterPush = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
+}));
+jest.mock('@/components/ui/Sheet', () => {
+  const { Modal } = require('react-native');
+  return {
+    Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode) }) => (
+      <Modal visible={visible}>{typeof children === 'function' ? children(onClose) : children}</Modal>
+    ),
+  };
+});
+
 jest.mock('@/lib/bible-api', () => ({
   fetchVerse: (...args: unknown[]) => mockFetchVerse(...args),
-  fetchVerseLocal: (...args: unknown[]) => mockFetchVerseLocal(...args),
+  fetchCitationLocal: (...args: unknown[]) => mockFetchVerseLocal(...args),
   fetchCommentary: (...args: unknown[]) => mockFetchCommentary(...args),
 }));
 
@@ -43,8 +55,13 @@ const mockStoreState = {
   removeBookmark: mockRemoveBookmark,
 };
 
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -69,35 +86,9 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    body: 'Body',
-    ui: 'System',
-    uiMedium: 'System-Medium',
-    uiSemiBold: 'System-Semibold',
-  },
-  FontSize: { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '4xl': 36 },
-  LineHeight: { tight: 1.2, normal: 1.5 },
-}));
-
-jest.mock('@/constants/radius', () => ({
-  Radius: { md: 12, lg: 16, '2xl': 28 },
-}));
-
-jest.mock('@/constants/spacing', () => ({
-  Spacing: {
-    '2': 8,
-    '3': 12,
-    '4': 16,
-    '5': 20,
-    '8': 32,
-    '10': 40,
-    '12': 48,
-  },
-}));
-
 jest.mock('@/constants/animations', () => ({
-  Duration: { fast: 120, normal: 220 },
+  SpringConfig: { smooth: { duration: 340, dampingRatio: 1 } },
+  Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
 
@@ -126,7 +117,7 @@ jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   const makePan = () => {
     const gesture: Record<string, jest.Mock> = {};
-    ['activeOffsetY', 'failOffsetX', 'onUpdate', 'onEnd'].forEach((name) => {
+    ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd'].forEach((name) => {
       gesture[name] = jest.fn(() => gesture);
     });
     return gesture;
@@ -157,15 +148,6 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn(),
-}));
-
-jest.mock('@/lib/bible-constants', () => ({
-  BIBLE_BOOKS: [{ id: 43, name: 'John' }],
-  referenceToRoute: (reference: string) => {
-    const match = reference.match(/^John\s+(\d+)(?::(\d+))?/);
-    if (!match) return null;
-    return { bookId: 43, chapter: parseInt(match[1], 10), verse: match[2] ? parseInt(match[2], 10) : undefined };
-  },
 }));
 
 const verseResult = {
@@ -339,6 +321,53 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(content).toContain('Explain this passage');
     expect(content).toContain('Read in Bible');
   }, 15000);
+
+  it('offers a retry when a passage fails to load, and shows it once the retry works', async () => {
+    mockFetchVerseLocal.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      reference: 'Psalm 13:1',
+      text: 'How long, O LORD?',
+      translation: 'kjv',
+    });
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Psalm 13:1" onClose={jest.fn()} />);
+    });
+    const retry = () => tree.root.findAll((node: any) => node.props.label === 'Try again' && node.props.onPress);
+    expect(retry()).toHaveLength(1);
+
+    await act(async () => {
+      retry()[0].props.onPress();
+    });
+    expect(mockFetchVerseLocal).toHaveBeenCalledTimes(2);
+    expect(retry()).toHaveLength(0);
+    expect(JSON.stringify(tree.toJSON())).toContain('How long, O LORD?');
+    act(() => tree.unmount());
+  });
+
+  it('sends a passage of many chapters to the Bible instead of loading it', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Genesis 37-50" onClose={jest.fn()} />);
+    });
+    expect(mockFetchVerseLocal).not.toHaveBeenCalled();
+    expect(mockFetchVerse).not.toHaveBeenCalled();
+    expect(textContent(tree)).toContain('This is a longer passage.');
+    expect(textContent(tree)).not.toContain('Check your connection');
+    expect(textContent(tree)).toContain('Read in Bible');
+    act(() => tree.unmount());
+  });
+
+  it('still offers the Bible when the passage fails to load', async () => {
+    mockFetchVerseLocal.mockResolvedValueOnce(null);
+    mockFetchVerse.mockResolvedValueOnce(null);
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<ScriptureTapSheet visible reference="Matthew 5:3, 5" onClose={jest.fn()} />);
+    });
+    expect(textContent(tree)).toContain('Check your connection');
+    expect(textContent(tree)).toContain('Read in Bible');
+    act(() => tree.unmount());
+  });
 
   it('shows Save despite another bookmark on the day and saves the displayed translation', async () => {
     mockStoreState.bookmarks.push({
@@ -598,12 +627,12 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(source).toContain('react-native-gesture-handler');
     expect(source).toContain('GestureHandlerRootView');
     expect(source).toContain('GestureDetector');
-    expect(source).toContain('Gesture.Pan()');
+    expect(source).toContain('useSheetDrag(motion, dismiss, { verticalOnly: true })');
     expect(source).toContain('testID="scripture-sheet-swipe-dismiss-region"');
-    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetAnimatedStyle,/);
-    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetAnimatedStyle,/s);
+    // One thing moves the sheet: its shared motion, not a layout animation as well.
+    expect(source).toMatch(/style=\{\[s\.sheetShell, placement\]\}[\s\S]*style=\{\[s\.sheet, elevated\('sheet', isDark\), sheetMotionStyle,/);
+    expect(source).not.toContain('entering={');
     expect(source).toMatch(/<GestureDetector gesture=\{panGesture\}>[\s\S]*scripture-sheet-swipe-dismiss-region[\s\S]*<\/GestureDetector>[\s\S]*<ScrollView/);
-    expect(source).toMatch(/translationY > SWIPE_DISMISS_THRESHOLD \|\| e\.velocityY > SWIPE_DISMISS_VELOCITY/);
   });
 });
 

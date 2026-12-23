@@ -15,6 +15,8 @@ jest.mock('react-native-reanimated', () => {
       linear: easingFn,
       ease: easingFn,
       bezier: () => easingFn,
+      in: () => easingFn,
+      out: () => easingFn,
       inOut: () => easingFn,
     },
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },

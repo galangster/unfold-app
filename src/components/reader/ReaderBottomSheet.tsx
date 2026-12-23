@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useMemo } from 'react';
+import { ReactNode, useCallback } from 'react';
 import {
   Modal,
   ScrollView,
@@ -7,22 +7,22 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  runOnJS,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Typography } from '@/constants/typography';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
+import { XIcon } from '@/components/icons';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { adaptiveSheetPlacement, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
+import { Fixed } from '@/constants/colors';
+import { elevated } from '@/constants/shadows';
 
 export interface ReaderBottomSheetProps {
   visible: boolean;
@@ -36,18 +36,9 @@ export interface ReaderBottomSheetProps {
   accessibilityLabel?: string;
 }
 
-const DISMISS_TRANSLATE_Y = 520;
-const DISMISS_DISTANCE = 72;
-const DISMISS_VELOCITY = 700;
-const ENTER_OFFSET = 36;
-const EXIT_DURATION = 180;
-const SHEET_TIMING = {
-  duration: Duration.normal,
-  easing: Easing.out(Easing.cubic),
-};
-
 export function ReaderBottomSheet({
   visible,
+  title,
   onClose,
   children,
   footer,
@@ -56,7 +47,7 @@ export function ReaderBottomSheet({
   testID,
   accessibilityLabel = 'Reader preferences',
 }: ReaderBottomSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight, width: windowWidth, fontScale } = useWindowDimensions();
   const sheetPlacement = adaptiveSheetPlacement(
@@ -69,55 +60,10 @@ export function ReaderBottomSheet({
     }),
   );
   const reducedMotion = useReducedMotion();
-  const translateY = useSharedValue(reducedMotion ? 0 : ENTER_OFFSET);
-
-  useEffect(() => {
-    if (!visible) return;
-    translateY.value = reducedMotion ? 0 : ENTER_OFFSET;
-    translateY.value = withTiming(0, SHEET_TIMING);
-  }, [visible, reducedMotion, translateY]);
-
-  const closeSheet = useCallback(() => {
-    if (reducedMotion) {
-      onClose();
-      return;
-    }
-
-    translateY.value = withTiming(
-      DISMISS_TRANSLATE_Y,
-      { duration: EXIT_DURATION, easing: Easing.out(Easing.cubic) },
-      () => {
-        runOnJS(onClose)();
-      },
-    );
-  }, [onClose, reducedMotion, translateY]);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetY([-8, 8])
-        .failOffsetX([-28, 28])
-        .onUpdate((event) => {
-          // Down-drag tracks 1:1 toward dismissal; up-drag past the rest
-          // position gets rubber-band resistance so the sheet feels elastic
-          // instead of stiff/locked (matches the app's standard Sheet).
-          translateY.value =
-            event.translationY > 0 ? event.translationY : event.translationY * 0.2;
-        })
-        .onEnd((event) => {
-          if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
-            runOnJS(closeSheet)();
-            return;
-          }
-
-          translateY.value = withTiming(0, SHEET_TIMING);
-        }),
-    [closeSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const motion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = motion;
+  const closeSheet = useCallback(() => slideOut(onClose), [onClose, slideOut]);
+  const panGesture = useSheetDrag(motion, closeSheet, { verticalOnly: true });
 
   if (!visible) return null;
 
@@ -149,10 +95,11 @@ export function ReaderBottomSheet({
             dismiss via onAccessibilityEscape (two-finger scrub). Flows should
             dismiss by swiping reader-bottom-sheet-grabber down — swiping the
             surface itself just scrolls the sheet's ScrollView. */}
+        <SheetScrim motion={motion} />
         <TouchableOpacity
           testID="reader-bottom-sheet-backdrop"
           style={styles.backdrop}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={closeSheet}
           accessibilityRole="button"
           accessibilityLabel="Close reader preferences"
@@ -160,20 +107,20 @@ export function ReaderBottomSheet({
 
         <Animated.View
           testID="reader-bottom-sheet-surface"
+          onLayout={motion.onSheetLayout}
           accessibilityLabel={accessibilityLabel}
           accessibilityViewIsModal
           onAccessibilityEscape={closeSheet}
           style={[
-            styles.surface,
-            sheetAnimatedStyle,
+            styles.surface, elevated('sheet', isDark),
+            sheetMotionStyle,
             {
               maxHeight,
               left: sheetPlacement.left,
               width: sheetPlacement.width,
               bottom: 0,
               backgroundColor: sheetBackground,
-              borderColor: colors.border,
-              shadowColor: '#000',
+              shadowColor: Fixed.black,
             },
           ]}
         >
@@ -185,6 +132,22 @@ export function ReaderBottomSheet({
               accessibilityLabel="Swipe down to close reader preferences"
             />
           </GestureDetector>
+
+          {title ? (
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+              <PressScale
+                testID="reader-bottom-sheet-close"
+                activeOpacity={PressOpacity.default}
+                onPress={closeSheet}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                style={styles.closeButton}
+              >
+                <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+              </PressScale>
+            </View>
+          ) : null}
 
           <ScrollView
             testID={testID}
@@ -210,7 +173,6 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.36)',
   },
   surface: {
     position: 'absolute',
@@ -220,21 +182,34 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.20,
-    shadowRadius: 24,
-    elevation: 18,
   },
   dragRegion: {
+    paddingHorizontal: Spacing['6'],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing['3'],
     paddingHorizontal: Spacing['5'],
+    marginBottom: Spacing['2'],
+  },
+  title: { ...Typography.sheetTitle, flexShrink: 1 },
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
   content: {
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingBottom: Spacing['5'],
   },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingVertical: Spacing['4'],
   },
 });

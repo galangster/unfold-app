@@ -1,26 +1,30 @@
 import { useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, type TextProps } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { View, ScrollView, type TextProps } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
-  CaretLeftIcon,
   CheckCircleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
+import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
+import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { MissingContent } from '@/components/MissingContent';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -56,9 +60,9 @@ function SoapSectionDisplay({
       <JournalText
         style={{
           fontFamily: FontFamily.body,
-          fontSize: FontSize.base,
+          fontSize: FontSize.body,
           color: colors.text,
-          lineHeight: 26,
+          lineHeight: Leading[28],
         }}
       >
         {value}
@@ -67,7 +71,8 @@ function SoapSectionDisplay({
   );
 }
 
-export default function JournalDetailScreen() {
+export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
+  const router = useRouter();
   const guardedBack = useGuardedBack();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -97,26 +102,14 @@ export default function JournalDetailScreen() {
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, { flex: 1 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <TouchableOpacity
-              onPress={handleBack}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={0.6}
-              style={{ padding: Spacing['2'] }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
-          </View>
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['6'] }}>
-            <JournalText style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted, marginBottom: Spacing['1'] }}>
-              Entry not found
-            </JournalText>
-            <JournalText style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, textAlign: 'center' }}>
-              This entry may have been removed.
-            </JournalText>
-          </View>
+          <ScreenHeader onBack={handleBack} />
+          <MissingContent
+            testID="journal-entry-missing"
+            title="This entry isn’t here"
+            message="It may have been deleted, or written on another device."
+            actionLabel="Open your journal"
+            onAction={() => router.replace('/(tabs)/(journal)')}
+          />
           </View>
         </SafeAreaView>
       </View>
@@ -125,7 +118,19 @@ export default function JournalDetailScreen() {
 
   const entryDate = format(new Date(entry.createdAt), 'MMMM d, yyyy');
   const dayTitle = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title ?? '';
+  const scripture = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.scriptureReference ?? '';
   const soapResponses = normalizeSoapResponses(entry.soapResponses);
+  // The editor opens by series and day, so offer it only when that leads back
+  // to this same entry.
+  const canEdit = devotional != null
+    && journalEntries.find((e) => e.devotionalId === entry.devotionalId && e.dayNumber === entry.dayNumber)?.id === entry.id;
+  const handleEdit = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({
+      pathname: resolveStackRoute(hostTab, 'journal'),
+      params: { devotionalId: entry.devotionalId, dayNumber: String(entry.dayNumber) },
+    });
+  };
   const hasSoapContent = soapResponses && (
     soapResponses.scripture.trim() ||
     soapResponses.observation.trim() ||
@@ -137,77 +142,68 @@ export default function JournalDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         <View style={clusterFrameStyle}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity
-            onPress={handleBack}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.6}
-            style={{ padding: Spacing['2'] }}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          onBack={handleBack}
+          right={canEdit ? (
+            <PressScale
+              onPress={handleEdit}
+              activeOpacity={PressOpacity.default}
+              style={{ minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' }}
+              accessibilityRole="button"
+              accessibilityLabel="Edit this reflection"
+              testID="journal-detail-edit"
+            >
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.accent }}>Edit</Text>
+            </PressScale>
+          ) : null}
+        />
         </View>
 
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['6'], paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['6'], paddingBottom: Spacing[10] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={readableFrameStyle}>
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-            <View style={{ marginBottom: Spacing['6'] }}>
+            <View style={{ marginBottom: Spacing['8'] }}>
               <JournalText
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: 21,
-                  color: colors.text,
-                  marginBottom: Spacing['1'],
+                  ...Typography.cardMeta,
+                  color: colors.textMuted,
+                  marginBottom: Spacing['2'],
                 }}
               >
-                {devotional?.title ?? 'Journal entry'}
+                {entryDate}
               </JournalText>
-
-              {dayTitle ? (
-                <JournalText
-                  style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.sm,
-                    color: colors.textMuted,
-                    marginBottom: Spacing['2'],
-                  }}
-                >
-                  {dayTitle}
-                </JournalText>
-              ) : null}
-
+              <JournalText
+                accessibilityRole="header"
+                style={{
+                  fontFamily: FontFamily.display,
+                  fontSize: FontSize['2xl'],
+                  lineHeight: Leading[30],
+                  color: colors.text,
+                  marginBottom: Spacing['2'],
+                }}
+              >
+                {dayTitle || devotional?.title || 'Journal entry'}
+              </JournalText>
               <JournalText
                 style={{
                   ...Typography.cardMeta,
                   color: colors.textMuted,
                 }}
               >
-                {`Day ${entry.dayNumber} · ${entryDate}`}
+                {[`Day ${entry.dayNumber}`, dayTitle ? devotional?.title : '', scripture].filter(Boolean).join(' · ')}
               </JournalText>
             </View>
-
-            <View
-              style={{
-                width: 40,
-                height: 1,
-                backgroundColor: colors.border,
-                marginBottom: Spacing['6'],
-              }}
-            />
 
             {entry.content.trim().length > 0 && (
               <JournalText
                 style={{
                   fontFamily: FontFamily.body,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: 28,
+                  lineHeight: Leading[28],
                 }}
               >
                 {entry.content}
@@ -239,7 +235,7 @@ export default function JournalDetailScreen() {
                           fontFamily: FontFamily.bodyItalic,
                           fontSize: FontSize.sm,
                           color: colors.textMuted,
-                          lineHeight: 22,
+                          lineHeight: Leading[22],
                           marginBottom: Spacing['2'],
                         }}
                       >
@@ -248,9 +244,9 @@ export default function JournalDetailScreen() {
                       <JournalText
                         style={{
                           fontFamily: FontFamily.body,
-                          fontSize: FontSize.base,
+                          fontSize: FontSize.body,
                           color: colors.text,
-                          lineHeight: 26,
+                          lineHeight: Leading[28],
                         }}
                       >
                         {qr.response}
@@ -276,13 +272,13 @@ export default function JournalDetailScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'flex-start',
-                      gap: 10,
-                      marginBottom: 14,
+                      gap: Spacing['2.5'],
+                      marginBottom: Spacing['3.5'],
                       paddingLeft: Spacing['1'],
                     }}
                   >
                     {prayer.isAnswered ? (
-                      <CheckCircleIcon size={16} color={colors.accent} weight="fill" style={{ marginTop: 3 }} />
+                      <CheckCircleIcon size={IconSize.md} color={colors.accent} weight="fill" style={{ marginTop: Spacing[1] }} />
                     ) : (
                       <View
                         style={{
@@ -291,7 +287,7 @@ export default function JournalDetailScreen() {
                           borderRadius: Radius.sm,
                           borderWidth: 1.5,
                           borderColor: colors.textHint,
-                          marginTop: 3,
+                          marginTop: Spacing[1],
                         }}
                       />
                     )}
@@ -299,9 +295,9 @@ export default function JournalDetailScreen() {
                       <JournalText
                         style={{
                           fontFamily: FontFamily.body,
-                          fontSize: 15,
+                          fontSize: FontSize.subhead,
                           color: prayer.isAnswered ? colors.textMuted : colors.text,
-                          lineHeight: 24,
+                          lineHeight: Leading[24],
                           textDecorationLine: prayer.isAnswered ? 'line-through' : 'none',
                         }}
                       >

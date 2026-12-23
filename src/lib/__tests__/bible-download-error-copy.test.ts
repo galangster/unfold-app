@@ -5,12 +5,15 @@
  */
 import { mapBibleDownloadError } from '../../components/bible/DownloadBibleSheet';
 
+jest.mock('@/components/ui/Button', () => ({ Button: 'Button' }));
+jest.mock('@/components/ui/EmptyState', () => ({ EmptyState: 'EmptyState' }));
+
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'Animated.View' },
   FadeInDown: { duration: () => ({ easing: () => undefined }) },
   useReducedMotion: () => true,
-  Easing: {
+  Easing: { bezier: () => (value: number) => value,
     out: jest.fn((value) => value),
     in: jest.fn((value) => value),
     inOut: jest.fn((value) => value),
@@ -20,7 +23,7 @@ jest.mock('react-native-reanimated', () => ({
 
 describe('mapBibleDownloadError', () => {
   it('returns the generic fallback for null (no error)', () => {
-    expect(mapBibleDownloadError(null)).toBe('Something went wrong. Please try again.');
+    expect(mapBibleDownloadError(null)).toBe("The download didn't finish. Please try again.");
   });
 
   it.each([
@@ -49,7 +52,7 @@ describe('mapBibleDownloadError', () => {
 
   it('falls back to the generic message for an unrecognized error', () => {
     expect(mapBibleDownloadError('Something bizarre happened')).toBe(
-      'Something went wrong. Please try again.',
+      "The download didn't finish. Please try again.",
     );
   });
 });

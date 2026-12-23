@@ -1,31 +1,29 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Modal, ScrollView, StyleSheet } from 'react-native';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  FadeInDown,
-  FadeOut,
-  runOnJS,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useUnfoldStore } from '@/lib/store';
-import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
-import { referenceToRoute } from '@/lib/bible-constants';
+import { fetchVerse, fetchCitationLocal, type VerseResult } from '@/lib/bible-api';
+import { MAX_SHEET_CHAPTERS, parseCitationSpans } from '@/lib/bible-constants';
+import type { AskedPassage } from '@/lib/ask-companion';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
+import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
 
 export interface SavedScripturePassage {
@@ -42,20 +40,22 @@ interface ScriptureTapSheetProps {
   dayTitle?: string;
   devotionalTitle?: string;
   savedPassage?: SavedScripturePassage;
+  /** Takes the passage to the companion, from under its explanation. */
+  onAsk?: (passage: AskedPassage) => void;
 }
 
-const SWIPE_DISMISS_THRESHOLD = 72;
-const SWIPE_DISMISS_VELOCITY = 850;
-const SWIPE_DISMISS_OFFSCREEN = 520;
 
-/** Parse "Romans 8:28" into { bookId, chapter, verse } for Bible reader navigation */
+/** Where a citation opens in the Bible reader: at its first verse. */
 function parseReferenceForNav(reference: string): { bookId: number; chapter: number; verse: number } | null {
-  // referenceToRoute's alias table resolves citation forms ("Psalm 46:10")
-  // to the book entry named "Psalms" — exact-name matching silently dropped
-  // the Read in Bible affordance for the most common Psalm references.
-  const parsed = referenceToRoute(reference);
-  if (!parsed) return null;
-  return { bookId: parsed.bookId, chapter: parsed.chapter, verse: parsed.verse ?? 1 };
+  const start = parseCitationSpans(reference)?.[0];
+  if (!start) return null;
+  return { bookId: start.bookId, chapter: start.chapter, verse: start.verse ?? 1 };
+}
+
+/** "Genesis 37-50" is a sitting's reading, not something to fit in a sheet. */
+function isTooLongForSheet(reference: string): boolean {
+  const spans = parseCitationSpans(reference);
+  return spans !== null && spans[spans.length - 1].chapter - spans[0].chapter >= MAX_SHEET_CHAPTERS;
 }
 
 export function ScriptureTapSheet({
@@ -67,9 +67,11 @@ export function ScriptureTapSheet({
   dayTitle,
   devotionalTitle,
   savedPassage,
+  onAsk,
 }: ScriptureTapSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
+  const placement = useSheetPlacement();
   const router = useRouter();
   const addBookmark = useUnfoldStore((s) => s.addBookmark);
   const removeBookmark = useUnfoldStore((s) => s.removeBookmark);
@@ -83,6 +85,7 @@ export function ScriptureTapSheet({
     source: 'fetch' | 'saved';
   } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const { copied, copy, reset: resetCopied } = useCopyConfirmation();
   const [showExplainSheet, setShowExplainSheet] = useState(false);
 
@@ -108,51 +111,14 @@ export function ScriptureTapSheet({
   const alreadyBookmarked = Boolean(existingBookmark);
 
   const canNavigate = parseReferenceForNav(reference) !== null;
-  const translateY = useSharedValue(0);
-  const dismissDuration = reducedMotion ? 1 : Duration.fast;
-
-  const handleSwipeDismiss = useCallback(() => {
+  // Out of the way while the explanation is up, then back.
+  const motion = useSheetMotion({ visible: visible && !showExplainSheet, reducedMotion });
+  const { slideOut, sheetMotionStyle } = motion;
+  const dismiss = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  }, [onClose]);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.value = 0;
-    }
-  }, [translateY, visible]);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetY([-8, 8])
-        .failOffsetX([-24, 24])
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_DISMISS_THRESHOLD || e.velocityY > SWIPE_DISMISS_VELOCITY) {
-            translateY.value = withTiming(
-              SWIPE_DISMISS_OFFSCREEN,
-              { duration: dismissDuration },
-              (finished) => {
-                if (finished) {
-                  runOnJS(handleSwipeDismiss)();
-                }
-              },
-            );
-          } else {
-            translateY.value = withTiming(0, { duration: Duration.fast });
-          }
-        }),
-    [dismissDuration, handleSwipeDismiss, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+    slideOut(onClose);
+  }, [onClose, slideOut]);
+  const panGesture = useSheetDrag(motion, dismiss, { verticalOnly: true });
 
   useEffect(() => {
     setLoadedVerse(null);
@@ -176,9 +142,13 @@ export function ScriptureTapSheet({
         });
         return;
       }
+      if (isTooLongForSheet(reference)) {
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const fetchFn = ['BSB', 'KJV'].includes(translation.toUpperCase())
-        ? () => fetchVerseLocal(reference, translation.toUpperCase() as 'BSB' | 'KJV')
+        ? () => fetchCitationLocal(reference, translation.toUpperCase() as 'BSB' | 'KJV')
             .then((local) => local ?? fetchVerse(reference, 'web'))
         : () => fetchVerse(reference, ['web', 'kjv'].includes(translation.toLowerCase()) ? translation.toLowerCase() : 'web');
       // A reference change or close re-runs this effect; the previous fetch
@@ -208,7 +178,7 @@ export function ScriptureTapSheet({
         cancelled = true;
       };
     }
-  }, [visible, reference, readerTranslation, savedPassage, resetCopied]);
+  }, [visible, reference, readerTranslation, savedPassage, resetCopied, attempt]);
 
   const handleCopy = () => {
     if (!verse) return;
@@ -250,30 +220,46 @@ export function ScriptureTapSheet({
   const handleExplain = () => {
     if (!verse) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowExplainSheet(true);
+    slideOut(() => setShowExplainSheet(true));
   };
 
   if (!visible) return null;
+
+  // Also offered when the passage itself can't be shown here.
+  const readInBible = canNavigate ? (
+    <PressScale
+      activeOpacity={PressOpacity.default}
+      onPress={handleReadInBible}
+      accessibilityRole="button"
+      style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
+    >
+      <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
+      <Text style={[s.readCtaText, { color: colors.accent }]}>
+        Read in Bible
+      </Text>
+      <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+    </PressScale>
+  ) : null;
 
   return (
     <>
     <Modal
       visible={visible && !showExplainSheet}
       transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      animationType="none"
+      onRequestClose={dismiss}
     >
       <GestureHandlerRootView style={s.container}>
-        {/* Backdrop */}
-        <TouchableOpacity activeOpacity={1} onPress={onClose} style={s.backdrop} />
+        <SheetScrim motion={motion} />
+        <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={dismiss} style={StyleSheet.absoluteFill} />
 
-        {/* Sheet shell owns mount/unmount layout animation; inner sheet owns gesture transform. */}
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={s.sheetShell}
+        <View
+          style={[s.sheetShell, placement]}
+          accessibilityViewIsModal
+          onAccessibilityEscape={dismiss}
+          pointerEvents="box-none"
         >
-          <Animated.View style={[s.sheet, sheetAnimatedStyle, { backgroundColor: colors.background }]}>
+          <Animated.View onLayout={motion.onSheetLayout} style={[s.sheet, elevated('sheet', isDark), sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
           <GestureDetector gesture={panGesture}>
             <View testID="scripture-sheet-swipe-dismiss-region" style={s.dragRegion}>
               <SheetHandle />
@@ -281,7 +267,7 @@ export function ScriptureTapSheet({
               {/* Header row: reference + translation + actions + close */}
               <View style={s.header}>
                 <View style={s.headerLeft}>
-                  <Text style={[s.reference, { color: colors.text }]} numberOfLines={1}>
+                  <Text accessibilityRole="header" style={[s.reference, { color: colors.text }]} numberOfLines={1}>
                     {reference}
                   </Text>
                   {verse?.translation && (
@@ -296,8 +282,8 @@ export function ScriptureTapSheet({
                 <View style={s.headerActions}>
                   {/* Copy */}
                   {verse && (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <PressScale
+                      activeOpacity={PressOpacity.default}
                       onPress={handleCopy}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, 0.10) : 'transparent' }]}
@@ -305,17 +291,17 @@ export function ScriptureTapSheet({
                       accessibilityLabel="Copy verse text"
                     >
                       {copied ? (
-                        <CheckIcon size={16} color={colors.accent} weight="bold" />
+                        <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                       ) : (
-                        <CopyIcon size={16} color={colors.textMuted} weight="light" />
+                        <CopyIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       )}
-                    </TouchableOpacity>
+                    </PressScale>
                   )}
 
                   {/* Bookmark */}
                   {verse && devotionalId && dayNumber && (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <PressScale
+                      activeOpacity={PressOpacity.default}
                       onPress={handleBookmark}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, 0.10) : 'transparent' }]}
@@ -324,27 +310,27 @@ export function ScriptureTapSheet({
                       accessibilityState={{ selected: alreadyBookmarked }}
                     >
                       <BookmarkSimpleIcon
-                        size={16}
+                        size={IconSize.md}
                         color={alreadyBookmarked ? colors.accent : colors.textMuted}
                         weight={alreadyBookmarked ? 'fill' : 'light'}
                       />
                       <Text style={[s.saveLabel, { color: alreadyBookmarked ? colors.accent : colors.textMuted }]}>
                         {alreadyBookmarked ? 'Saved' : 'Save'}
                       </Text>
-                    </TouchableOpacity>
+                    </PressScale>
                   )}
 
                   {/* Close */}
-                  <TouchableOpacity
-                    activeOpacity={0.6}
-                    onPress={onClose}
+                  <PressScale
+                    activeOpacity={PressOpacity.default}
+                    onPress={dismiss}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     style={s.iconBtn}
                     accessibilityLabel="Close scripture view"
                     accessibilityRole="button"
                   >
-                    <XIcon size={18} color={colors.textSubtle} weight="light" />
-                  </TouchableOpacity>
+                    <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
+                  </PressScale>
                 </View>
               </View>
             </View>
@@ -379,44 +365,48 @@ export function ScriptureTapSheet({
                 </View>
 
                 {/* Explain — explicit opt-in, no hidden AI call on sheet open */}
-                <TouchableOpacity
-                  activeOpacity={0.7}
+                <PressScale
+                  activeOpacity={PressOpacity.default}
                   onPress={handleExplain}
                   style={[s.explainCta, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.16) }]}
                   accessibilityLabel="Explain this passage"
                   accessibilityRole="button"
                 >
-                  <BookOpenIcon size={16} color={colors.accent} weight="light" />
+                  <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
                   <View style={s.explainCtaTextGroup}>
                     <Text style={[s.explainCtaText, { color: colors.text }]}>Explain this passage</Text>
-                    <Text style={[s.explainCtaSubtext, { color: colors.textSubtle }]}>Meaning, context, and a prompt for prayer</Text>
+                    <Text style={[s.explainCtaSubtext, { color: colors.textMuted }]}>Meaning, context, and a prompt for prayer</Text>
                   </View>
-                  <ArrowRightIcon size={14} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
-                </TouchableOpacity>
+                  <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+                </PressScale>
 
-                {/* Read in Bible — primary CTA */}
-                {canNavigate && (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={handleReadInBible}
-                    style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
-                  >
-                    <BookOpenIcon size={16} color={colors.accent} weight="light" />
-                    <Text style={[s.readCtaText, { color: colors.accent }]}>
-                      Read in Bible
-                    </Text>
-                    <ArrowRightIcon size={14} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
-                  </TouchableOpacity>
-                )}
+                {readInBible}
               </>
+            ) : isTooLongForSheet(reference) ? (
+              <View style={s.errorWrap}>
+                <Text style={[s.errorText, { color: colors.textMuted }]}>
+                  This is a longer passage. Open it in the Bible.
+                </Text>
+                {readInBible}
+              </View>
             ) : (
-              <Text style={[s.errorText, { color: colors.textMuted }]}>
-                Couldn't load this passage. Try again later.
-              </Text>
+              <View style={s.errorWrap}>
+                <Text accessibilityRole="alert" style={[s.errorText, { color: colors.textMuted }]}>
+                  Couldn't load this passage. Check your connection and try again.
+                </Text>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
+                  label="Try again"
+                  onPress={() => setAttempt((count) => count + 1)}
+                />
+                {readInBible}
+              </View>
             )}
           </ScrollView>
         </Animated.View>
-        </Animated.View>
+        </View>
       </GestureHandlerRootView>
     </Modal>
     {verse && (
@@ -433,6 +423,11 @@ export function ScriptureTapSheet({
           ...(dayNumber ? { dayNumber } : {}),
           ...(dayTitle ? { dayTitle } : {}),
         }}
+        onAsk={onAsk && ((asked) => {
+          setShowExplainSheet(false);
+          onClose();
+          onAsk(asked);
+        })}
       />
     )}
     </>
@@ -443,15 +438,9 @@ const s = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
   sheetShell: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '65%',
   },
   sheet: {
@@ -467,9 +456,9 @@ const s = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
-    paddingBottom: 14,
+    paddingBottom: Spacing['3.5'],
   },
   headerLeft: {
     flex: 1,
@@ -478,25 +467,28 @@ const s = StyleSheet.create({
     gap: Spacing['2'],
   },
   reference: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: 17,
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
     flexShrink: 1,
   },
   translationPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 5,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing['0.5'],
+    borderRadius: Radius.tag,
   },
   translationPillText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 10,
-    letterSpacing: 0.6,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wider,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing[1],
     marginLeft: Spacing['2'],
+    // The cross lines up with the text margin, not the edge of its button.
+    marginRight: -Spacing['1.5'],
   },
   iconBtn: {
     width: 32,
@@ -513,7 +505,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   saveLabel: {
     fontFamily: FontFamily.uiMedium,
@@ -522,7 +514,7 @@ const s = StyleSheet.create({
 
   // ─── Scroll ─────────────────────────────────────
   scroll: {
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
   },
   scrollContent: {
     paddingBottom: Spacing['12'],
@@ -542,16 +534,16 @@ const s = StyleSheet.create({
   },
   verseText: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[28],
   },
 
   // ─── Explain CTA ─────────────────────────────────
   explainCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 14,
+    gap: Spacing['2.5'],
+    paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
@@ -559,7 +551,7 @@ const s = StyleSheet.create({
   },
   explainCtaTextGroup: {
     flex: 1,
-    gap: 2,
+    gap: Spacing['0.5'],
   },
   explainCtaText: {
     fontFamily: FontFamily.uiMedium,
@@ -572,10 +564,11 @@ const s = StyleSheet.create({
 
   // ─── Read CTA ───────────────────────────────────
   readCta: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 14,
+    gap: Spacing['2.5'],
+    paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.md,
   },
@@ -587,8 +580,13 @@ const s = StyleSheet.create({
   // ─── Error ──────────────────────────────────────
   errorText: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     textAlign: 'center',
-    paddingVertical: 30,
+  },
+  errorWrap: {
+    alignItems: 'center',
+    gap: Spacing[4],
+    paddingVertical: Spacing[8],
   },
 });

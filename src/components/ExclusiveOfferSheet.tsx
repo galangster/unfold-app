@@ -26,7 +26,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import type { AutoTrialSurface, VerifiedEntitlementExit } from '@/lib/auto-trial-exit';
-import { resolveRestoreExitSource } from '@/lib/paywall-guardrails';
+import { resolveRestoreExitSource, resolveRestoreOutcome } from '@/lib/paywall-guardrails';
 import {
   getOfferings,
   purchasePackage,
@@ -37,12 +37,14 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Button } from '@/components/ui/Button';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -204,21 +206,17 @@ export function ExclusiveOfferSheet({
   const restoreMutation = useMutation({
     mutationFn: restorePurchases,
     onSuccess: async (result) => {
-      if (result.ok) {
-        const hasPremium = Boolean(result.data.entitlements.active?.['Unfold Premium']);
-        if (hasPremium) {
-          handleEntitlementGranted({
-            source: resolveRestoreExitSource(lateGrantArmedRef.current),
-            customerInfo: result.data,
-          });
-        } else {
-          setErrorMessage('No active subscription found.');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-      } else {
-        setErrorMessage('No active subscription found.');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      const outcome = resolveRestoreOutcome(result);
+      if (result.ok && outcome.kind === 'success') {
+        handleEntitlementGranted({
+          source: resolveRestoreExitSource(lateGrantArmedRef.current),
+          customerInfo: result.data,
+        });
+        return;
       }
+      // A restore that failed is not the same as having no subscription.
+      setErrorMessage(outcome.kind === 'error' ? outcome.message : 'Could not restore purchases. Please try again.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     },
     onError: (error) => {
       logger.log('[ExclusiveOfferSheet] Restore error:', error);
@@ -263,6 +261,7 @@ export function ExclusiveOfferSheet({
     >
       <Animated.View
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+        onAccessibilityEscape={handleDismiss}
         style={[
           styles.root,
           { backgroundColor: colors.background },
@@ -275,15 +274,15 @@ export function ExclusiveOfferSheet({
           <View
             style={[
               styles.giftIconContainer,
-              { backgroundColor: colors.accent + '26' },
+              { backgroundColor: alpha(colors.accent, 0.15) },
             ]}
           >
-            <Gift size={32} color={colors.accent} weight="fill" />
+            <Gift size={IconSize['4xl']} color={colors.accent} weight="fill" />
           </View>
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}
-          <Text style={[styles.headline, { color: colors.text }]}>
-            {offeringFailed ? 'Unfold Premium' : 'Exclusive Offer'}
+          <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
+            {offeringFailed ? 'Unfold Premium' : 'Exclusive offer'}
           </Text>
 
           {/* Body text */}
@@ -294,7 +293,7 @@ export function ExclusiveOfferSheet({
           {/* Urgency line — the host leaves the one-time flag unburned when the
               offer failed, so this promise would not hold */}
           {!offeringFailed && (
-            <Text style={[styles.urgencyText, { color: colors.textSubtle }]}>
+            <Text style={[styles.urgencyText, { color: colors.textMuted }]}>
               You will not see this offer again.
             </Text>
           )}
@@ -306,7 +305,7 @@ export function ExclusiveOfferSheet({
                 styles.planPill,
                 {
                   borderColor: colors.accent,
-                  backgroundColor: colors.accent + '08',
+                  backgroundColor: alpha(colors.accent, 0.03),
                 },
               ]}
             >
@@ -314,7 +313,7 @@ export function ExclusiveOfferSheet({
                   sheet cannot flash the fallback 50% before the winback 25% lands */}
               {targetPackage && (
                 <View style={[styles.discountBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.discountBadgeText, { color: isDark ? '#0A0A0A' : '#FFFFFF' }]}>
+                  <Text style={[styles.discountBadgeText, { color: (colors.contrastText ?? colors.background) }]}>
                     {discountLabel}
                   </Text>
                 </View>
@@ -337,7 +336,7 @@ export function ExclusiveOfferSheet({
           {!offeringFailed && (
             <View style={styles.reassuranceRow}>
               <Text style={[styles.reassuranceText, { color: colors.textMuted }]}>
-                {'\u2713'} Cancel anytime
+                Renews each year. Cancel anytime.
               </Text>
             </View>
           )}
@@ -348,63 +347,52 @@ export function ExclusiveOfferSheet({
               This offer isn't available right now. You can still view our plans.
             </Text>
           )}
-
-          {/* Error message */}
-          {errorMessage && (
-            <Text style={[styles.errorText, { color: colors.error }]}>
-              {errorMessage}
-            </Text>
-          )}
         </ScrollView>
 
         {/* Bottom CTA area — pinned to bottom */}
         <View style={[styles.bottomArea, readableFrameStyle, { paddingBottom: insets.bottom + Spacing['4'] }]}>
+          {/* Beside the buttons, so it shows even where the page above scrolls. */}
+          {errorMessage && (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.error }]}>
+              {errorMessage}
+            </Text>
+          )}
+
           {/* Accept Offer / Fallback CTA */}
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <Button
+            size="lg"
+            haptic={false}
+            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Getting the price' : 'Accept offer'}
+            accessibilityLabel={offeringFailed ? 'View plans' : 'Accept offer'}
+            loading={isPurchasing}
+            disabled={!offeringFailed && !targetPackage}
             onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}
-            disabled={isPurchasing || (!offeringFailed && !targetPackage)}
-            accessibilityRole="button"
-            accessibilityLabel={offeringFailed ? 'View Plans' : 'Accept Offer'}
-            style={[
-              styles.acceptButton,
-              { backgroundColor: colors.accent },
-              isPurchasing && styles.buttonDisabled,
-            ]}
-          >
-            {isPurchasing ? (
-              <ActivityIndicator color={isDark ? '#0A0A0A' : '#FFFFFF'} size="small" />
-            ) : (
-              <Text style={[styles.acceptButtonText, { color: isDark ? '#0A0A0A' : '#FFFFFF' }]}>
-                {offeringFailed ? 'View Plans' : isLoadingOfferings ? 'Loading...' : 'Accept Offer'}
-              </Text>
-            )}
-          </TouchableOpacity>
+          />
 
           {/* No thanks dismiss */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleDismiss}
             disabled={isPurchasing}
             accessibilityRole="button"
             accessibilityLabel="No thanks"
             style={styles.dismissButton}
           >
-            <Text style={[styles.dismissText, { color: colors.textSubtle }]}>
+            <Text style={[styles.dismissText, { color: colors.textMuted }]}>
               No thanks
             </Text>
           </TouchableOpacity>
 
           {/* Restore purchases */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleRestore}
             disabled={isPurchasing}
             accessibilityRole="button"
             accessibilityLabel="Restore purchases"
             style={styles.restoreButton}
           >
-            <Text style={[styles.restoreText, { color: colors.textSubtle }]}>
+            <Text style={[styles.restoreText, { color: colors.textMuted }]}>
               Restore purchases
             </Text>
           </TouchableOpacity>
@@ -412,7 +400,7 @@ export function ExclusiveOfferSheet({
           {/* Legal links */}
           <View style={styles.legalRow}>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="link"
               accessibilityLabel="Terms of use"
               style={styles.legalLink}
@@ -422,17 +410,17 @@ export function ExclusiveOfferSheet({
                 )
               }
             >
-              <Text style={[styles.legalText, { color: colors.textHint }]}>Terms</Text>
+              <Text style={[styles.legalText, { color: colors.textMuted }]}>Terms</Text>
             </TouchableOpacity>
             <Text style={[styles.legalSeparator, { color: colors.textHint }]}>{'\u00B7'}</Text>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="link"
               accessibilityLabel="Privacy policy"
               style={styles.legalLink}
               onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             >
-              <Text style={[styles.legalText, { color: colors.textHint }]}>Privacy</Text>
+              <Text style={[styles.legalText, { color: colors.textMuted }]}>Privacy</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -458,23 +446,23 @@ const styles = StyleSheet.create({
   giftIconContainer: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: 32,
+    fontSize: FontSize.hero, lineHeight: Leading[38],
     textAlign: 'center',
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   body: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: Leading[24],
     paddingHorizontal: Spacing['4'],
     marginBottom: Spacing['3'],
   },
@@ -525,7 +513,7 @@ const styles = StyleSheet.create({
   discountBadgeText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.xs,
-    letterSpacing: 0.5,
+    letterSpacing: Tracking.wider,
   },
   reassuranceRow: {
     flexDirection: 'row',
@@ -538,32 +526,18 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.sm, lineHeight: Leading[20],
     textAlign: 'center',
-    marginTop: Spacing['2'],
+    marginBottom: Spacing['3'],
   },
   bottomArea: {
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['4'],
   },
-  acceptButton: {
-    paddingVertical: Spacing['4'],
-    borderRadius: Radius.card,
+  dismissButton: {
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  acceptButtonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    letterSpacing: 0.2,
-  },
-  dismissButton: {
-    alignItems: 'center',
-    paddingVertical: Spacing['3'],
     marginTop: Spacing['2'],
   },
   dismissText: {
@@ -571,8 +545,9 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
   },
   restoreButton: {
+    minHeight: 44,
     alignItems: 'center',
-    paddingVertical: Spacing['2'],
+    justifyContent: 'center',
   },
   restoreText: {
     fontFamily: FontFamily.ui,

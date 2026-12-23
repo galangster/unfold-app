@@ -1,4 +1,5 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
+import { DarkColors, LightColors } from '@/constants/colors';
 
 // This file is web-only and used to configure the root HTML for every
 // web page during static rendering.
@@ -31,10 +32,10 @@ const responsiveBackground = `
 body {
   text-wrap: pretty;
   overflow-wrap: anywhere;
-  background-color: #fff;
+  background-color: ${LightColors.background};
 }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #000;
+    background-color: ${DarkColors.background};
   }
 }`;

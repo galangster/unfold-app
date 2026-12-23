@@ -11,8 +11,10 @@ describe('onboarding selection styling', () => {
   it('keeps onboarding selected choices bright instead of neutral pressed/dim surfaces', () => {
     const source = readSource('src/app/onboarding.tsx');
 
-    expect(source).toContain('selectedAccentSurface(colors.accent)');
-    expect(source).toContain('borderColor: isSelected ? colors.accent : colors.border');
+    const card = readSource('src/components/ui/OptionCard.tsx');
+    expect(source).toContain('<OptionCard');
+    expect(card).toContain('backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground');
+    expect(card).toContain('borderColor: selected ? colors.accent : colors.border');
     expect(source).not.toContain('colors.buttonBackgroundPressed');
     expect(source).not.toContain('colors.borderFocused');
     expect(source).not.toContain('activeOpacity={0.7}');
@@ -38,18 +40,20 @@ describe('onboarding selection styling', () => {
   it('keeps onboarding chips on full-bright accent styling when selected', () => {
     const multiSelectSource = readSource('src/components/onboarding/MultiSelectPills.tsx');
 
-    expect(multiSelectSource).toContain('backgroundColor: isSelected ? alpha(colors.accent, 0.18)');
-    expect(multiSelectSource).toContain('borderColor: isSelected ? colors.accent : colors.border');
+    expect(multiSelectSource).toContain('variant="answer"');
+    const chipSource = readSource('src/components/ui/Chip.tsx');
+    expect(chipSource).toContain('backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground');
+    expect(chipSource).toContain('borderColor: selected ? colors.accent : colors.border');
   });
 
   it('keeps paywall plan selection from dimming and exposes only a QA-gated onboarding bypass', () => {
     const paywallSource = readSource('src/app/paywall.tsx');
     const threeStepPaywallSource = readSource('src/components/onboarding/ThreeStepPaywall.tsx');
 
-    expect(paywallSource).toContain('backgroundColor: selectedPlan === \'yearly\' ? alpha(colors.accent, 0.16)');
-    expect(paywallSource).toContain('backgroundColor: selectedPlan === \'monthly\' ? alpha(colors.accent, 0.16)');
+    expect(paywallSource).toContain('backgroundColor: selectedPlan === \'yearly\' ? selectedAccentSurface(colors.accent)');
+    expect(paywallSource).toContain('backgroundColor: selectedPlan === \'monthly\' ? selectedAccentSurface(colors.accent)');
     expect(threeStepPaywallSource).toContain('backgroundColor: selectedPlan === \'yearly\'');
-    expect(threeStepPaywallSource).toContain('? alpha(colors.accent, 0.16)');
+    expect(threeStepPaywallSource).toContain('? selectedAccentSurface(colors.accent)');
     expect(threeStepPaywallSource).toContain('shouldRenderQaChrome()');
     expect(threeStepPaywallSource).toContain('onSkip();');
   });

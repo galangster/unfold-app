@@ -6,11 +6,12 @@ import { bookActionLabel, bookDayCaption, bookPlaceLine, heroBookSize, type Book
 import { useBookPageOpening } from './useBookPageOpening';
 import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import type { ColorTheme } from '@/constants/colors';
+import { Radius } from '@/constants/radius';
 
 export function ActiveSeriesBookHero({
   page,
@@ -49,7 +50,7 @@ export function ActiveSeriesBookHero({
             accessibilityState={{ disabled: !page.canOpen }}
             onPress={page.canOpen ? opening.open : undefined}
             disabled={!page.canOpen}
-            activeOpacity={0.96}
+            activeOpacity={PressOpacity.none}
           >
             <View
               onLayout={(event) => opening.onLayout(event.nativeEvent.layout.width, event.nativeEvent.layout.height)}
@@ -59,7 +60,7 @@ export function ActiveSeriesBookHero({
                 accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
                 style={[StyleSheet.absoluteFill, styles.interior, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
                 <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
-                <Text allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
+                <Text accessibilityRole="header" allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6}
                   style={[styles.interiorTitle, { color: paper.ink, fontSize: 29 * previewScale, lineHeight: 34 * previewScale }]}>{page.title}</Text>
                 {page.invitation ? <Text allowFontScaling={false} numberOfLines={4} style={interiorCaptionStyle}>{page.invitation}</Text> : null}
                 {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
@@ -82,7 +83,7 @@ export function ActiveSeriesBookHero({
           accessibilityLabel={actionLabel}
           accessibilityHint={statusLine}
           onPress={opening.open}
-          activeOpacity={0.85}
+          activeOpacity={PressOpacity.soft}
           style={styles.continue}
         >
           <Text style={[styles.continueLabel, { color: colors.text, textDecorationColor: colors.accent }]}>{actionLabel}</Text>
@@ -102,7 +103,7 @@ export function ActiveSeriesBookHero({
 }
 
 const styles = StyleSheet.create({
-  interior: { justifyContent: 'center', borderRadius: 3, overflow: 'hidden' },
+  interior: { justifyContent: 'center', borderRadius: Radius.xs, overflow: 'hidden' },
   interiorCaption: { fontFamily: FontFamily.body },
   interiorTitle: { fontFamily: FontFamily.display, flexShrink: 1 },
   hero: {
@@ -123,15 +124,15 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize['3xl'],
-    lineHeight: 36,
-    letterSpacing: -0.3,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.tight,
     marginBottom: Spacing['2'],
   },
   invitation: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     maxWidth: 280,
     marginBottom: Spacing['2'],
   },
@@ -143,20 +144,20 @@ const styles = StyleSheet.create({
   continueLabel: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: 29,
+    lineHeight: Leading[28],
     textDecorationLine: 'underline',
     textDecorationStyle: 'solid',
   },
   status: {
     marginTop: Spacing['1.5'],
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   hint: {
     marginTop: Spacing['2'],
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });

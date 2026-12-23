@@ -96,7 +96,7 @@ export function bucketOnboardingAge(ageMs: number): OnboardingAgeBucket {
  */
 export const ONBOARDING_STEP_IDS: readonly string[] = [
   'hook', 'solution', 'unfoldIntro', 'name', 'aboutMe', 'stylePreferences1',
-  'stylePreferences2', 'relationshipWithGod', 'bibleFrequency', 'shockStat',
+  'lifeStage', 'stylePreferences2', 'contentDepth', 'relationshipWithGod', 'bibleFrequency', 'shockStat',
   'growthGraph', 'growthGoals', 'obstacles', 'keyPeople', 'aspiration',
   'vulnerabilityValidation', 'mirrorBack', 'featureSummary', 'founderNote',
   'devotionalSegue', 'readDevotional', 'celebration', 'commitment1',

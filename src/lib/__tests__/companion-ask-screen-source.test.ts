@@ -39,7 +39,7 @@ describe('free quota chrome after a send, not at idle', () => {
 
   it('exposes upgrade touch semantics only when the quota is exhausted', () => {
     expect(source).toContain('showDailyLimit && (dailyLimitExhausted ? (');
-    expect(source).toMatch(/dailyLimitExhausted \? \(\s*<TouchableOpacity/);
+    expect(source).toMatch(/dailyLimitExhausted \? \(\s*<PressScale/);
     expect(source).toMatch(/: \(\s*<View\s+accessible/);
   });
 });
@@ -51,6 +51,9 @@ describe('todayTheme wired into the companion empty state', () => {
   });
 
   it('passes todayTheme through to CompanionEmptyState', () => {
+    // The day the reader can open today, not the next one that finishing
+    // today's reading already moves the series to.
+    expect(source).toContain('const todayTheme = readingDay?.title;');
     expect(source).toMatch(/<CompanionEmptyState onSelectStarter=\{handleSend\} todayTheme=\{todayTheme\} \/>/);
   });
 });
@@ -58,8 +61,8 @@ describe('todayTheme wired into the companion empty state', () => {
 describe('Ask header and retry wiring', () => {
   it('keeps one 64-point live Companion centered in the toolbar', () => {
     expect(source).not.toContain('companionDisplayName ?? \'Companion\'');
-    expect(source).toContain('Open conversation history');
-    expect(source).toContain('New conversation');
+    expect(source).toContain('Open chat history');
+    expect(source).toContain('New chat');
     expect(source).toContain('companion-profile-button');
     expect(source.match(/<CompanionOrb/g)).toHaveLength(1);
     expect(source).toContain('const HEADER_COMPANION_SIZE = 64');
@@ -68,8 +71,8 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('size={HEADER_COMPANION_SIZE}');
     expect(source).toContain('thinking={isStreaming}');
     expect(source).toContain('active={isFocused && !drawerOpen}');
-    expect(source).toContain("accessibilityLabel={isStreaming ? 'Companion is replying' : undefined}");
-    expect(source).toContain('accessibilityLiveRegion="polite"');
+    expect(source).toContain("accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}");
+    expect(source).toContain("accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}");
   });
 
   it('streams text only into the active request row without row presence plumbing', () => {
@@ -88,6 +91,11 @@ describe('Ask header and retry wiring', () => {
   it('retries error rows in place through regenerateReply, not handleSend', () => {
     expect(source).toContain('regenerateReply({ companionId })');
     expect(source).not.toContain('handleSendRef.current(userText)');
+  });
+
+  it('offers retry on a stopped reply only while it is the last message', () => {
+    expect(source).toContain("(isLastMessage || !stoppedByReader)");
+    expect(source).toContain('retryDisabled={onRetry !== undefined && isStreaming}');
   });
 });
 
@@ -117,21 +125,44 @@ describe('Companion action row chrome', () => {
     expect(source).not.toContain('onSaveToJournal');
   });
 
-  it('uses skill press, copy swap, and 44pt hit targets', () => {
-    expect(actionsSource).toContain('const PRESS_SCALE = 0.96');
+  it('uses the shared press feedback, copy swap, and 44pt hit targets', () => {
+    expect(actionsSource).toContain('<PressScale');
     expect(actionsSource).toContain('duration: Duration.fast');
     expect(actionsSource).toContain('easing: Ease.out');
-    expect(actionsSource).toContain('duration: 300, dampingRatio: 1');
+    expect(actionsSource).toContain('SpringConfig.standard');
     expect(actionsSource).toContain('[1, 0.25]');
     expect(actionsSource).toContain('[0.25, 1]');
     expect(actionsSource).toContain('[0, 4]');
     expect(actionsSource).toContain('[4, 0]');
     expect(actionsSource).toContain('BackdropBlur');
     expect(actionsSource).toContain("Platform.OS !== 'ios'");
-    expect(actionsSource).toContain('scale.value = reducedMotion');
     expect(actionsSource).toContain('const HIT = 44');
     expect(actionsSource).toMatch(/width: HIT/);
     expect(actionsSource).toMatch(/height: HIT/);
+  });
+});
+
+describe('finding and keeping older turns', () => {
+  it('renders each row as one child, so an inverted list keeps its order', () => {
+    const row = source.slice(source.indexOf('const MessageItem'), source.indexOf('(prev, next) =>'));
+    expect(row).not.toContain('<>');
+  });
+
+  it('offers the way back to the newest turn only when it is out of view', () => {
+    expect(source).toContain('contentOffset.y > SCROLL_TO_LATEST_DISTANCE');
+    expect(source).toMatch(/\{awayFromLatest && \(\s*<ScrollToLatestButton/);
+    expect(source).toContain('animated: !reducedMotion');
+  });
+
+  it('shows copy and share on any message when held, and on all with a screen reader', () => {
+    expect(source).toContain("(isLastMessage || actionsOpen)");
+    expect(source).toContain('isReader ? actionsOpen');
+    expect(source.match(/onLongPress=\{canToggleActions \? toggleActions : undefined\}/g)).toHaveLength(2);
+    expect(source).toContain('actionsOpen={screenReaderOn || item.id === actionsMessageId}');
+  });
+
+  it('says when a reply is looking something up', () => {
+    expect(source).toContain('isLookingUp={isThisStreaming && isSearching}');
   });
 });
 

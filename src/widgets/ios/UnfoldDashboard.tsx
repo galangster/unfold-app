@@ -87,7 +87,7 @@ const DashboardWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // Dark = original shipped values; light mirrors src/constants/colors.ts
-  // LightColors with ink alphas raised for contrast. Unknown scheme → dark.
+  // LightColors with ink alphas raised so all words hold 4.5:1. Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
@@ -95,15 +95,15 @@ const DashboardWidget = (
         text: '#1C1710',
         t75: 'rgba(28,23,16,0.85)',
         t65: 'rgba(28,23,16,0.78)',
-        t45: 'rgba(28,23,16,0.60)',
-        t40: 'rgba(28,23,16,0.55)',
-        t35: 'rgba(28,23,16,0.50)',
-        t30: 'rgba(28,23,16,0.45)',
-        t25: 'rgba(28,23,16,0.40)',
+        t45: 'rgba(28,23,16,0.65)',
+        t40: 'rgba(28,23,16,0.62)',
+        t35: 'rgba(28,23,16,0.62)',
+        t30: 'rgba(28,23,16,0.62)',
+        t25: 'rgba(28,23,16,0.62)',
         t15: 'rgba(28,23,16,0.18)',
-        accent: '#866B2F',
-        accentSoft: 'rgba(134,107,47,0.75)',
-        accentFill: 'rgba(134,107,47,0.10)',
+        accent: '#78602B',
+        accentSoft: '#78602B',
+        accentFill: 'rgba(120, 96, 43,0.10)',
       }
     : {
         bg: '#0A0A0A',
@@ -115,7 +115,7 @@ const DashboardWidget = (
         t40: 'rgba(245,240,235,0.55)',
         t35: 'rgba(245,240,235,0.5)',
         t30: 'rgba(245,240,235,0.5)',
-        t25: 'rgba(245,240,235,0.45)',
+        t25: 'rgba(245,240,235,0.5)',
         t15: 'rgba(245,240,235,0.2)',
         accent: '#C8A55C',
         accentSoft: 'rgba(200,165,92,0.7)',
@@ -188,7 +188,7 @@ const DashboardWidget = (
           />
           <Text
             modifiers={[
-              font({ family: F.display, size: 22 }),
+              font({ family: F.display, size: 20 }),
               foregroundStyle(c.text),
               kerning(-0.5),
             ]}
@@ -274,7 +274,7 @@ const DashboardWidget = (
               <Image systemName={glyph} size={14} color={glyphColor} />
               <Text
                 modifiers={[
-                  font({ family: F.ui, size: 10 }),
+                  font({ family: F.ui, size: 11 }),
                   foregroundStyle(labelColor),
                   padding({ top: 2 }),
                 ]}

@@ -18,11 +18,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { elevated } from '@/constants/shadows';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 import { GLASS } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
@@ -83,8 +85,8 @@ interface TodayCardStackProps {
 
 const ENTER_DURATION = Duration.normal;
 const EXIT_DURATION = Duration.fast;
-const SWIPE_EXIT_DURATION = 200;
-const SWIPE_SETTLE_DURATION = 220;
+const SWIPE_EXIT_DURATION = Duration.normal;
+const SWIPE_SETTLE_DURATION = Duration.normal;
 const BODY_TEXT_MAX_SCALE = 1.26;
 const LABEL_TEXT_MAX_SCALE = 1.14;
 
@@ -92,8 +94,8 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
   if (!card.onDismiss) return null;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.72}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={card.onDismiss}
       accessibilityRole="button"
       accessibilityLabel={card.dismissAccessibilityLabel ?? `Dismiss ${card.title}`}
@@ -101,8 +103,8 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       style={styles.dismissButton}
     >
-      <XIcon size={15} color={colors.textSubtle} weight="regular" />
-    </TouchableOpacity>
+      <XIcon size={IconSize.md} color={colors.textSubtle} weight="regular" />
+    </PressScale>
   );
 }
 
@@ -149,7 +151,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
   const body = (
     <View style={styles.content}>
-      <Text style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE} numberOfLines={2}>
+      <Text accessibilityRole="header" style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE} numberOfLines={2}>
         {balanceHeadline(smartQuotes(card.title))}
       </Text>
 
@@ -199,7 +201,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
           <Text style={[styles.actionText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
             {card.actionLabel}
           </Text>
-          <ArrowRightIcon size={13} color={colors.accent} weight="light" />
+          <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" />
         </View>
       ) : null}
 
@@ -208,27 +210,19 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
           {card.actions.map((action, index) => {
             const isPrimary = (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
             return (
-              <TouchableOpacity
+              <Button
                 key={`${action.label}-${index}`}
-                activeOpacity={0.74}
+                variant={isPrimary ? 'soft' : 'secondary'}
+                shape="pill"
+                haptic={false}
+                label={action.label}
+                icon={isPrimary ? <ArrowRightIcon /> : undefined}
+                iconPosition="right"
                 onPress={action.onPress}
-                accessibilityRole="button"
                 accessibilityLabel={action.accessibilityLabel}
                 accessibilityHint={action.accessibilityHint}
-                style={[
-                  styles.actionButton,
-                  isPrimary ? styles.actionButtonPrimary : styles.actionButtonSecondary,
-                  {
-                    backgroundColor: isPrimary ? alpha(colors.accent, 0.1) : alpha(colors.text, 0.04),
-                    borderColor: isPrimary ? alpha(colors.accent, 0.28) : alpha(colors.text, 0.08),
-                  },
-                ]}
-              >
-                <Text style={[styles.actionButtonText, { color: isPrimary ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {action.label}
-                </Text>
-                {isPrimary ? <ArrowRightIcon size={13} color={colors.accent} weight="light" /> : null}
-              </TouchableOpacity>
+                style={isPrimary ? styles.actionPrimary : styles.actionSecondary}
+              />
             );
           })}
         </View>
@@ -246,7 +240,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
   return (
     <TouchableOpacity
-      activeOpacity={0.74}
+      activeOpacity={PressOpacity.default}
       onPress={card.onPress}
       accessibilityRole="button"
       accessibilityLabel={card.accessibilityLabel}
@@ -426,7 +420,7 @@ export function TodayCardStack({
       onLayout={handleTopCardLayout}
       testID={topCard.testID ?? 'today-card-stack-top-card'}
       style={[
-        styles.topCard,
+        styles.topCard, elevated('md', isDark),
         {
           backgroundColor: Platform.OS === 'ios'
             ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
@@ -513,7 +507,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
     position: 'relative',
-    ...Shadow.md,
   },
   cardBlur: {
     borderRadius: Radius.xl,
@@ -538,22 +531,22 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     ...Typography.cardMeta,
-    marginTop: 2,
+    marginTop: Spacing['0.5'],
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
   },
   body: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   bodyQuote: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.base,
-    lineHeight: 24,
+    lineHeight: Leading[24],
     marginBottom: Spacing['1'],
   },
   actionPill: {
@@ -571,8 +564,8 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
   },
   actionList: {
     flexDirection: 'row',
@@ -580,27 +573,11 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
     marginTop: Spacing['1'],
   },
-  actionButton: {
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: Spacing['1.5'],
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2'],
-  },
-  actionButtonPrimary: {
+  actionPrimary: {
     flexBasis: '100%',
   },
-  actionButtonSecondary: {
+  actionSecondary: {
     flexGrow: 1,
-  },
-  actionButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 12,
-    lineHeight: 16,
   },
   dismissButton: {
     alignItems: 'center',

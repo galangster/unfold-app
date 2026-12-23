@@ -10,11 +10,13 @@ import {
   parseLifecycleTimestamp,
 } from './devotional-lifecycle';
 import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
+import { clampCurrentDayToSeriesBoundary } from './devotional-series-boundary';
 import { isSeriesComplete } from './book-of-seasons';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
+import { rememberPulledProfile } from './reader-profile-restore';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
-import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
+import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
   buildPersonalDataSyncChange,
@@ -22,6 +24,7 @@ import {
   journalEntrySyncData,
   queuedJournalEntries,
 } from './personal-data-sync-records';
+import { LAST_PULLED_AT_KEY } from './damaged-library';
 import { newId } from './sync-ids';
 import { asArray, asNumber, asRecord, asString } from './sync-row-values';
 import { canonicalJournalEntryId, mergeJournalEntryDuplicates, onlyFillsEmptyFields } from './journal-entry-merge';
@@ -53,7 +56,7 @@ import {
   SyncSessionInvalidatedError,
 } from './sync-session-fence';
 
-export const LAST_PULLED_AT_KEY = 'unfold-last-pulled-at';
+export { LAST_PULLED_AT_KEY };
 
 type PullAllUserDataOptions = {
   /** Force a first-sync style restore. Normal app-start pulls should stay incremental. */
@@ -587,6 +590,28 @@ function mapDevotional(record: SyncPulledRecord, current?: Devotional): Devotion
   };
 }
 
+/**
+ * Progress only moves forward. A series row the server stamped after a day was
+ * finished here still holds the earlier day: taking it would send Today back
+ * to a finished reading that cannot be finished again.
+ */
+function forwardCurrentDay(local: Devotional, next: Devotional, pulledCurrentDay: unknown): number {
+  return clampCurrentDayToSeriesBoundary(
+    Math.max(local.currentDay || 1, asNumber(pulledCurrentDay) ?? 1),
+    next,
+  );
+}
+
+/**
+ * A finished day stays finished, whichever side holds the newer row. The server
+ * saves a read without moving the row's content clock, so the read can arrive
+ * on a row older than this device's copy.
+ */
+function keepFinishedDay(day: DevotionalDay, finished: DevotionalDay | undefined): DevotionalDay {
+  if (day.isRead || !finished?.isRead) return day;
+  return { ...day, isRead: true, readAt: finished.readAt, isRevealed: finished.isRevealed ?? day.isRevealed };
+}
+
 function mapDevotionalDay(record: SyncPulledRecord): DevotionalDay | null {
   const row = asRecord(record.data);
   const content = asRecord(row.content);
@@ -670,6 +695,7 @@ function mapMessage(
     feedback: (asString(row.feedback) as CompanionMessage['feedback']) ?? null,
     feedbackReason: asString(row.feedbackReason) ?? null,
     deepLinks: asArray(row.deepLinks) as CompanionMessage['deepLinks'],
+    earlierChats: current?.earlierChats,
     interrupted: remoteInterrupted === undefined ? current?.interrupted : remoteInterrupted,
     errorCopy: pulledCompanionErrorCopy(row, status, current?.errorCopy),
     updatedAt: recordUpdatedAt(record),
@@ -718,6 +744,14 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         devotionals = devotionals.filter((item) => item.id !== record.id);
         continue;
       }
+      if (current && !contentShouldApply) {
+        // Another device's progress can arrive under a clock older than this
+        // device's own copy of the row.
+        const currentDay = forwardCurrentDay(current, current, asRecord(record.data).currentDay);
+        if (currentDay > current.currentDay) {
+          devotionals = devotionals.map((item) => (item.id === record.id ? { ...item, currentDay } : item));
+        }
+      }
       if (!contentShouldApply && !lifecycleChanged) continue;
       if (contentShouldApply) {
         const mapped = mapDevotional(record, current);
@@ -731,6 +765,7 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         }
         const next = { ...mapped, ...mergedLifecycle };
         if (current) {
+          next.currentDay = forwardCurrentDay(current, next, mapped.currentDay);
           devotionals = devotionals.map((item) => (item.id === record.id ? next : item));
           continue;
         }
@@ -757,13 +792,20 @@ function applyMainStoreChanges(payload: SyncPullResponse): void {
         const existing = devotional.days.find(
           (item) => item.id === record.id || (day ? item.id === day.id || item.dayNumber === day.dayNumber : false),
         );
-        if (!shouldApply(record, existing, 'devotional_days', pendingByRecord)) return devotional;
+        if (!shouldApply(record, existing, 'devotional_days', pendingByRecord)) {
+          // The content stays, but a day another device finished is finished.
+          if (record.deleted || !existing || existing.isRead || !day?.isRead) return devotional;
+          return {
+            ...devotional,
+            days: devotional.days.map((item) => (item === existing ? keepFinishedDay(existing, day) : item)),
+          };
+        }
         if (record.deleted) return { ...devotional, days: devotional.days.filter((item) => item.id !== record.id) };
         if (!day) return devotional;
         // The act answer is local-only, so a newer server row never carries it.
         const days = existing
           ? devotional.days.map((item) => (item.id === existing.id || item.dayNumber === day.dayNumber
-            ? { ...day, actOutcome: item.actOutcome ?? day.actOutcome }
+            ? { ...keepFinishedDay(day, item), actOutcome: item.actOutcome ?? day.actOutcome }
             : item))
           : [...devotional.days, day];
         return { ...devotional, days: days.sort((a, b) => a.dayNumber - b.dayNumber), updatedAt: record.updatedAt };
@@ -988,6 +1030,7 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
 }
 
 export function applyPulledUserData(payload: SyncPullResponse): void {
+  rememberPulledProfile(payload.changes.users);
   applyMainStoreChanges(payload);
   applyCompanionChanges(payload);
 }
@@ -1023,6 +1066,13 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
   const session = captureSyncSession();
   assertSyncSessionCurrent(session, 'sync pull');
   const lastPulledAt = options.full ? null : syncGet(LAST_PULLED_AT_KEY);
+  // A lost library leaves its unsent changes behind. The server's row of a
+  // series with one is held back as older, and with no copy here the series
+  // would be skipped and the position saved past it. So those go out first.
+  if (!lastPulledAt && useUnfoldStore.getState().devotionals.length === 0 && peekSyncOutbox().length > 0) {
+    await drainSyncOutbox();
+    assertSyncSessionCurrent(session, 'sync pull');
+  }
   const headers = await getAuthHeaders();
   assertSyncSessionCurrent(session, 'sync pull');
 

@@ -28,7 +28,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    Easing: { cubic: undefined, in: curve, inOut: curve, out: curve },
+    Easing: { bezier: () => (value: number) => value, cubic: undefined, in: curve, inOut: curve, out: curve },
     FadeIn: transition,
     FadeOut: transition,
     useReducedMotion: () => true,
@@ -189,7 +189,7 @@ describe('SupportSection Support ID', () => {
   it('shows the Support ID when the account verifies after Settings opens', () => {
     mockSupport.id = null;
     const tree = createSection();
-    expect(sectionText(tree.root.findByProps({ testID: 'support-id-row' }))).toContain('For help with your account');
+    expect(sectionText(tree.root.findByProps({ testID: 'support-id-row' }))).toContain('For account help');
 
     mockIdentityStateChanged('anon_22222222-2222-4222-8222-222222222222');
 
@@ -203,7 +203,7 @@ describe('SupportSection Support ID', () => {
     mockIdentityStateChanged(null);
 
     const rowText = sectionText(tree.root.findByProps({ testID: 'support-id-row' }));
-    expect(rowText).toContain('For help with your account');
+    expect(rowText).toContain('For account help');
     expect(rowText).not.toContain('anon_11111…111111');
   });
 

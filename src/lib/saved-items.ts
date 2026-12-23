@@ -50,7 +50,7 @@ export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional)
     id: bookmark.id,
     source: 'devotional',
     kind: 'bookmark',
-    label: bookmark.dayTitle || day?.title || 'Saved Passage',
+    label: bookmark.dayTitle || day?.title || 'Saved passage',
     // Scripture shows its own reference and an excerpt its label (never the
     // day's passage, which it does not quote).
     reference: kind === 'excerpt'
@@ -224,4 +224,10 @@ export function savedUndoMessage(actions: SavedUndoAction[]): string {
   if (entry.kind === 'bookmark') return 'Bookmark removed';
   if (entry.kind === 'note') return 'Note removed';
   return 'Highlight removed';
+}
+
+/** The You tab's line under "My library": the same items that screen lists. */
+export function libraryCountLabel(count: number): string {
+  if (count === 0) return 'Nothing saved yet';
+  return `${count} saved ${count === 1 ? 'item' : 'items'}`;
 }

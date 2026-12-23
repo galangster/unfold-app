@@ -10,7 +10,7 @@ import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, {
@@ -21,18 +21,18 @@ import Animated, {
   withDelay,
   interpolateColor,
   cancelAnimation,
-  Easing,
   type SharedValue,
 } from 'react-native-reanimated';
-import { CheckIcon, PlusIcon } from '@/components/icons';
+import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { GLASS, HERO_GROUND } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -52,10 +52,13 @@ import { titleWithPeriod } from '@/lib/display-title';
 import { stripOuterQuotes } from '@/lib/cn';
 import { Typography } from '@/constants/typography';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
+import { PressScale } from '@/components/ui/PressScale';
 import { progressFillMotion, shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
+import { useSideRail } from '@/hooks/useSideRail';
 import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
 import { dayFraming, weekProgressLabel, type DayFraming } from '@/lib/series-weeks';
+import { Glow } from '@/constants/shadows';
 
 // ─── Props ──────────────────────────────────────────────────────
 
@@ -82,7 +85,7 @@ interface Props {
 
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
-const REVEAL_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const REVEAL_EASE = Ease.out;
 const DISPLAY_TEXT_MAX_SCALE = 1.18;
 const BODY_TEXT_MAX_SCALE = 1.28;
 const LABEL_TEXT_MAX_SCALE = 1.14;
@@ -123,10 +126,10 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
       };
     }
 
-    opacity.value = withDelay(animDelay, withTiming(1, { duration: 600, easing: REVEAL_EASE }));
+    opacity.value = withDelay(animDelay, withTiming(1, { duration: Duration.slow, easing: REVEAL_EASE }));
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
     return () => {
       cancelAnimation(opacity);
@@ -145,7 +148,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
   return (
     <Animated.View style={containerStyle}>
       <Animated.Text
-        style={[{ fontFamily: FontFamily.display, fontSize: 50, letterSpacing: -0.5 }, textColorStyle]}
+        style={[{ fontFamily: FontFamily.display, fontSize: FontSize['5xl'], letterSpacing: Tracking.display }, textColorStyle]}
       >
         {char}
       </Animated.Text>
@@ -258,7 +261,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
     <View style={styles.emptyContainer}>
       <HeroGround active={ambienceVisible}>
         {/* Character-by-character "Unfold" reveal */}
-        <View style={styles.emptyTitleRow}>
+        <View accessible accessibilityLabel="Unfold" accessibilityRole="header" style={styles.emptyTitleRow}>
           {titleChars.map((char, i) => (
             <RevealChar key={`c-${i}`} char={char} animDelay={charDelays[i]} />
           ))}
@@ -266,33 +269,21 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
 
         <AnimatedText
           entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime).easing(Ease.out))}
-          style={[styles.emptySubtitle, { color: alpha(colors.accent, 0.72) }, textCap]}
+          style={[styles.emptySubtitle, { color: colors.accent }, textCap]}
         >
           Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
         </AnimatedText>
       </HeroGround>
 
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onCreateNew}
-          accessibilityRole="button"
+      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + beat(2)).easing(Ease.out))}>
+        <Button
+          size="hero"
+          label="Start a new series"
           accessibilityLabel="Start a new devotional series"
-        >
-          <View
-            style={[
-              styles.emptyCta,
-              {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accent,
-              },
-            ]}
-          >
-            <Text style={[styles.emptyCtaText, { color: colors.background }]}>
-              Start a New Series
-            </Text>
-          </View>
-        </TouchableOpacity>
+          haptic={false}
+          onPress={onCreateNew}
+          style={[styles.emptyCta, { shadowColor: colors.accent }]}
+        />
       </Animated.View>
     </View>
   );
@@ -335,25 +326,27 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Choose a new devotional thread for the season you’re in now.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
+        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Start a new series for the season you’re in now.</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
-        <TouchableOpacity
-          activeOpacity={0.72}
+      <View style={styles.heroCtaStack}>
+        <Button
+          variant="primary"
+          shape="pill"
+          size="lg"
+          fullWidth
+          haptic={false}
+          label="Start a new series"
+          icon={<ArrowRightIcon />}
+          iconPosition="right"
           onPress={onCreateNew}
-          accessibilityRole="button"
-          accessibilityLabel="Start a new study"
-          style={[styles.returningCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.08) }]}
-        >
-          <Text style={[styles.returningCtaText, { color: colors.text }]}>Start a New Study</Text>
-          <Text style={[styles.returningCtaArrow, { color: colors.accent }]}>→</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Start a new series"
+        />
       </View>
     </Animated.View>
   );
@@ -405,29 +398,30 @@ function FirstSeriesFailedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       testID="home-first-series-failed"
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>We couldn’t finish your devotional.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>We couldn’t finish your devotional.</Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>{state.message}</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
-        <TouchableOpacity
-          activeOpacity={0.72}
+      <View style={styles.heroCtaStack}>
+        <Button
+          variant="soft"
+          size="lg"
+          fullWidth
+          haptic={false}
+          label="Try again"
+          icon={<ArrowRightIcon />}
+          iconPosition="right"
           onPress={state.onTryAgain}
-          accessibilityRole="button"
           accessibilityLabel="Try again"
-          style={[styles.returningCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.08) }]}
-        >
-          <Text style={[styles.returningCtaText, { color: colors.text }]}>Try again</Text>
-          <Text style={[styles.returningCtaArrow, { color: colors.accent }]}>→</Text>
-        </TouchableOpacity>
+        />
 
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={state.onDismiss}
           accessibilityRole="button"
           accessibilityLabel="Not now"
@@ -449,8 +443,8 @@ function NonblockingInitialResume({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.72}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={onResume}
       accessibilityRole="button"
       accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
@@ -463,7 +457,7 @@ function NonblockingInitialResume({
       <Text style={[styles.nonblockingResumeCta, { color: colors.accent }]}>
         {PENDING_INITIAL_RESUME_CTA} →
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -480,12 +474,12 @@ function PendingInitialResumeState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       testID="home-pending-initial-resume"
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>
           {PENDING_INITIAL_RESUME_TITLE}
         </Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>
@@ -493,17 +487,18 @@ function PendingInitialResumeState({
         </Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
-        <TouchableOpacity
-          activeOpacity={0.72}
+      <View style={styles.heroCtaStack}>
+        <Button
+          variant="soft"
+          size="lg"
+          fullWidth
+          haptic={false}
+          label={PENDING_INITIAL_RESUME_CTA}
+          icon={<ArrowRightIcon />}
+          iconPosition="right"
           onPress={state.onResume}
-          accessibilityRole="button"
           accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
-          style={[styles.returningCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.08) }]}
-        >
-          <Text style={[styles.returningCtaText, { color: colors.text }]}>{PENDING_INITIAL_RESUME_CTA}</Text>
-          <Text style={[styles.returningCtaArrow, { color: colors.accent }]}>→</Text>
-        </TouchableOpacity>
+        />
       </View>
     </Animated.View>
   );
@@ -541,6 +536,7 @@ function RevealReadyState({
         <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact]}>
           <HeroGround active={ambienceVisible}>
             <Text
+              accessibilityRole="header"
               style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
               numberOfLines={3}
               maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
@@ -560,7 +556,7 @@ function RevealReadyState({
             </Text>
           </HeroGround>
           <TouchableOpacity
-            activeOpacity={0.74}
+            activeOpacity={PressOpacity.default}
             onPress={state.onReveal}
             accessibilityRole="button"
             accessibilityLabel={`Reveal ${state.seriesTitle}, ${framing.inWeek ? framing.spoken : `day ${state.dayNumber}`}`}
@@ -569,7 +565,7 @@ function RevealReadyState({
             <GlassSurface radius={Radius.full} style={[styles.heroActions, { borderColor: alpha(colors.accent, 0.24) }]}>
               <View style={styles.heroActionContent}>
                 <Text style={[styles.heroActionText, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  Reveal Your Devotional
+                  Reveal your devotional
                 </Text>
                 <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
               </View>
@@ -621,7 +617,7 @@ function PreparingState({
       || recovery.status === 'service-error'
       || recovery.status === 'failed'
     ) ? {
-        label: isChecking ? 'Checking...' : canRetry ? 'Try Again' : 'Check Again',
+        label: isChecking ? 'Checking...' : canRetry ? 'Try again' : 'Check again',
         onPress: canRetry ? recovery.onRetry : recovery.onCheckAgain,
         hint: canRetry ? 'Retries this failed reading job' : 'Checks the server for this reading',
       } : null;
@@ -673,7 +669,7 @@ function PreparingState({
           <View style={styles.preparingPulse}>
             <GenerationPulse color={isActivityActive ? colors.accent : colors.textMuted} size={128} active={motionActive && isActivityActive} />
           </View>
-          <Text style={[styles.preparingTitle, { color: colors.text }, textCap]}>
+          <Text accessibilityRole="header" style={[styles.preparingTitle, { color: colors.text }, textCap]}>
             {title}
           </Text>
           <Text style={[styles.preparingSubtitle, { color: colors.textMuted }, textCap]}>
@@ -682,27 +678,19 @@ function PreparingState({
         </HeroGround>
 
         {action ? (
-          <View style={styles.heroCtaRow}>
-            <TouchableOpacity
-              activeOpacity={0.74}
+          <View style={styles.heroCtaStack}>
+            <Button
+              variant="soft"
+              size="lg"
+              fullWidth
+              haptic={false}
+              label={action.label}
+              loading={isChecking}
+              loadingLabel={action.label}
               onPress={() => void action.onPress()}
-              disabled={isChecking}
-              accessibilityRole="button"
               accessibilityLabel={action.label}
               accessibilityHint={action.hint}
-              accessibilityState={{ disabled: isChecking, busy: isChecking }}
-              style={[
-                styles.preparingRecoveryButton,
-                {
-                  backgroundColor: alpha(colors.accent, 0.1),
-                  borderColor: alpha(colors.accent, 0.28),
-                  opacity: isChecking ? 0.65 : 1,
-                },
-              ]}
-            >
-              {isChecking ? <ActivityIndicator size="small" color={colors.accent} /> : null}
-              <Text style={[styles.preparingRecoveryButtonText, { color: colors.text }]}>{action.label}</Text>
-            </TouchableOpacity>
+            />
           </View>
         ) : null}
       </View>
@@ -728,14 +716,11 @@ function PremiumPausedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
-      accessible
-      accessibilityRole="summary"
-      accessibilityLabel="Premium paused. Your personal series is saved."
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
           maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
@@ -746,27 +731,28 @@ function PremiumPausedState({
         <Text style={[styles.premiumPausedProgress, { color: colors.textMuted, textAlign: 'left' }]}>{progressLabel}</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
-        <TouchableOpacity
-          activeOpacity={0.74}
+      <View style={styles.heroCtaStack}>
+        <Button
+          variant="soft"
+          size="lg"
+          fullWidth
+          haptic={false}
+          label="Open Bible"
+          icon={<ArrowRightIcon />}
+          iconPosition="right"
           onPress={state.onOpenBible}
-          accessibilityRole="button"
           accessibilityLabel="Open the Bible tab"
-          style={[styles.returningCta, styles.premiumPausedPrimaryCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.12) }]}
-        >
-          <Text style={[styles.returningCtaText, { color: colors.text }]}>Open Bible</Text>
-          <Text style={[styles.returningCtaArrow, { color: colors.accent }]}>→</Text>
-        </TouchableOpacity>
+        />
 
-        <TouchableOpacity
-          activeOpacity={0.74}
+        <Button
+          variant="ghost"
+          size="lg"
+          fullWidth
+          haptic={false}
+          label="Renew Premium"
           onPress={state.onRenewPremium}
-          accessibilityRole="button"
           accessibilityLabel="Renew Premium"
-          style={[styles.returningCta, styles.premiumPausedSecondaryCta, { borderColor: alpha(colors.accent, 0.18), backgroundColor: alpha(colors.accent, 0.045) }]}
-        >
-          <Text style={[styles.returningCtaText, { color: colors.accent }]}>Renew Premium</Text>
-        </TouchableOpacity>
+        />
       </View>
     </Animated.View>
   );
@@ -789,7 +775,7 @@ function JourneyCompleteStateFallback({
   return (
     <View style={styles.heroStateBlock}>
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
+        <Text accessibilityRole="header" style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
           maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
@@ -807,21 +793,21 @@ function JourneyCompleteStateFallback({
 
 /** The one next step when no recommendation can show. */
 function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void }) {
-  const { colors } = useTheme();
 
   return (
-    <View style={styles.heroCtaRow}>
-      <TouchableOpacity
-        activeOpacity={0.72}
+    <View style={styles.heroCtaStack}>
+      <Button
+        variant="soft"
+        size="lg"
+        fullWidth
+        haptic={false}
+        label="Create series"
+        icon={<ArrowRightIcon />}
+        iconPosition="right"
         onPress={onCreateNew}
-        accessibilityRole="button"
         accessibilityLabel="Create a new devotional series"
         accessibilityHint="Opens the new series setup"
-        style={[styles.journeyCompleteCta, { borderColor: alpha(colors.accent, 0.28), backgroundColor: alpha(colors.accent, 0.08) }]}
-      >
-        <Text style={[styles.journeyCompleteCtaText, { color: colors.text }]}>Create Series</Text>
-        <Text style={[styles.journeyCompleteCtaArrow, { color: colors.accent }]}>→</Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 }
@@ -1000,6 +986,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
           <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, { alignItems: 'flex-start' }]}>
             <HeroGround active={ambienceVisible}>
             <Text
+              accessibilityRole="header"
               style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
               numberOfLines={3}
               maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
@@ -1038,7 +1025,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                       style={StyleSheet.absoluteFill}
                     />
                   )}
-                  <CheckIcon size={12} color={colors.accent} weight="bold" />
+                  <CheckIcon size={IconSize.xs} color={colors.accent} weight="bold" />
                   <Text style={[styles.completedStatusText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     Completed
                   </Text>
@@ -1078,14 +1065,9 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
             ) : null}
 
               <View style={[styles.heroProgressSection, !showProgress && styles.progressHidden]}>
-                <View style={styles.heroProgressHeader}>
-                  <Text style={[styles.mainCardProgressLeft, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                    {daysCompleted} of {totalDays} completed
-                  </Text>
-                  <Text style={[styles.mainCardProgressRight, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                    {Math.round(progress)}%
-                  </Text>
-                </View>
+                <Text style={[styles.heroProgressText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+                  {daysCompleted} of {totalDays} completed
+                </Text>
                 <AnimatedProgressBar progress={progress} seriesKey={seriesKey} colors={colors} active={motionActive} historyRef={progressHistoryRef} accessibilityLabel={weekProgressLabel(state.weeks, daysCompleted, totalDays)} />
               </View>
 
@@ -1104,14 +1086,14 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 />
               </View>
             ) : (
-            <TouchableOpacity
-              activeOpacity={0.74}
+            <PressScale
+              activeOpacity={PressOpacity.default}
               onPress={onPress}
               onPressIn={() => {
-                scale.value = withTiming(0.96, { duration: 120 });
+                scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
               }}
               onPressOut={() => {
-                scale.value = withTiming(1, { duration: Duration.fast });
+                scale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
               }}
               testID="home-devotional-cta"
               accessibilityRole="button"
@@ -1141,12 +1123,12 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 </Text>
                 <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
               </View>
-            </TouchableOpacity>
+            </PressScale>
             )}
 
             {lockedState && !showInlineComposer && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={() => lockedState.onReflect(continueDayNumber)}
                 accessibilityRole="button"
                 accessibilityLabel="Reflect on today's reading"
@@ -1161,7 +1143,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 
             {onCreateNew && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={onCreateNew}
                 accessibilityRole="button"
                 accessibilityLabel="Start a new devotional series"
@@ -1169,7 +1151,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 style={styles.heroNewSeriesButton}
               >
                 <View style={styles.heroNewSeriesInner}>
-                  <PlusIcon size={16} color={colors.accent} weight="regular" />
+                  <PlusIcon size={IconSize.md} color={colors.accent} weight="regular" />
                   <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
                 </View>
               </TouchableOpacity>
@@ -1183,6 +1165,9 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 }
 
 // ─── DevotionalCard (root) ──────────────────────────────────────
+
+/** A reading still being written fills this much beside the rail. */
+const RAIL_HERO_MIN_HEIGHT = 300;
 
 export function DevotionalCard({
   state,
@@ -1240,7 +1225,11 @@ export function DevotionalCard({
   }
   const announceReady = readiness.announce;
   const reservesReadySpace = cardState.type === 'preparing' || cardState.type === 'unread' || cardState.type === 'reveal-ready';
-  const heroMinHeight = width < 370 || fontScale >= 1.32 ? 360 : width < 400 || fontScale >= 1.18 ? 380 : 416;
+  // The reserve keeps the page still when a reading becomes ready. The iPhone Duo's
+  // front screen is short, so beside the side rail it holds only what that needs.
+  const besideRail = useSideRail() !== null;
+  const heroMinHeight = besideRail ? RAIL_HERO_MIN_HEIGHT
+    : width < 370 || fontScale >= 1.32 ? 360 : width < 400 || fontScale >= 1.18 ? 380 : 416;
 
   // Subtle parallax when scrollY is provided
   const parallaxStyle = useAnimatedStyle(() => {
@@ -1250,7 +1239,7 @@ export function DevotionalCard({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.delay(100).duration(Duration.normal).easing(Ease.out))}
+      entering={entering(FadeIn.delay(Delay.sm).duration(Duration.normal).easing(Ease.out))}
       style={[inStack ? styles.rootInStack : styles.root, parallaxStyle,
         reservesReadySpace && !relaxHeroMinHeight && { minHeight: heroMinHeight }]}
     >
@@ -1292,7 +1281,7 @@ export function DevotionalCard({
         <RevealReadyState
           state={cardState}
           ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight}
+          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
           width={width}
         />
@@ -1303,7 +1292,7 @@ export function DevotionalCard({
         <MainCard
           state={cardState}
           ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight}
+          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
           motionActive={motionActive}
           seriesKey={seriesKey}
@@ -1336,12 +1325,12 @@ const styles = StyleSheet.create({
   nonblockingResumeTitle: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   nonblockingResumeCta: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   rootInStack: {
     // No padding/margin — the stack handles layout
@@ -1419,25 +1408,25 @@ const styles = StyleSheet.create({
   },
   heroDayTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 37,
-    lineHeight: 42,
-    letterSpacing: -0.35,
+    fontSize: FontSize['4xl'],
+    lineHeight: Leading[40],
+    letterSpacing: Tracking.tight,
     marginBottom: Spacing['3'],
   },
   heroDayTitleCompact: {
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.15,
+    fontSize: FontSize.hero,
+    lineHeight: Leading[38],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['4'],
   },
   heroDayTitleVeryCompact: {
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
   },
   heroQuoteBlock: {
     position: 'relative',
-    paddingLeft: 24,
+    paddingLeft: Spacing[6],
     marginBottom: Spacing['6'],
   },
   heroQuoteMark: {
@@ -1445,27 +1434,27 @@ const styles = StyleSheet.create({
     left: 0,
     top: -2,
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    lineHeight: 25,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
+    letterSpacing: Tracking.snug,
   },
   heroQuoteText: {
     fontFamily: FontFamily.displayItalic,
-    fontSize: 18,
-    lineHeight: 27,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[28],
   },
   heroQuoteTextCompact: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   heroQuoteTextVeryCompact: {
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
   },
   heroTomorrowTeaser: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     marginTop: Spacing['3'],
   },
   heroMethodRow: {
@@ -1483,10 +1472,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     width: '54%',
   },
-  heroProgressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  heroProgressText: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.xs,
     marginBottom: Spacing['2'],
   },
   heroActions: {
@@ -1501,7 +1489,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroActionsSecondary: {
-    minHeight: 42,
+    minHeight: 44,
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
   },
@@ -1513,15 +1501,15 @@ const styles = StyleSheet.create({
   },
   heroActionArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+    fontSize: FontSize.body,
+    lineHeight: Leading[22],
+    marginTop: -Spacing.px,
   },
   heroActionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.35,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
+    letterSpacing: Tracking.wide,
   },
   heroComposerBlock: {
     alignSelf: 'stretch',
@@ -1530,7 +1518,7 @@ const styles = StyleSheet.create({
   heroReflectLink: {
     alignSelf: 'flex-start',
     marginTop: Spacing['3'],
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
   },
   heroReflectLinkText: {
@@ -1546,17 +1534,17 @@ const styles = StyleSheet.create({
   heroNewSeriesInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
+    gap: Spacing['1.5'],
+    paddingVertical: Spacing[2],
   },
   // Progress bar
   progressTrack: {
     height: 3,
-    borderRadius: 1.5,
+    borderRadius: Radius.full,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 1.5,
+    borderRadius: Radius.bar,
   },
   progressHidden: {
     display: 'none',
@@ -1577,35 +1565,21 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.lg,
     textAlign: 'center',
-    lineHeight: 28,
-    marginBottom: 32,
+    lineHeight: Leading[30],
+    marginBottom: Spacing[8],
   },
   emptyCta: {
-    paddingVertical: 18,
     paddingHorizontal: Spacing['12'],
-    borderRadius: 28,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-  },
-  emptyCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    letterSpacing: 0.3,
+    ...Glow.strong,
   },
 
   // Returning user empty state
-  returningGlow: {
-    borderRadius: Radius.xl,
-  },
   heroStateBlock: {
     width: '100%',
     alignItems: 'flex-start',
   },
-  heroCtaRow: {
+  heroCtaStack: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: Spacing['3'],
   },
@@ -1615,42 +1589,18 @@ const styles = StyleSheet.create({
   },
   returningTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 28,
-    lineHeight: 35,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
     textAlign: 'left',
     marginBottom: Spacing['3'],
   },
   returningSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     textAlign: 'left',
     marginBottom: Spacing['7'],
-  },
-  returningCta: {
-    alignSelf: 'stretch',
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  returningCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.3,
-  },
-  returningCtaArrow: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
   },
   failedDismiss: {
     alignSelf: 'flex-start',
@@ -1659,20 +1609,13 @@ const styles = StyleSheet.create({
   },
   failedDismissText: {
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
   },
   premiumPausedProgress: {
     ...Typography.cardMeta,
     marginTop: 0,
     marginBottom: Spacing['4'],
-  },
-  premiumPausedPrimaryCta: {
-    alignSelf: 'auto',
-  },
-  premiumPausedSecondaryCta: {
-    alignSelf: 'auto',
-    paddingHorizontal: 20,
   },
 
   // Reveal-ready open hero
@@ -1697,9 +1640,6 @@ const styles = StyleSheet.create({
     overflow: 'visible',
     position: 'relative',
   },
-  preparingGlow: {
-    borderRadius: Radius.xl,
-  },
   preparingContent: {
     width: '100%',
     paddingTop: Spacing['3'],
@@ -1718,337 +1658,47 @@ const styles = StyleSheet.create({
   },
   preparingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 35,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   preparingSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     textAlign: 'center',
     marginBottom: Spacing['4'],
     maxWidth: 310,
   },
-  preparingStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
-    marginBottom: Spacing['6'],
-  },
-  preparingStatusPill: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingVertical: Spacing['1.5'],
-    paddingHorizontal: Spacing['3'],
-  },
-  preparingStatusText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.2,
-  },
-  preparingCta: {
-    width: '100%',
-    minHeight: 54,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['4'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginBottom: Spacing['6'],
-  },
-  preparingCtaText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  preparingCtaArrow: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 18,
-    lineHeight: 20,
-    marginLeft: Spacing['1'],
-  },
-  preparingRecoveryButton: {
-    width: '100%',
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: Spacing['2'],
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['2'],
-  },
-  preparingRecoveryButtonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: 14,
-    lineHeight: 20,
-  },
 
   // Journey complete
-  cardTouchable: {
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-  },
-  cardDisabled: {
-    opacity: 0.5,
-  },
   journeyCompleteTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    letterSpacing: Tracking.snug,
     textAlign: 'left',
     marginBottom: Spacing['2'],
   },
   journeyCompleteSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'left',
-    lineHeight: 23,
+    lineHeight: Leading[24],
     marginBottom: Spacing['7'],
     paddingHorizontal: 0,
   },
-  journeyCompleteCta: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    paddingVertical: 13,
-    paddingHorizontal: 28,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  journeyCompleteCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.3,
-  },
-  journeyCompleteCtaArrow: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
-  },
 
   // Main card
-  mainCard: {
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    padding: Spacing['6'],
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  sacredHeroCard: {
-    padding: Spacing['6'],
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 28,
-  },
-  mainCardWash: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.92,
-  },
-  mainCardHalo: {
-    position: 'absolute',
-    right: -54,
-    top: -46,
-    width: 156,
-    height: 156,
-    borderRadius: 78,
-  },
-  sacredMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing['3'],
-    marginBottom: Spacing['5'],
-  },
-  sacredStatusPill: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing['2.5'],
-    paddingVertical: Spacing['1.5'],
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  sacredStatusText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.2,
-  },
-  sacredTitleBlock: {
-    marginBottom: Spacing['3'],
-  },
-  sacredDayTitle: {
-    fontSize: 34,
-    lineHeight: 40,
-    marginBottom: 0,
-  },
-  sacredScripture: {
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: 15,
-    lineHeight: 23,
-    marginBottom: Spacing['4'],
-  },
-  sacredQuotePanel: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    paddingVertical: Spacing['4'],
-    paddingHorizontal: Spacing['4'],
-    marginBottom: Spacing['5'],
-  },
-  sacredQuoteText: {
-    marginBottom: 0,
-    paddingHorizontal: 0,
-  },
-  tomorrowTeaserText: {
-    fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: Spacing['3'],
-  },
-  sacredMethodChip: {
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing['3'],
-  },
-  sacredProgressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing['2'],
-  },
-  sacredActions: {
-    gap: Spacing['2'],
-  },
-  sacredPrimaryButton: {
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-  },
-  sacredSecondaryButton: {
-    marginTop: 0,
-  },
-  mainCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing['3'],
-  },
-  mainCardSeriesTitle: {
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
-    flex: 1,
-  },
-  mainCardDayPill: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: Radius.xl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginLeft: Spacing['3'],
-  },
-  mainCardDayPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.3,
-  },
-  mainCardDayTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 34,
-    marginBottom: Spacing['2'],
-    letterSpacing: -0.15,
-  },
-  mainCardScripture: {
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: FontSize.sm,
-    lineHeight: 22,
-    opacity: 0.8,
-  },
-  mainCardMethodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing['5'],
-  },
-  mainCardMethodChip: {
-    paddingHorizontal: 10,
-    paddingVertical: Spacing['1'],
-    borderRadius: 6,
-  },
-  mainCardProgressSection: {
-    marginBottom: Spacing['6'],
-  },
-  mainCardProgressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  mainCardProgressLeft: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-  },
-  mainCardProgressRight: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
-    fontVariant: ['tabular-nums'],
-  },
 
   // Completed state (complete-today / tomorrow-locked)
-  completedQuoteLine: {
-    fontFamily: FontFamily.displayItalic,
-    fontSize: 18,
-    lineHeight: 27,
-    textAlign: 'left',
-    marginBottom: Spacing['4'],
-    paddingHorizontal: Spacing['2'],
-  },
-  completedTomorrowNote: {
-    fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: 'left',
-    marginBottom: Spacing['5'],
-  },
 
   // CTA
-  ctaButton: {
-    paddingVertical: 15,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-  },
-  ctaButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    letterSpacing: 0.3,
-  },
 
 
   // New series secondary CTA
-  newSeriesButton: {
-    marginTop: Spacing['3'],
-    opacity: 1,
-  },
-  newSeriesInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-  },
   newSeriesText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

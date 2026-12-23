@@ -1,23 +1,26 @@
-import { useState, useCallback, useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { useState, useCallback, useRef } from 'react';
+import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
+import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Delay, Duration, Ease, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
+import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { CHECKIN_DAY_KEYS as DAYS } from '@/lib/check-in-schedule';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { Button } from '@/components/ui/Button';
 // NOTE: scheduleMiddayCheckIn / scheduleEveningWindDown are NOT imported here.
 // `useCheckInNotifications` owns the OS queue — this screen only mutates
 // store state (setMiddayCheckInTime / setEveningWindDownTime / setByDay),
@@ -35,6 +38,16 @@ function timeStringToDate(time: string): Date {
 function dateToTimeString(d: Date): string {
   return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
 }
+
+const DAY_NAMES: Record<(typeof DAYS)[number], string> = {
+  Mon: 'Monday',
+  Tue: 'Tuesday',
+  Wed: 'Wednesday',
+  Thu: 'Thursday',
+  Fri: 'Friday',
+  Sat: 'Saturday',
+  Sun: 'Sunday',
+};
 
 type CheckInType = 'midday' | 'evening';
 
@@ -67,78 +80,61 @@ export default function CheckInScheduleScreen() {
     isMidday ? s.setMiddayCheckInByDay : s.setEveningWindDownByDay
   );
 
-  const [customizeByDay, setCustomizeByDay] = useState(byDay !== null);
-  const [localDefaultTime, setLocalDefaultTime] = useState(defaultTime);
-  const [localByDay, setLocalByDay] = useState<Record<string, string | null>>(
-    () => {
-      if (byDay) return { ...byDay };
-      const initial: Record<string, string | null> = {};
-      DAYS.forEach((d) => { initial[d] = defaultTime; });
-      return initial;
-    }
-  );
+  // Every change is saved as it is made, as in Settings. useCheckInNotifications
+  // waits for the changes to settle before it reschedules.
+  const customizeByDay = byDay !== null;
+  // The days as they were before "Customize by day" went off, so that turning
+  // it back on brings them back while the screen is open.
+  const lastByDay = useRef<Record<string, string | null> | null>(byDay);
 
   // Which picker is open: 'default' or a day key
   const [activePicker, setActivePicker] = useState<string | null>(null);
+
+  const saveDays = useCallback((days: Record<string, string | null>) => {
+    lastByDay.current = days;
+    setByDay(days);
+  }, [setByDay]);
+
+  const handleToggleCustomize = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setActivePicker(null);
+    if (byDay) {
+      lastByDay.current = byDay;
+      setByDay(null);
+      return;
+    }
+    saveDays(lastByDay.current ?? Object.fromEntries(DAYS.map((d) => [d, defaultTime])));
+  }, [byDay, defaultTime, saveDays, setByDay]);
+
+  const handleDefaultTimeChange = useCallback((date: Date) => {
+    const time = dateToTimeString(date);
+    // Days still on the default follow it, also while the wheel keeps turning
+    // and while "Customize by day" is off.
+    const days = byDay ?? lastByDay.current;
+    if (days) {
+      const moved = Object.fromEntries(DAYS.map((d) => [d, days[d] === defaultTime ? time : days[d] ?? null]));
+      if (byDay) saveDays(moved);
+      else lastByDay.current = moved;
+    }
+    setDefaultTime(time);
+  }, [byDay, defaultTime, saveDays, setDefaultTime]);
+
+  const handleDayTimeChange = useCallback((day: string, date: Date) => {
+    if (byDay) saveDays({ ...byDay, [day]: dateToTimeString(date) });
+  }, [byDay, saveDays]);
+
+  const handleToggleDaySkip = useCallback((day: string) => {
+    if (!byDay) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    saveDays({ ...byDay, [day]: byDay[day] === null ? defaultTime : null });
+  }, [byDay, defaultTime, saveDays]);
 
   const handleBack = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     guardedBack();
   }, [guardedBack]);
 
-  const handleSave = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    setDefaultTime(localDefaultTime);
-
-    if (customizeByDay) {
-      setByDay(localByDay);
-    } else {
-      setByDay(null);
-    }
-
-    // Notification rescheduling is NOT called from here. `useCheckInNotifications`
-    // owns the OS queue and reacts to the time/byDay state change through its
-    // fingerprint watcher (one-owner-per-OS-resource). This screen only writes
-    // store state; the hook handles OS side-effects. See
-    // ~/vault/standards/one-owner-per-os-resource.md
-
-    guardedBack();
-  }, [localDefaultTime, customizeByDay, localByDay, setDefaultTime, setByDay, guardedBack]);
-
-  const handleToggleCustomize = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const next = !customizeByDay;
-    setCustomizeByDay(next);
-    if (next && !byDay) {
-      // Initialize per-day with the default time
-      const initial: Record<string, string | null> = {};
-      DAYS.forEach((d) => { initial[d] = localDefaultTime; });
-      setLocalByDay(initial);
-    }
-    setActivePicker(null);
-  }, [customizeByDay, byDay, localDefaultTime]);
-
-  const handleDayTimeChange = useCallback((day: string, date: Date) => {
-    setLocalByDay((prev) => ({ ...prev, [day]: dateToTimeString(date) }));
-  }, []);
-
-  const handleToggleDaySkip = useCallback((day: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalByDay((prev) => ({
-      ...prev,
-      [day]: prev[day] === null ? localDefaultTime : null,
-    }));
-  }, [localDefaultTime]);
-
-  const hasChanges = useMemo(() => {
-    if (localDefaultTime !== defaultTime) return true;
-    if (customizeByDay !== (byDay !== null)) return true;
-    if (customizeByDay && byDay) {
-      return DAYS.some((d) => localByDay[d] !== byDay[d]);
-    }
-    return false;
-  }, [localDefaultTime, defaultTime, customizeByDay, byDay, localByDay]);
+  const screenTitle = isMidday ? 'Midday check-in' : 'Evening wind-down';
 
   // ─────────────────────────────────────────────────────────────────────
   // Policy-gated rendering (all hooks are above this line — Rules of Hooks)
@@ -149,12 +145,8 @@ export default function CheckInScheduleScreen() {
   // actually premium but haven't hydrated yet. Fail closed without committing.
   if (policy === 'unknown') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={0.7} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+        <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1 }} />
       </SafeAreaView>
     );
@@ -163,28 +155,16 @@ export default function CheckInScheduleScreen() {
   // Denied — churned or never-subscribed. Show the upsell.
   if (policy === 'denied') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={0.7} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+        <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
-          <Text style={{ fontFamily: FontFamily.display, fontSize: 21, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
-            Custom Schedules
+          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+            Custom schedules
           </Text>
-          <Text style={{ fontFamily: FontFamily.body, fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 22, marginBottom: Spacing['6'] }}>
+          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
             Customize your check-in times with Premium.
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}
-            style={{ backgroundColor: colors.accent, paddingVertical: 16, paddingHorizontal: Spacing['8'], borderRadius: 28 }}
-          >
-            <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 16, color: colors.background }}>
-              Unlock Premium
-            </Text>
-          </TouchableOpacity>
+          <Button size="lg" haptic="medium" label="Unlock Premium" onPress={() => router.push('/paywall')} />
         </View>
       </SafeAreaView>
     );
@@ -192,63 +172,17 @@ export default function CheckInScheduleScreen() {
 
   // Granted — full schedule UI.
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: Spacing['4'],
-          paddingVertical: Spacing['3'],
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleBack}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={{ padding: Spacing['2'] }}
-        >
-          <CaretLeftIcon size={24} color={colors.text} weight="light" />
-        </TouchableOpacity>
-
-        <Text
-          style={{
-            fontFamily: FontFamily.uiMedium,
-            fontSize: FontSize.base,
-            color: colors.text,
-          }}
-        >
-          {isMidday ? 'Midday Check-In' : 'Evening Wind-Down'}
-        </Text>
-
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleSave}
-          disabled={!hasChanges}
-          style={{ padding: Spacing['2'], opacity: hasChanges ? 1 : 0.3 }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.sm,
-              color: colors.accent,
-            }}
-          >
-            Save
-          </Text>
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+      <ScreenHeader title={screenTitle} onBack={handleBack} />
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: Spacing['5'] }}
+        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingVertical: Spacing['5'] }]}
       >
         {/* Default time */}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
           <Text
+            accessibilityRole="header"
             style={{
               ...Typography.sectionHeader,
               color: colors.text,
@@ -259,25 +193,27 @@ export default function CheckInScheduleScreen() {
           </Text>
 
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setActivePicker(activePicker === 'default' ? null : 'default');
             }}
-            style={{
+            accessibilityRole="button"
+            accessibilityLabel={`${isMidday ? 'Check-in time' : 'Wind-down time'}, ${formatReminderTime(defaultTime)}`}
+            accessibilityHint="Opens the time picker"
+            accessibilityState={{ expanded: activePicker === 'default' }}
+            style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
               paddingVertical: Spacing['4'],
               paddingHorizontal: Spacing['5'],
-            }}
+            }]}
           >
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead, lineHeight: Leading[22],
                 color: colors.text,
               }}
             >
@@ -286,35 +222,22 @@ export default function CheckInScheduleScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.uiMedium,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.accent,
               }}
             >
-              {formatReminderTime(localDefaultTime)}
+              {formatReminderTime(defaultTime)}
             </Text>
           </TouchableOpacity>
 
           {activePicker === 'default' && (
             <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
               <DateTimePicker
-                value={timeStringToDate(localDefaultTime)}
+                value={timeStringToDate(defaultTime)}
                 mode="time"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={(_, date) => {
-                  if (date) {
-                    setLocalDefaultTime(dateToTimeString(date));
-                    // Also update all non-customized days
-                    if (!customizeByDay) return;
-                    setLocalByDay((prev) => {
-                      const next = { ...prev };
-                      DAYS.forEach((d) => {
-                        if (next[d] !== null && next[d] === defaultTime) {
-                          next[d] = dateToTimeString(date);
-                        }
-                      });
-                      return next;
-                    });
-                  }
+                  if (date) handleDefaultTimeChange(date);
                 }}
                 themeVariant={isDark ? 'dark' : 'light'}
                 style={{ marginTop: Spacing['2'] }}
@@ -323,32 +246,23 @@ export default function CheckInScheduleScreen() {
           )}
         </Animated.View>
 
-        {/* Divider */}
-        <View
-          style={{
-            height: 1,
-            backgroundColor: colors.border,
-            marginVertical: Spacing['6'],
-          }}
-        />
-
         {/* Customize by day toggle */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(100).easing(Ease.out)}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={handleToggleCustomize}
-            style={{
+        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+          <View
+            style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              paddingVertical: Spacing['2'],
-            }}
+              gap: Spacing['4'],
+              paddingVertical: Spacing['4'],
+              paddingHorizontal: Spacing['5'],
+            }]}
           >
-            <View>
+            <View style={{ flex: 1 }}>
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: colors.text,
                 }}
               >
@@ -359,50 +273,48 @@ export default function CheckInScheduleScreen() {
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
                   color: colors.textMuted,
-                  marginTop: 2,
+                  marginTop: Spacing['0.5'],
                 }}
               >
                 Set different times or skip days
               </Text>
             </View>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
-                borderWidth: 1.5,
-                borderColor: customizeByDay ? colors.accent : colors.border,
-                backgroundColor: customizeByDay ? colors.accent : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {customizeByDay && <CheckIcon size={14} color={colors.background} weight="bold" />}
-            </View>
-          </TouchableOpacity>
+            <Switch
+              value={customizeByDay}
+              onValueChange={handleToggleCustomize}
+              trackColor={{ false: colors.border, true: colors.accent }}
+              thumbColor={Fixed.white}
+              // Web only: the ON thumb otherwise falls back to RN-web's teal.
+              activeThumbColor={Fixed.white}
+              accessibilityRole="switch"
+              accessibilityLabel="Customize by day"
+              accessibilityHint="Set different times or skip days"
+            />
+          </View>
         </Animated.View>
 
         {/* Per-day schedule */}
-        {customizeByDay && (
+        {byDay && (
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-            style={{ marginTop: Spacing['5'] }}
+            style={[getSettingsCardStyle(colors), { paddingHorizontal: Spacing['5'] }]}
           >
             {DAYS.map((day, i) => {
-              const isSkipped = localByDay[day] === null;
-              const dayTime = localByDay[day] ?? localDefaultTime;
+              const isSkipped = byDay[day] === null;
+              const dayTime = byDay[day] ?? defaultTime;
 
               return (
                 <Animated.View
                   key={day}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(i * 40).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(i)).easing(Ease.out)}
                 >
                   <View
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingVertical: 14,
+                      gap: Spacing['4'],
+                      minHeight: 52,
+                      paddingVertical: Spacing['2'],
                       borderBottomWidth: i < DAYS.length - 1 ? 1 : 0,
                       borderBottomColor: colors.border,
                     }}
@@ -410,52 +322,48 @@ export default function CheckInScheduleScreen() {
                     <Text
                       style={{
                         fontFamily: FontFamily.uiMedium,
-                        fontSize: 15,
+                        fontSize: FontSize.subhead,
                         color: isSkipped ? colors.textMuted : colors.text,
-                        width: 40,
+                        minWidth: 40,
                       }}
                     >
                       {day}
                     </Text>
 
                     {isSkipped ? (
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={() => handleToggleDaySkip(day)}
+                      <Text
                         style={{
                           flex: 1,
-                          alignItems: 'center',
+                          textAlign: 'right',
+                          fontFamily: FontFamily.ui,
+                          fontSize: FontSize.subhead,
+                          color: colors.textMuted,
                         }}
                       >
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.sm,
-                            color: colors.textMuted,
-                            fontStyle: 'normal',
-                          }}
-                        >
-                          Skipped
-                        </Text>
-                      </TouchableOpacity>
+                        Off
+                      </Text>
                     ) : (
                       <TouchableOpacity
-                        activeOpacity={0.7}
+                        activeOpacity={PressOpacity.default}
                         onPress={() => {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           setActivePicker(activePicker === day ? null : day);
                         }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${DAY_NAMES[day]}, ${formatReminderTime(dayTime)}`}
+                        accessibilityHint="Opens the time picker"
+                        accessibilityState={{ expanded: activePicker === day }}
                         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                         style={{
                           flex: 1,
-                          alignItems: 'center',
+                          alignItems: 'flex-end',
                         }}
                       >
                         <Text
                           style={{
                             fontFamily: FontFamily.uiMedium,
-                            fontSize: 15,
-                            color: activePicker === day ? colors.accent : colors.text,
+                            fontSize: FontSize.subhead,
+                            color: colors.accent,
                           }}
                         >
                           {formatReminderTime(dayTime)}
@@ -463,22 +371,17 @@ export default function CheckInScheduleScreen() {
                       </TouchableOpacity>
                     )}
 
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => handleToggleDaySkip(day)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      style={{ padding: 4 }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.xs,
-                          color: isSkipped ? colors.accent : colors.textMuted,
-                        }}
-                      >
-                        {isSkipped ? 'Enable' : 'Skip'}
-                      </Text>
-                    </TouchableOpacity>
+                    <Switch
+                      value={!isSkipped}
+                      onValueChange={() => handleToggleDaySkip(day)}
+                      trackColor={{ false: colors.border, true: colors.accent }}
+                      thumbColor={Fixed.white}
+                      // Web only: the ON thumb otherwise falls back to RN-web's teal.
+                      activeThumbColor={Fixed.white}
+                      accessibilityRole="switch"
+                      accessibilityLabel={DAY_NAMES[day]}
+                      accessibilityHint={isSkipped ? 'Turns this day back on' : 'Skips this day'}
+                    />
                   </View>
 
                   {activePicker === day && !isSkipped && (
@@ -501,13 +404,13 @@ export default function CheckInScheduleScreen() {
         )}
 
         {/* Explanation text */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
+        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
           <Text
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
               color: colors.textMuted,
-              lineHeight: 18,
+              lineHeight: Leading[18],
             }}
           >
             {isMidday

@@ -10,11 +10,11 @@ import {
   NoteIcon,
 } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, stagger } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { stripHtml, isHtmlContent } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -28,7 +28,7 @@ export type { Note, NoteCategory };
 // Map categories to their phosphor icons and display labels
 const CATEGORY_CONFIG: Record<NoteCategory, { Icon: typeof NoteIcon; label: string }> = {
   sermon: { Icon: MicrophoneStageIcon, label: 'Sermon' },
-  'quiet-time': { Icon: SunHorizonIcon, label: 'Quiet Time' },
+  'quiet-time': { Icon: SunHorizonIcon, label: 'Quiet time' },
   study: { Icon: BookOpenIcon, label: 'Study' },
   prayer: { Icon: HandsPrayingIcon, label: 'Prayer' },
   general: { Icon: NoteIcon, label: 'General' },
@@ -50,8 +50,12 @@ interface NoteCardProps {
 export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0 }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const categoryConfig = CATEGORY_CONFIG[note.category];
+  // Synced and restored notes carry whatever category the server holds, so an
+  // unknown one shows as General instead of taking the whole list down.
+  const categoryConfig = CATEGORY_CONFIG[note.category] ?? CATEGORY_CONFIG.general;
   const CategoryIcon = categoryConfig.Icon;
+  // General only means the note has no kind, so it goes unsaid.
+  const kind = categoryConfig === CATEGORY_CONFIG.general ? null : categoryConfig.label;
 
   // Strip HTML tags for plain-text derivation (handles both HTML and legacy markdown)
   const plainContent = isHtmlContent(note.content) ? stripHtml(note.content) : note.content;
@@ -88,13 +92,13 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
   return (
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(30 * Math.min(index, 10)).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}>
       <TouchableOpacity
         onPress={handlePress}
         onLongPress={handleLongPress}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
-        accessibilityLabel={`${displayTitle}, ${categoryConfig.label}, ${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
+        accessibilityLabel={`${displayTitle}, ${kind ? `${kind}, ` : ''}${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
       >
         <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <View style={styles.dateColumn}>
@@ -110,7 +114,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
                 {displayTitle}
               </Text>
               {note.isFavorite && (
-                <StarIcon size={13} color={colors.accent} weight="fill" />
+                <StarIcon size={IconSize.sm} color={colors.accent} weight="fill" />
               )}
             </View>
 
@@ -127,9 +131,9 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             ) : null}
 
             <View style={styles.metadataRow}>
-              <CategoryIcon size={13} color={colors.textSubtle} weight="light" />
-              <Text style={[styles.metadataText, { color: colors.textSubtle }]}>
-                {`${categoryConfig.label} · ${relativeDate}`}
+              <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <Text style={[styles.metadataText, { color: colors.textMuted }]}>
+                {kind ? `${kind} · ${relativeDate}` : relativeDate}
               </Text>
 
               {visibleTags.map((tag) => (
@@ -139,7 +143,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
               ))}
 
               {extraTagCount > 0 && (
-                <Text style={[styles.metadataText, { color: colors.textSubtle }]}>
+                <Text style={[styles.metadataText, { color: colors.textMuted }]}>
                   +{extraTagCount} more
                 </Text>
               )}
@@ -166,8 +170,8 @@ const styles = StyleSheet.create({
   },
   day: {
     fontFamily: FontFamily.display,
-    fontSize: 23,
-    lineHeight: 28,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
   },
   content: {
     flex: 1,
@@ -183,16 +187,16 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
   },
   scriptureRow: {
-    marginBottom: 6,
+    marginBottom: Spacing['1.5'],
   },
   preview: {
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
     marginBottom: Spacing['1.5'],
   },
   metadataRow: {
@@ -203,12 +207,12 @@ const styles = StyleSheet.create({
   },
   metadataText: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   tagText: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });

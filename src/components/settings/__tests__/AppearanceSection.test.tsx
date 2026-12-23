@@ -2,10 +2,6 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppearanceSection } from '../AppearanceSection';
-import {
-  SETTINGS_PAGE_HORIZONTAL_GUTTER,
-  shouldStackSettingsPreferenceRow,
-} from '../preference-row-layout';
 import { pressableAncestor } from '@/lib/__tests__/fixtures/pressable-ancestor';
 
 const renderer = jest.requireActual('react-test-renderer');
@@ -39,7 +35,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View },
     FadeIn: { duration: () => ({ easing: () => undefined }) },
     useReducedMotion: () => true,
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       out: jest.fn((value) => value),
       in: jest.fn((value) => value),
       inOut: jest.fn((value) => value),
@@ -70,6 +66,8 @@ jest.mock('@/lib/theme', () => ({
       buttonBackgroundPressed: 'rgba(245,240,235,0.12)',
       border: 'rgba(245,240,235,0.08)',
       inputBackground: '#141210',
+      fillSubtle: '#1c1a18',
+      fillSelected: '#2a2724',
       accent: '#C8A55C',
     },
     isDark: true,
@@ -77,7 +75,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/lib/store', () => ({
-  ACCENT_THEMES: [{ id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#9A7B3C' }],
+  ACCENT_THEMES: [{ id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' }],
   READING_FONTS: [
     { id: 'source-serif', name: 'Source Serif', preview: 'Classic & warm', regular: 'SourceSerifPro_400Regular' },
     { id: 'garamond', name: 'Garamond', preview: 'Elegant & timeless', regular: 'EBGaramond_400Regular' },
@@ -106,7 +104,7 @@ function createSection() {
         layout: {
           x: 0,
           y: 0,
-          width: mockAppearanceState.window.width - SETTINGS_PAGE_HORIZONTAL_GUTTER,
+          width: mockAppearanceState.window.width - 48,
           height: 240,
         },
       },
@@ -124,7 +122,10 @@ function labelNode(tree: { root: any }, label: string) {
 }
 
 function chipRowStyle(tree: { root: any }, label: string) {
-  return flatten(labelNode(tree, label).parent.props.style);
+  // label, its text block, the icon and text, then the row
+  let node = labelNode(tree, label).parent;
+  while (node && flatten(node.props.style)?.padding === undefined) node = node.parent;
+  return flatten(node.props.style);
 }
 
 describe('AppearanceSection preference rows', () => {
@@ -146,35 +147,33 @@ describe('AppearanceSection preference rows', () => {
       tree = renderer.create(<AppearanceSection onPremiumFeature={jest.fn()} />);
     });
     expect(chipRowStyle(tree!, 'Theme').flexDirection).toBe('column');
-    expect(shouldStackSettingsPreferenceRow(0, 1)).toBe(true);
   });
 
-  it('renders complete Theme, Reading font, and Font size labels at 402pt default text', () => {
+  it('renders complete Theme, Reading font, and Text size labels at 402pt default text', () => {
     const tree = createSection();
     expect(labelNode(tree, 'Theme').props.children).toBe('Theme');
     expect(labelNode(tree, 'Reading font').props.children).toBe('Reading font');
-    expect(labelNode(tree, 'Font size').props.children).toBe('Font size');
+    expect(labelNode(tree, 'Text size').props.children).toBe('Text size');
     expect(labelNode(tree, 'Source Serif').props.children).toBe('Source Serif');
     expect(labelNode(tree, 'Theme').props.numberOfLines).toBeUndefined();
-    expect(labelNode(tree, 'Font size').props.numberOfLines).toBeUndefined();
+    expect(labelNode(tree, 'Text size').props.numberOfLines).toBeUndefined();
     expect(chipRowStyle(tree, 'Theme').flexDirection).toBe('row');
-    expect(chipRowStyle(tree, 'Font size').flexDirection).toBe('row');
-    expect(flatten(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.style).flexDirection).toBe('row');
-    expect(shouldStackSettingsPreferenceRow(402, 1)).toBe(false);
+    expect(chipRowStyle(tree, 'Text size').flexDirection).toBe('row');
   });
 
   it('keeps theme and font-size selection wired, including chip accessibility state', () => {
     const tree = createSection();
     const dark = tree.root.findByProps({ accessibilityLabel: 'Dark theme' });
-    const medium = tree.root.findByProps({ accessibilityLabel: 'Medium font size' });
+    const smaller = tree.root.findByProps({ accessibilityLabel: 'Decrease text size' });
     expect(dark.props.accessibilityRole).toBe('button');
     expect(dark.props.accessibilityState).toEqual({ selected: true });
-    expect(medium.props.accessibilityRole).toBe('button');
-    expect(medium.props.accessibilityState).toEqual({ selected: true });
+    expect(smaller.props.accessibilityRole).toBe('button');
+    expect(smaller.props.accessibilityValue).toEqual({ text: '17 points' });
+    expect(smaller.props.accessibilityState).toEqual({ disabled: false });
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Light theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Large font size' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
     });
 
     expect(mockAppearanceState.updateUser).toHaveBeenCalledWith({ themeMode: 'light' });
@@ -186,13 +185,14 @@ describe('AppearanceSection preference rows', () => {
     const tree = createSection();
     const toggle = tree.root.findByProps({ accessibilityLabel: 'Reading font' });
     expect(toggle.props.accessibilityRole).toBe('button');
-    expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+    expect(toggle.props.accessibilityState).toEqual({ disabled: false, expanded: false });
 
     act(() => {
       toggle.props.onPress();
     });
 
     expect(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.accessibilityState).toEqual({
+      disabled: false,
       expanded: true,
     });
     const garamond = tree.root.findAllByType(Text).find((node: { props: { children?: unknown } }) => node.props.children === 'Garamond');
@@ -226,50 +226,46 @@ describe('AppearanceSection preference rows', () => {
     expect(mockAppearanceState.updateUser).not.toHaveBeenCalled();
   });
 
-  it('stacks the three rows at 320/375pt and at enlarged scales through 3.0 without shrinking labels', () => {
-    const cases = [
+  it('names the current theme, accent and font in the same place as every other row', () => {
+    const tree = createSection();
+    const detailStyle = flatten(labelNode(tree, 'Source Serif').props.style);
+    for (const detail of ['Dark', 'Gold']) {
+      expect(flatten(labelNode(tree, detail).props.style)).toEqual(detailStyle);
+    }
+    expect(flatten(labelNode(tree, 'Theme').props.style).fontSize).toBe(
+      flatten(labelNode(tree, 'Reading font').props.style).fontSize,
+    );
+  });
+
+  it('tells VoiceOver that accent colors need Premium, and opens the offer', () => {
+    mockAppearanceState.premium = 'denied';
+    const onPremiumFeature = jest.fn();
+    let tree: { root: any };
+    act(() => {
+      tree = renderer.create(<AppearanceSection onPremiumFeature={onPremiumFeature} />);
+    });
+    const row = tree!.root.findByProps({ accessibilityLabel: 'Accent colors' });
+    expect(row.props.accessibilityHint).toBe('Needs Premium');
+    act(() => row.props.onPress());
+    expect(onPremiumFeature).toHaveBeenCalledWith('theme');
+  });
+
+  it('moves the controls under their labels on a 320pt window and at large text, and lets labels wrap', () => {
+    for (const { width, fontScale } of [
       { width: 320, fontScale: 1 },
-      { width: 375, fontScale: 1 },
-      { width: 402, fontScale: 1.18 },
       { width: 320, fontScale: 3 },
       { width: 375, fontScale: 3 },
       { width: 402, fontScale: 3 },
-    ];
-
-    for (const { width, fontScale } of cases) {
+    ]) {
       mockAppearanceState.window = { width, height: 874, scale: 3, fontScale };
       const tree = createSection();
-      expect(shouldStackSettingsPreferenceRow(width, fontScale)).toBe(true);
-      expect(chipRowStyle(tree, 'Theme').flexDirection).toBe('column');
-      expect(chipRowStyle(tree, 'Font size').flexDirection).toBe('column');
-      expect(flatten(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.style).flexDirection).toBe('column');
-      expect(labelNode(tree, 'Theme').props.children).toBe('Theme');
-      expect(labelNode(tree, 'Font size').props.children).toBe('Font size');
-      expect(labelNode(tree, 'Reading font').props.children).toBe('Reading font');
-      expect(labelNode(tree, 'Theme').props.maxFontSizeMultiplier).toBe(1.4);
-      expect(labelNode(tree, 'Font size').props.maxFontSizeMultiplier).toBe(1.4);
-      expect(flatten(labelNode(tree, 'Theme').props.style).flexShrink).toBe(0);
-      expect(flatten(labelNode(tree, 'Source Serif').props.style).flexShrink).toBe(1);
-      expect(flatten(labelNode(tree, 'Source Serif').parent.props.style).minWidth).toBe(0);
+      for (const label of ['Theme', 'Text size']) {
+        expect(chipRowStyle(tree, label).flexDirection).toBe('column');
+        expect(labelNode(tree, label).props.numberOfLines).toBeUndefined();
+      }
       act(() => {
         tree.unmount();
       });
     }
-  });
-
-  it('lets the Reading font label shrink-wrap at 320pt and fontScale 3.0 while the icon and chevron stay unsqueezed', () => {
-    mockAppearanceState.window = { width: 320, height: 874, scale: 3, fontScale: 3 };
-    const tree = createSection();
-    const label = labelNode(tree, 'Reading font');
-    expect(label.props.children).toBe('Reading font');
-    expect(flatten(label.props.style)).toEqual(expect.objectContaining({ flexShrink: 1, minWidth: 0 }));
-    const leading = label.parent;
-    expect(flatten(leading.props.style)).toEqual(
-      expect.objectContaining({ flexShrink: 1, minWidth: 0, maxWidth: '100%' }),
-    );
-    expect(flatten(leading.children[0].props.style).flexShrink).toBe(0);
-    const trailing = labelNode(tree, 'Source Serif').parent;
-    const chevronWrap = trailing.children[trailing.children.length - 1];
-    expect(flatten(chevronWrap.props.style).flexShrink).toBe(0);
   });
 });

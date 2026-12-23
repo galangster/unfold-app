@@ -15,6 +15,8 @@ import {
   PROCESSING_BAR_CYCLE_MS,
   PROCESSING_BAR_STAGGER_MS,
 } from '@/lib/meaningful-motion';
+import { Radius } from '@/constants/radius';
+import { Spacing } from '@/constants/spacing';
 
 const BAR_HEIGHTS = [11, 18, 8] as const;
 
@@ -43,7 +45,7 @@ function ProcessingBar({
     opacity.value = withDelay(
       delay,
       withRepeat(
-        withTiming(1, { duration: PROCESSING_BAR_CYCLE_MS / 2, easing: Ease.inOut }),
+        withTiming(1, { duration: PROCESSING_BAR_CYCLE_MS / 2, easing: Ease.loop }),
         -1,
         true,
       ),
@@ -60,7 +62,7 @@ function ProcessingBar({
         {
           width: 2,
           height,
-          borderRadius: 2,
+          borderRadius: Radius.full,
           backgroundColor: color,
         },
         style,
@@ -93,7 +95,7 @@ export function ProcessingBars({
         flexDirection: 'row',
         alignItems: 'flex-end',
         justifyContent: 'center',
-        gap: 4,
+        gap: Spacing[1],
       }}
     >
       {BAR_HEIGHTS.map((height, index) => (

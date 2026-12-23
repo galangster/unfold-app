@@ -81,12 +81,6 @@ export const FontFamily = {
   bodyMedium: InterFontFamily.medium,
   bodyBold: InterFontFamily.bold,
 
-  // Legacy aliases kept for backwards compatibility. Do not use these as a
-  // generic metadata-label style; prefer ui/uiMedium unless the text is truly
-  // technical (timer, progress, error detail). They intentionally resolve to Inter.
-  mono: InterFontFamily.regular,
-  monoMedium: InterFontFamily.medium,
-
   // UI labels - Inter
   ui: InterFontFamily.regular,
   uiMedium: InterFontFamily.medium,
@@ -95,21 +89,72 @@ export const FontFamily = {
 
 // Font sizes following the spec
 export const FontSize = {
+  /** Smallest readable label. Nothing renders below this. */
+  micro: 11,
   xs: 12,
+  footnote: 13,
   sm: 14,
+  subhead: 15,
   base: 16,
+  body: 17,
   lg: 18,
   xl: 20,
   '2xl': 24,
-  '3xl': 30,
+  headline: 28,
+  hero: 32,
   '4xl': 36,
+  display: 44,
   '5xl': 48,
   '6xl': 60,
+  '7xl': 80,
+  '8xl': 108,
 } as const;
 
-// Line heights
-export const LineHeight = {
-  tight: 1.2,
-  normal: 1.5,
-  relaxed: 1.7,
+/**
+ * Font stacks for HTML: the reading page, the notes page and the printed book.
+ * They name the embedded face first where one is embedded; interface labels use
+ * the system face, because Inter is not embedded in those pages.
+ */
+export const WebFontStack = {
+  display: "'PP Editorial New', Georgia, serif",
+  reading: "Georgia, 'Times New Roman', serif",
+  ui: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif",
+} as const;
+
+/**
+ * Line heights in px on a 2pt grid. Pair one with a FontSize when a Typography
+ * preset does not fit.
+ */
+export const Leading = {
+  '12': 12,
+  '14': 14,
+  '16': 16,
+  '18': 18,
+  '20': 20,
+  '22': 22,
+  '24': 24,
+  '26': 26,
+  '28': 28,
+  '30': 30,
+  '32': 32,
+  '34': 34,
+  '36': 36,
+  '38': 38,
+  '40': 40,
+  '48': 48,
+  '56': 56,
+  '96': 96,
+  '128': 128,
+} as const;
+
+/** Letter spacing in px. Display type tightens; small caps and labels open up. */
+export const Tracking = {
+  display: -0.5,
+  tight: -0.3,
+  snug: -0.15,
+  none: 0,
+  wide: 0.2,
+  wider: 0.5,
+  label: 1.2,
+  ornament: 4,
 } as const;

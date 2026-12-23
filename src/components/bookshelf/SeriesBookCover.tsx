@@ -2,11 +2,15 @@ import { Image, StyleSheet, View } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
-import { FontFamily } from "@/constants/fonts";
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { getSeriesCover } from "@/lib/series-cover";
 import { BookBlock } from "./BookBlock";
 import { bookTitle, projectBook } from "@/lib/series-book-geometry";
+import { Fixed } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
+import { alpha } from '@/components/ui/utils/alpha';
 import type { Devotional } from "@/lib/store";
+import { BOOK_SHADING } from '@/constants/palettes';
 
 export interface SeriesBookCoverProps {
   devotional: Pick<
@@ -516,19 +520,13 @@ export function SeriesBookCover({
           style={[StyleSheet.absoluteFill, { opacity: 0.19 }]}
         />
         <LinearGradient
-          colors={["#00000030", "#FFFFFF0A", "#00000008", "#00000040"]}
+          colors={BOOK_SHADING.cloth}
           locations={[0, 0.2, 0.8, 1]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.spine, { width: spineWidth }]}>
           <LinearGradient
-            colors={[
-              "#00000055",
-              "#FFFFFF42",
-              "#0000000A",
-              "#00000080",
-              "#FFFFFF0C",
-            ]}
+            colors={BOOK_SHADING.spine}
             locations={[0, 0.27, 0.65, 0.88, 1]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
@@ -561,7 +559,9 @@ export function SeriesBookCover({
             >
               <Text
                 accessible={false}
-                allowFontScaling={allowFontScaling}
+                // Already as large as its longest word allows. Any larger and
+                // the word breaks in two.
+                allowFontScaling={false}
                 adjustsFontSizeToFit
                 minimumFontScale={0.25}
                 numberOfLines={8}
@@ -642,14 +642,14 @@ export function SeriesBookCover({
 }
 
 const styles = StyleSheet.create({
-  root: { shadowColor: "#000000", shadowOpacity: 0.21 },
+  root: { shadowColor: Fixed.black, ...Glow.book },
   binding: {
     position: "absolute",
     left: 0,
     top: 0,
     overflow: "hidden",
     borderWidth: 0.5,
-    borderColor: "#FFFFFF14",
+    borderColor: alpha(Fixed.white, 0.08),
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },
   face: { position: "absolute", right: 0, top: 0, bottom: 0 },
@@ -663,6 +663,6 @@ const styles = StyleSheet.create({
     right: "20%",
     fontFamily: FontFamily.display,
     textAlign: "center",
-    letterSpacing: 0.5,
+    letterSpacing: Tracking.wider,
   },
 });

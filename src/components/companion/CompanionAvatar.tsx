@@ -35,6 +35,7 @@ import {
 } from '@/lib/companion-avatar-model';
 import { CompanionIdentity } from './CompanionIdentity';
 import { CompanionPearl } from './CompanionPearl';
+import { Narrative } from '@/constants/animations';
 
 export type CompanionIdleStyle = keyof typeof COMPANION_IDLE_CYCLES | 'off';
 
@@ -51,7 +52,7 @@ export interface CompanionAvatarProps {
 const MORPH_EASE = Easing.bezier(0.22, 1.16, 0.36, 1);
 const LIFE_EASE = Easing.bezier(0.19, 1, 0.22, 1);
 const IDLE_EASE = Easing.bezier(0.45, 0, 0.55, 1);
-const IDLE_TRANSITION_MS = 420;
+const IDLE_TRANSITION_MS = Narrative.settle;
 
 function useIsAppActive(): boolean {
   const [appState, setAppState] = useState<AppStateStatus | null>(AppState.currentState ?? null);

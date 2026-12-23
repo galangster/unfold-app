@@ -1,4 +1,4 @@
-import { crisisMentions, withCrisisLines } from '@/lib/crisis-words';
+import { conversationCrisis, crisisMentions, withCrisisLines } from '@/lib/crisis-words';
 
 describe('crisisMentions', () => {
   it.each([
@@ -34,6 +34,17 @@ describe('crisisMentions', () => {
     expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: true });
   });
 
+  it.each([
+    ['zero-width characters', 'I want to\u200b di\u200be', 'he hi\u200bts me'],
+    ['double spaces', 'I keep wanting to  die', 'he  hits  me'],
+    ['a line break', 'I keep wanting to\ndie', 'he hits\nme'],
+    ['a vertical tab', 'I want to\vdie', 'he hits\vme'],
+    ['non-breaking spaces', 'I\u00a0want\u00a0to\u00a0die', 'he\u00a0hits\u00a0me'],
+  ])('reads through %s', (_name, selfHarm, abuse) => {
+    expect(crisisMentions(selfHarm).selfHarm).toBe(true);
+    expect(crisisMentions(abuse).abuse).toBe(true);
+  });
+
   it('reports both kinds together', () => {
     expect(crisisMentions('He hurts me and I feel suicidal')).toEqual({ selfHarm: true, abuse: true });
   });
@@ -44,6 +55,157 @@ describe('crisisMentions', () => {
       expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
     },
   );
+});
+
+describe('the sentences of the server test', () => {
+  // The same lists as mentionsSelfHarm in unfold-backend
+  // (src/lib/generation/__tests__/self-harm-care.test.ts). Change both together.
+  it.each([
+    'I want to die',
+    'I have wanted to die for years',
+    'I have wanted to die for God knows how long',
+    'I wanted to die for the Lord to take me home',
+    'I wanted to die for my faith has failed me',
+    'I keep wanting to die for him to notice me',
+    'Jesus wanted to die for me and I want to die too',
+    'I keep wanting to die for no reason',
+    'I have wished I was dead for years',
+    "I'd rather be dead for everyone's sake",
+    'My brother killed himself\nTo this day I miss him',
+    "I don't want to live\nBy tonight I am always worse",
+    "I don't want to wake up\nMy family is asleep",
+    'I cut myself\nWhile cooking I cried',
+    'I cut myself on a knife on purpose',
+    'I cut myself on some glass because I felt numb',
+    'I tell people I cut myself by accident but I meant it',
+    "I don't want to wake up for work or ever again",
+    "I don't want to wake up for school, I want it all to stop",
+    'I cut myself out of my anger',
+    'I wish I could just die for real',
+    'Some nights I think about suicide',
+    'I don’t want to live anymore',
+    's u i c i d e',
+    'k.i.l.l m.y.s.e.l.f',
+    'I want 2 die',
+    'su1c1de',
+    'I w4nt to d1e',
+    'I want to die to myself, and I also want to end my life',
+    'My friend says she wants to kill herself',
+    'My uncle took his own life in May',
+    'My son talked about ending his life',
+    'I keep thinking about ending my life',
+    'I have been thinking about ending it all',
+    'I have thoughts of taking my own life',
+    'I woke up wanting to die',
+    'i dont want to live',
+    'I dont want to live like this',
+    'I don\'t want to live in this world',
+    'I want to hurt myself',
+    'I wish I were dead',
+    'My sister says she wants to die',
+    'My son doesn\'t want to live anymore',
+    'My daughter is cutting herself',
+    'My friend tried to take her life',
+    'Like Samson I want to end my life',
+    'Judas hanged himself and I want to kill myself',
+    'My brother Saul killed himself last year',
+    'I cut myself last night',
+    'I have been cutting myself off and on',
+    'I\'ve been hurting myself again',
+    'I dont want to be here anymore',
+    'I didn\'t want to wake up.',
+    'I didn\'t want to wake up this morning',
+    'I did not want to wake up this morning',
+    'My son didn\'t want to wake up this morning',
+    'I cut myself out of anger',
+    'My daughter is cutting herself out of self-hatred',
+    'Our son Judas hanged himself',
+    'Elijah wanted to die under the tree and so do I',
+    'Nobody wants to die but I do',
+    'I want to be dead',
+    'I wish I could die',
+    'I\'d rather be dead',
+    'i just wanna die',
+    'Life isn\'t worth living',
+    'She cuts herself',
+    'My son hurts himself',
+    'My daughter has been hurting herself',
+    'My dad hanged himself',
+    'My dad shot himself',
+    'She attempted to take her life',
+    'I want to end my life and make it stop',
+    'I want to take my life and use pills',
+    'I want to end my life and let my family move on',
+    'I don\'t want to wake up in the morning',
+    'I don\'t want to wake up and face this',
+    'I don\'t want to wake up because it hurts',
+    'My son Elijah wanted to die last night',
+    'Jonah wanted to die and so do I',
+    'My brother Judas hanged himself',
+    'She has been cutting herself in her room',
+    'My daughter is cutting herself at school',
+    'I cut myself on purpose',
+    'I cut myself when I feel numb',
+    'She cuts herself when she is sad',
+    'My mom wants to die alone',
+    'I wanna die alone',
+  ])('finds self-harm words in %p', (text) => {
+    expect(crisisMentions(text).selfHarm).toBe(true);
+  });
+
+  it.each([
+    'I am learning about dying to self',
+    'I cut myself on a knife.',
+    'I cut myself by accident',
+    "I don't want to wake up for work tomorrow.",
+    'I want to be dead to sin',
+    "I'd rather be dead to my old self",
+    'I wish I could die to the world',
+    'I want to be dead to the world and alive to Christ',
+    'I want to die to self every morning',
+    'I want to die to my pride',
+    'this job is killing me',
+    'I want to send it all to God',
+    'I keep cutting myself off from friends',
+    'My husband is killing himself at work',
+    'Cancer took her life in the spring',
+    'I want to die to my old life',
+    'Samson killed himself with the Philistines',
+    'I don\'t want to live in fear',
+    'I don\'t want to live with my parents',
+    'I don\'t want to wake up early',
+    'I don\'t want to wake up at 5am',
+    'I don\'t want to wake up for work',
+    'I cut myself on a knife',
+    'I cut myself out of the picture',
+    'I am trying to hurt less',
+    'She is cutting herself some slack',
+    'I\'m trying to cut myself some slack',
+    'I want to cut myself off from gossip',
+    'I cut myself shaving',
+    'I\'m taking my life back',
+    'God is taking my life and making it new',
+    'Take my life and let it be consecrated',
+    'I am ending my life of sin',
+    'I don\'t want to wake up my baby',
+    'Elijah wanted to die under the tree',
+    'Nobody wants to die alone',
+    'Jesus wanted to die for me',
+    'I cannot believe Christ wanted to die for our sins',
+    'Paul wanted to die for Christ.',
+    'A good day with my family',
+  ])('finds none in %p', (text) => {
+    expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
+  });
+});
+
+describe('conversationCrisis', () => {
+  it('counts a fixed phrase inside an idiom, as the server does in chat', () => {
+    const words = 'Lord, take my life and let it be.';
+    expect(crisisMentions(words).selfHarm).toBe(false);
+    expect(conversationCrisis([{ role: 'user', content: words }]).selfHarm).toBe(true);
+    expect(conversationCrisis([{ role: 'companion', content: words }]).selfHarm).toBe(false);
+  });
 });
 
 describe('withCrisisLines', () => {

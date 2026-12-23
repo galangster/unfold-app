@@ -22,6 +22,21 @@ describe('deriveConversationTitleFromText', () => {
     const title = deriveConversationTitleFromText('tell me about dealing with anxiety');
     expect(title).toBe('Tell me about dealing with anxiety');
   });
+
+  it.each([
+    ['About Psalm 27:13-14: Was he really afraid?', 'Psalm 27:13-14: Was he really afraid'],
+    ['About Psalm 27:13-14: How does it fit the whole chapter?', 'Psalm 27:13-14: How does it fit the whole chapter'],
+    ['About 1 Corinthians 13:4\u20137: Help me turn this into a prayer', '1 Corinthians 13:4\u20137: Turn this into a prayer'],
+    ['About Song of Solomon 2: who is speaking?', 'Song of Solomon 2: Who is speaking'],
+  ])('names a chat opened from a verse by the verse and the question: %s', (message, title) => {
+    const derived = deriveConversationTitleFromText(message);
+    expect(derived).toBe(title);
+    expect(sentenceCaseTitle(derived!)).toBe(title);
+  });
+
+  it('leaves a message that only starts with "About" alone', () => {
+    expect(deriveConversationTitleFromText('About my brother: we fought again')).toBe('About my brother: we fought again');
+  });
 });
 
 describe('sentenceCaseTitle', () => {
@@ -43,6 +58,17 @@ describe('sentenceCaseTitle', () => {
     expect(sentenceCaseTitle('Studying 1 Corinthians 13 Together')).toBe(
       'Studying 1 Corinthians 13 together',
     );
+  });
+
+  it('keeps names, days and seasons', () => {
+    expect(sentenceCaseTitle('Nervous about Thursday')).toBe('Nervous about Thursday');
+    expect(sentenceCaseTitle('Praying for Sarah')).toBe('Praying for Sarah');
+    expect(sentenceCaseTitle('Preparing My Heart For Lent')).toBe('Preparing my heart for Lent');
+  });
+
+  it('keeps a name the reader wrote, even in Title Case', () => {
+    const written = 'I keep praying for Dana and nothing changes.';
+    expect(sentenceCaseTitle('Praying For Dana At Work', written)).toBe('Praying for Dana at work');
   });
 
   it('leaves acronyms and mixed-case words untouched', () => {

@@ -1,7 +1,8 @@
 import UIKit
 
 /// Unfold design tokens (dynamic — automatically respond to dark/light mode).
-/// Mirrors `~/clawd/work/unfold/app/mobile/src/constants/colors.ts`.
+/// Mirrors `src/constants/colors.ts`. `design-token-mirrors.test.ts` fails when
+/// the two drift apart.
 ///
 /// All colors are `UIColor` instances built with `UIColor(dynamicProvider:)`
 /// so they swap automatically when the user changes their iOS theme.
@@ -51,12 +52,14 @@ enum UnfoldColors {
 
   // MARK: - Accent (warm gold, contrast-tuned per theme)
 
-  /// Bright gold for dark mode. Deeper gold (`#866B2F`, AA contrast on cream) for light.
+  /// Bright gold for dark mode. Deeper gold (`#78602B`, AA contrast on cream) for light.
   static let accent = dynamic(
     dark: hex(0xC8_A5_5C),
-    light: hex(0x86_6B_2F))
+    light: hex(0x78_60_2B))
 
-  static let contrastText = UIColor.white
+  static let contrastText = dynamic(
+    dark: hex(0x0A_0A_0A),
+    light: hex(0xFA_F7_F2))
 
   // MARK: - Helpers
 

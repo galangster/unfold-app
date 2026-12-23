@@ -6,7 +6,6 @@ import {
   ListRenderItemInfo,
   TextInput,
   StyleSheet,
-  LayoutChangeEvent,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Share,
@@ -19,42 +18,37 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   FadeIn,
-  FadeOut,
   runOnJS,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withSpring,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Gesture, GestureDetector, Directions } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   PencilSimpleIcon,
   BookOpenIcon,
   MagnifyingGlassIcon,
-  ArrowBendDownRightIcon,
-  CheckIcon,
-  XIcon,
   PlusIcon,
   NotepadIcon,
   CaretRightIcon,
   FolderSimplePlusIcon,
   TrashIcon,
+  PencilLineIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Shadow } from '@/constants/shadows';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { elevated, Glow } from '@/constants/shadows';
+import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { useUIState } from '@/lib/ui-state';
-import { NoteCard } from '@/components/notebook/NoteCard';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
 // FolderChips — horizontal scrollable folder filter pills
@@ -80,6 +74,11 @@ import {
   sortJournalItemsByDateDescending,
   type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { SideRailAmbient } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -93,7 +92,7 @@ function isSegment(value: unknown): value is Segment {
   return SEGMENTS.some((segment) => segment.id === value);
 }
 
-const JOURNAL_UNDO_MS = 5000;
+const JOURNAL_UNDO_MS = Hold.undo;
 const JOURNAL_SWIPE_ACTIVE_OFFSET = 18;
 
 // Stable empty list for the reflections segment — the notebook rows are the
@@ -104,179 +103,16 @@ const JOURNAL_SWIPE_THRESHOLD = 72;
 const JOURNAL_SWIPE_VELOCITY = 520;
 const JOURNAL_SWIPE_MAX_TRANSLATE = 24;
 const JOURNAL_SWIPE_RESET_CONFIG = {
-  duration: 120,
-  easing: Easing.out(Easing.cubic),
+  duration: Duration.instant,
+  easing: Ease.out,
 };
 const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
-
-// ============================================================================
-// Segmented Control Component
-// ============================================================================
-
-interface SegmentedControlProps {
-  activeSegment: Segment;
-  onSegmentChange: (segment: Segment) => void;
-  fontScale: number;
-}
-
-function SegmentedControl({ activeSegment, onSegmentChange, fontScale }: SegmentedControlProps) {
-  const { colors } = useTheme();
-  const { reducedMotion } = useAccessibleAnimation();
-  const [containerWidth, setContainerWidth] = useState(0);
-
-  const activeIndex = Math.max(0, SEGMENTS.findIndex((segment) => segment.id === activeSegment));
-  const segmentWidth = containerWidth > 0 ? containerWidth / SEGMENTS.length : 0;
-  const minimumLabelWidth = Math.ceil(14 * Math.min(fontScale, 1.8) * 0.62 * 11) + 16;
-  const stacked = segmentWidth > 0 && segmentWidth < minimumLabelWidth;
-
-  const indicatorTranslateX = useSharedValue(activeIndex * segmentWidth);
-
-  // Update animation when segment changes — fast ease-out, no bounce.
-  // Keep shared-value writes out of render to avoid Reanimated runtime warnings.
-  const prevIndex = useRef(activeIndex);
-  useEffect(() => {
-    if (prevIndex.current !== activeIndex && segmentWidth > 0) {
-      indicatorTranslateX.value = reducedMotion
-        ? activeIndex * segmentWidth
-        : withTiming(activeIndex * segmentWidth, {
-            duration: 220,
-            easing: Easing.out(Easing.cubic),
-          });
-      prevIndex.current = activeIndex;
-    }
-  }, [activeIndex, indicatorTranslateX, reducedMotion, segmentWidth]);
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: indicatorTranslateX.value }],
-    width: segmentWidth,
-  }));
-
-  const handleLayout = useCallback((e: LayoutChangeEvent) => {
-    const width = e.nativeEvent.layout.width;
-    setContainerWidth(width);
-  }, []);
-
-  // When containerWidth changes and we know the index, set position without animation.
-  const containerWidthRef = useRef(0);
-  useEffect(() => {
-    if (containerWidth > 0 && containerWidthRef.current !== containerWidth) {
-      containerWidthRef.current = containerWidth;
-      indicatorTranslateX.value = activeIndex * (containerWidth / SEGMENTS.length);
-    }
-  }, [activeIndex, containerWidth, indicatorTranslateX]);
-
-  const handlePress = useCallback(
-    (segment: Segment) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onSegmentChange(segment);
-    },
-    [onSegmentChange],
-  );
-
-  return (
-    <View
-      onLayout={handleLayout}
-      style={[
-        segStyles.container,
-        stacked && segStyles.containerStacked,
-        {
-          backgroundColor: 'transparent',
-          borderColor: colors.border,
-        },
-      ]}
-    >
-      {/* Sliding indicator */}
-      {segmentWidth > 0 && !stacked && (
-        <Animated.View
-          style={[
-            segStyles.indicator,
-            {
-              backgroundColor: colors.accent,
-            },
-            indicatorStyle,
-          ]}
-        />
-      )}
-
-      {SEGMENTS.map((segment, index) => {
-        const isActive = activeSegment === segment.id;
-        return (
-          <TouchableOpacity
-            key={segment.id}
-            onPress={() => handlePress(segment.id)}
-            style={[
-              segStyles.segment,
-              stacked && segStyles.segmentStacked,
-              stacked && { borderBottomColor: isActive ? colors.accent : 'transparent' },
-            ]}
-            activeOpacity={0.7}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${segment.label} tab, ${index + 1} of ${SEGMENTS.length}`}
-          >
-            <Text
-              key={fontScale}
-              numberOfLines={1}
-              style={[
-                segStyles.segmentText,
-                {
-                  fontFamily: FontFamily.uiMedium,
-                  color: isActive ? colors.text : colors.textMuted,
-                },
-              ]}
-            >
-              {segment.label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-}
-
-const segStyles = StyleSheet.create({
-  containerStacked: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  container: {
-    minHeight: 44,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  indicator: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    height: 2,
-    borderRadius: 1,
-  },
-  segment: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    zIndex: 1,
-  },
-  segmentText: {
-    fontSize: 14,
-    letterSpacing: 0.1,
-  },
-  segmentStacked: {
-    flex: 0,
-    alignItems: 'flex-start',
-    paddingVertical: 8,
-    borderBottomWidth: 2,
-  },
-});
 
 function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
   const { colors } = useTheme();
   return (
     <View style={archiveStyles.monthHeader} accessibilityRole="header">
-      <Text style={[archiveStyles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
+      <Text accessibilityRole="header" style={[archiveStyles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
       <Text style={[archiveStyles.monthCount, { color: colors.textMuted }]}>
         {marker.countLabel}
       </Text>
@@ -285,22 +121,16 @@ function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
 }
 
 function JournalNoResults({ message, onClear }: { message: string; onClear: () => void }) {
-  const { colors } = useTheme();
   return (
-    <View style={mainStyles.noResultsContainer}>
-      <MagnifyingGlassIcon size={24} color={colors.textSubtle} weight="light" />
-      <Text style={[archiveStyles.emptyTitle, { color: colors.text }]}>No matches</Text>
-      <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>{message}</Text>
-      <TouchableOpacity
-        accessibilityRole="button"
+    <EmptyState icon={MagnifyingGlassIcon} title="No matches" message={message} style={mainStyles.empty}>
+      <Button
+        variant="secondary"
+        label="Clear search"
         accessibilityLabel="Clear journal search"
-        activeOpacity={0.65}
         onPress={onClear}
-        style={[archiveStyles.clearSearchAction, { borderColor: colors.border }]}
-      >
-        <Text style={[archiveStyles.clearSearchText, { color: colors.accent }]}>Clear search</Text>
-      </TouchableOpacity>
-    </View>
+        style={mainStyles.clearSearch}
+      />
+    </EmptyState>
   );
 }
 
@@ -313,129 +143,23 @@ interface NotebookEmptyStateProps {
 }
 
 function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
-  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(60).easing(Ease.out)}
-      style={emptyStyles.container}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
     >
-      <NotepadIcon
-        size={40}
-        color={colors.accent}
-        weight="light"
-        style={{ opacity: 0.5 }}
+      <EmptyState
+        icon={NotepadIcon}
+        title="Your notebook awaits."
+        message="Sermon notes, study reflections, quiet time thoughts — capture it all in one place."
+        actionLabel="Write your first note"
+        onAction={onCreateNote}
+        style={mainStyles.empty}
       />
-
-      <Text style={[emptyStyles.headline, { color: colors.text }]}>
-        Your notebook awaits.
-      </Text>
-
-      <Text style={[emptyStyles.description, { color: colors.textMuted }]}>
-        Sermon notes, study reflections, quiet time thoughts — capture it all in one place.
-      </Text>
-
-      {/* Ghost skeleton card */}
-      <View
-        style={[
-          emptyStyles.ghostCard,
-          {
-            backgroundColor: colors.backgroundElevated,
-            borderColor: colors.border,
-            shadowColor: '#000',
-          },
-        ]}
-      >
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '70%' },
-          ]}
-        />
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '90%' },
-          ]}
-        />
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '50%' },
-          ]}
-        />
-      </View>
-
-      <TouchableOpacity
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          onCreateNote();
-        }}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="Write your first note"
-        style={[
-          emptyStyles.ctaButton,
-          {
-            backgroundColor: colors.accent,
-            shadowColor: colors.accent,
-          },
-        ]}
-      >
-        <Text style={[emptyStyles.ctaText, { color: colors.background }]}>Write your first note</Text>
-      </TouchableOpacity>
     </Animated.View>
   );
 }
-
-const emptyStyles = StyleSheet.create({
-  container: {
-    borderRadius: Radius.lg,
-    padding: Spacing['8'],
-    alignItems: 'center',
-  },
-  headline: {
-    fontFamily: FontFamily.display,
-    fontSize: 21,
-    textAlign: 'center',
-    marginTop: Spacing['4'],
-    marginBottom: Spacing['2'],
-  },
-  description: {
-    fontFamily: FontFamily.body,
-    fontSize: 15,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: Spacing['6'],
-  },
-  ghostCard: {
-    width: '100%',
-    borderRadius: Radius.card,
-    padding: 18,
-    opacity: 0.4,
-    borderWidth: 1,
-    ...Shadow.sm,
-  },
-  ghostLine: {
-    height: 10,
-    borderRadius: 5,
-    marginBottom: Spacing['2.5'],
-  },
-  ctaButton: {
-    borderRadius: Radius.md,
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['6'],
-    alignSelf: 'center',
-    marginTop: Spacing['6'],
-    // Tier's offsets/opacity; shadowColor: colors.accent overrides inline at the usage site.
-    ...Shadow.lg,
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-  },
-});
 
 // ============================================================================
 // Verse Note Search Result (read-only bridge row)
@@ -453,7 +177,7 @@ interface VerseNoteResultCardProps {
  * to the chapter instead of opening a Notebook editor.
  */
 function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reference = formatScriptureReference(
     highlight.bookName,
     highlight.chapter,
@@ -469,14 +193,14 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
   return (
     <TouchableOpacity
       onPress={handlePress}
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`Verse note on ${reference}: ${highlight.note ?? ''}`}
       accessibilityHint="Opens this chapter in the Bible reader"
     >
       <View
         style={[
-          verseNoteStyles.card,
+          verseNoteStyles.card, elevated('sm', isDark),
           {
             backgroundColor: colors.backgroundElevated,
             borderColor: colors.border,
@@ -484,7 +208,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
         ]}
       >
         <View style={verseNoteStyles.referenceRow}>
-          <BookOpenIcon size={14} color={colors.accent} weight="light" />
+          <BookOpenIcon size={IconSize.sm} color={colors.accent} weight="light" />
           <Text
             style={[verseNoteStyles.reference, { color: colors.accent }]}
             numberOfLines={1}
@@ -515,15 +239,14 @@ const verseNoteStyles = StyleSheet.create({
   card: {
     borderRadius: Radius.card,
     padding: Spacing['4'],
-    marginBottom: 10,
+    marginBottom: Spacing['2.5'],
     borderWidth: 1,
-    ...Shadow.sm,
   },
   referenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
-    marginBottom: 6,
+    marginBottom: Spacing['1.5'],
   },
   reference: {
     flex: 1,
@@ -532,14 +255,14 @@ const verseNoteStyles = StyleSheet.create({
   },
   note: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     marginBottom: Spacing['2'],
   },
   verseText: {
     fontFamily: FontFamily.bodyItalic,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });
 
@@ -571,8 +294,8 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         translateY.value = 0;
         opacity.value = visible ? 1 : 0;
       } else {
-        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal });
-        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal });
+        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal, easing: Ease.out });
+        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal, easing: Ease.out });
       }
       prevVisible.current = visible;
     }
@@ -584,11 +307,11 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
   }));
 
   const handlePressIn = useCallback(() => {
-    scale.value = withTiming(0.96, { duration: 120 });
+    scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
   }, [scale]);
 
   const handlePressOut = useCallback(() => {
-    scale.value = withTiming(1.0, { duration: 180 });
+    scale.value = withTiming(1.0, { duration: Duration.fast, easing: Ease.out });
   }, [scale]);
 
   const handlePress = useCallback(() => {
@@ -598,7 +321,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(300).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
       pointerEvents={visible ? 'auto' : 'none'}
       style={[
         fabStyles.container,
@@ -615,13 +338,13 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         onPress={handlePress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        activeOpacity={1}
+        activeOpacity={PressOpacity.none}
         hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
         accessibilityRole="button"
         accessibilityLabel="Create new note"
         style={fabStyles.touchable}
       >
-        <PlusIcon size={24} color={colors.background} weight="bold" />
+        <PlusIcon size={IconSize['2xl']} color={colors.background} weight="bold" />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -635,11 +358,10 @@ const fabStyles = StyleSheet.create({
     position: 'absolute',
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    // Tier's offsets/opacity; shadowColor: colors.accent overrides inline at the usage site.
-    ...Shadow.lg,
+    ...Glow.action,
     zIndex: 100,
   },
   touchable: {
@@ -716,6 +438,7 @@ function FolderActionsSheet({
     <Sheet visible={visible} onClose={onClose} bottomPadding={24}>
       {/* Header — folder name (branded, no platform chrome) */}
       <Text
+        accessibilityRole="header"
         style={[folderSheetStyles.title, { color: colors.text }]}
         numberOfLines={1}
       >
@@ -724,25 +447,12 @@ function FolderActionsSheet({
 
       {isRenaming ? (
         <View style={folderSheetStyles.renameRow}>
-          <TextInput
+          <Input
             ref={renameInputRef}
             testID="folder-rename-input"
-            style={[
-              folderSheetStyles.renameInput,
-              {
-                color: colors.text,
-                backgroundColor: colors.background,
-                borderColor: isRenameEnabled
-                  ? alpha(colors.accent, 0.25)
-                  : colors.border,
-              },
-            ]}
             value={draftName}
             onChangeText={setDraftName}
             placeholder="Folder name"
-            placeholderTextColor={colors.textHint}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
             autoCapitalize="sentences"
             autoCorrect={false}
             returnKeyType="done"
@@ -750,39 +460,29 @@ function FolderActionsSheet({
             onSubmitEditing={handleSubmitRename}
             accessibilityLabel="Rename folder"
             accessibilityHint="Edit the folder name, then tap the save button"
+            wrapperStyle={folderSheetStyles.renameInput}
           />
-          <TouchableOpacity
+          <Button
             onPress={handleSubmitRename}
             disabled={!isRenameEnabled}
-            activeOpacity={0.7}
-            accessibilityRole="button"
+            label="Save"
             accessibilityLabel="Save folder name"
-            accessibilityState={{ disabled: !isRenameEnabled }}
-            style={[
-              folderSheetStyles.saveButton,
-              {
-                backgroundColor: colors.accent,
-                opacity: isRenameEnabled ? 1 : 0.4,
-              },
-            ]}
-          >
-            <CheckIcon size={20} color={colors.background} weight="bold" />
-          </TouchableOpacity>
+          />
         </View>
       ) : (
         <View style={folderSheetStyles.actions}>
           <FolderActionRow
-            icon={<PencilSimpleIcon size={20} color={colors.text} weight="light" />}
+            icon={<PencilSimpleIcon size={IconSize.xl} color={colors.text} weight="light" />}
             label="Rename"
             onPress={handleStartRename}
           />
           <FolderActionRow
-            icon={<FolderSimplePlusIcon size={20} color={colors.text} weight="light" />}
+            icon={<FolderSimplePlusIcon size={IconSize.xl} color={colors.text} weight="light" />}
             label="Add subfolder"
             onPress={onAddSubfolder}
           />
           <FolderActionRow
-            icon={<TrashIcon size={20} color={colors.error} weight="light" />}
+            icon={<TrashIcon size={IconSize.xl} color={colors.error} weight="light" />}
             label="Delete folder"
             destructive
             onPress={onDelete}
@@ -805,7 +505,7 @@ function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowP
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={folderSheetStyles.actionRow}
@@ -851,22 +551,7 @@ const folderSheetStyles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['3'],
   },
-  renameInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
-  saveButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  renameInput: { flex: 1 },
 });
 
 // ============================================================================
@@ -875,7 +560,7 @@ const folderSheetStyles = StyleSheet.create({
 
 export default function JournalHubScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
@@ -1013,13 +698,6 @@ export default function JournalHubScreen() {
       (qr) => qr.response.trim().length > 0,
     ).length;
   }, [todayEntry]);
-
-  const remainingReflections = useMemo(() => {
-    if (!reflectionQuestions.length) return 0;
-    return Math.max(0, reflectionQuestions.length - answeredReflectionCount);
-  }, [reflectionQuestions, answeredReflectionCount]);
-  // The card above the Go Deeper row already shows the first unanswered question.
-  const moreReflections = Math.max(0, remainingReflections - 1);
 
   const isAllReflectionsDone = useMemo(() => {
     if (!reflectionQuestions.length) return false;
@@ -1642,12 +1320,13 @@ export default function JournalHubScreen() {
           }
           ListHeaderComponent={
             <View style={journalFrameStyle}>
-          {/* Header with search toggle */}
+          {/* Header. Search closes from beside its own field, not from up here. */}
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
             style={mainStyles.headerRow}
           >
             <Text
+              accessibilityRole="header"
               key={adaptiveLayout.fontScale}
               style={[mainStyles.headerTitle, { color: colors.text }]}
             >
@@ -1655,32 +1334,21 @@ export default function JournalHubScreen() {
             </Text>
             <View style={mainStyles.headerActions}>
               {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
-              {hasContent && (
-                <TouchableOpacity
-                  onPress={() => {
-                    setShowSearch(!showSearch);
-                    if (showSearch) setSearchQuery('');
-                  }}
+              {hasContent && !showSearch && (
+                <PressScale
+                  onPress={() => setShowSearch(true)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={0.6}
+                  activeOpacity={PressOpacity.default}
                   style={mainStyles.headerAction}
                   accessibilityRole="button"
-                  accessibilityLabel={showSearch ? 'Close journal search' : 'Search journal'}
+                  accessibilityLabel="Search journal"
                 >
-                  {showSearch ? (
-                    <XIcon
-                      size={20}
-                      color={colors.textMuted}
-                      weight="light"
-                    />
-                  ) : (
-                    <MagnifyingGlassIcon
-                      size={20}
-                      color={colors.textMuted}
-                      weight="light"
-                    />
-                  )}
-                </TouchableOpacity>
+                  <MagnifyingGlassIcon
+                    size={IconSize.xl}
+                    color={colors.textMuted}
+                    weight="light"
+                  />
+                </PressScale>
               )}
               <ProfileEntryButton testID="journal-profile-button" />
             </View>
@@ -1692,46 +1360,34 @@ export default function JournalHubScreen() {
               entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
               style={mainStyles.searchContainer}
             >
-              <View
-                style={[
-                  mainStyles.searchBar,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                    shadowColor: '#000',
-                  },
-                ]}
-              >
-                <MagnifyingGlassIcon
-                  size={16}
-                  color={colors.textSubtle}
-                  weight="light"
-                />
-                <TextInput
-                  accessibilityLabel={
+              <Input
+                accessibilityLabel={
                     activeSegment === 'saved' ? 'Search saved highlights, notes and bookmarks' : 'Search journal entries and notes'
                   }
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.accent}
-                  cursorColor={colors.accent}
-                  autoFocus
-                  style={[mainStyles.searchInput, { color: colors.text }]}
-                />
-              </View>
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
+                autoFocus
+                icon={<MagnifyingGlassIcon />}
+                wrapperStyle={mainStyles.searchField}
+              />
+              <Button
+                variant="ghost"
+                quiet
+                label="Cancel"
+                accessibilityLabel="Close journal search"
+                onPress={() => {
+                  setShowSearch(false);
+                  setSearchQuery('');
+                }}
+              />
             </Animated.View>
           )}
 
           {/* Segmented Control */}
           <GestureDetector gesture={segmentedSwipeGesture}>
             <View style={mainStyles.segmentContainer}>
-              <SegmentedControl
-                activeSegment={activeSegment}
-                onSegmentChange={setActiveSegment}
-                fontScale={adaptiveLayout.fontScale}
-              />
+              <SegmentTabs tabs={SEGMENTS} value={activeSegment} onChange={setActiveSegment} inset={false} />
             </View>
           </GestureDetector>
 
@@ -1763,10 +1419,10 @@ export default function JournalHubScreen() {
                           <JournalMonthHeader marker={reflectionMonthMarkers[index]} />
                         ) : null}
                         <TouchableOpacity
-                          activeOpacity={0.7}
+                          activeOpacity={PressOpacity.default}
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
-                          onPress={() => router.push({ pathname: '/(tabs)/(today)/journal-detail', params: { entryId: entry.id } })}
+                          onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
                         >
                           <View
                             style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}
@@ -1792,7 +1448,7 @@ export default function JournalHubScreen() {
                                 {`Day ${entry.dayNumber} · ${formatRelativeDate(entry.updatedAt)}`}
                               </Text>
                             </View>
-                            <CaretRightIcon size={15} color={colors.textMuted} weight="light" />
+                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                           </View>
                         </TouchableOpacity>
                         </View>
@@ -1802,15 +1458,18 @@ export default function JournalHubScreen() {
                 </View>
               )}
 
-              {/* Today's Reflection Card */}
-              {!isSearchingReflections && currentDevotional && (
+              {/* Today's reflection: the day opens free write, and its next question
+                  opens the day's questions. One card, so the reader's own entries
+                  come right after it. */}
+              {/* Today's prompts step aside while search is open, so the entries to search lead. */}
+              {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && currentDevotional && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(30).easing(Ease.out)}
-                  style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['5'] }}
+                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+                  style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, 0.035), borderColor: alpha(colors.accent, 0.14) }]}
                 >
                   <TouchableOpacity
                     onPress={handleWriteToday}
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel={
                       hasExistingEntry
@@ -1819,153 +1478,60 @@ export default function JournalHubScreen() {
                     }
                     accessibilityHint="Opens journal editor for today"
                   >
-                    <View
-                      style={{
-                        backgroundColor: alpha(colors.accent, 0.035),
-                        borderRadius: Radius.md,
-                        padding: Spacing['4'],
-                        borderWidth: 1,
-                        borderColor: alpha(colors.accent, 0.14),
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.display,
-                          fontSize: 18,
-                          lineHeight: 23,
-                          color: colors.text,
-                          marginBottom: Spacing['1'],
-                        }}
-                        numberOfLines={2}
-                      >
-                        {currentDayData?.title
-                          ? currentDayData.title
-                          : `Day ${currentDevotional.currentDay}`}
-                      </Text>
-                      <Text
-                        style={{
-                          ...Typography.cardMeta,
-                          color: colors.textMuted,
-                          marginBottom: currentDayData?.scriptureReference || firstUnansweredQuestion
-                            ? Spacing['1.5']
-                            : 0,
-                        }}
-                      >
-                        {`Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`}
-                      </Text>
-
-                      {currentDayData?.scriptureReference && (
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.bodyItalic,
-                            fontSize: 13,
-                            color: colors.textMuted,
-                            marginBottom: firstUnansweredQuestion ? Spacing['3.5'] : 0,
-                          }}
-                        >
-                          {currentDayData.scriptureReference}
+                    <View style={todayCardStyles.row}>
+                      <View style={todayCardStyles.text}>
+                        <Text style={[todayCardStyles.title, { color: colors.text }]} numberOfLines={2}>
+                          {currentDayData?.title
+                            ? currentDayData.title
+                            : `Day ${currentDevotional.currentDay}`}
                         </Text>
-                      )}
-
-                      {firstUnansweredQuestion && (
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.bodyItalic,
-                            fontSize: FontSize.sm,
-                            color: colors.text,
-                            lineHeight: 21,
-                            opacity: 0.7,
-                          }}
-                          numberOfLines={2}
-                        >
-                          {`“${firstUnansweredQuestion.question}”`}
+                        <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
+                          {[
+                            `Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`,
+                            currentDayData?.scriptureReference,
+                          ].filter(Boolean).join(' · ')}
                         </Text>
-                      )}
-
+                      </View>
+                      <Text style={[todayCardStyles.action, { color: colors.accent }]}>
+                        {hasExistingEntry ? 'Continue' : 'Write'}
+                      </Text>
                     </View>
                   </TouchableOpacity>
-                </Animated.View>
-              )}
 
-              {/* Go Deeper: opens the day's questions, focused on the first
-                  unanswered one. The card above opens free write, so this row
-                  stays for the last question too. */}
-              {!isSearchingReflections && currentDevotional &&
-                firstUnansweredQuestion &&
-                reflectionQuestions.length > 1 && (
-                  <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(60).easing(Ease.out)}
-                    style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['4'] }}
-                  >
+                  {firstUnansweredQuestion && (
                     <TouchableOpacity
-                      onPress={() =>
-                        handleQuestionTap(firstUnansweredQuestion.index)
-                      }
-                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Answer: ${firstUnansweredQuestion.question}`}
+                      accessibilityHint="Opens the questions for this day"
+                      onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
+                      activeOpacity={PressOpacity.default}
                     >
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: Spacing['2.5'],
-                          paddingVertical: Spacing['3'],
-                          paddingHorizontal: Spacing['4'],
-                          backgroundColor: colors.inputBackground,
-                          borderRadius: Radius.md,
-                          ...Shadow.sm,
-                        }}
-                      >
-                        <ArrowBendDownRightIcon
-                          size={14}
-                          color={colors.accent}
-                          weight="light"
-                        />
-                        <Text
-                          style={{
-                            flex: 1,
-                            fontFamily: FontFamily.ui,
-                            fontSize: 13,
-                            color: colors.textMuted,
-                          }}
-                        >
-                          {moreReflections > 0
-                            ? `${moreReflections} more reflection${moreReflections !== 1 ? 's' : ''} to explore`
-                            : 'Answer the last reflection'}
-                        </Text>
-                        {answeredReflectionCount > 0 && (
-                          <Text
-                            style={{
-                              fontFamily: FontFamily.ui,
-                              fontSize: FontSize.xs,
-                              color: colors.accent,
-                            }}
-                          >
-                            {answeredReflectionCount}/{reflectionQuestions.length}
+                      <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, 0.14) }]}>
+                        <View style={todayCardStyles.text}>
+                          <Text style={[todayCardStyles.questionText, { color: colors.text }]} numberOfLines={2}>
+                            {firstUnansweredQuestion.question}
                           </Text>
-                        )}
+                          {reflectionQuestions.length > 1 && (
+                            <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
+                              {answeredReflectionCount > 0
+                                ? `${answeredReflectionCount} of ${reflectionQuestions.length} questions answered`
+                                : `${reflectionQuestions.length} questions`}
+                            </Text>
+                          )}
+                        </View>
+                        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       </View>
                     </TouchableOpacity>
-                  </Animated.View>
-                )}
+                  )}
+                </Animated.View>
+              )}
 
               {/* Quiet Archive — individual written reflections in date order. */}
               {!isSearchingReflections && filteredEntries.length > 0 && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(90).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
                   style={archiveStyles.archiveSection}
                 >
-                  <View style={archiveStyles.archiveHeadingRow}>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => router.push('/(tabs)/(you)/past-devotionals')}
-                      accessibilityRole="link"
-                      accessibilityLabel="See all studies"
-                      style={archiveStyles.viewAllAction}
-                    >
-                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
-                      <CaretRightIcon size={12} color={colors.textMuted} weight="bold" />
-                    </TouchableOpacity>
-                  </View>
                   {filteredEntries.map((entry, index) => {
                     const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
                     const entryDay = entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber);
@@ -1977,10 +1543,10 @@ export default function JournalHubScreen() {
                       <View key={entry.id}>
                         {marker ? <JournalMonthHeader marker={marker} /> : null}
                         <TouchableOpacity
-                          activeOpacity={0.65}
+                          activeOpacity={PressOpacity.default}
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
-                          onPress={() => router.push({ pathname: '/(tabs)/(today)/journal-detail', params: { entryId: entry.id } })}
+                          onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
                         >
                           <View style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}>
                             <View style={archiveStyles.dateColumn}>
@@ -1999,19 +1565,35 @@ export default function JournalHubScreen() {
                                 {`Day ${entry.dayNumber} · ${entryDevotional?.title ?? 'Reflection'}`}
                               </Text>
                             </View>
-                            <CaretRightIcon size={15} color={colors.textMuted} weight="light" />
+                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                           </View>
                         </TouchableOpacity>
                       </View>
                     );
                   })}
+                  <View style={archiveStyles.libraryRow}>
+                    <TouchableOpacity
+                      activeOpacity={PressOpacity.default}
+                      onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
+                      accessibilityRole="link"
+                      accessibilityLabel="See all studies"
+                      style={archiveStyles.viewAllAction}
+                    >
+                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
+                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
+                    </TouchableOpacity>
+                  </View>
                 </Animated.View>
               )}
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
-                <View style={mainStyles.noResultsContainer}>
-                  <Text style={[archiveStyles.emptyTitle, { color: colors.text }]}>No written reflections yet</Text>
-                  <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>They gather here by month.</Text>
-                </View>
+                <EmptyState
+                  icon={PencilLineIcon}
+                  title="No written reflections yet"
+                  message="Write one after a reading and it gathers here by month."
+                  actionLabel="Go to Today"
+                  onAction={() => router.navigate('/(tabs)/(today)')}
+                  style={mainStyles.empty}
+                />
               )}
               </Animated.View>
           )}
@@ -2052,7 +1634,7 @@ export default function JournalHubScreen() {
                   something to recover. */}
               {deletedNotesCount > 0 && !searchQuery.trim() && (
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
                   accessibilityRole="button"
                   accessibilityLabel={`Recently deleted, ${deletedNotesCount} ${deletedNotesCount === 1 ? 'note' : 'notes'}`}
@@ -2060,7 +1642,7 @@ export default function JournalHubScreen() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     alignSelf: 'flex-end',
-                    gap: 4,
+                    gap: Spacing[1],
                     paddingHorizontal: Spacing['6'],
                     marginTop: Spacing['2'],
                   }}
@@ -2068,7 +1650,7 @@ export default function JournalHubScreen() {
                   <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>
                     {`Recently deleted (${deletedNotesCount})`}
                   </Text>
-                  <CaretRightIcon size={12} color={colors.textMuted} weight="bold" />
+                  <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
                 </TouchableOpacity>
               )}
 
@@ -2087,13 +1669,15 @@ export default function JournalHubScreen() {
                         onClear={() => setSearchQuery('')}
                       />
                     ) : (
-                      <View style={mainStyles.noResultsContainer}>
-                        <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>
-                          {activeFolderId !== null
-                            ? 'No notes in this folder yet.\nLong-press a folder to add subfolders.'
-                            : 'No notes here yet.'}
-                        </Text>
-                      </View>
+                      <EmptyState
+                        compact
+                        icon={NotepadIcon}
+                        title={activeFolderId !== null ? 'No notes in this folder yet' : 'No notes here yet'}
+                        message={activeFolderId !== null ? 'To add a folder inside it, touch and hold its name above.' : undefined}
+                        actionLabel="New note"
+                        onAction={handleCreateNote}
+                        style={mainStyles.empty}
+                      />
                     )
                   )}
               </Animated.View>
@@ -2227,6 +1811,7 @@ export default function JournalHubScreen() {
         />
 
       </SafeAreaView>
+      <SideRailAmbient />
     </View>
   );
 }
@@ -2244,9 +1829,9 @@ const mainStyles = StyleSheet.create({
   },
   headerTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.25,
+    fontSize: FontSize.hero,
+    lineHeight: Leading[38],
+    letterSpacing: Tracking.tight,
     flexShrink: 0,
     minWidth: 0,
   },
@@ -2264,26 +1849,14 @@ const mainStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  searchField: { flex: 1 },
   searchContainer: {
-    paddingHorizontal: Spacing['6'],
-    marginTop: Spacing['1'],
-  },
-  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing['2.5'],
-    gap: Spacing['2.5'],
-    borderWidth: 1,
-    ...Shadow.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    padding: Spacing['0'],
-    paddingVertical: Spacing['1'],
+    paddingLeft: Spacing['6'],
+    // Cancel's own padding brings its word in line with the page.
+    paddingRight: Spacing['2'],
+    marginTop: Spacing['1'],
   },
   segmentContainer: {
     paddingHorizontal: Spacing['6'],
@@ -2293,21 +1866,22 @@ const mainStyles = StyleSheet.create({
   filterRow: {
     marginBottom: Spacing['4'],
   },
+  empty: { paddingVertical: Spacing['8'] },
+  clearSearch: { marginTop: Spacing['5'] },
   notesListContainer: {
     paddingHorizontal: Spacing['6'],
   },
-  noResultsContainer: {
-    borderRadius: Radius.lg,
-    padding: Spacing['6'],
-    alignItems: 'center',
-    marginHorizontal: Spacing['6'],
-    gap: Spacing['2'],
-  },
-  noResultsText: {
-    fontFamily: FontFamily.body,
-    fontSize: 15,
-    textAlign: 'center',
-  },
+});
+
+const todayCardStyles = StyleSheet.create({
+  card: { marginHorizontal: Spacing['6'], marginTop: Spacing['5'], borderRadius: Radius.md, borderWidth: 1, overflow: 'hidden' },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
+  text: { flex: 1, gap: Spacing['1'] },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
+  meta: { ...Typography.cardMeta },
+  action: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  question: { borderTopWidth: 1 },
+  questionText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
 });
 
 const archiveStyles = StyleSheet.create({
@@ -2315,19 +1889,13 @@ const archiveStyles = StyleSheet.create({
     paddingHorizontal: Spacing['6'],
     marginTop: Spacing['7'],
   },
-  archiveHeadingRow: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
+  libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
   viewAllAction: {
     minHeight: 44,
     minWidth: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 3,
+    gap: Spacing[1],
   },
   viewAllText: {
     fontFamily: FontFamily.ui,
@@ -2344,8 +1912,8 @@ const archiveStyles = StyleSheet.create({
   monthTitle: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
   },
   monthCount: {
     ...Typography.cardMeta,
@@ -2364,8 +1932,8 @@ const archiveStyles = StyleSheet.create({
   },
   day: {
     fontFamily: FontFamily.display,
-    fontSize: 23,
-    lineHeight: 28,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
   },
   entryContent: {
     flex: 1,
@@ -2373,39 +1941,19 @@ const archiveStyles = StyleSheet.create({
   },
   entryTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
     marginBottom: Spacing['1'],
   },
   entryPreview: {
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
     marginBottom: Spacing['1.5'],
   },
   entryMeta: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  emptyTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 28,
-    marginBottom: Spacing['2'],
-  },
-  clearSearchAction: {
-    minHeight: 44,
-    minWidth: 116,
-    marginTop: Spacing['3'],
-    paddingHorizontal: Spacing['4'],
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearSearchText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });

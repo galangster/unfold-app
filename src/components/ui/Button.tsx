@@ -1,14 +1,12 @@
 /**
  * Unfold Design System — Button
- * Standardized button component with 5 variants and 4 sizes.
+ * Standardized button component with 6 variants and 4 sizes.
  * Uses design tokens internally. Theme-aware (dark/light/accent).
  */
 
 import React, { useCallback } from 'react';
 import {
-  TouchableOpacity,
   TouchableOpacityProps,
-  Text,
   View,
   ActivityIndicator,
   StyleSheet,
@@ -16,18 +14,19 @@ import {
 import * as Haptics from 'expo-haptics';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/contrast';
 import { logger } from '@/lib/logger';
-import { Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
-import { renderIcon, DISABLED_OPACITY } from './utils';
+import { alpha, renderIcon } from './utils';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'icon';
+type ButtonVariant = 'primary' | 'soft' | 'secondary' | 'ghost' | 'destructive' | 'icon';
 type ButtonSize = 'hero' | 'lg' | 'md' | 'sm';
 
 interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
@@ -38,8 +37,15 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   iconPosition?: 'left' | 'right';
   loading?: boolean;
   fullWidth?: boolean;
-  haptic?: boolean;
-  destructiveStyle?: 'filled' | 'ghost';
+  /** Press feedback. `true` is light; pass `false` when `onPress` plays its own. */
+  haptic?: boolean | 'light' | 'medium';
+  /** `pill` for bars and voice controls; `rounded` follows the size. */
+  shape?: 'rounded' | 'pill';
+  /** Text shown beside the spinner while `loading`. */
+  loadingLabel?: string;
+  destructiveStyle?: 'filled' | 'outline' | 'ghost';
+  /** With `ghost`: gray, for a way out such as Skip or Not now. Plain ghost is gold, for a way forward. */
+  quiet?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +65,7 @@ const SIZE_CONFIG = {
     height: 52,
     paddingHorizontal: Spacing[6], // 24
     paddingVertical: Spacing[3], // 12
-    iconSize: 20,
+    iconSize: IconSize.xl,
     radius: Radius.lg, // 16
     typography: Typography.uiLg,
   },
@@ -67,7 +73,7 @@ const SIZE_CONFIG = {
     height: 44,
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing[2], // 8
-    iconSize: 18,
+    iconSize: IconSize.lg,
     radius: Radius.md, // 12
     typography: Typography.uiMd,
   },
@@ -75,7 +81,7 @@ const SIZE_CONFIG = {
     height: 32,
     paddingHorizontal: Spacing[3], // 12
     paddingVertical: Spacing[1], // 4
-    iconSize: 14,
+    iconSize: IconSize.sm,
     radius: Radius.sm, // 8
     typography: Typography.uiSm,
   },
@@ -94,7 +100,10 @@ export function Button({
   loading = false,
   fullWidth = false,
   haptic = true,
+  shape = variant === 'soft' ? 'pill' : 'rounded',
+  loadingLabel,
   destructiveStyle = 'filled',
+  quiet = false,
   disabled = false,
   onPress,
   style,
@@ -120,6 +129,13 @@ export function Button({
           borderWidth: 0,
           borderColor: 'transparent',
         };
+      case 'soft':
+        // The quiet main action on a page that is mostly words, such as Today.
+        return {
+          backgroundColor: alpha(colors.accent, 0.1),
+          borderWidth: 1,
+          borderColor: alpha(colors.accent, 0.28),
+        };
       case 'secondary':
         return {
           backgroundColor: colors.buttonBackground,
@@ -133,11 +149,11 @@ export function Button({
           borderColor: 'transparent',
         };
       case 'destructive':
-        if (destructiveStyle === 'ghost') {
+        if (destructiveStyle !== 'filled') {
           return {
             backgroundColor: 'transparent',
-            borderWidth: 0,
-            borderColor: 'transparent',
+            borderWidth: destructiveStyle === 'outline' ? 1 : 0,
+            borderColor: destructiveStyle === 'outline' ? colors.border : 'transparent',
           };
         }
         return {
@@ -163,32 +179,41 @@ export function Button({
   const getTextColor = () => {
     switch (variant) {
       case 'primary':
-        return size === 'hero'
-          ? accentFillInk(colors.accent, colors.contrastText ?? colors.background)
-          : colors.contrastText ?? '#FFFFFF';
+        return accentFillInk(colors.accent, colors.contrastText ?? colors.background);
+      case 'soft':
       case 'secondary':
         return colors.text;
       case 'ghost':
-        return colors.accent;
+        return quiet ? colors.textMuted : colors.accent;
       case 'destructive':
-        if (destructiveStyle === 'ghost') return colors.error;
-        return colors.contrastText ?? '#FFFFFF';
+        if (destructiveStyle !== 'filled') return colors.error;
+        return colors.contrastText ?? colors.background;
       case 'icon':
         return colors.text;
       default:
-        return colors.contrastText ?? '#FFFFFF';
+        return colors.contrastText ?? colors.background;
     }
   };
 
-  const variantStyles = getVariantStyles();
-  const textColor = getTextColor();
+  // A button that cannot be used yet loses its color, not its words: fading the
+  // label would leave it too faint to read.
+  const unavailable = disabled && !loading;
+  const filled = variant === 'primary' || variant === 'soft' || (variant === 'destructive' && destructiveStyle === 'filled');
+  const variantStyles = unavailable && filled
+    ? { backgroundColor: colors.buttonBackground, borderWidth: 1, borderColor: colors.border }
+    : getVariantStyles();
+  const textColor = unavailable ? colors.textMuted : getTextColor();
 
   // --- Haptic feedback ---------------------------------------------------
 
   const handlePress = useCallback(
     (e: any) => {
       if (haptic) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.impactAsync(
+          haptic === 'medium'
+            ? Haptics.ImpactFeedbackStyle.Medium
+            : Haptics.ImpactFeedbackStyle.Light,
+        );
       }
       onPress?.(e);
     },
@@ -197,17 +222,19 @@ export function Button({
 
   // --- Icon sizing -------------------------------------------------------
 
-  const iconElement = renderIcon(icon, { size: sizeConfig.iconSize, color: textColor });
+  const iconElement = renderIcon(icon, {
+    size: variant === 'soft' ? IconSize.sm : sizeConfig.iconSize,
+    color: variant === 'soft' && !unavailable ? colors.accent : textColor,
+  });
 
   // --- Render ------------------------------------------------------------
 
   const isIconOnly = variant === 'icon';
-  // On live Dynamic Type changes only the text should remeasure, not the focused control.
-  const LabelText = size === 'hero' ? ReaderText : Text;
+  const visibleLabel = loading ? loadingLabel : label;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       disabled={disabled || loading}
       onPress={handlePress}
       accessibilityRole="button"
@@ -218,21 +245,20 @@ export function Button({
         {
           height: isIconOnly ? sizeConfig.height : undefined,
           minHeight: isIconOnly ? undefined : sizeConfig.height,
-          borderRadius: isIconOnly ? sizeConfig.height / 2 : sizeConfig.radius,
+          borderRadius: isIconOnly ? Radius.full : shape === 'pill' ? Radius.full : sizeConfig.radius,
           paddingHorizontal: isIconOnly ? 0 : sizeConfig.paddingHorizontal,
           paddingVertical: isIconOnly ? 0 : sizeConfig.paddingVertical,
           width: isIconOnly ? sizeConfig.height : undefined,
           ...variantStyles,
         },
         fullWidth && styles.fullWidth,
-        disabled && styles.disabled,
         style,
       ]}
       {...rest}
     >
       <View style={styles.content}>
         {/* Left icon */}
-        {iconElement && iconPosition === 'left' && !isIconOnly && (
+        {iconElement && iconPosition === 'left' && !isIconOnly && !loading && (
           <View style={styles.iconLeft}>{iconElement}</View>
         )}
 
@@ -244,28 +270,31 @@ export function Button({
           <ActivityIndicator
             size="small"
             color={textColor}
+            style={visibleLabel ? styles.iconLeft : undefined}
           />
         )}
 
         {/* Label */}
-        {label && !loading && !isIconOnly && (
-          <LabelText
+        {visibleLabel && !isIconOnly && (
+          // ReaderText remeasures on live Dynamic Type changes, so the label
+          // grows without remounting the focused control.
+          <ReaderText
             style={[
               sizeConfig.typography,
               styles.label,
               { color: textColor },
             ]}
           >
-            {label}
-          </LabelText>
+            {visibleLabel}
+          </ReaderText>
         )}
 
         {/* Right icon */}
-        {iconElement && iconPosition === 'right' && !isIconOnly && (
+        {iconElement && iconPosition === 'right' && !isIconOnly && !loading && (
           <View style={styles.iconRight}>{iconElement}</View>
         )}
       </View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -291,9 +320,6 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     alignSelf: 'stretch',
-  },
-  disabled: {
-    opacity: DISABLED_OPACITY,
   },
   iconLeft: {
     marginRight: Spacing[2], // 8px

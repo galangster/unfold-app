@@ -124,36 +124,8 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    body: 'Body',
-    bodyItalic: 'Body-Italic',
-    display: 'Display',
-    ui: 'System',
-    uiMedium: 'System-Medium',
-    uiSemiBold: 'System-Semibold',
-  },
-  FontSize: { xs: 12, sm: 14, base: 16 },
-}));
-
-jest.mock('@/constants/spacing', () => ({
-  Spacing: {
-    '0.5': 2,
-    '1': 4,
-    '2': 8,
-    '3': 12,
-    '4': 16,
-    '5': 20,
-    '6': 24,
-    '7': 28,
-    '12': 48,
-  },
-}));
-
-jest.mock('@/constants/radius', () => ({ Radius: { sm: 6, card: 16 } }));
-
 jest.mock('@/constants/animations', () => ({
-  Duration: { normal: 220 },
+  Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
 
@@ -323,7 +295,7 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     const onPurchaseSuccess = jest.fn();
 
     const tree = await renderSheet({ onDismiss, onPurchaseSuccess });
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(() => onPurchaseSuccess.mock.calls.length > 0, 'purchase to settle');
 
     expect(mockPurchasePackage).toHaveBeenCalledTimes(1);
@@ -346,6 +318,18 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it('tells a restore that failed apart from having no subscription', async () => {
+    const tree = await renderSheet({ onDismiss: jest.fn() });
+    mockRestorePurchases.mockResolvedValueOnce({ ok: false, reason: 'sdk_error' });
+    await pressByLabel(tree, 'Restore purchases');
+    await waitFor(() => textOf(tree).includes('Could not restore purchases. Please try again.'), 'the failure message');
+    expect(textOf(tree)).not.toContain('No active subscription found.');
+
+    mockRestorePurchases.mockResolvedValueOnce({ ok: true, data: { entitlements: { active: {} } } });
+    await pressByLabel(tree, 'Restore purchases');
+    await waitFor(() => textOf(tree).includes('No active subscription found.'), 'the not-found message');
+  });
+
   it('only dismisses when the person declines the offer', async () => {
     const onDismiss = jest.fn();
     const onPurchaseSuccess = jest.fn();
@@ -364,7 +348,7 @@ describe('ExclusiveOfferSheet purchase outcomes', () => {
     const onDismiss = jest.fn();
 
     const tree = await renderSheet({ onDismiss });
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(() => onDismiss.mock.calls.length > 0, 'purchase to settle');
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -385,7 +369,7 @@ describe('ExclusiveOfferSheet churned winback path', () => {
     expect(textOf(tree)).toContain('25% OFF');
     expect(textOf(tree)).not.toContain('50% OFF');
 
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(() => mockPurchasePackage.mock.calls.length > 0, 'purchase to be attempted');
     expect(mockPurchasePackage).toHaveBeenCalledWith(WINBACK_PACKAGE);
   });
@@ -409,12 +393,12 @@ describe('ExclusiveOfferSheet churned winback path', () => {
 
     const tree = await renderSheet({ onDismiss, context: 'churned', expectPrice: '$59.99' });
 
-    expect(textOf(tree)).not.toContain('View Plans');
+    expect(textOf(tree)).not.toContain('View plans');
     // The badge has to follow the package on sale, not the context.
     expect(textOf(tree)).toContain('50% OFF');
     expect(textOf(tree)).not.toContain('25% OFF');
 
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(() => mockPurchasePackage.mock.calls.length > 0, 'purchase to be attempted');
     expect(mockPurchasePackage).toHaveBeenCalledWith(ANNUAL_PACKAGE);
   });
@@ -427,7 +411,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
 
   async function renderFailedSheet(onDismiss: jest.Mock) {
     const tree = await mountSheet({ onDismiss, context: 'churned' });
-    await waitFor(() => textOf(tree).includes('View Plans'), 'the failure state to be reachable');
+    await waitFor(() => textOf(tree).includes('View plans'), 'the failure state to be reachable');
     return tree;
   }
 
@@ -435,7 +419,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
     const tree = await renderFailedSheet(jest.fn());
     const rendered = textOf(tree);
 
-    expect(rendered).not.toContain('Exclusive Offer');
+    expect(rendered).not.toContain('Exclusive offer');
     expect(rendered).not.toContain('You will not see this offer again.');
     expect(rendered).not.toContain('25% OFF');
     expect(rendered).not.toContain('50% OFF');
@@ -443,12 +427,12 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
   });
 
   it('leaves the once-ever offer unburned when it routes to the full paywall', async () => {
-    // "View Plans" on a sheet that never made an offer used to spend the
+    // "View plans" on a sheet that never made an offer used to spend the
     // person's single chance at it forever.
     const onDismiss = jest.fn();
     const tree = await renderFailedSheet(onDismiss);
 
-    await pressByLabel(tree, 'View Plans');
+    await pressByLabel(tree, 'View plans');
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith({ offerShown: false });
@@ -465,7 +449,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
     const tree = await mountSheet({ onDismiss, context: 'churned' });
 
     expect(mockGetOfferings).not.toHaveBeenCalled();
-    expect(textOf(tree)).toContain('View Plans');
+    expect(textOf(tree)).toContain('View plans');
     expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
   });
 
@@ -474,7 +458,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
     const onDismiss = jest.fn();
 
     const tree = await mountSheet({ onDismiss, context: 'churned' });
-    await waitFor(() => textOf(tree).includes('View Plans'), 'the failed query to surface an escape');
+    await waitFor(() => textOf(tree).includes('View plans'), 'the failed query to surface an escape');
 
     expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
   });
@@ -487,7 +471,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
     const onPurchaseSuccess = jest.fn();
 
     const purchaseTree = await renderSheet({ onDismiss: jest.fn(), onPurchaseSuccess });
-    await pressByLabel(purchaseTree, 'Accept Offer');
+    await pressByLabel(purchaseTree, 'Accept offer');
     await waitFor(() => onPurchaseSuccess.mock.calls.length > 0, 'purchase to settle');
     expect(onPurchaseSuccess).toHaveBeenCalledWith({
       source: 'offer',
@@ -513,7 +497,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
     const onPurchaseSuccess = jest.fn();
 
     const tree = await renderSheet({ onDismiss: jest.fn(), onPurchaseSuccess });
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(
       () => textOf(tree).includes('Purchase completed but premium was not activated'),
       'not-activated copy',
@@ -542,7 +526,7 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
       surface: 'churned_sheet',
       context: 'churned',
     });
-    await pressByLabel(tree, 'Accept Offer');
+    await pressByLabel(tree, 'Accept offer');
     await waitFor(
       () => textOf(tree).includes('Purchase completed but premium was not activated'),
       'not-activated copy',

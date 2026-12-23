@@ -667,7 +667,7 @@ describe('ThreeStepPaywall CTA copy with a free trial', () => {
     expect(primaryCTALabel(tree)).toBe('See your free trial');
 
     await pressPrimaryCTA(tree);
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 });
@@ -747,7 +747,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).not.toHaveBeenCalled();
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
   });
 
   it('asks once from the page 2 button and moves to page 3 after any answer', async () => {
@@ -767,7 +767,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
     await act(async () => {
       answer();
     });
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(findText(tree, PERMISSION_REASON)).toHaveLength(0);
   });
 
@@ -778,7 +778,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).not.toHaveBeenCalled();
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 
@@ -788,7 +788,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).toHaveBeenCalledTimes(1);
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 
@@ -940,6 +940,28 @@ describe('ThreeStepPaywall testimonial layout changes', () => {
     expect(stackHeight()).toBe(Math.max(...smaller));
     expect(findByLabel(tree, 'Monthly plan, $9.99 per month')[0].props.accessibilityState.checked).toBe(true);
     expect(mockPurchasePackage).not.toHaveBeenCalled();
+    await act(async () => tree.unmount());
+  });
+});
+
+describe('the reader quotes with VoiceOver', () => {
+  it('reads one quote at a time and says the next one when it comes forward', async () => {
+    const announce = jest
+      .spyOn(jest.requireActual('react-native').AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+    const tree = await render(baseProps());
+    await pressPrimaryCTA(tree);
+    const stack = () => findByTestId(tree, 'paywall-review-stack')[0].props;
+
+    expect(stack().accessibilityLabel).toMatch(/^slotplayer25\.\., App Store review\. /);
+    expect(stack().accessibilityLabel).not.toContain('AJ.22.B');
+    expect(stack().accessibilityValue).toEqual({ text: '1 of 3' });
+
+    await act(async () => { stack().onPress(); });
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce.mock.calls[0][0]).toMatch(/^AJ\.22\.B, App Store review\. /);
+
+    announce.mockRestore();
     await act(async () => tree.unmount());
   });
 });

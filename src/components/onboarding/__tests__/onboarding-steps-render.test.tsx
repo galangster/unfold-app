@@ -19,6 +19,7 @@ let mockChapteredSeriesEnabled = false;
 let mockConfigSettled = true;
 const mockConfigListeners = new Set<() => void>();
 
+jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = jest.requireActual('react-native');
   const chainable = () => {
@@ -33,7 +34,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View, Text: RNText, createAnimatedComponent: (c: unknown) => c },
     FadeIn: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
+    Easing: { bezier: () => (value: number) => value, out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
     useReducedMotion: () => true,
     useSharedValue: (initial: unknown) => ({ value: initial }),
     useAnimatedStyle: () => ({}),
@@ -53,7 +54,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = jest.requireActual('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
@@ -97,6 +98,7 @@ jest.mock('@/lib/ui-state', () => ({
   ),
 }));
 jest.mock('@/lib/theme', () => ({
+  AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children,
   useTheme: () => ({ colors: { accent: '#C8A55C', text: '#F6EFE3', textMuted: '#B8AA96', background: '#111' }, isDark: true }),
 }));
 jest.mock('@/hooks/useOnboardingDarkColors', () => ({
@@ -334,6 +336,13 @@ describe('mirror-back actions', () => {
     expect(spacers[0].props.style).toMatchObject({ height: 61 });
   });
 
+  it('asks its question beside the two answers, not at the end of the text', async () => {
+    const screen = await openMirrorBack();
+    const footer = screen.root.findAll((n: { props?: { testID?: string } }) => n.props?.testID === 'mirror-back-actions')[0];
+
+    expect(JSON.stringify(footer.findAll((n: { type?: unknown }) => n.type === 'Text').map((n: { props?: { children?: unknown } }) => n.props?.children))).toContain('Does this feel like where you are');
+  });
+
   it('confirms the reflection and moves on to the feature summary', async () => {
     const screen = await openMirrorBack();
 
@@ -358,6 +367,54 @@ describe('mirror-back actions', () => {
   });
 });
 
+describe('optional questions about the reader’s life', () => {
+  it.each(['growthGoals', 'obstacles'])('lets a reader pass %s when no choice fits', async (stepId) => {
+    const screen = await openAt(stepId);
+
+    expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
+  });
+
+  it('offers Skip for now until something is written', async () => {
+    const screen = await openAt('currentSituation');
+
+    expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
+    expect(textNodes(screen, 'Continue')).toHaveLength(0);
+  });
+
+  it('says what is missing when an event has only a name or only a date', async () => {
+    const screen = await openAt('upcomingEvent');
+    const needsDate = 'Add a date too, so we can keep it in mind. An estimate is fine.';
+    const needsName = 'Name it too, so we know what to walk toward.';
+    const field = () => screen.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    expect(textNodes(screen, needsDate)).toHaveLength(0);
+    expect(textNodes(screen, needsName)).toHaveLength(0);
+    // The date is asked once there is something to date.
+    expect(textNodes(screen, 'When is it?')).toHaveLength(0);
+
+    await act(async () => field().props.onChangeText('Moving house'));
+    expect(textNodes(screen, 'When is it?').length).toBeGreaterThan(0);
+    expect(textNodes(screen, needsDate).length).toBeGreaterThan(0);
+
+    await act(async () => pressableAncestor(textNodes(screen, 'Next week')[0]).props.onPress());
+    expect(textNodes(screen, needsDate)).toHaveLength(0);
+
+    await act(async () => field().props.onChangeText(''));
+    expect(textNodes(screen, needsName).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the date wheel open while it turns', async () => {
+    const screen = await openAt('upcomingEvent');
+    const wheel = () => screen.root.findAll((n: { type?: unknown }) => n.type === ('DateTimePicker' as unknown));
+
+    const field = screen.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    await act(async () => field.props.onChangeText('Moving house'));
+    await act(async () => pressableAncestor(textNodes(screen, 'Pick another date')[0]).props.onPress());
+    await act(async () => wheel()[0].props.onChange({}, new Date(2030, 4, 1)));
+
+    expect(wheel()).toHaveLength(1);
+  });
+});
+
 // 1.1.18 release smoke (F10): onboarding stopped asking for the companion
 // name on 2026-09-13 and saved the default 'Grace' for every reader. Nick:
 // "the companion should be named what the user named it in the beginning".
@@ -379,7 +436,7 @@ describe('companion name', () => {
   async function completeFromReminderTime() {
     const screen = await openAt('reminderTime');
     await act(async () => {
-      findByLabel(screen, 'Morning')[0].props.onPress();
+      findByLabel(screen, 'Morning, 8:00 AM')[0].props.onPress();
     });
     await act(async () => {
       await new Promise<void>((resolve) => {
@@ -468,7 +525,7 @@ describe('onboarding series length cards', () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
   }
 
-  type Radio = { props: { accessibilityLabel: string; accessibilityState: { selected: boolean }; onPress: () => void } };
+  type Radio = { props: { accessibilityLabel: string; accessibilityState: { checked: boolean }; onPress: () => void } };
   function radios(root: Tree): Radio[] {
     const found = root.root.findAll((n: { props?: { accessibilityRole?: string; onPress?: unknown } }) =>
       n.props?.accessibilityRole === 'radio' && typeof n.props?.onPress === 'function') as Radio[];
@@ -489,9 +546,9 @@ describe('onboarding series length cards', () => {
     expect(textNodes(root, '4 weeks')).not.toHaveLength(0);
     expect(textNodes(root, 'Four weekly chapters. Each week is prepared as you go.')).not.toHaveLength(0);
     const card = () => radios(root).find((radio) => radio.props.accessibilityLabel.startsWith('4 weeks'))!;
-    expect(card().props.accessibilityState.selected).toBe(false);
+    expect(card().props.accessibilityState.checked).toBe(false);
     await act(async () => { card().props.onPress(); });
-    expect(card().props.accessibilityState.selected).toBe(true);
+    expect(card().props.accessibilityState.checked).toBe(true);
     await settleAutoAdvance();
   });
 
@@ -504,7 +561,7 @@ describe('onboarding series length cards', () => {
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(before);
     const last = radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!;
     await act(async () => { last.props.onPress(); });
-    expect(radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!.props.accessibilityState.selected).toBe(true);
+    expect(radios(root).find((radio) => radio.props.accessibilityLabel === '30 days')!.props.accessibilityState.checked).toBe(true);
     await settleAutoAdvance();
   });
 
@@ -525,5 +582,62 @@ describe('onboarding series length cards', () => {
     mockChapteredSeriesEnabled = true;
     await act(async () => { mockConfigListeners.forEach((listener) => listener()); });
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(['3 days', '7 days', '14 days', '30 days']);
+  });
+});
+
+describe('first-run "6 months from now" step', () => {
+  it('offers the choices first, then one line for your own words with the microphone inside', async () => {
+    const root = await openAt('aspiration');
+    const chip = () => root.root.findAll((n: { props?: { accessibilityRole?: string; accessibilityLabel?: string; onPress?: unknown } }) =>
+      n.props?.accessibilityRole === 'checkbox' && n.props?.accessibilityLabel === 'Hearing God clearly' && typeof n.props?.onPress === 'function')[0];
+
+    expect(chip().props.accessibilityState).toEqual({ checked: false });
+    await act(async () => { chip().props.onPress(); });
+    expect(chip().props.accessibilityState).toEqual({ checked: true });
+
+    const { VoiceInputBar } = jest.requireMock('@/components/VoiceInputBar');
+    const [mic] = root.root.findAll((n: { type?: unknown }) => n.type === VoiceInputBar);
+    expect(mic.props.inline).toBe(true);
+    expect(root.root.findAll((n: { props?: { accessibilityLabel?: string } }) => n.props?.accessibilityLabel === 'In your own words')).not.toHaveLength(0);
+    expect(textNodes(root, 'The more you share, the more personal your devotional becomes.')).toHaveLength(0);
+  });
+});
+
+describe('optional first-run steps', () => {
+  const labels = (root: Tree) =>
+    ['Skip', 'Skip for now', 'Continue'].filter((label) => textNodes(root, label).length > 0
+      || root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length > 0);
+
+  it.each(['readingDuration', 'devotionalLength', 'reminderTime'])('lets the reader accept the answer %s opens with', async (id) => {
+    const root = await openAt(id);
+    const chosen = root.root.findAll((n: { props?: { accessibilityRole?: string; accessibilityState?: { checked?: boolean } } }) =>
+      n.props?.accessibilityRole === 'radio' && n.props.accessibilityState?.checked === true);
+    expect(chosen.length).toBeGreaterThan(0);
+    // The last question's button makes the series.
+    const label = id === 'reminderTime' ? 'Create my series' : 'Continue';
+    expect(root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length).toBeGreaterThan(0);
+  });
+
+  it('keeps Continue in view, and off, until about-you has an answer', async () => {
+    const root = await openAt('aboutMe');
+    const button = () => root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === 'Continue')[0] as { props: { disabled?: boolean } };
+    expect(button().props.disabled).toBe(true);
+    const field = root.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    await act(async () => field.props.onChangeText('A teacher'));
+    expect(button().props.disabled).toBe(false);
+  });
+
+  it('has one way on, which becomes Continue once a person is added', async () => {
+    const root = await openAt('keyPeople');
+    expect(labels(root)).toEqual(['Skip for now']);
+    const [spouse] = root.root.findAll((n: { props?: { accessibilityLabel?: string; onPress?: unknown } }) =>
+      /Spouse/.test(n.props?.accessibilityLabel ?? '') && typeof n.props?.onPress === 'function');
+    await act(async () => { spouse.props.onPress(); });
+    expect(labels(root)).toEqual(['Continue']);
+  });
+
+  it('offers to skip an upcoming event until one is entered', async () => {
+    const root = await openAt('upcomingEvent');
+    expect(labels(root)).toEqual(['Skip for now']);
   });
 });

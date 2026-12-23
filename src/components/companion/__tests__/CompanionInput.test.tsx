@@ -1,6 +1,11 @@
 import React from 'react';
-import { Text, TextInput } from 'react-native';
-import { COMPANION_INPUT_PLACEHOLDERS, companionInputPlaceholder } from '@/constants/daily-copy';
+import { AccessibilityInfo, Linking, Text, TextInput } from 'react-native';
+import {
+  COMPANION_GREETINGS,
+  COMPANION_GREETINGS_WITH_NAME,
+  COMPANION_INPUT_PLACEHOLDERS,
+  companionInputPlaceholder,
+} from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
 
 const renderer = require('react-test-renderer');
@@ -13,15 +18,21 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('phosphor-react-native', () => ({
   ArrowUpIcon: () => null,
-  StopCircleIcon: () => null,
+  StopIcon: () => null,
   MicrophoneIcon: () => null,
 }));
 
-let mockVoiceProps: { onChangeText: (text: string) => void } | null = null;
+type MockVoiceProps = {
+  onChangeText: (text: string) => void;
+  onStarted: () => void;
+  onEnded: (outcome: 'empty' | 'failed' | 'stopped' | 'limit') => void;
+  onPermissionDenied: () => void;
+};
+let mockVoiceProps: MockVoiceProps | null = null;
 jest.mock('@/components/VoiceInputBar', () => {
   const { createElement } = jest.requireActual('react');
   return {
-    VoiceInputBar: (props: { onChangeText: (text: string) => void }) => {
+    VoiceInputBar: (props: MockVoiceProps) => {
       mockVoiceProps = props;
       return createElement('VoiceInputBar');
     },
@@ -58,7 +69,7 @@ jest.mock('react-native-reanimated', () => {
     default: {
       View,
     },
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       in: () => 'in',
       inOut: () => 'inOut',
@@ -162,10 +173,20 @@ describe('CompanionInput send clearing', () => {
         .some((node: any) => node.props.children === '4,001 / 4,000')
     ).toBe(true);
 
+    const line = 'Too long to send. Shorten it by 1 character.';
+    const lines = () => tree.root.findAllByType(Text).filter((node: any) => node.props.children === line);
+    expect(lines().length).toBeGreaterThan(0);
+
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     pressSend(tree);
+    expect(announce).toHaveBeenCalledWith(line);
+    announce.mockRestore();
 
     expect(onSend).toHaveBeenCalledWith(message);
     expect(tree.root.findByType(TextInput).props.value).toBe(message);
+
+    enterText(tree, message.slice(1));
+    expect(lines()).toHaveLength(0);
   });
 
   it('updates the native font-scale prop without remounting or clearing the draft', () => {
@@ -305,5 +326,114 @@ describe('CompanionInput placeholder', () => {
     const { placeholder } = tree.root.findByType(TextInput).props;
     expect(COMPANION_INPUT_PLACEHOLDERS).toContain(placeholder);
     expect(placeholder).toBe(companionInputPlaceholder(copyVariationFor(new Date())));
+  });
+
+  it('never repeats the greeting shown above it', () => {
+    const phrases = ['on your mind', 'thinking about', 'ask me anything', 'help'];
+    const greetings = [...COMPANION_GREETINGS, ...COMPANION_GREETINGS_WITH_NAME.map((line) => line('Sam'))];
+    for (const placeholder of COMPANION_INPUT_PLACEHOLDERS) {
+      expect(placeholder).not.toMatch(/\?/);
+      for (const phrase of phrases) expect(placeholder.toLowerCase()).not.toContain(phrase);
+      expect(greetings.join(' ').toLowerCase()).not.toContain(placeholder.replace('…', '').toLowerCase());
+    }
+  });
+});
+
+describe('CompanionInput after a recording that added nothing', () => {
+  const startRecording = (tree: any) => act(() => {
+    tree.root.findByProps({ accessibilityLabel: 'Voice input' }).props.onPress();
+  });
+  const alerts = (tree: any) => tree.root
+    .findAll((node: any) => node.type === Text && node.props.accessibilityRole === 'alert')
+    .map((node: any) => node.props.children);
+
+  it.each([
+    ['empty', 'I didn’t hear anything. Tap the mic to try again.'],
+    ['failed', 'Voice input stopped. Tap the mic to try again, or type instead.'],
+  ] as const)('says why it was %s and lets the mic record again', (outcome, line) => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onEnded(outcome));
+    expect(tree.root.findAllByType('VoiceInputBar')).toHaveLength(0);
+    expect(alerts(tree)).toEqual([line]);
+
+    startRecording(tree);
+    expect(tree.root.findAllByType('VoiceInputBar')).toHaveLength(1);
+    expect(alerts(tree)).toEqual([]);
+  });
+
+  it.each([
+    ['stopped', 'Recording stopped. Your words are saved.'],
+    ['limit', 'Recording stops after one minute. Your words are saved.'],
+  ] as const)('says the words were kept when it %s on its own', (outcome, line) => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => {
+      mockVoiceProps!.onChangeText('I am worried about my dad.');
+      mockVoiceProps!.onEnded(outcome);
+    });
+    expect(tree.root.findByType(TextInput).props.value).toBe('I am worried about my dad.');
+    expect(alerts(tree)).toEqual([line]);
+  });
+
+  it('shows one place for words at a time, and the field again afterwards', () => {
+    const tree = renderInput(jest.fn(() => true));
+    const fieldHidden = () => {
+      let node = tree.root.findByType(TextInput).parent;
+      while (node && !node.props.style?.display) node = node.parent;
+      return node?.props.style.display === 'none';
+    };
+    startRecording(tree);
+    // The microphone is not on yet, and may never be.
+    expect(fieldHidden()).toBe(false);
+    act(() => mockVoiceProps!.onStarted());
+    expect(fieldHidden()).toBe(true);
+    act(() => mockVoiceProps!.onEnded('empty'));
+    expect(fieldHidden()).toBe(false);
+  });
+
+  it('can add to what is written by speaking, and not while a reply arrives', () => {
+    const tree = renderInput(jest.fn(() => true));
+    enterText(tree, 'I am worried about my dad.');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Send message' }).length).toBeGreaterThan(0);
+    startRecording(tree);
+    expect((mockVoiceProps as unknown as { value: string }).value).toBe('I am worried about my dad.');
+    act(() => {
+      tree.update(<CompanionInput onSend={jest.fn()} onStop={jest.fn()} isStreaming conversationId="conversation-b" />);
+    });
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Voice input' })).toHaveLength(0);
+  });
+
+  it('says when there are unsent words, and when there are none', () => {
+    const onWritingChange = jest.fn();
+    let tree: any;
+    act(() => {
+      tree = mount(<CompanionInput onSend={jest.fn(() => true)} onStop={jest.fn()} isStreaming={false} conversationId="writing" onWritingChange={onWritingChange} />);
+    });
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
+    enterText(tree, 'I');
+    expect(onWritingChange).toHaveBeenLastCalledWith(true);
+    enterText(tree, 'I am');
+    expect(onWritingChange).toHaveBeenCalledTimes(2);
+    enterText(tree, ' ');
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('clears the line once the reader types', () => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onEnded('empty'));
+    enterText(tree, 'I will type it');
+    expect(alerts(tree)).toEqual([]);
+  });
+
+  it('offers Settings when microphone access is off', () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined as never);
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onPermissionDenied());
+    act(() => tree.root.findByProps({ label: 'Open Settings' }).props.onPress());
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
   });
 });

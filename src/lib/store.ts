@@ -1,7 +1,10 @@
+import type { FontSize as ReadingSize } from './reading-size';
+// Stays above the other imports: some of them load this file again before it finishes.
+export { FONT_SIZE_VALUES } from './reading-size';
 import type { DevotionalLength } from './series-length';
 import { useState, useEffect } from 'react';
 import { AppState } from 'react-native';
-import { InterFontFamily, SourceSerifFontFamily } from '@/constants/fonts';
+import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
@@ -11,6 +14,7 @@ import { logger } from './logger';
 import { getRecentReviewRequests } from './review-prompt-policy';
 import { applyUndoActionsWithSync } from './journal-undo';
 import { mmkvStorage } from './mmkv-storage';
+import { askForEverythingOnNextSync, hasLostSyncedSlice, setDamagedLibraryAside } from './damaged-library';
 import { createDebouncedJSONStorage } from './debounced-persist-storage';
 import { instrumentMigrate, instrumentPersistRead, logColdStartHydrationCost } from './store-hydration-metrics';
 import { shouldFlushAutosaveOnAppState } from './autosave-controller';
@@ -84,30 +88,19 @@ import {
   type RitualSessions,
 } from './ritual-session';
 import { getDeviceTimezone } from './device-timezone';
+import {
+  ACCENT_THEMES as ACCENT_PALETTE,
+  type AccentTheme,
+  type AccentThemeId,
+} from '@/constants/colors';
 
 // Types
-export type FontSize = 'small' | 'medium' | 'large';
+export type FontSize = ReadingSize;
 export type ThemeMode = 'dark' | 'light' | 'system';
 
-// Accent color themes (premium feature)
-export type AccentThemeId = 'gold' | 'ocean' | 'rose' | 'forest' | 'lavender' | 'ember' | 'slate';
-
-export interface AccentTheme {
-  id: AccentThemeId;
-  name: string;
-  dark: string;
-  light: string;
-}
-
-export const ACCENT_THEMES: AccentTheme[] = [
-  { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#9A7B3C' },
-  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#3A6FA0' },
-  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#A8596A' },
-  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#4A8A5A' },
-  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#6A5C9E' },
-  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#A86840' },
-  { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
-];
+// Accent color themes (premium feature) live with the other colors.
+export type { AccentTheme, AccentThemeId } from '@/constants/colors';
+export const ACCENT_THEMES: AccentTheme[] = ACCENT_PALETTE;
 
 // Reading font options (premium feature)
 export type ReadingFontId = 'source-serif' | 'garamond' | 'lora' | 'crimson' | 'merriweather' | 'inter';
@@ -133,12 +126,6 @@ export const READING_FONTS: ReadingFont[] = [
 
 // Re-export for convenience
 export type { ThemeCategory, DevotionalType };
-
-export const FONT_SIZE_VALUES: Record<FontSize, { body: number; scripture: number; title: number }> = {
-  small: { body: 15, scripture: 19, title: 28 },
-  medium: { body: 17, scripture: 21, title: 32 },
-  large: { body: 20, scripture: 24, title: 36 },
-};
 
 // Bible translation preferences
 export type BibleTranslation = 'BSB' | 'KJV';
@@ -1061,7 +1048,7 @@ const initialState = {
   bibleHighlights: [] as BibleHighlight[],
   bibleReadingHistory: [] as BibleReadingPosition[],
   bibleReaderSettings: {
-    fontSize: 20,
+    fontSize: FontSize.xl,
     lineHeightMultiplier: 1.8,
     showVerseNumbers: true,
     paragraphMode: false,
@@ -1094,6 +1081,9 @@ const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
 );
 // A failed recovery write stays pending even if rehydration sees repaired memory.
 let journalRecoveryNeedsCheckpoint = false;
+// Loads that failed since launch. The first is tried again, since a read can
+// fail once; the second sets the library aside; later ones stop.
+let failedLibraryLoads = 0;
 
 /**
  * Reconcile pulled content and its current-series selection. The updater
@@ -1976,7 +1966,6 @@ export const useUnfoldStore = create<UnfoldState>()(
           return { highlights: state.highlights.filter((h) => h.id !== id) };
         }),
 
-
       // Generation session actions
       startGenerationSession: ({ devotionalId, totalDays }) =>
         set(() => ({
@@ -2697,7 +2686,9 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Validate state on rehydration
       onRehydrateStorage: () => {
+        let wasRead = false;
         return (state, error) => {
+          if (state) wasRead = true;
           // DEV-only: one-shot report of what reading + parsing + migrating the
           // persisted blob cost on this cold start. No-op in production.
           logColdStartHydrationCost();
@@ -2708,9 +2699,26 @@ export const useUnfoldStore = create<UnfoldState>()(
             void logBugError('store-rehydration', error, {
               timestamp: new Date().toISOString(),
             });
+            // A step below that fails after the read leaves a good library: keep it.
+            if (!wasRead && failedLibraryLoads < 2) {
+              failedLibraryLoads += 1;
+              // Before any sync can start: one that read the old position would
+              // save it again and skip everything set aside below.
+              askForEverythingOnNextSync();
+              if (failedLibraryLoads === 2) {
+                try {
+                  setDamagedLibraryAside(UNFOLD_STORE_NAME);
+                } catch (readError) {
+                  logger.warn('[store] library could not be read; left in place', readError);
+                }
+              }
+              // After this load ends: the store may still be being created.
+              queueMicrotask(() => { void useUnfoldStore.persist.rehydrate(); });
+            }
           }
 
           if (state) {
+            if (hasLostSyncedSlice(state, initialState)) askForEverythingOnNextSync();
             const { repairedKeys } = repairRehydratedState(state, initialState);
             const restoredJournalEntries = restoreQueuedJournalEntries(state.journalEntries, state.devotionals);
             journalRecoveryNeedsCheckpoint ||= restoredJournalEntries !== state.journalEntries;
@@ -2811,6 +2819,8 @@ export const useHasHydrated = () => {
 
   useEffect(() => {
     const unsub = useUnfoldStore.persist.onFinishHydration(() => setHasHydrated(true));
+    // A second load can finish between the first render and this subscription.
+    if (useUnfoldStore.persist.hasHydrated()) setHasHydrated(true);
     return () => unsub();
   }, []);
 

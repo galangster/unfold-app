@@ -18,7 +18,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View },
     FadeOut: animation,
-    Easing: { out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
     useReducedMotion: () => true,
     useSharedValue: (value: number) => ({ value }),
     useAnimatedStyle: () => ({}),
@@ -26,6 +26,9 @@ jest.mock('react-native-reanimated', () => {
     withDelay: (_delay: number, value: number) => value,
   };
 });
+jest.mock('@/components/ui/PressScale', () => ({
+  PressScale: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('@/components/icons', () => new Proxy({}, {
   get: (_target, name) => (name === '__esModule' ? true : () => null),
 }));

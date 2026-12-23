@@ -27,7 +27,6 @@ import {
   frame,
   lineLimit,
   lineHeight,
-  kerning,
   minimumScaleFactor,
   gaugeStyle,
   accessibilityElement,
@@ -131,8 +130,8 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
           </Text>
         )}
         {hasVerse && hasReference && (
-          <Text modifiers={[font({ family: F.uiSemi, size: 8.5 }), kerning(0.8), secondary, lineLimit(1)]}>
-            {reference.toUpperCase()}
+          <Text modifiers={[font({ family: F.uiSemi, size: 11 }), secondary, lineLimit(1)]}>
+            {reference}
           </Text>
         )}
         {!hasVerse && (
@@ -174,7 +173,7 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
             {shownDay}
           </Text>
           {total > 0 && (
-            <Text modifiers={[font({ family: F.uiMedium, size: 7.5 }), secondary, lineLimit(1)]}>
+            <Text modifiers={[font({ family: F.uiMedium, size: 11 }), secondary, lineLimit(1), minimumScaleFactor(0.6)]}>
               of {total}
             </Text>
           )}

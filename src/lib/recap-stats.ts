@@ -3,7 +3,7 @@
  * Purely derived from the Zustand store data.
  */
 
-import type { Devotional, JournalEntry, CheckIn, UsedScripture } from './store';
+import type { Devotional, JournalEntry, CheckIn } from './store';
 import type { ThemeCategory } from '../constants/devotional-types';
 import { THEME_CATEGORIES } from '../constants/devotional-types';
 
@@ -22,7 +22,6 @@ export interface RecapData {
   totalDaysRead: number;
   totalSeries: number;
   completedSeries: number;
-  estimatedReadingMinutes: number; // totalDaysRead * 5 (avg 5 min/day)
 
   // Card 3: Archetype
   spiritualArchetype: SpiritualArchetype;
@@ -30,7 +29,6 @@ export interface RecapData {
   archetypeDescription: string;
 
   // Card 4: Scripture map
-  totalScriptures: number;
   uniqueScriptures: number;
   topBook: string | null;
   topBookCount: number;
@@ -38,8 +36,6 @@ export interface RecapData {
 
   // Card 5: Mood journey
   totalCheckIns: number;
-  averageMood: number;
-  moodTrend: 'rising' | 'steady' | 'falling';
   moodByMonth: { month: string; avg: number; count: number }[];
 
   // Card 6: Journal depth
@@ -80,6 +76,11 @@ const WEEKDAY_NAMES = [
 function getMonthKey(dateStr: string): string {
   const d = new Date(dateStr);
   return MONTH_NAMES[d.getMonth()] ?? 'Unknown';
+}
+
+/** "1 John 4:7-12" -> "1 John". */
+function bookOf(reference: string): string {
+  return reference.replace(/\s+\d[\d:.,;\s\u2013-]*$/, '').trim();
 }
 
 function getWeekday(dateStr: string): number {
@@ -141,7 +142,7 @@ function computeArchetype(params: {
       return {
         archetype: 'writer',
         name: 'The Writer',
-        description: 'Thousands of words poured out. Your journal is becoming its own kind of scripture.',
+        description: 'Thousands of words poured out. Your journal is a record of your walk with God.',
       };
     }
     return {
@@ -302,7 +303,6 @@ export function computeRecapData(params: {
   devotionals: Devotional[];
   journalEntries: JournalEntry[];
   checkIns: CheckIn[];
-  usedScriptures: UsedScripture[];
   streakCurrent: number;
   streakLongest: number;
 }): RecapData {
@@ -310,7 +310,6 @@ export function computeRecapData(params: {
     devotionals,
     journalEntries,
     checkIns,
-    usedScriptures,
     streakCurrent: currentStreak,
     streakLongest: longestStreak,
   } = params;
@@ -351,8 +350,6 @@ export function computeRecapData(params: {
     firstDevotionalDate = earliest.createdAt;
   }
 
-  const estimatedReadingMinutes = totalDaysRead * 5;
-
   // Most active weekday
   let mostActiveWeekdayIndex = -1;
   let mostActiveWeekdayCount = 0;
@@ -367,15 +364,20 @@ export function computeRecapData(params: {
     : null;
 
   // --- Card 4: Scripture map ---
-  const totalScriptures = usedScriptures.length;
-  const uniqueScriptureSet = new Set(usedScriptures.map((s) => s.reference));
-  const uniqueScriptures = uniqueScriptureSet.size;
-
+  // Only days that were read: the store's used-scripture log also holds passages
+  // of days the reader has not opened.
+  const passages = new Set<string>();
   const bookCounts = new Map<string, number>();
-  for (const s of usedScriptures) {
-    const book = s.book || 'Unknown';
-    bookCounts.set(book, (bookCounts.get(book) ?? 0) + 1);
+  for (const d of devotionals) {
+    for (const day of d.days ?? []) {
+      if (!day.isRead || !day.scriptureReference) continue;
+      passages.add(day.scriptureReference);
+      const book = bookOf(day.scriptureReference);
+      if (book) bookCounts.set(book, (bookCounts.get(book) ?? 0) + 1);
+    }
   }
+  const uniqueScriptures = passages.size;
+
   const bookBreakdown = Array.from(bookCounts.entries())
     .map(([book, count]) => ({ book, count }))
     .sort((a, b) => b.count - a.count);
@@ -386,42 +388,20 @@ export function computeRecapData(params: {
 
   // --- Card 5: Mood journey ---
   const totalCheckIns = checkIns.length;
-  const averageMood =
-    totalCheckIns > 0
-      ? checkIns.reduce((sum, c) => sum + c.mood, 0) / totalCheckIns
-      : 0;
 
-  // Compute mood by month
-  const moodByMonthMap = new Map<string, { sum: number; count: number }>();
+  // By month, oldest first, so December comes before the January after it.
+  const moodByMonthMap = new Map<string, { month: string; sum: number; count: number }>();
   for (const c of checkIns) {
-    const month = getMonthKey(c.createdAt);
-    const existing = moodByMonthMap.get(month) ?? { sum: 0, count: 0 };
+    const at = new Date(c.createdAt);
+    const key = `${at.getFullYear()}-${String(at.getMonth()).padStart(2, '0')}`;
+    const existing = moodByMonthMap.get(key) ?? { month: getMonthKey(c.createdAt), sum: 0, count: 0 };
     existing.sum += c.mood;
     existing.count += 1;
-    moodByMonthMap.set(month, existing);
+    moodByMonthMap.set(key, existing);
   }
-  const moodByMonth = MONTH_NAMES
-    .filter((m) => moodByMonthMap.has(m))
-    .map((month) => {
-      const data = moodByMonthMap.get(month)!;
-      return { month, avg: data.sum / data.count, count: data.count };
-    });
-
-  // Mood trend: compare first half to second half of check-ins
-  let moodTrend: 'rising' | 'steady' | 'falling' = 'steady';
-  if (checkIns.length >= 4) {
-    const sorted = [...checkIns].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    );
-    const mid = Math.floor(sorted.length / 2);
-    const firstHalf = sorted.slice(0, mid);
-    const secondHalf = sorted.slice(mid);
-    const firstAvg = firstHalf.reduce((s, c) => s + c.mood, 0) / firstHalf.length;
-    const secondAvg = secondHalf.reduce((s, c) => s + c.mood, 0) / secondHalf.length;
-    const diff = secondAvg - firstAvg;
-    if (diff > 0.3) moodTrend = 'rising';
-    else if (diff < -0.3) moodTrend = 'falling';
-  }
+  const moodByMonth = [...moodByMonthMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, { month, sum, count }]) => ({ month, avg: sum / count, count }));
 
   // --- Card 6: Journal depth ---
   const totalJournalEntries = journalEntries.length;
@@ -494,18 +474,14 @@ export function computeRecapData(params: {
     totalDaysRead,
     totalSeries,
     completedSeries,
-    estimatedReadingMinutes,
     spiritualArchetype,
     archetypeName,
     archetypeDescription,
-    totalScriptures,
     uniqueScriptures,
     topBook,
     topBookCount,
     bookBreakdown,
     totalCheckIns,
-    averageMood,
-    moodTrend,
     moodByMonth,
     totalJournalEntries,
     totalWordsWritten,
@@ -523,4 +499,29 @@ export function computeRecapData(params: {
     transformationNarrative,
     hasEnoughData,
   };
+}
+
+/** The recap's pages, in order. The numbers index the page styles in app/unfolded.tsx. */
+export const RECAP_PAGE = {
+  hook: 0,
+  days: 1,
+  archetype: 2,
+  scripture: 3,
+  heart: 4,
+  journal: 5,
+  streak: 6,
+  closing: 7,
+} as const;
+
+/** Leaves out every page that would have nothing of the reader's own to show. */
+export function recapPages(data: RecapData): number[] {
+  const pages: number[] = [RECAP_PAGE.hook];
+  if (data.totalDaysRead > 0) pages.push(RECAP_PAGE.days);
+  if (data.totalDaysRead >= 3) pages.push(RECAP_PAGE.archetype);
+  if (data.uniqueScriptures > 0) pages.push(RECAP_PAGE.scripture);
+  if (data.totalCheckIns > 0) pages.push(RECAP_PAGE.heart);
+  if (data.totalJournalEntries > 0) pages.push(RECAP_PAGE.journal);
+  if (data.longestStreak > 1) pages.push(RECAP_PAGE.streak);
+  pages.push(RECAP_PAGE.closing);
+  return pages;
 }

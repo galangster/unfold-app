@@ -3,22 +3,40 @@ import { View, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator } from
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { CaretLeftIcon, MagnifyingGlassIcon, XCircleIcon, BookOpenTextIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
-import { alpha } from '@/components/ui';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { Input } from '@/components/ui/Input';
+import { Chip } from '@/components/ui/Chip';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
+
+/** A search that failed is not a search that found nothing. */
+function SearchFailedState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.emptyContainer}>
+      <EmptyState
+        icon={WarningCircleIcon}
+        title="Search didn’t work just now"
+        message="Check your connection, then try once more."
+        actionLabel="Try again"
+        onAction={onRetry}
+      />
+    </View>
+  );
+}
 
 interface SearchEmptyStateProps {
   mode: 'prompt' | 'noResults';
@@ -30,51 +48,52 @@ interface SearchEmptyStateProps {
  * Designed empty / no-results state for Bible search.
  * Matches the Companion greeting + Notebook ghost-note quality bar:
  * a soft accent icon, a serif display headline, warm body copy, and a clear next action.
+ * Before typing, only the suggested searches show, right under the field.
  */
 function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
-  const isNoResults = mode === 'noResults';
-  const headline = isNoResults ? 'Nothing turned up' : 'Search the Scriptures';
-  const description = isNoResults
-    ? `We couldn’t find a verse matching “${query}”. Try a different word, or start with one of these.`
-    : 'Look for a word, phrase, or theme and we’ll find every verse it appears in.';
+  const isPrompt = mode === 'prompt';
+  const description = `We couldn’t find a verse matching “${query}”. Try a different word, or start with one of these.`;
+
+  const chips = (
+    <View style={[styles.suggestionRow, isPrompt && styles.promptRow]} accessibilityRole="menu">
+      {SUGGESTED_SEARCHES.map((term) => (
+        <Chip
+          key={term}
+          variant="suggestion"
+          size="touch"
+          label={term}
+          onPress={() => onSuggest(term)}
+          accessibilityLabel={`Search for ${term}`}
+        />
+      ))}
+    </View>
+  );
+
+  // Before typing, the field above already says what this page is for.
+  // The examples sit right under it, clear of the keyboard.
+  if (isPrompt) {
+    return (
+      <Animated.View
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+        style={[PAGE_FRAME, styles.prompt]}
+      >
+        <Text accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
+        {chips}
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(40).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
       style={styles.emptyContainer}
     >
-      <View style={[styles.emptyIconWrap, { backgroundColor: alpha(colors.accent, 0.15) }]}>
-        <BookOpenTextIcon size={26} color={colors.accent} weight="light" />
-      </View>
-
-      <Text style={[styles.emptyHeadline, { color: colors.text }]}>
-        {headline}
-      </Text>
-
-      <Text style={[styles.emptyDescription, { color: colors.textMuted }]}>
-        {description}
-      </Text>
-
-      <View style={styles.suggestionRow} accessibilityRole="menu">
-        {SUGGESTED_SEARCHES.map((term) => (
-          <TouchableOpacity
-            key={term}
-            onPress={() => onSuggest(term)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`Search for ${term}`}
-            style={[
-              styles.suggestionChip,
-              { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
-            ]}
-          >
-            <Text style={[styles.suggestionText, { color: colors.accent }]}>{term}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <EmptyState icon={MagnifyingGlassIcon} title="Nothing turned up" message={description}>
+        {chips}
+      </EmptyState>
     </Animated.View>
   );
 }
@@ -86,7 +105,7 @@ export default function BibleSearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
 
-  const { query, setQuery, results, isSearching } = useBibleSearch({
+  const { query, setQuery, results, isSearching, error, retry } = useBibleSearch({
     translation: bibleReaderSettings.translation as BibleTranslation,
   });
 
@@ -102,8 +121,8 @@ export default function BibleSearchScreen() {
   const renderResult = useCallback(({ item }: { item: BibleSearchResultWithMeta }) => (
     <TouchableOpacity
       onPress={() => handleResultPress(item)}
-      style={[styles.resultItem, { borderBottomColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}
-      activeOpacity={0.7}
+      style={[styles.resultItem, { borderBottomColor: colors.border }]}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`${item.reference}. ${item.text}`}
     >
@@ -119,171 +138,88 @@ export default function BibleSearchScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={guardedBack}
-          style={styles.backButton}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <CaretLeftIcon size={20} color={colors.text} weight="light" />
-        </TouchableOpacity>
-
-        <View style={[styles.searchInput, { backgroundColor: colors.inputBackground }]}>
-          <MagnifyingGlassIcon size={16} color={colors.textMuted} weight="light" />
-          <TextInput
-            ref={inputRef}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search the Bible..."
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[styles.input, { color: colors.text }]}
-            autoFocus
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel="Search the Bible"
-            accessibilityRole="search"
-          />
-          {query.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setQuery('')}
-              accessibilityLabel="Clear search"
-              accessibilityRole="button"
-              style={styles.clearSearch}
-            >
-              <XCircleIcon size={18} color={colors.textMuted} weight="fill" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <ScreenHeader onBack={guardedBack}>
+        <Input
+          ref={inputRef}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search the Bible..."
+          autoFocus
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Search the Bible"
+          accessibilityRole="search"
+          icon={<MagnifyingGlassIcon />}
+          clearable
+          clearLabel="Clear search"
+        />
+      </ScreenHeader>
 
       {/* Results */}
       {isSearching && query.length > 0 ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} />
         </View>
       ) : query.length === 0 ? (
         <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />
+      ) : error ? (
+        <SearchFailedState onRetry={retry} />
       ) : results.length === 0 ? (
         <SearchEmptyState mode="noResults" query={query} onSuggest={handleSuggest} />
       ) : (
+        <View style={[PAGE_FRAME, styles.results]}>
         <FlashList
           data={results}
           renderItem={renderResult}
           keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingBottom: Spacing[24] }}
         />
+        </View>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  results: { flex: 1 },
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2'],
-    gap: Spacing['2'],
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearSearch: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  searchInput: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
-    borderRadius: Radius.md,
-    gap: Spacing['2'],
-  },
-  input: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: 15,
-    padding: 0,
   },
   centerContent: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 100,
+    paddingBottom: Spacing[24],
   },
   emptyContainer: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing['8'],
-    paddingBottom: 100,
+    paddingBottom: Spacing[24],
   },
-  emptyIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: Radius['2xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing['4'],
-  },
-  emptyHeadline: {
-    fontFamily: FontFamily.display,
-    fontSize: 21,
-    textAlign: 'center',
-    marginBottom: Spacing['2'],
-  },
-  emptyDescription: {
-    fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-    maxWidth: 300,
-    marginBottom: Spacing['6'],
-  },
+  prompt: { paddingHorizontal: Spacing['5'], paddingTop: Spacing['4'] },
+  promptTitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm },
+  promptRow: { justifyContent: 'flex-start', marginTop: Spacing['3'] },
   suggestionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 8,
-  },
-  suggestionChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  suggestionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 14,
+    gap: Spacing[2],
+    marginTop: Spacing['6'],
   },
   resultItem: {
     paddingHorizontal: Spacing['5'],
-    paddingVertical: 14,
+    paddingVertical: Spacing['3.5'],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   resultRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    marginBottom: 4,
+    fontSize: FontSize.footnote,
+    marginBottom: Spacing[1],
   },
   resultText: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
   },
 });

@@ -20,8 +20,8 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
-import { Shadow } from '@/constants/shadows';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { elevated } from '@/constants/shadows';
 import { Radius } from '@/constants/radius';
 import { alpha } from './utils';
 
@@ -57,7 +57,7 @@ export function Card({
   style,
   ...rest
 }: CardProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   const getVariantStyles = () => {
     switch (variant) {
@@ -66,7 +66,7 @@ export function Card({
           backgroundColor: colors.backgroundElevated,
           borderWidth: 1,
           borderColor: colors.border,
-          ...Shadow.sm,
+          ...elevated('sm', isDark),
         };
       case 'subtle':
         return {
@@ -85,14 +85,14 @@ export function Card({
           backgroundColor: colors.backgroundElevated,
           borderWidth: 0,
           borderColor: 'transparent',
-          ...Shadow.lg,
+          ...elevated('lg', isDark),
         };
       default:
         return {
           backgroundColor: colors.backgroundElevated,
           borderWidth: 1,
           borderColor: colors.border,
-          ...Shadow.sm,
+          ...elevated('sm', isDark),
         };
     }
   };
@@ -114,7 +114,7 @@ export function Card({
 
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={onPress ? handlePress : undefined}
         onLongPress={onLongPress}
         style={cardStyle}

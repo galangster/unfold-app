@@ -22,6 +22,15 @@ jest.mock('@react-native-masked-view/masked-view', () => {
   return { __esModule: true, default: View, MaskedView: View };
 });
 
+// Shared controls play press feedback, so most screens reach this module.
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
+  selectionAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
+
 jest.mock('expo-background-fetch', () => ({
   BackgroundFetchResult: { NewData: 2, NoData: 1, Failed: 3 },
   registerTaskAsync: jest.fn(async () => undefined),
@@ -68,3 +77,11 @@ jest.mock('expo-audio', () => ({
   useAudioRecorderState: jest.fn(() => ({ isRecording: false })),
   RecordingPresets: { HIGH_QUALITY: {} },
 }));
+
+// Press feedback is a visual layer over TouchableOpacity. Suites that mock only
+// part of Reanimated render the plain touchable; PressScale.test.tsx covers the
+// real one.
+jest.mock('@/components/ui/PressScale', () => {
+  const { TouchableOpacity } = require('react-native');
+  return { PressScale: TouchableOpacity };
+});

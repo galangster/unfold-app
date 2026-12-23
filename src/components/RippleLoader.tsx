@@ -18,11 +18,12 @@ import Animated, {
   withRepeat,
   withTiming,
   withDelay,
-  Easing,
   cancelAnimation,
   useReducedMotion,
   type SharedValue,
 } from 'react-native-reanimated';
+import { DarkColors } from '@/constants/colors';
+import { Delay, Duration, Ease } from '@/constants/animations';
 
 interface RippleLoaderProps {
   /** Outer ring diameter at full expansion. Default 140. */
@@ -37,7 +38,7 @@ interface RippleLoaderProps {
   stagger?: number;
 }
 
-const DEFAULT_COLOR = '#C8A55C';
+const DEFAULT_COLOR = DarkColors.accent;
 
 export function RippleLoader({
   size = 140,
@@ -68,7 +69,7 @@ export function RippleLoader({
         withRepeat(
           withTiming(1, {
             duration,
-            easing: Easing.out(Easing.cubic),
+            easing: Ease.drift,
           }),
           -1,
           false,

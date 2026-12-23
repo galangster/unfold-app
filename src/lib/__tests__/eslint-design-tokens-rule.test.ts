@@ -1,0 +1,100 @@
+import { Linter } from 'eslint';
+
+const RULE = 'unfold/design-tokens';
+const rule = jest.requireActual('../../../eslint-rules/design-tokens');
+
+function reports(code: string) {
+  return new Linter()
+    .verify(code, [
+      {
+        files: ['**/*.js'],
+        languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+        plugins: { unfold: { rules: { 'design-tokens': rule } } },
+        rules: { [RULE]: 'error' },
+      },
+    ], 'example.js')
+    .map((message) => (message.fatal ? `FATAL ${message.message}` : message.ruleId));
+}
+
+describe('unfold/design-tokens', () => {
+  it.each([
+    ['a hex color', "export const s = { color: '#C8A55C' };"],
+    ['an rgba color', "export const s = { backgroundColor: 'rgba(0, 0, 0, 0.5)' };"],
+    ['a color inside alpha()', "export const s = { borderColor: alpha('#fff', 0.2) };"],
+    ['one side of a ternary', "export const s = (on) => ({ color: on ? theme.text : '#888' });"],
+    ['a font size', 'export const s = { fontSize: 15 };'],
+    ['a font name', "export const s = { fontFamily: 'Inter-Medium' };"],
+    ['a line height', 'export const s = { lineHeight: 22 };'],
+    ['letter spacing', 'export const s = { letterSpacing: 0.3 };'],
+    ['negative spacing', 'export const s = { marginTop: -8 };'],
+    ['a gap', 'export const s = { gap: 6 };'],
+    ['a corner radius', 'export const s = { borderTopLeftRadius: 24 };'],
+    ['a shadow', 'export const s = { shadowOpacity: 0.12 };'],
+    ['an animation length', 'export const s = { duration: 300 };'],
+    ['an entrance length', 'export const s = FadeIn.duration(400).easing(Ease.out);'],
+    ['an animation curve', 'export const s = Easing.bezier(0.2, 0, 0, 1);'],
+    ['a nested curve, once', 'export const s = Easing.out(Easing.back(2));'],
+    ['an icon color', 'export const s = <Icon color="#ffffff" />;'],
+    ['a color under any other key', "export const s = { bg: '#0A1628' };"],
+    ['a color in a gradient', "export const s = ['#0A1628'];"],
+    ['a color passed to a function', "export const s = Skia.Color('rgba(0, 0, 0, 0.4)');"],
+    ['a color in CSS text', 'export const s = `box-shadow: 0 0 2px rgba(0,0,0,0.3);`;'],
+    ['a font size in CSS text', 'export const s = `font-size: 14px; color: ${ink};`;'],
+    ['a step added to a token', 'export const s = { paddingTop: insets.top + 4 };'],
+    ['a style passed as a prop', 'export const s = <Bar marginBottom={12} />;'],
+    ['an icon size', 'export const s = <CaretIcon size={18} />;'],
+    ['the size of an icon named otherwise', "import { Gift } from '@/components/icons'; export const s = <Gift size={18} />;"],
+    ['a press fade', 'export const s = <Row activeOpacity={0.7} />;'],
+    ['an entrance delay', 'export const s = FadeIn.delay(300);'],
+    ['a delay before a move', 'export const s = withDelay(400, move);'],
+    ['a delay per list item', 'export const s = FadeIn.delay(index * 40);'],
+    ['a move with no length', 'export const s = withTiming(1);'],
+    ['an entrance with no length', 'export const s = <Row entering={FadeIn} />;'],
+    ['a move with no curve', 'export const s = withTiming(1, { duration: Duration.fast });'],
+    ['an entrance with no curve', 'export const s = FadeIn.duration(Duration.fast);'],
+    ['a number behind a name', 'const PAD = 13; export const s = { padding: PAD };'],
+    ['a color with its own opacity', "export const s = ['#00000030'];"],
+    ['a shadow offset', 'export const s = { shadowOffset: { width: 0, height: 4 } };'],
+    ['a spring of its own', 'export const s = { damping: 12 };'],
+    ['a font weight', "export const s = { fontWeight: '600' };"],
+    ['a shadow that dark mode would lose', 'export const s = [styles.card, Shadow.md];'],
+    ['a dimmed control', 'export const s = { opacity: disabled ? 0.65 : 1 };'],
+    ['a faded row under any name', 'export const s = { opacity: ready ? 1 : 0.45 };'],
+    ['a number inside Math.max', 'export const s = { paddingBottom: Math.max(insets.bottom, 20) };'],
+    ['a layout change timed by hand', 'LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);'],
+    ['spacing in CSS text', 'export const s = `padding: 0 12px; color: ${ink};`;'],
+    ['a corner in CSS text', 'export const s = `border-radius: 12px;`;'],
+    ['a time in CSS text', 'export const s = `transition: opacity 160ms;`;'],
+    ['a short color in CSS text', 'export const s = `color: #fff;`;'],
+    ['a named color in CSS text', 'export const s = `border-top: 1px solid black;`;'],
+    ['a color by name', "export const s = { color: 'tomato' };"],
+    ['a web shadow', "export const s = { boxShadow: '0 2px 8px black' };"],
+    ['a dimmed control, written short', 'export const s = { opacity: disabled && 0.3 };'],
+    ['a dimmed control in a stylesheet', 'export const s = { buttonDisabled: { opacity: 0.3 } };'],
+    ['a spring with no settings', 'export const s = withSpring(1);'],
+    ['a delay per list item, as a prop', 'export const s = <Row delay={i * 400} />;'],
+    ['a line height in CSS text', 'export const s = `line-height: 24px;`;'],
+    ['className', 'export const s = <View className="p-4" />;'],
+  ])('rejects %s', (_name, code) => {
+    expect(reports(code)).toEqual([RULE]);
+  });
+
+  it('accepts tokens, zero and transparent', () => {
+    expect(
+      reports(`export const s = {
+        color: colors.text, backgroundColor: 'transparent', borderColor: alpha(colors.accent, 0.2),
+        fontSize: FontSize.base, padding: 0, marginTop: insets.top + Spacing[2], borderRadius: Radius.md,
+        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, half: { fontSize: size * 0.5 }, dim: { opacity: disabled ? DISABLED_OPACITY : 1 }, width: 44, height: 44, borderWidth: 1,
+      };
+      export const t = [withDelay(beat(2), move), withDelay(16, move), FadeIn.delay(i * Delay.sm)];
+      export const u = <><CaretIcon size={IconSize.md} /><Avatar size={64} /><Row activeOpacity={PressOpacity.default} /></>;
+      export const css = \`color: \${ink}; font-size: \${FontSize.sm}px; margin: \${Spacing[1]}px; transition: opacity \${Duration.fast}ms;\`;`),
+    ).toEqual([]);
+  });
+
+  it('pins the exempt files', () => {
+    const config = jest.requireActual('../../../eslint.config.js') as { ignores?: string[]; rules?: Record<string, unknown> }[];
+    const entry = config.find((item) => item.rules?.[RULE]);
+    expect(entry?.ignores).toMatchSnapshot();
+  });
+});

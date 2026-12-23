@@ -137,6 +137,16 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const gesture: Record<string, unknown> = {};
+  for (const method of ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd']) gesture[method] = () => gesture;
+  return {
+    Gesture: { Pan: () => gesture },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
 jest.mock('react-native-reanimated', () => {
   const ReactNative = jest.requireActual('react-native');
   const chainable = () => {
@@ -157,7 +167,10 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chainable(),
     FadeOut: chainable(),
     FadeOutDown: chainable(),
-    Easing: { bezier: jest.fn(() => 'bezier') },
+    Easing: { bezier: jest.fn(() => 'bezier'), out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
+    useReducedMotion: () => false,
+    useSharedValue: (value: unknown) => ({ value }),
+    useAnimatedStyle: (factory: () => unknown) => factory(),
   };
 });
 
@@ -411,6 +424,17 @@ describe('OnboardingVoiceAnswerSheet', () => {
     expect(onAccept).toHaveBeenCalledWith('I am a dad. I want quieter mornings.');
   });
 
+  it('shows crisis help when the reviewed words name self-harm', async () => {
+    const tree = await renderSheet({
+      demoMode: true,
+      initialDemoPhase: 'transcript',
+      demoTranscript: 'I feel suicidal.',
+    });
+
+    expect(flattenText(tree.root)).toContain('Call or text 988');
+    expect(findByLabel(tree.root, 'Use this answer')?.props?.disabled).toBe(false);
+  });
+
   it('preserves existing typed text until explicit acceptance', async () => {
     const onAccept = jest.fn();
     const tree = await renderSheet({
@@ -446,7 +470,7 @@ describe('OnboardingVoiceAnswerSheet', () => {
 
     const useButton = findByLabel(tree.root, 'Use this answer');
     expect(useButton?.props?.disabled).toBe(true);
-    expect(useButton?.props?.accessibilityState).toEqual({ disabled: true });
+    expect(useButton?.props?.accessibilityState).toMatchObject({ disabled: true });
 
     await act(async () => {
       useButton?.props?.onPress?.();
@@ -464,8 +488,11 @@ describe('OnboardingVoiceAnswerSheet', () => {
       await Promise.resolve();
     });
 
-    expect(flattenText(tree.root)).toContain('Microphone unavailable');
-    expect(flattenText(tree.root)).toContain('You can still type your answer.');
+    expect(flattenText(tree.root)).toContain('Microphone access is off');
+    expect(flattenText(tree.root)).toContain('or close this and type your answer.');
+    // Only Settings can turn it back on, and nothing was recorded.
+    expect(flattenText(tree.root)).toContain('Open Settings');
+    expect(flattenText(tree.root)).not.toContain('Discard recording');
     expect(onAccept).not.toHaveBeenCalled();
     expect(mockTranscribe).not.toHaveBeenCalled();
   });

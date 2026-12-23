@@ -1,39 +1,36 @@
 import { useState, useSyncExternalStore } from 'react';
-import { View, Alert, Linking, Platform, ActivityIndicator, Share } from 'react-native';
+import { View, Alert, Linking, Platform, Share } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
-  CreditCardIcon,
   ChatDotsIcon,
   StarIcon,
+  WarningCircleIcon,
   CopyIcon,
   FingerprintIcon,
-  LockIcon,
-  BookIcon,
-  CaretRightIcon,
   ShareNetworkIcon,
 } from '@/components/icons';
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
 import { analyzeNetworkError } from '@/lib/network-error-handler';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { SettingsIcon, SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
+import { PressScale } from '@/components/ui/PressScale';
+import { Fixed } from '@/constants/colors';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
 function shortenSupportId(id: string): string {
@@ -42,7 +39,6 @@ function shortenSupportId(id: string): string {
 
 export function SupportSection() {
   const { colors, isDark } = useTheme();
-  const isPremium = usePremiumAccessPolicy() === 'granted';
   const reducedMotion = useReducedMotion();
   const { copied: supportIdCopied, copy: copySupportId } = useCopyConfirmation();
   // The ID can verify, fail, or reset while Settings is open. The row reads it again each time.
@@ -67,12 +63,16 @@ export function SupportSection() {
     if (Platform.OS === 'ios') {
       try {
         await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
-      } catch {}
+      } catch {
+        Alert.alert('Couldn’t open the store', 'Please try again.');
+      }
     } else if (Platform.OS === 'android') {
       const bundleId = Constants.expoConfig?.android?.package ?? 'com.unfold.app';
       try {
         await Linking.openURL(`https://play.google.com/store/apps/details?id=${bundleId}`);
-      } catch {}
+      } catch {
+        Alert.alert('Couldn’t open the store', 'Please try again.');
+      }
     }
   };
 
@@ -204,28 +204,8 @@ export function SupportSection() {
       <SettingsSectionHeader label="Support" />
 
       <View style={getSettingsCardStyle(colors)}>
-        {[
-          { label: 'Share feedback', detail: 'Help shape what comes next', icon: ChatDotsIcon, onPress: () => setShowFeedback(true) },
-          { label: 'Share Unfold', detail: 'Invite someone to read with you', icon: ShareNetworkIcon, onPress: () => { void handleShareApp(); } },
-        ].map(({ label, detail, icon: Icon, onPress }) => (
-          <TouchableOpacity
-            key={label}
-            activeOpacity={0.7}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], borderBottomWidth: 1, borderBottomColor: colors.border }}
-          >
-            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: colors.buttonBackground, justifyContent: 'center', alignItems: 'center' }}>
-              <Icon size={18} color={colors.text} weight="light" />
-            </View>
-            <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>{label}</Text>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{detail}</Text>
-            </View>
-            <CaretRightIcon size={16} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        ))}
+        <SettingsRow icon={ChatDotsIcon} label="Share feedback" detail="Help shape what comes next" onPress={() => setShowFeedback(true)} />
+        <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" detail="Invite someone to read with you" onPress={() => { void handleShareApp(); }} />
         <View
           testID="support-id-row"
           style={{
@@ -236,28 +216,20 @@ export function SupportSection() {
             borderBottomColor: colors.border,
           }}
         >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <FingerprintIcon size={18} color={colors.text} weight="light" />
-          </View>
+          <SettingsIcon icon={FingerprintIcon} />
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, lineHeight: 20, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], color: colors.text }}>
               Support ID
             </Text>
             <Text
-              numberOfLines={1}
-              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: 18, color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
+              numberOfLines={supportId ? 1 : undefined}
+              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
             >
-              {supportId ? shortenSupportId(supportId) : 'For help with your account'}
+              {supportId ? shortenSupportId(supportId) : 'For account help'}
             </Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <PressScale
+            activeOpacity={PressOpacity.default}
             onPress={handleCopySupportId}
             accessibilityRole="button"
             testID="copy-support-id"
@@ -275,9 +247,9 @@ export function SupportSection() {
               backgroundColor: colors.buttonBackground,
             }}
           >
-            <CopyIcon size={16} color={colors.text} weight="light" />
+            <CopyIcon size={IconSize.md} color={colors.text} weight="light" />
             <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>Copy</Text>
-          </TouchableOpacity>
+          </PressScale>
           {supportIdCopied && (
             // The copy hook already says "Copied" to a screen reader.
             <Animated.View
@@ -296,174 +268,27 @@ export function SupportSection() {
                   paddingVertical: Spacing['1.5'],
                   borderRadius: Radius.full,
                   // The same neutral pill as the Bible reader's copy toast.
-                  backgroundColor: isDark ? '#3A3A3C' : 'rgba(30, 30, 30, 0.92)',
+                  backgroundColor: Fixed.toolbarDark,
                 },
                 elevated('md', isDark),
               ]}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 13, letterSpacing: 0.2, color: '#FFFFFF' }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, lineHeight: Leading[18], letterSpacing: Tracking.wide, color: Fixed.white }}>
                 {COPIED_MESSAGE}
               </Text>
             </Animated.View>
           )}
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleReportBug}
-          disabled={isExportingData}
+        <SettingsRow
+          icon={WarningCircleIcon}
+          label="Report a bug"
+          detail={isExportingData ? 'Sending your report' : 'Tell us what went wrong'}
+          busy={isExportingData}
           testID="report-a-bug"
-          accessibilityRole="button"
-          accessibilityLabel="Report a bug"
-          accessibilityState={{ disabled: isExportingData }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            opacity: isExportingData ? 0.6 : 1,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            {isExportingData ? (
-              <ActivityIndicator size="small" color={colors.accent} />
-            ) : (
-              <ChatDotsIcon size={18} color={colors.text} weight="light" />
-            )}
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
-              {isExportingData ? 'Sending report...' : 'Report a bug'}
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {isExportingData ? 'Please wait...' : 'Send diagnostics report'}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        {isPremium && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}
-            accessibilityRole="link"
-            accessibilityLabel="Manage subscription"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              padding: Spacing['4'],
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <View
-              style={{
-                width: 36, height: 36, borderRadius: 10,
-                backgroundColor: colors.buttonBackground,
-                justifyContent: 'center', alignItems: 'center',
-              }}
-            >
-              <CreditCardIcon size={18} color={colors.text} weight="light" />
-            </View>
-            <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
-                Manage subscription
-              </Text>
-            </View>
-            <CaretRightIcon size={16} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        )}
-
-        <TouchableOpacity activeOpacity={0.7}
-          onPress={handleRateApp}
-          accessibilityRole="link"
-          accessibilityLabel="Rate Unfold"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <StarIcon size={18} color={colors.text} weight="fill" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
-              Rate Unfold
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              Leave a review
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity activeOpacity={0.7}
-          onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
-          accessibilityRole="link"
-          accessibilityLabel="Privacy Policy"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <LockIcon size={18} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
-              Privacy Policy
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity activeOpacity={0.7}
-          onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
-          accessibilityRole="link"
-          accessibilityLabel="Terms of Use"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <BookIcon size={18} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
-              Terms of Use
-            </Text>
-          </View>
-        </TouchableOpacity>
+          onPress={() => { void handleReportBug(); }}
+        />
+        <SettingsRow icon={StarIcon} label="Rate Unfold" detail="Leave a review" opensLink last onPress={handleRateApp} />
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
     </>

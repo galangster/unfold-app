@@ -1,12 +1,9 @@
-import { View, ScrollView, useWindowDimensions, StyleSheet } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
+import { View, ScrollView, useWindowDimensions } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
-import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CaretLeftIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
@@ -32,26 +29,13 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="settings-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={handleBack}
-            style={styles.backButton}
-            testID="settings-back-button"
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <CaretLeftIcon size={24} color={colors.text} weight="light" />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
-        </View>
+        <ScreenHeader title="Settings" onBack={handleBack} backTestID="settings-back-button" />
 
         <ScrollView
           key={fontScale}
           ref={scrollViewRef}
           onLayout={handleScrollLayout}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom: Spacing[24] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={settingsFrameStyle}>
@@ -62,23 +46,3 @@ export default function SettingsScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-  },
-  backButton: {
-    padding: Spacing['2'],
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-    marginLeft: Spacing['3'],
-  },
-});

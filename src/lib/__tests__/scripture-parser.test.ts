@@ -25,6 +25,11 @@ describe('parseScriptureReferences', () => {
     expect(refs.some((ref) => ref.reference === 'Acts 5')).toBe(false);
   });
 
+  it('keeps a range that ends in a later chapter whole', () => {
+    const refs = parseScriptureReferences('Read Isaiah 52:13-53:12, then rest.');
+    expect(refs.map((ref) => ref.reference)).toEqual(['Isaiah 52:13-53:12']);
+  });
+
   it('keeps en-dash chapter ranges intact', () => {
     const refs = parseScriptureReferences('See Acts 5–7.');
     expect(refs.map((ref) => ref.reference)).toEqual(['Acts 5–7']);

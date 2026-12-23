@@ -8,6 +8,7 @@ import { useUnfoldStore } from "./store";
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from "./api-config";
 import { authenticatedFetch } from "./device-credential";
 import { logger } from "./logger";
+import { isFirstReadingRow } from "./auto-trial-series";
 import {
   assertSyncSessionCurrent,
   captureSyncSession,
@@ -151,6 +152,10 @@ async function reconcileSeriesArcs(
     if (devotional.generationMode !== "progressive" || !devotional.seriesArc || reconciled.has(devotional.id)) {
       continue;
     }
+    // The onboarding first reading is one finished day. Its arc only marks the
+    // row and holds no plan, so the server refuses it on every launch, and that
+    // refusal kept the whole migration from ever completing.
+    if (isFirstReadingRow(devotional)) continue;
 
     const succeeded = await postMigrationStep(
       session,

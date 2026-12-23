@@ -69,7 +69,7 @@ describe('Study tab route group', () => {
 describe('Study tab bar registration', () => {
   it('gives Study its own icon instead of a second house', () => {
     const studyCase = tabBar.indexOf("case '(study)':");
-    const houseDefault = tabBar.indexOf('default:\n                return <HouseIcon');
+    const houseDefault = tabBar.search(/default:\s+return <HouseIcon/);
     expect(tabBar).toContain('name="(study)"');
     expect(studyCase).toBeGreaterThan(-1);
     expect(houseDefault).toBeGreaterThan(-1);

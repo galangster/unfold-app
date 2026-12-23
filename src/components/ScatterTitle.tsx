@@ -5,13 +5,13 @@ import Animated, {
   useAnimatedStyle,
   withDelay,
   withTiming,
-  Easing,
   cancelAnimation,
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
+import { Ease, Narrative } from '@/constants/animations';
 
 // ─── Deterministic pseudo-random shuffle ─────────────────────────
 function shuffleOrder(length: number): number[] {
@@ -25,7 +25,7 @@ function shuffleOrder(length: number): number[] {
   return indices;
 }
 
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const EASE = Ease.out;
 
 // ─── Single character with fade + color transition ───────────────
 const ScatterChar = React.memo(function ScatterChar({
@@ -47,11 +47,11 @@ const ScatterChar = React.memo(function ScatterChar({
   useEffect(() => {
     opacity.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 600, easing: EASE }),
+      withTiming(1, { duration: Narrative.reveal, easing: EASE }),
     );
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Narrative.sweep, easing: Ease.out }),
     );
 
     return () => {
@@ -79,7 +79,7 @@ const ScatterChar = React.memo(function ScatterChar({
           {
             fontFamily: FontFamily.display,
             fontSize,
-            lineHeight: 50,
+            lineHeight: Leading[48],
           },
           textColorStyle,
         ]}
@@ -149,10 +149,13 @@ export function ScatterTitle({
     return result;
   }, [text]);
 
+  // Each letter is its own element, so without one label VoiceOver spells the title out.
+  const titleA11y = { accessible: true, accessibilityLabel: text, accessibilityRole: 'header' } as const;
+
   // Reduced motion: show immediately in accent color
   if (reducedMotion) {
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      <View {...titleA11y} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {words.map((w, wi) => (
           <View key={`w-${wi}`} style={{ flexDirection: 'row' }}>
             {w.word.split('').map((char, ci) => (
@@ -161,7 +164,7 @@ export function ScatterTitle({
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize,
-                  lineHeight: 50,
+                  lineHeight: Leading[48],
                   color: endColor,
                 }}
               >
@@ -174,7 +177,7 @@ export function ScatterTitle({
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize,
-                  lineHeight: 50,
+                  lineHeight: Leading[48],
                   color: endColor,
                 }}
               >
@@ -188,7 +191,7 @@ export function ScatterTitle({
   }
 
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+    <View {...titleA11y} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
       {words.map((w, wi) => (
         <View key={`w-${wi}`} style={{ flexDirection: 'row' }}>
           {w.word.split('').map((char, ci) => {

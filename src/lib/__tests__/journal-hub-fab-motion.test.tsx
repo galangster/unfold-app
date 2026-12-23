@@ -61,7 +61,7 @@ jest.mock('react-native-reanimated', () => {
     FadeIn: chainable(),
     FadeInDown: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
     runOnJS: (fn: unknown) => fn,
     useSharedValue: (initial: unknown) => {
       const shared = { _value: initial } as Record<string, unknown>;
@@ -198,7 +198,7 @@ describe('notebook FAB visibility animation', () => {
 
   it('uses the live accessibility hook for segment and FAB motion', () => {
     expect(HUB_SOURCE).toContain("import { useAccessibleAnimation } from '@/hooks/useAccessibility'");
-    const segment = HUB_SOURCE.slice(HUB_SOURCE.indexOf('function SegmentedControl'), HUB_SOURCE.indexOf('function SegmentedControl') + 500);
+    const segment = fs.readFileSync(path.join(__dirname, '../../components/ui/SegmentTabs.tsx'), 'utf-8');
     expect(segment).toContain('useAccessibleAnimation()');
     expect(segment).not.toContain('useReducedMotion()');
     const fab = HUB_SOURCE.slice(HUB_SOURCE.indexOf('function FloatingActionButton'), HUB_SOURCE.indexOf('function FloatingActionButton') + 500);

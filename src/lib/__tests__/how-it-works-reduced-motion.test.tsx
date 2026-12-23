@@ -6,6 +6,10 @@ import HowItWorksScreen, { AnimatedBody, AnimatedHeadline, FEATURE_PAGES } from 
 const mockWithDelay = jest.fn((_delay: number, value: unknown) => value);
 let mockFontScale = 1;
 
+jest.mock('@/components/ui/Button', () => {
+  const { TouchableOpacity } = require('react-native');
+  return { Button: ({ label, ...rest }: any) => <TouchableOpacity {...rest} accessibilityRole="button" accessibilityLabel={label} /> };
+});
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),

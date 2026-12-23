@@ -4,7 +4,7 @@
 /* eslint-disable import/first */
 /**
  * The requests behind the prompts the app writes itself: the evening examen,
- * the morning bridge, and Go Deeper. Each request carries what the reader
+ * the morning bridge, and Go deeper. Each request carries what the reader
  * already got, recorded when it was cached, so the model does not write it
  * again, and the day's shape from the bag. The bridge and examen caches key on
  * the local day of the date the caller passes.
@@ -430,7 +430,7 @@ describe('bridge request', () => {
   });
 });
 
-describe('Go Deeper request', () => {
+describe('Go deeper request', () => {
   function entry(id: string, updatedAt: string, deeperQuestions?: string[]): JournalEntry {
     return { id, devotionalId: 'dev-1', dayNumber: 1, content: 'x', createdAt: updatedAt, updatedAt, deeperQuestions };
   }

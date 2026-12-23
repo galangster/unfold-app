@@ -1,15 +1,13 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { View, TouchableOpacity } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { getGreeting, getReassurance } from '@/lib/onboarding-welcome-back-copy';
+import { Button } from '@/components/ui/Button';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -59,13 +57,13 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       <View style={{ flex: 1 }} />
 
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(200).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
         accessibilityRole="header"
         style={{
           fontFamily: FontFamily.display,
-          fontSize: 28,
+          fontSize: FontSize.headline,
           color: colors.text,
-          lineHeight: Math.round(28 * 1.3),
+          lineHeight: Leading[36],
           marginBottom: Spacing['4'],
         }}
       >
@@ -73,12 +71,12 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       </AnimatedText>
 
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(500).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(3)).easing(Ease.out)}
         style={{
           fontFamily: FontFamily.body,
           fontSize: FontSize.base,
           color: colors.textMuted,
-          lineHeight: 24,
+          lineHeight: Leading[24],
         }}
       >
         {getReassurance(hasDevotional, resumesOnDecision)}
@@ -88,35 +86,10 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       <View style={{ flex: 1 }} />
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(800).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onContinue();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Pick up where I left off"
-          style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing['4'],
-            borderRadius: Radius.md,
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.background,
-              letterSpacing: 0.3,
-            }}
-          >
-            Pick up where I left off
-          </Text>
-        </TouchableOpacity>
+        <Button size="lg" label="Pick up where I left off" onPress={onContinue} />
       </Animated.View>
     </View>
   );

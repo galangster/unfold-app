@@ -22,25 +22,30 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   runOnJS,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Duration, Ease } from '@/constants/animations';
+import { Typography } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
 import { getScripturePractice } from '@/constants/scripture-practices';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
+import { Fixed } from '@/constants/colors';
+import { alpha } from '@/components/ui/utils/alpha';
+import { shouldSwipeAway } from '@/components/ui/swipe-motion';
+import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const SWIPE_THRESHOLD = 80;
-const DISMISS_DURATION = 150;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -194,7 +199,7 @@ function DifficultyDots({ difficulty }: { difficulty: BibleStudyMethodCard['diff
           style={[
             smStyles.dot,
             {
-              backgroundColor: i <= level ? colors.accent : `${colors.textMuted}30`,
+              backgroundColor: i <= level ? colors.accent : alpha(colors.textMuted, 0.12),
             },
           ]}
         />
@@ -259,7 +264,7 @@ function NumberedStep({
 }) {
   return (
     <View style={smStyles.numberedRow}>
-      <View style={[smStyles.stepNumber, { backgroundColor: `${accentColor}18` }]}>
+      <View style={[smStyles.stepNumber, { backgroundColor: alpha(accentColor, 0.09) }]}>
         <Text style={[smStyles.stepNumberText, { color: accentColor }]}>{index + 1}</Text>
       </View>
       <Text style={[smStyles.stepText, { color: textColor }]}>{text}</Text>
@@ -269,7 +274,7 @@ function NumberedStep({
 
 function StyleBadge({ style, accentColor }: { style: string; accentColor: string }) {
   return (
-    <View style={[smStyles.styleBadge, { backgroundColor: `${accentColor}15` }]}>
+    <View style={[smStyles.styleBadge, { backgroundColor: alpha(accentColor, 0.08) }]}>
       <Text style={[smStyles.styleBadgeText, { color: accentColor }]}>{style}</Text>
     </View>
   );
@@ -290,6 +295,10 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
   const method = methodId ? BIBLE_STUDY_METHODS[methodId] : undefined;
   const guide = useMemo(() => (method ? parseMethodGuide(method) : null), [method]);
 
+  const reducedMotion = useReducedMotion();
+  const enterMs = reducedMotion ? 0 : Duration.normal;
+  const dismissMs = reducedMotion ? 0 : Duration.fast;
+
   // --- Fade/scale animation ---
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.95);
@@ -300,28 +309,28 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
   useEffect(() => {
     if (visible) {
       translateX.value = 0;
-      opacity.value = withTiming(1, { duration: Duration.normal });
-      scale.value = withTiming(1, { duration: Duration.normal });
+      opacity.value = withTiming(1, { duration: enterMs, easing: Ease.out });
+      scale.value = withTiming(1, { duration: enterMs, easing: Ease.out });
     }
-  }, [visible, opacity, scale, translateX]);
+  }, [enterMs, visible, opacity, scale, translateX]);
 
   const handleClose = useCallback(() => {
-    opacity.value = withTiming(0, { duration: DISMISS_DURATION });
-    scale.value = withTiming(0.95, { duration: DISMISS_DURATION }, () => {
+    opacity.value = withTiming(0, { duration: dismissMs, easing: Ease.out });
+    scale.value = withTiming(0.95, { duration: dismissMs, easing: Ease.out }, () => {
       runOnJS(onClose)();
     });
-  }, [onClose, opacity, scale]);
+  }, [dismissMs, onClose, opacity, scale]);
 
   const dismissWithSwipe = useCallback(
     (direction: number) => {
       'worklet';
       const target = direction > 0 ? dismissDistance : -dismissDistance;
-      translateX.value = withTiming(target, { duration: DISMISS_DURATION });
-      opacity.value = withTiming(0, { duration: DISMISS_DURATION }, () => {
+      translateX.value = withTiming(target, { duration: dismissMs, easing: Ease.out });
+      opacity.value = withTiming(0, { duration: dismissMs, easing: Ease.out }, () => {
         runOnJS(onClose)();
       });
     },
-    [onClose, translateX, opacity, dismissDistance],
+    [dismissDistance, dismissMs, onClose, opacity, translateX],
   );
 
   // --- Gesture: horizontal pan to dismiss ---
@@ -334,13 +343,13 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           translateX.value = e.translationX;
         })
         .onEnd((e) => {
-          if (Math.abs(e.translationX) > SWIPE_THRESHOLD) {
+          if (shouldSwipeAway(e.translationX, e.velocityX)) {
             dismissWithSwipe(e.translationX);
           } else {
-            translateX.value = withTiming(0, { duration: Duration.fast });
+            translateX.value = withTiming(0, { duration: dismissMs, easing: Ease.out });
           }
         }),
-    [translateX, dismissWithSwipe],
+    [dismissMs, dismissWithSwipe, translateX],
   );
 
   const backdropStyle = useAnimatedStyle(() => ({
@@ -354,7 +363,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
 
   if (!method || !guide) return null;
 
-  const cardBg = isDark ? '#1C1A17' : '#FAFAF8';
+  const cardBg = colors.backgroundElevated;
 
   return (
     <Modal
@@ -369,7 +378,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
         <Animated.View style={[smStyles.backdrop, backdropStyle]}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleClose}
             accessible={false}
           />
@@ -380,7 +389,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           style={[
             smStyles.cardContainer,
             adaptiveSafeGutterStyle(insets.left, insets.right),
-            { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + Spacing['10'], paddingBottom: insets.bottom + Spacing['5'] },
           ]}
           pointerEvents="box-none"
         >
@@ -390,29 +399,30 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 smStyles.card,
                 sheetFrameStyle,
                 { backgroundColor: cardBg, maxHeight: sheetMaxHeight },
+                elevated('lg', isDark),
                 cardStyle,
               ]}
               accessibilityViewIsModal
               onAccessibilityEscape={handleClose}
             >
               {/* Close button */}
-              <TouchableOpacity
+              <PressScale
                 style={[
                   smStyles.closeButton,
-                  { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' },
+                  { backgroundColor: colors.buttonBackground },
                 ]}
                 onPress={handleClose}
-                activeOpacity={0.6}
+                activeOpacity={PressOpacity.default}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityRole="button"
                 accessibilityLabel="Close study method"
               >
                 <XIcon
-                  size={14}
-                  color={isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)'}
+                  size={IconSize.sm}
+                  color={colors.textMuted}
                   weight="bold"
                 />
-              </TouchableOpacity>
+              </PressScale>
 
               <ScrollView
                 showsVerticalScrollIndicator={false}
@@ -420,7 +430,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 contentContainerStyle={smStyles.scrollContent}
               >
                 {/* Method name */}
-                <Text style={[smStyles.methodTitle, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[smStyles.methodTitle, { color: colors.text }]}>
                   {method.name}
                 </Text>
 
@@ -436,11 +446,11 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 </Text>
 
                 {/* Divider */}
-                <View style={[smStyles.divider, { backgroundColor: `${colors.border}40` }]} />
+                <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05) }]} />
 
                 {/* What to Expect */}
-                <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
-                  WHAT TO EXPECT
+                <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
+                  What to expect
                 </Text>
 
                 <View style={smStyles.bulletList}>
@@ -465,11 +475,11 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 {guide.steps.length > 0 && (
                   <>
                     <View
-                      style={[smStyles.divider, { backgroundColor: `${colors.border}40`, marginTop: 20 }]}
+                      style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05), marginTop: Spacing[5] }]}
                     />
 
-                    <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
-                      HOW THIS METHOD WORKS
+                    <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
+                      How this method works
                     </Text>
 
                     {guide.summary ? (
@@ -507,7 +517,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
 const smStyles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: Fixed.scrimStrong,
   },
   cardContainer: {
     flex: 1,
@@ -536,8 +546,8 @@ const smStyles = StyleSheet.create({
   },
   methodTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
-    marginBottom: 10,
+    fontSize: FontSize.xl,
+    marginBottom: Spacing['2.5'],
     paddingRight: Spacing['8'],
   },
   metaRow: {
@@ -549,33 +559,33 @@ const smStyles = StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dot: {
     width: 7,
     height: 7,
-    borderRadius: 3.5,
+    borderRadius: Radius.full,
   },
   difficultyLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.xs,
     textTransform: 'capitalize',
-    marginLeft: 6,
+    marginLeft: Spacing['1.5'],
   },
   styleBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
+    paddingHorizontal: Spacing['2.5'],
+    paddingVertical: Spacing[1],
+    borderRadius: Radius.chip,
   },
   styleBadgeText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.3,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wide,
   },
   description: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     marginBottom: Spacing['5'],
   },
   divider: {
@@ -583,35 +593,33 @@ const smStyles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   sectionLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: 10,
-    letterSpacing: 2,
-    marginBottom: 14,
+    ...Typography.sectionHeader,
+    marginBottom: Spacing['3.5'],
   },
   bulletList: {
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   bulletRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   bullet: {
     width: 5,
     height: 5,
-    borderRadius: 2.5,
-    marginTop: 7,
+    borderRadius: Radius.full,
+    marginTop: Spacing[2],
   },
   bulletText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     flex: 1,
   },
   guideSummary: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
   },
   stepsList: {
@@ -625,19 +633,19 @@ const smStyles = StyleSheet.create({
   stepNumber: {
     minWidth: 22,
     minHeight: 22,
-    borderRadius: 11,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
+    marginTop: Spacing.px,
   },
   stepNumberText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 11,
+    fontSize: FontSize.micro,
   },
   stepText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     flex: 1,
   },
 });

@@ -119,7 +119,7 @@ jest.mock('react-native-reanimated', () => {
     FadeIn: chain,
     FadeInUp: chain,
     FadeOut: chain,
-    Easing: { cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
     useSharedValue: (value: unknown) => ({ value }),
     useAnimatedStyle: () => ({}),
     withRepeat: (value: unknown) => value,
@@ -156,11 +156,9 @@ let mockLightAccent: string | undefined;
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     isDark: !mockLightAccent,
-    colors: mockLightAccent ? { ...jest.requireActual('@/constants/colors').LightColors, accent: mockLightAccent } : {
-      accent: '#C8A55C',
-      backgroundElevated: '#181614',
-      text: '#f5f0e8',
-    },
+    colors: mockLightAccent
+      ? { ...jest.requireActual('@/constants/colors').LightColors, accent: mockLightAccent }
+      : jest.requireActual('@/constants/colors').DarkColors,
   }),
 }));
 
@@ -698,7 +696,7 @@ describe('Go home after the server ruled on the first series', () => {
 
   function showsError(tree: Tree): boolean {
     const json = JSON.stringify(tree.toJSON());
-    return json.includes('Something went') || json.includes('Lost connection');
+    return json.includes('Your series isn’t ready') || json.includes('Lost connection');
   }
 
   // Polls run on timers; walk them until the screen shows its error state.
@@ -1038,7 +1036,7 @@ describe('H10 generating auto-trial handoff', () => {
       params: { startAt: 'themeType', flow: 'newSeries' },
     });
     expect(tree.root.findAll((n) => (
-      typeof n.props?.children === 'string' && n.props.children.includes('Something went')
+      typeof n.props?.children === 'string' && n.props.children.includes('Your series isn’t ready')
     ))).toHaveLength(0);
   });
 

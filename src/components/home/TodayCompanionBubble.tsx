@@ -12,15 +12,17 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
@@ -81,6 +83,7 @@ export function TodayCompanionBubble({
 }: Props) {
   const { isDark } = useTheme();
   const isFocused = useIsFocused();
+  const companionLabel = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
   const companionPersonality = useUnfoldStore((state) => resolveCompanionPersonality(state.user?.companionPersonality));
   const mode = isDark ? 'dark' : 'light';
   const tailFill = alpha(
@@ -96,8 +99,8 @@ export function TodayCompanionBubble({
   }, [onDismiss]);
 
   const dismissButton = onDismiss ? (
-    <TouchableOpacity
-      activeOpacity={0.64}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={handleDismiss}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       accessibilityRole="button"
@@ -105,8 +108,8 @@ export function TodayCompanionBubble({
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
       style={styles.dismissButton}
     >
-      <XIcon size={13} color={colors.textSubtle} weight="regular" />
-    </TouchableOpacity>
+      <XIcon size={IconSize.sm} color={colors.textSubtle} weight="regular" />
+    </PressScale>
   ) : null;
 
   const bubbleContent = (
@@ -130,10 +133,10 @@ export function TodayCompanionBubble({
 
         {actionLabel ? (
           <View style={styles.actionLink}>
-            <Text style={[styles.actionText, { color: colors.textSubtle }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+            <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
               {actionLabel}
             </Text>
-            <ArrowRightIcon size={13} color={accentColor} weight="light" />
+            <ArrowRightIcon size={IconSize.sm} color={accentColor} weight="light" />
           </View>
         ) : null}
       </GlassSurface>
@@ -164,7 +167,7 @@ export function TodayCompanionBubble({
       <View style={styles.bubbleWrap}>
         {onPress ? (
           <TouchableOpacity
-            activeOpacity={0.72}
+            activeOpacity={PressOpacity.default}
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? `${label ? `${label}: ` : ''}${text}`}
@@ -176,7 +179,7 @@ export function TodayCompanionBubble({
           <View
             accessible
             accessibilityRole="text"
-            accessibilityLabel={accessibilityLabel ?? `Companion says: ${text}`}
+            accessibilityLabel={accessibilityLabel ?? `${companionLabel} says: ${text}`}
           >
             {bubbleContent}
           </View>
@@ -261,7 +264,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
   },
   actionLink: {
     position: 'relative',
@@ -273,7 +276,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
   },
 });

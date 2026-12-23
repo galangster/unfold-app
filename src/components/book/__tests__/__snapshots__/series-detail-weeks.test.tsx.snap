@@ -18,6 +18,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
     }
   >
     <Text
+      accessibilityRole="header"
       lineBreakStrategyIOS="push-out"
       onLayout={[Function]}
       onTextLayout={[Function]}
@@ -26,8 +27,8 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           {
             "flexShrink": 1,
             "fontFamily": "PPEditorialNew-Light",
-            "fontSize": 22,
-            "lineHeight": 26,
+            "fontSize": 20,
+            "lineHeight": 28,
           },
           {
             "color": "#F6EFE3",
@@ -45,8 +46,8 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
           {
             "flexShrink": 0,
             "fontFamily": "Inter_400Regular",
-            "fontSize": 11,
-            "lineHeight": 16,
+            "fontSize": 12,
+            "lineHeight": 18,
           },
           {
             "color": "#B8AA96",
@@ -174,9 +175,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
             [
               {
                 "fontFamily": "Inter_400Regular",
-                "fontSize": 11,
+                "fontSize": 12,
                 "letterSpacing": 0,
-                "lineHeight": 16,
+                "lineHeight": 18,
               },
               {
                 "color": "#C8A55C",
@@ -193,7 +194,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         style={
           [
             {
-              "borderRadius": 3,
+              "borderRadius": 999,
               "height": 6,
               "marginRight": 4,
               "width": 6,
@@ -325,9 +326,9 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
             [
               {
                 "fontFamily": "Inter_400Regular",
-                "fontSize": 11,
+                "fontSize": 12,
                 "letterSpacing": 0,
-                "lineHeight": 16,
+                "lineHeight": 18,
               },
               {
                 "color": "#B8AA96",

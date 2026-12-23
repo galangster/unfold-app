@@ -19,6 +19,12 @@ export function seriesReadingProgress(series: Devotional) {
   return { total, read, complete: total > 0 && read === total };
 }
 
+/** One line that says how far a series has been read, for under a small cover. */
+export function shelfProgressLabel(series: Devotional): string {
+  const { read, total, complete } = seriesReadingProgress(series);
+  return complete ? 'Completed' : `${read} of ${total} ${total === 1 ? 'reading' : 'readings'}`;
+}
+
 export function filterShelf(series: readonly Devotional[], filter: ShelfFilter, search: string): Devotional[] {
   const query = search.trim().toLocaleLowerCase();
   return series.filter((book) => {

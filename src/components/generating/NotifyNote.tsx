@@ -3,8 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { BellIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 
 export type NotifyNoteColors = {
   textMuted: string;
@@ -36,7 +36,7 @@ export function NotifyNote({
     >
       <View style={styles.notifyNote}>
         <View style={styles.icon}>
-          {icon ?? <BellIcon size={14} color={colors.textMuted} weight="light" />}
+          {icon ?? <BellIcon size={IconSize.sm} color={colors.textMuted} weight="light" />}
         </View>
         <Text style={[styles.notifyNoteText, { color: colors.textMuted }]}>{text}</Text>
       </View>
@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
   notifyNoteText: {
     flexShrink: 1,
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     textAlign: 'center',
   },
 });

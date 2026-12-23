@@ -1,5 +1,6 @@
-import { type ComponentPropsWithRef, useRef, useState } from 'react';
-import { Text, type TextProps } from 'react-native';
+import { type ComponentPropsWithRef, createContext, useContext, useRef, useState } from 'react';
+import { StyleSheet, Text, type TextProps, unstable_TextAncestorContext } from 'react-native';
+import { FontFamily } from '@/constants/fonts';
 import { preventOrphan } from '@/lib/cn';
 
 type Props = ComponentPropsWithRef<typeof Text>;
@@ -61,6 +62,18 @@ export function useLineBreaks({ children, selectable, numberOfLines, onTextLayou
   };
 }
 
+/** True inside another Text. The web build has no such context. */
+const InsideText = unstable_TextAncestorContext ?? createContext(false);
+
+/**
+ * Inter unless the style says otherwise, so no text falls back to the phone's
+ * own face. Text inside other text keeps its parent's.
+ */
+export function useAppFace(style: TextProps['style']): TextProps['style'] {
+  const nested = useContext(InsideText);
+  return nested || StyleSheet.flatten(style)?.fontFamily ? style : [{ fontFamily: FontFamily.ui }, style];
+}
+
 export function AppText(props: Props) {
-  return <Text {...nativeBreaks} {...props} {...useLineBreaks(props)} />;
+  return <Text {...nativeBreaks} {...props} {...useLineBreaks(props)} style={useAppFace(props.style)} />;
 }

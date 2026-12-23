@@ -130,7 +130,7 @@ describe('useCreationGate paywall presentation', () => {
   it('leaves the once-ever offer intact when the sheet never made one', async () => {
     // The sheet reports offerShown: false when it could only render its failure
     // state. Writing the flag anyway spent the person's single chance on a
-    // "View Plans" tap that showed them no offer.
+    // "View plans" tap that showed them no offer.
     const { dismissOffer } = await renderGate();
 
     await act(async () => {

@@ -1,4 +1,4 @@
-import type { ColorTheme } from '@/constants/colors';
+import { Fixed, type ColorTheme } from '@/constants/colors';
 
 // Theme surfaces and accents are six-digit hex colors.
 function luminance(hex: string): number {
@@ -14,35 +14,18 @@ function buttonInk(accent: string, preferred: string): string {
   const ink = luminance(preferred);
   const contrast = (Math.max(fill, ink) + 0.05) / (Math.min(fill, ink) + 0.05);
   if (contrast >= 4.5) return preferred;
-  return fill > 0.179 ? '#000000' : '#FFFFFF';
+  return fill > 0.179 ? Fixed.black : Fixed.white;
 }
 
+/** The writing screen follows the theme. Only its buttons differ: they are filled with the accent. */
 export function resolveGeneratingPalette(
   themeColors: ColorTheme,
-  isDark: boolean,
-): ColorTheme & { cardBackground?: string; contrastText: string } {
-  const contrastText = buttonInk(themeColors.accent, isDark ? '#0A0A0A' : themeColors.background);
-  if (isDark) {
-    return {
-      ...themeColors,
-      background: '#0A0A0A',
-      cardBackground: '#111214',
-      inputBackground: '#111214',
-      border: '#24262B',
-      text: '#F5F5F7',
-      textMuted: '#A0A6B1',
-      textSubtle: '#7D8592',
-      buttonBackground: themeColors.accent,
-      buttonBackgroundPressed: themeColors.accent,
-      contrastText,
-    };
-  }
-
+): ColorTheme & { cardBackground: string; contrastText: string } {
   return {
     ...themeColors,
     cardBackground: themeColors.backgroundElevated,
     buttonBackground: themeColors.accent,
     buttonBackgroundPressed: themeColors.accent,
-    contrastText,
+    contrastText: buttonInk(themeColors.accent, themeColors.background),
   };
 }

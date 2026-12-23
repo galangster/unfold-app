@@ -16,7 +16,7 @@
  *  180ms   onClose() fires, Modal unmounts
  */
 
-import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -29,14 +29,8 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  runOnJS,
-  Easing,
-} from 'react-native-reanimated';
+import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
@@ -47,28 +41,28 @@ import {
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
-import { FolderSimplePlusIcon } from '@/components/icons';
+import { CheckIcon, FolderSimplePlusIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Shadow } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
+import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
+import { DarkColors } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Button, alpha } from '@/components/ui';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Button } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Input } from '@/components/ui/Input';
 
 // ---------------------------------------------------------------------------
 // Animation config
 // ---------------------------------------------------------------------------
 
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = 180;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
 
 // ---------------------------------------------------------------------------
 // Preset color options
@@ -79,7 +73,7 @@ const VELOCITY_THRESHOLD = 500;
 // hex — the hardcoded set above was just the accent dark-variants copied by hand
 // (and was missing Slate). The dark-variant hex is the canonical stored swatch,
 // matching the value the picker has always persisted.
-const FOLDER_COLORS = ACCENT_THEMES.map((theme) => theme.dark);
+const FOLDER_COLORS = ACCENT_THEMES.map((theme) => ({ value: theme.dark, name: theme.name }));
 
 const CREATE_FOLDER_INPUT_LAYOUT = getCreateFolderInputLayout();
 
@@ -102,12 +96,14 @@ interface CreateFolderSheetProps {
 // ---------------------------------------------------------------------------
 
 export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, parentFolderName }: CreateFolderSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const inputRef = useRef<TextInput>(null);
-  const translateY = useSharedValue(OFFSCREEN);
+  const { reducedMotion } = useAccessibleAnimation();
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const dismissing = useRef(false);
 
   const [folderName, setFolderName] = useState('');
@@ -115,6 +111,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
   const [containerHeight, setContainerHeight] = useState(0);
   const [chromeHeight, setChromeHeight] = useState(0);
 
+  const selectedColorName = FOLDER_COLORS.find(({ value }) => value === selectedColor)?.name;
   const isCreateEnabled = folderName.trim().length > 0;
   const sheetPaddingBottom = keyboardAdjustedSheetPaddingBottom(insets.bottom);
   const sheetMaxHeight = keyboardAdjustedSheetMaxHeight(
@@ -144,60 +141,35 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
       dismissing.current = false;
       setFolderName('');
       setSelectedColor(undefined);
-      translateY.value = OFFSCREEN;
-      translateY.value = withTiming(0, SLIDE_IN);
       // A dismiss inside the first 350 ms must not raise the keyboard again.
       const focusTimer = setTimeout(() => {
         if (!dismissing.current) inputRef.current?.focus();
       }, 350);
       return () => clearTimeout(focusTimer);
     }
-  }, [visible, translateY]);
+  }, [visible]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY]);
+    slideOut(onClose);
+  }, [onClose, slideOut]);
+
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const handleCreate = useCallback(() => {
     if (!isCreateEnabled || dismissing.current) return;
     dismissing.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onSubmit(folderName.trim(), selectedColor, parentFolderId);
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [folderName, selectedColor, parentFolderId, isCreateEnabled, onSubmit, onClose, translateY]);
+    slideOut(onClose);
+  }, [folderName, selectedColor, parentFolderId, isCreateEnabled, onSubmit, onClose, slideOut]);
 
   const handleColorSelect = useCallback((color: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedColor((prev) => (prev === color ? undefined : color));
   }, []);
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-            runOnJS(dismissSheet)();
-          } else {
-            translateY.value = withTiming(0, SLIDE_IN);
-          }
-        }),
-    [dismissSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
 
   return (
     <Modal
@@ -208,6 +180,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
       onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={styles.modalContainer}>
+        <SheetScrim motion={sheetMotion} />
         <KeyboardAvoidingView
           style={styles.modalContainer}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -218,8 +191,10 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           >
           {/* Transparent dismiss area (tap above sheet to close) */}
           <TouchableOpacity
+            accessibilityLabel="Close without saving"
+            accessibilityRole="button"
             style={styles.dismissArea}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={dismissSheet}
           />
 
@@ -229,9 +204,12 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}
           >
           <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={dismissSheet}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
-              styles.sheet,
-              sheetAnimatedStyle,
+              styles.sheet, elevated('sheet', isDark),
+              sheetMotionStyle,
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,
@@ -255,36 +233,34 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             >
               {/* Header */}
               <View style={styles.headerRow}>
-                  <FolderSimplePlusIcon size={20} color={colors.accent} weight="light" />
+                  <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.title, { color: colors.text }]}>
-                      {parentFolderName ? 'New Subfolder' : 'New Folder'}
+                    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+                      {parentFolderName ? 'New subfolder' : 'New folder'}
                     </Text>
                     {parentFolderName && (
-                      <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
+                      <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
                         Inside "{parentFolderName}"
                       </Text>
                     )}
                   </View>
+                  <PressScale
+                    activeOpacity={PressOpacity.default}
+                    onPress={dismissSheet}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    style={styles.closeButton}
+                  >
+                    <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                  </PressScale>
                 </View>
 
                 {/* Folder name input */}
-                <TextInput
+                <Input
+                  wrapperStyle={styles.nameField}
                   ref={inputRef}
                   testID="create-folder-name-input"
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                      borderColor: folderName.trim() ? alpha(colors.accent, 0.25) : colors.border,
-                      borderWidth: 1,
-                    },
-                  ]}
                   placeholder="Folder name"
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.accent}
-                  cursorColor={colors.accent}
                   value={folderName}
                   onChangeText={setFolderName}
                   onPressIn={() => inputRef.current?.focus()}
@@ -295,28 +271,27 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                   returnKeyType="done"
                   onSubmitEditing={handleCreate}
                   maxLength={40}
-                  textAlignVertical={CREATE_FOLDER_INPUT_LAYOUT.textAlignVertical}
                   accessibilityLabel={parentFolderName ? 'New subfolder name' : 'New folder name'}
-                  accessibilityHint="Enter a folder name, then tap Create"
+                  accessibilityHint={`Enter a name, then tap ${parentFolderName ? 'Create subfolder' : 'Create folder'}`}
                   accessibilityValue={{ text: folderName }}
                 />
 
                 {/* Color selection */}
                 <View style={styles.colorSection}>
-                  <Text style={[styles.colorLabel, { color: colors.textSubtle }]}>
-                    Color (optional)
+                  <Text style={[styles.colorLabel, { color: colors.textMuted }]}>
+                    {selectedColorName ? `Color: ${selectedColorName}` : 'Color (optional)'}
                   </Text>
                   <View style={styles.colorRow}>
-                    {FOLDER_COLORS.map((color) => {
+                    {FOLDER_COLORS.map(({ value: color, name }) => {
                       const isSelected = selectedColor === color;
                       return (
                         <TouchableOpacity
                           key={color}
                           onPress={() => handleColorSelect(color)}
-                          activeOpacity={0.7}
-                          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                          activeOpacity={PressOpacity.default}
+                          style={styles.colorTarget}
                           accessibilityRole="button"
-                          accessibilityLabel={`Select folder color ${color}`}
+                          accessibilityLabel={`${name} folder color`}
                           accessibilityState={{ selected: isSelected }}
                         >
                           <View
@@ -329,7 +304,11 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                                 transform: [{ scale: isSelected ? 1.15 : 1 }],
                               },
                             ]}
-                          />
+                          >
+                            {isSelected && (
+                              <CheckIcon size={IconSize.sm} color={DarkColors.background} weight="bold" />
+                            )}
+                          </View>
                         </TouchableOpacity>
                       );
                     })}
@@ -340,7 +319,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                 <Button
                   variant="primary"
                   size="lg"
-                  label="Create"
+                  label={parentFolderName ? 'Create subfolder' : 'Create folder'}
                   fullWidth
                   disabled={!isCreateEnabled}
                   onPress={handleCreate}
@@ -366,51 +345,61 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   dismissArea: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: Spacing['5'],
+    gap: Spacing['2.5'],
+    marginBottom: Spacing['3'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Typography.sheetTitle,
     flexShrink: 1,
   },
-  input: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: CREATE_FOLDER_INPUT_LAYOUT.paddingVertical,
-    minHeight: CREATE_FOLDER_INPUT_LAYOUT.height,
-    borderRadius: Radius.md,
-    marginBottom: Spacing['4'],
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
+  nameField: { marginBottom: Spacing[4] },
   colorSection: {
     marginBottom: Spacing['5'],
   },
   colorLabel: {
     ...Typography.cardMeta,
-    marginBottom: 10,
+    marginBottom: Spacing['2.5'],
   },
+  // Each swatch sits in a 44 pt target; the row pulls back so the first one
+  // still lines up with the name field.
   colorRow: {
     flexDirection: 'row',
-    gap: 14,
+    flexWrap: 'wrap',
+    marginLeft: -Spacing[2],
+    marginVertical: -Spacing[2],
+  },
+  colorTarget: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   colorCircle: {
     width: 28,
     height: 28,
     borderRadius: Radius.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

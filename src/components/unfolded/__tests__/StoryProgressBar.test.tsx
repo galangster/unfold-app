@@ -12,14 +12,14 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    Easing: { out: () => 'out', linear: 'linear', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', linear: 'linear', cubic: 'cubic' },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (value: unknown) => ({ value }),
     withTiming: (v: unknown) => v,
     cancelAnimation: jest.fn(),
   };
 });
-jest.mock('@/constants/animations', () => ({ Duration: { fast: 120, normal: 250 } }));
+jest.mock('@/constants/animations', () => ({ Duration: { fast: 120, normal: 250 }, Ease: { out: 'out' } }));
 
 describe('StoryProgressBar timers (Greptile A13)', () => {
   beforeEach(() => {

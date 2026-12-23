@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { firstReadingLabel } from '@/lib/bookshelf';
 import { Spacing } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
@@ -28,6 +28,7 @@ export function BookOfSeasonsView({
   onOpenDay,
   headerAccessory,
   seriesAction,
+  finished,
   showAllReadings = false,
   spread = null,
 }: {
@@ -41,6 +42,8 @@ export function BookOfSeasonsView({
   onOpenDay: (dayNumber: number, openingId?: string) => void;
   headerAccessory?: ReactNode;
   seriesAction?: ReactNode;
+  /** Stands in for the reading page once every day is read. */
+  finished?: ReactNode;
   showAllReadings?: boolean;
   /**
    * Row geometry from resolveAdaptivePanes. It opens the book: the current
@@ -72,7 +75,7 @@ export function BookOfSeasonsView({
           </Text>
         ) : null}
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]}>{devotional.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{devotional.title}</Text>
           {headerAccessory}
         </View>
         {theme ? (
@@ -83,7 +86,7 @@ export function BookOfSeasonsView({
           </Text>
         ) : null}
       </View> : null}
-      {today ? (
+      {finished ?? (today ? (
         showAllReadings ? (
           <OpenReadingPage
             page={today}
@@ -100,7 +103,7 @@ export function BookOfSeasonsView({
             onContinue={(openingId) => onOpenDay(today.dayNumber, openingId)}
           />
         )
-      ) : null}
+      ) : null)}
       {seriesAction}
     </View>
   );
@@ -156,14 +159,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: FontFamily.display,
-    fontSize: FontSize['3xl'],
-    lineHeight: 36,
-    letterSpacing: -0.3,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.tight,
   },
   subtitle: {
     marginTop: Spacing['2'],
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
   },
 });

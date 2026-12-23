@@ -12,8 +12,9 @@
  * The full text remains readable in the message list itself. */
 export const ANNOUNCEMENT_MAX_CHARS = 280;
 
-export function companionReplyAnnouncement(content: string): string | null {
-  const text = content
+/** A reply as one line of plain words, without its formatting marks. */
+export function plainReplyText(content: string): string {
+  return content
     .replace(/^#{1,6}\s+/gm, '')       // headers
     .replace(/\*\*(.+?)\*\*/g, '$1')   // bold
     .replace(/\*(.+?)\*/g, '$1')       // italic
@@ -24,7 +25,10 @@ export function companionReplyAnnouncement(content: string): string | null {
     .replace(/\[([^\]]+)\]/g, '$1')    // [Romans 5:8] → Romans 5:8
     .replace(/\s+/g, ' ')
     .trim();
+}
 
+export function companionReplyAnnouncement(content: string): string | null {
+  const text = plainReplyText(content);
   if (text.length === 0) return null;
   if (text.length <= ANNOUNCEMENT_MAX_CHARS) return text;
 

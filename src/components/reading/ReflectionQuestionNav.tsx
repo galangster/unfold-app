@@ -1,7 +1,7 @@
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export type ReflectionKeyboardToolbarState = {
@@ -109,7 +109,7 @@ function NavTextButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      activeOpacity={disabled ? 1 : 0.7}
+      activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
       style={navButtonStyle}
     >
       <Text

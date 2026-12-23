@@ -1,52 +1,52 @@
 /**
- * CompanionMessageContent — incoming Companion bubble.
- * Pending replies use a static ellipsis while the toolbar owns presence.
- * Renders rich text (verse pills, blockquotes, bold, italic, bullets)
- * for complete messages, lightly-stripped text during streaming.
+ * CompanionMessageContent — a reply, set as open text on the page.
+ * Only the reader's own turns sit in a bubble, so who is speaking is clear
+ * from the shape alone and a long reply reads like a page, not a card.
+ * A pending reply shows a static ellipsis, or says what it is looking up,
+ * while the toolbar owns presence.
+ * Rich text (verse pills, quotes, bold, lists) renders the same way while a
+ * reply streams and after it completes, so nothing reflows at the end.
  *
  * ANIMATION: Fade in on mount (200ms, ease-out).
  */
 import { useMemo, useRef } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { ArrowClockwiseIcon } from '@/components/icons';
 import type { TextStyle, ViewStyle } from 'react-native';
-import Animated, { FadeIn, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
 import { DevotionalCard } from './DevotionalCard';
+import { CrisisLineButtons } from './CrisisLineButtons';
+import { EarlierChatLinks } from './EarlierChatLinks';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
+import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
-import { smartQuotes } from '@/lib/smart-quotes';
-import { splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
+import { settleStreamingText, splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
 
 /** Verse taps land before a message completes; opening the sheet is fine
  * mid-stream, but the handler is optional in props — fall back to a no-op. */
 const noopVersePress = () => {};
 
-/** Lightweight markdown strip for streaming text — removes syntax chars only */
-function stripMarkdownLight(text: string): string {
-  return text
-    .replace(/^#{1,6}\s+/gm, '')       // headers
-    .replace(/\*\*(.+?)\*\*/g, '$1')   // bold
-    .replace(/\*(.+?)\*/g, '$1')       // italic
-    .replace(/^[-*]\s+/gm, '\u2022 ')  // bullet lists
-    .replace(/^(\d+)\.\s+/gm, '$1. ')  // numbered lists, preserve ordering
-    .replace(/^[-*_]{3,}\s*$/gm, '');   // horizontal rules
-}
-
 interface Props {
   message: CompanionMessage;
   isStreaming: boolean;
+  /** The reply is waiting on a lookup in the reader's own history or a passage. */
+  isLookingUp?: boolean;
   fontScale?: number;
   motionActive?: boolean;
   reduceMotion?: boolean;
   onVersePress?: (reference: string) => void;
   onRetry?: () => void;
+  onOpenEarlierChat?: (chat: EarlierChat) => void;
+  /** Another reply is on its way, so this one has to wait. */
+  retryDisabled?: boolean;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -58,46 +58,35 @@ interface Props {
 
 const ENTERING = FadeIn.duration(Duration.normal).easing(Ease.out);
 const TEXT_ENTERING = FadeIn.duration(Duration.fast).easing(Ease.out);
-const SURFACE_GROWTH = LinearTransition.duration(180).easing(Ease.out).reduceMotion(ReduceMotion.Never);
 
-// Row inset plus bubble padding aligns actions and suggestions with reply text.
-const BUBBLE_HORIZONTAL_PADDING = Spacing['4'] + Spacing['0.5'];
-export const COMPANION_TEXT_INDENT = Spacing['4'] + BUBBLE_HORIZONTAL_PADDING;
-
-/**
- * Streaming text leaf: strips markdown while rendering the actual text
- * received from the live request. It does not add a cursor or reveal queue.
- */
-function StreamingText({ content, color, fontScale }: { content: string; color: string; fontScale: number }) {
-  const stripped = useMemo(() => smartQuotes(stripMarkdownLight(content)), [content]);
-  return (
-    <Text
-      key={`font-scale-${fontScale}`}
-      style={{
-        ...Typography.bodyRelaxed,
-        color,
-      }}
-    >
-      {stripped}
-    </Text>
-  );
-}
+/** Replies, their actions and the suggestions below them share this left edge. */
+export const COMPANION_TEXT_INDENT = Spacing['5'];
 
 export function CompanionMessageContent({
   message,
   isStreaming,
+  isLookingUp = false,
   fontScale = 1,
   motionActive = true,
   reduceMotion,
   onVersePress,
   onRetry,
+  onOpenEarlierChat,
+  retryDisabled = false,
 }: Props) {
   const { colors } = useTheme();
   const initialReducedMotion = useReducedMotion();
   const reducedMotion = reduceMotion ?? initialReducedMotion;
 
   const isComplete = message.status === 'complete';
-  const hasMessageBody = message.status === 'error' || message.content.length > 0;
+  const isError = message.status === 'error';
+  // Unfinished markers and link data are held back until they are whole. A
+  // reply cut off part way keeps the same treatment.
+  const shownContent = useMemo(
+    () => (isComplete ? message.content : settleStreamingText(message.content)),
+    [isComplete, message.content],
+  );
+  const hasMessageBody = isError || shownContent.length > 0;
 
   // Build deep link segments for completed messages with deep links
   const deepLinkCards = useMemo(() => {
@@ -111,8 +100,8 @@ export function CompanionMessageContent({
   // paragraph boundary arrives, so RichMessageText's parse memo stays warm
   // between boundaries.
   const { stable: stableStreamText, tail: streamTail } = useMemo(
-    () => splitStreamingParagraphs(message.content),
-    [message.content],
+    () => splitStreamingParagraphs(shownContent),
+    [shownContent],
   );
 
   // WR-18 soften: when THIS mount streamed the message, keep rendering the
@@ -125,152 +114,125 @@ export function CompanionMessageContent({
   // Error rows: an interrupted reply keeps its partial text in `content`
   // (rendered below as normal reply text, with a short error line beneath
   // when a cause was stored). User-stop and unknown causes have no line —
-  // do not invent a connection error. Every other error row stores the
-  // error string itself in `content`.
-  const isInterrupted = message.status === 'error' && Boolean(message.interrupted);
-  const interruptedReply = isInterrupted ? message.content : '';
+  // do not invent a connection error; "Try again" alone says what to do next.
+  // Every other error row stores the error string itself in `content`.
+  const isInterrupted = isError && Boolean(message.interrupted);
+  const interruptedReply = isInterrupted ? shownContent : '';
   const errorText = isInterrupted
     ? companionInterruptedFacingError(message.errorCopy)
     : companionFacingError(message.content);
   const errorBoxStyle: ViewStyle = {
     marginTop: interruptedReply ? Spacing['3'] : undefined,
   };
+  const retryButtonStyle: ViewStyle = {
+    alignSelf: 'flex-start',
+    marginTop: interruptedReply || errorText ? Spacing['3'] : undefined,
+  };
   const errorTextStyle: TextStyle = {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     color: colors.textMuted,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   };
 
   return (
     <Animated.View
       entering={reducedMotion || !motionActive ? undefined : ENTERING}
-      style={{ alignItems: 'flex-start', paddingHorizontal: Spacing['4'] }}
+      testID="companion-message"
+      style={{ paddingHorizontal: COMPANION_TEXT_INDENT }}
     >
-      <View
-        testID="companion-message-bubble"
-        style={{
-            maxWidth: '88%',
-            paddingHorizontal: BUBBLE_HORIZONTAL_PADDING,
-            paddingVertical: Spacing['3'],
-        }}
+      {hasMessageBody && (
+      <Animated.View
+        key="message-body"
+        entering={reducedMotion || !motionActive ? undefined : TEXT_ENTERING}
+        style={{ minWidth: 0, flexShrink: 1 }}
       >
-        {/* Animate only the empty surface. Text keeps its natural size and layout. */}
-        <Animated.View
-          testID="companion-bubble-surface"
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          layout={isStreaming && motionActive && !reducedMotion ? SURFACE_GROWTH : undefined}
-          style={[StyleSheet.absoluteFill, {
-            backgroundColor: colors.backgroundElevated,
-            borderColor: colors.border,
-            borderWidth: 1,
-            borderRadius: Radius.xl,
-            borderBottomLeftRadius: Radius.sm,
-            borderCurve: 'continuous',
-          }]}
-        />
-        {hasMessageBody && (
-        <Animated.View
-          key="message-body"
-          entering={reducedMotion || !motionActive ? undefined : TEXT_ENTERING}
-          style={{ minWidth: 0, flexShrink: 1 }}
-        >
-        {message.status === 'error' ? (
-          <>
-            {interruptedReply.length > 0 && (
-              <RichMessageText
-                text={interruptedReply}
-                layoutFontScale={fontScale}
-                onVersePress={onVersePress ?? noopVersePress}
-              />
-            )}
-            {errorText.length > 0 && (onRetry ? (
-              <Pressable
-                onPress={onRetry}
-                accessibilityRole="button"
-                accessibilityLabel={`Retry. ${errorText}`}
-                style={errorBoxStyle}
-              >
-                <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
-              </Pressable>
-            ) : (
-              <View
-                accessibilityRole="alert"
-                style={errorBoxStyle}
-              >
-                <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
-              </View>
-            ))}
-          </>
-        ) : isComplete && onVersePress ? (
-          // Complete message — rich text with verse pills + blockquotes
-          <>
-            {wasStreamingRef.current ? (
-              <>
-                {stableStreamText.length > 0 && (
+      {isError ? (
+        <>
+          {interruptedReply.length > 0 && (
+            <RichMessageText
+              text={interruptedReply}
+              layoutFontScale={fontScale}
+              onVersePress={onVersePress ?? noopVersePress}
+            />
+          )}
+          <CrisisLineButtons text={interruptedReply} />
+          {errorText.length > 0 && (
+            <View accessibilityRole="alert" style={errorBoxStyle}>
+              <Text key={`error-font-scale-${fontScale}`} style={errorTextStyle}>{errorText}</Text>
+            </View>
+          )}
+          {onRetry && (
+            <Button
+              variant="secondary"
+              shape="pill"
+              label="Try again"
+              accessibilityHint="Asks for this reply again"
+              icon={<ArrowClockwiseIcon weight="regular" />}
+              onPress={onRetry}
+              disabled={retryDisabled}
+              style={retryButtonStyle}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          {isComplete && !wasStreamingRef.current ? (
+            <RichMessageText
+              text={shownContent}
+              layoutFontScale={fontScale}
+              onVersePress={onVersePress ?? noopVersePress}
+            />
+          ) : (
+            <>
+              {stableStreamText.length > 0 && (
+                <RichMessageText
+                  text={stableStreamText}
+                  layoutFontScale={fontScale}
+                  onVersePress={onVersePress ?? noopVersePress}
+                />
+              )}
+              {streamTail.length > 0 && (
+                // The gap matches the block renderer's paragraph spacing.
+                <View style={stableStreamText.length > 0 ? { marginTop: Spacing['4'] } : undefined}>
                   <RichMessageText
-                    text={stableStreamText}
+                    text={streamTail}
                     layoutFontScale={fontScale}
-                    onVersePress={onVersePress}
+                    onVersePress={onVersePress ?? noopVersePress}
                   />
-                )}
-                {streamTail.length > 0 && (
-                  <View style={stableStreamText.length > 0 ? { marginTop: Spacing['3'] } : undefined}>
-                    <RichMessageText
-                      text={streamTail}
-                      layoutFontScale={fontScale}
-                      onVersePress={onVersePress}
-                    />
-                  </View>
-                )}
-              </>
-            ) : (
-              <RichMessageText
-                text={message.content}
-                layoutFontScale={fontScale}
-                onVersePress={onVersePress}
-              />
-            )}
-            {deepLinkCards?.map((dl, i) => (
-              <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
-            ))}
-          </>
-        ) : (
-          // Streaming or pending — completed paragraphs go through the block
-          // renderer (WR-18); only the trailing partial paragraph renders as
-          // lightly-stripped plain text.
-          <>
-            {stableStreamText.length > 0 && (
-              <RichMessageText
-                text={stableStreamText}
-                layoutFontScale={fontScale}
-                onVersePress={onVersePress ?? noopVersePress}
-              />
-            )}
-            {(streamTail.length > 0 || stableStreamText.length === 0) && (
-              // A single Text in a flex-row won't wrap and clips off-screen at
-              // large font scales (FEEL-04); flexShrink lets it wrap within
-              // the content column. marginTop matches the block renderer's
-              // paragraph spacing so the tail sits like the next block.
-              <View
-                style={[
-                  { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
-                  stableStreamText.length > 0 && { marginTop: Spacing['3'] },
-                ]}
-              >
-                <View style={{ flexShrink: 1 }}>
-                  <StreamingText content={streamTail} color={colors.text} fontScale={fontScale} />
                 </View>
-              </View>
-            )}
-          </>
-        )}
-        </Animated.View>
-        )}
+              )}
+            </>
+          )}
+          {isComplete && <CrisisLineButtons text={shownContent} />}
+          {isComplete && onOpenEarlierChat && message.earlierChats && (
+            <EarlierChatLinks chats={message.earlierChats} onOpen={onOpenEarlierChat} />
+          )}
+          {isComplete && deepLinkCards?.map((dl, i) => (
+            <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
+          ))}
+        </>
+      )}
+      </Animated.View>
+      )}
 
-        {isStreaming && !hasMessageBody && (
+      {isStreaming && (isLookingUp || !hasMessageBody) && (
+        isLookingUp ? (
+          <Animated.View
+            key="looking-up"
+            entering={reducedMotion || !motionActive ? undefined : TEXT_ENTERING}
+            style={hasMessageBody ? { marginTop: Spacing['3'] } : undefined}
+          >
+            <Text
+              key={`looking-up-font-scale-${fontScale}`}
+              testID="companion-looking-up"
+              accessibilityLiveRegion="polite"
+              style={{ ...Typography.bodyRelaxed, color: colors.textMuted }}
+            >
+              Looking something up…
+            </Text>
+          </Animated.View>
+        ) : (
           <Text
             key={`pending-font-scale-${fontScale}`}
             testID="companion-pending-ellipsis"
@@ -280,8 +242,8 @@ export function CompanionMessageContent({
           >
             …
           </Text>
-        )}
-      </View>
+        )
+      )}
     </Animated.View>
   );
 }

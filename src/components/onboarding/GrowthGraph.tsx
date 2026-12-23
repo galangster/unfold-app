@@ -8,7 +8,6 @@ import {
   LinearGradient,
   vec,
   Group,
-  Rect,
   Circle,
 } from '@shopify/react-native-skia';
 import {
@@ -18,14 +17,15 @@ import {
   withDelay,
   withRepeat,
   withSequence,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Narrative, Loop, Ease } from '@/constants/animations';
 
 // Page padding plus canvas margins, subtracted from the onboarding column.
 const GRAPH_WIDTH_INSET = Spacing['6'] * 2 + 32;
@@ -120,15 +120,15 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
 
   useEffect(() => {
     // Line reveals over 6000ms — slow, deliberate, let it breathe
-    clipProgress.value = withDelay(animationDelay, withTiming(1, { duration: 6000, easing: Easing.inOut(Easing.cubic) }));
+    clipProgress.value = withDelay(animationDelay, withTiming(1, { duration: Narrative.trace, easing: Ease.loop }));
     // Gradient fill fades in after line completes
-    fillOpacity.value = withDelay(animationDelay + 6000, withTiming(0.15, { duration: 800 }));
+    fillOpacity.value = withDelay(animationDelay + Narrative.trace, withTiming(0.15, { duration: Narrative.linger, easing: Ease.out }));
     // Dot pulse — blink continuously
     if (!reducedMotion) {
       dotPulse.value = withDelay(animationDelay, withRepeat(
         withSequence(
-          withTiming(1, { duration: 600, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0.4, { duration: 600, easing: Easing.inOut(Easing.sin) }),
+          withTiming(1, { duration: Loop.pulse, easing: Ease.loop }),
+          withTiming(0.4, { duration: Loop.pulse, easing: Ease.loop }),
         ),
         -1,
         true,
@@ -146,7 +146,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
           measured data, so it must not read as real growth metrics. */}
       <Text style={{
         ...Typography.cardMeta,
-        color: colors.textHint,
+        color: colors.textMuted,
         marginBottom: Spacing['3'],
         textAlign: 'center',
       }}>
@@ -154,7 +154,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
       </Text>
 
       {/* Canvas */}
-      <View style={{ height: GRAPH_HEIGHT + 40, marginHorizontal: 4 }}>
+      <View style={{ height: GRAPH_HEIGHT + 40, marginHorizontal: Spacing[1] }}>
         <Canvas style={{ width: graphWidth + 24, height: GRAPH_HEIGHT + 24 }}>
         <Group transform={[{ translateX: 12 }, { translateY: 12 }]}>
           {/* Gradient fill under curve (fades in after draw) */}
@@ -163,7 +163,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
               <LinearGradient
                 start={vec(0, 0)}
                 end={vec(0, GRAPH_HEIGHT)}
-                colors={[`${accent}40`, `${accent}00`]}
+                colors={[alpha(accent, 0.25), alpha(accent, 0)]}
               />
             </Path>
           )}
@@ -193,8 +193,8 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
           {LABELS.map((label, i) => (
             <Text key={label} style={{
               fontFamily: FontFamily.ui,
-              fontSize: 11,
-              color: colors.textHint,
+              fontSize: FontSize.xs,
+              color: colors.textMuted,
               width: graphWidth / 3,
               textAlign: i === 0 ? 'left' : i === 2 ? 'right' : 'center',
             }}>

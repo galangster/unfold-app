@@ -15,46 +15,93 @@ export const Duration = {
   slow: 340,
 } as const;
 
-// Easing presets
-export const Ease = {
-  out: Easing.out(Easing.cubic),
-  in: Easing.in(Easing.cubic),
-  inOut: Easing.inOut(Easing.cubic),
+/**
+ * Story pacing (ms) for onboarding, reveals and celebrations, where the motion
+ * is the content. Product UI uses Duration. All of these are skipped or
+ * snapped under reduced motion by the caller.
+ */
+export const Narrative = {
+  settle: 420,
+  reveal: 600,
+  linger: 800,
+  sweep: 1200,
+  hold: 1800,
+  epilogue: 2500,
+  trace: 6000,
 } as const;
+
+/** One half-cycle of a repeating ambient or progress loop (ms). */
+export const Loop = {
+  pulse: 600,
+  breath: 1200,
+  drift: 1800,
+  float: 2800,
+  tide: 4000,
+  /** One turn of the dots while a series is being written. */
+  orbit: 3000,
+} as const;
+
+/** How long something stays before it leaves by itself (ms). */
+export const Hold = {
+  streak: 1700,
+  milestone: 2200,
+  /** Time to undo a delete. */
+  undo: 5000,
+} as const;
+
+/** One step of entrance choreography (ms). */
+export const BEAT_MS = 200;
+
+/** Entrance delay on the shared 200ms rhythm: `beat(3)` starts on the third beat. */
+export const beat = (count: number) => count * BEAT_MS;
+
+/** Short entrance delays (ms), for cascades tighter than one beat and for the gap between list items. */
+export const Delay = {
+  xs: 40,
+  sm: 80,
+  md: 120,
+} as const;
+
+/**
+ * Easing. There is no ease-in: it starts slowly, which is the moment the
+ * reader is watching.
+ */
+export const Ease = {
+  /** Anything that enters, leaves or answers a touch. Most of the move is done early. */
+  out: Easing.bezier(0.23, 1, 0.32, 1),
+  /** Bottom sheets. Matches the iOS sheet curve. */
+  sheet: Easing.bezier(0.32, 0.72, 0, 1),
+  /** Repeating motion that breathes: pulses, shimmers, waveforms. */
+  loop: Easing.inOut(Easing.ease),
+  /** Particles, sparks and rings that coast to a stop. */
+  drift: Easing.out(Easing.quad),
+} as const;
+
+/** `Ease.out` for text drawn by a web page. */
+export const EASE_OUT_CSS = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+/** Lists enter one item after another up to here; the rest come with the last. */
+export const STAGGER_LIMIT = 6;
+
+/** Entrance delay for item `index` of a list. */
+export const stagger = (index: number, step: number = Delay.xs) => Math.min(index, STAGGER_LIMIT) * step;
+
+/** How far a pressed control gives under the finger. */
+export const PRESS_SCALE = 0.97;
 
 // Spring configs — critically-damped only (no bounce)
 export const Spring = {
   press: { damping: 35, stiffness: 300, mass: 0.8 },
   gentle: { damping: 20, stiffness: 100, mass: 1 },
   snappy: { damping: 22, stiffness: 200, mass: 0.6 },
-} as const;
-
-// Stagger delay between list items (ms)
-export const Stagger = {
-  fast: 40,
-  normal: 80,
-  slow: 120,
+  /** A dragged surface returning to rest when the finger lets go. */
+  release: { damping: 30, stiffness: 300, mass: 1, overshootClamping: true },
 } as const;
 
 // Duration-based spring configs — critically-damped only (no bounce)
 export const SpringConfig = {
-  /** Button press, micro-interactions */
-  quick: { duration: 150, dampingRatio: 1 },
   /** Card transitions, standard UI */
   standard: { duration: 280, dampingRatio: 1 },
   /** Sheets, modals, large elements */
   smooth: { duration: 340, dampingRatio: 1 },
-} as const;
-
-// Ambient art timing constants
-export const AmbientTiming = {
-  /** Shader breathing cycle (ms) */
-  breathCycle: 5000,
-  /** Full ring rotation (ms) */
-  ringRotation: 60000,
-  /** Particle float duration range */
-  particleMin: 7000,
-  particleMax: 12000,
-  /** Time loop total (ms) — 10 minutes */
-  timeLoop: 600000,
 } as const;

@@ -5,6 +5,7 @@ import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { GLASS } from '@/constants/today-surfaces';
 import { alpha } from './utils';
+import { Fixed } from '@/constants/colors';
 
 type Props = {
   children: React.ReactNode;
@@ -41,7 +42,7 @@ export function GlassSurface({
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: alpha('#FFFFFF', GLASS.highlightAlpha[mode]),
+    backgroundColor: alpha(Fixed.white, GLASS.highlightAlpha[mode]),
   }), [mode, radius, colors.text, colors.backgroundElevated]);
 
   return (

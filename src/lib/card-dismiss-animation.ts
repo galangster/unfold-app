@@ -1,4 +1,5 @@
-import { LayoutAnimation, Platform, UIManager } from 'react-native';
+import { Platform, UIManager } from 'react-native';
+import { easeLayout } from '@/lib/ease-layout';
 
 let hasEnabledAndroidLayoutAnimation = false;
 
@@ -10,18 +11,5 @@ function enableLayoutAnimationIfNeeded() {
 
 export function animateCardDismiss() {
   enableLayoutAnimationIfNeeded();
-  LayoutAnimation.configureNext({
-    duration: 220,
-    create: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-      property: LayoutAnimation.Properties.opacity,
-    },
-    update: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-    },
-    delete: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-      property: LayoutAnimation.Properties.opacity,
-    },
-  });
+  easeLayout(false);
 }

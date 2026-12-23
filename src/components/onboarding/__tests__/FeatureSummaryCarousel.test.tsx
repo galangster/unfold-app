@@ -15,6 +15,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
 }));
 
+jest.mock('@/lib/theme', () => ({
+  useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }),
+}));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -55,7 +58,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View: native.View },
     FadeIn: animation,
     FadeOut: animation,
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       in: () => 'in',
       inOut: () => 'inOut',

@@ -104,7 +104,7 @@ jest.mock('react-native-reanimated', () => {
     },
     FadeIn: { duration: () => ({ easing: () => ({}) }) },
     FadeOut: { duration: () => ({ easing: () => ({}) }) },
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       in: () => 'in',
       inOut: () => 'inOut',
@@ -122,7 +122,15 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-const { VoiceInputBar } = require('../VoiceInputBar');
+const { VoiceInputBar, voiceLevelFromVolume } = require('../VoiceInputBar');
+
+function barScales(tree: any): number[] {
+  const { StyleSheet, View } = require('react-native');
+  return tree.root
+    .findAll((node: any) => node.type === View)
+    .map((node: any) => StyleSheet.flatten(node.props.style)?.transform?.[0]?.scaleY)
+    .filter((scale: unknown) => typeof scale === 'number');
+}
 
 function dispatchSpeechEvent(eventName: string, event?: any) {
   [...(mockSpeechHandlers[eventName] ?? [])].forEach((handler) => handler(event));
@@ -159,6 +167,19 @@ describe('VoiceInputBar', () => {
     jest.useRealTimers();
   });
 
+  it('names the button in words when asked, and still starts recording', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar named value="" onChangeText={jest.fn()} />);
+    });
+    expect(findPressablesByLabel(tree.root, 'Tap to speak')).toHaveLength(0);
+    await act(async () => {
+      await findPressablesByLabel(tree.root, 'Say it instead')[0].props.onPress();
+    });
+    expect(mockStart).toHaveBeenCalled();
+    await act(async () => tree.unmount());
+  });
+
   it('keeps recording static when Reduce Motion is enabled', async () => {
     let tree: any;
     await act(async () => {
@@ -172,29 +193,98 @@ describe('VoiceInputBar', () => {
     await act(async () => tree.unmount());
   });
 
-  it('stops waveform loops after a live motion preference change without stopping dictation', async () => {
-    mockReducedMotion = false;
-    const onChangeText = jest.fn();
+  it('says why nothing happens when the microphone is off, and offers Settings', async () => {
+    const { Alert, Linking } = jest.requireActual<typeof import('react-native')>('react-native');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    mockRequestPermissionsAsync.mockResolvedValueOnce({ granted: false });
+
     let tree: any;
     await act(async () => {
-      tree = renderer.create(<VoiceInputBar value="" onChangeText={onChangeText} />);
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} />);
     });
     await act(async () => {
       await findPressablesByLabel(tree.root, 'Tap to speak')[0].props.onPress();
     });
-    expect(mockWithRepeat).toHaveBeenCalled();
-    const startedLoops = mockWithRepeat.mock.calls.length;
+
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledTimes(1);
+    alert.mock.calls[0][2]?.find((button) => button.text === 'Open Settings')?.onPress?.();
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    await act(async () => tree.unmount());
+    alert.mockRestore();
+    openSettings.mockRestore();
+  });
+
+  it('keeps listening through a live motion preference change', async () => {
+    mockReducedMotion = false;
+    const onChangeText = jest.fn();
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={onChangeText} autoStart />);
+    });
     const starts = mockStart.mock.calls.length;
-    mockCancelAnimation.mockClear();
     mockReducedMotion = true;
     await act(async () => {
-      tree.update(<VoiceInputBar value="" onChangeText={onChangeText} />);
+      tree.update(<VoiceInputBar value="" onChangeText={onChangeText} autoStart />);
     });
-    expect(mockCancelAnimation).toHaveBeenCalled();
-    expect(mockWithRepeat).toHaveBeenCalledTimes(startedLoops);
+    expect(barScales(tree)).toEqual([0.38, 0.72, 1, 0.55, 0.88]);
     expect(mockStart).toHaveBeenCalledTimes(starts);
     expect(mockStop).not.toHaveBeenCalled();
     await act(async () => tree.unmount());
+  });
+
+  it('rests in silence and rises with the voice', async () => {
+    mockReducedMotion = false;
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
+    });
+    expect(mockStart).toHaveBeenCalledWith(expect.objectContaining({
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+    }));
+    const rest = barScales(tree);
+    expect(new Set(rest).size).toBe(1);
+    expect(mockWithRepeat).not.toHaveBeenCalled();
+
+    await act(async () => {
+      dispatchSpeechEvent('volumechange', { value: 7 });
+      dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Lord' }] });
+    });
+    const loud = barScales(tree);
+    expect(loud[2]).toBeCloseTo(1);
+    loud.forEach((scale: number, i: number) => expect(scale).toBeGreaterThan(rest[i]));
+    await act(async () => tree.unmount());
+  });
+
+  it('shows what is already written before the new words, when asked to', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="Dear God," onChangeText={jest.fn()} autoStart showsValue />);
+    });
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'thank you' }] }));
+    const shown = JSON.stringify(tree.toJSON());
+    expect(shown.indexOf('Dear God, ')).toBeGreaterThan(-1);
+    expect(shown.indexOf('thank you')).toBeGreaterThan(shown.indexOf('Dear God, '));
+    await act(async () => tree.unmount());
+  });
+
+  it('shows the words as they are heard, across pauses', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
+    });
+    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children[1];
+    expect(line()).toBe('Listening…');
+    act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am tired.' }] }));
+    expect(line()).toBe('I am tired.');
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Really' }] }));
+    expect(line()).toBe('I am tired. Really');
+    await act(async () => tree.unmount());
+  });
+
+  it.each([[-2, 0], [1, 0], [4, 0.5], [7, 1], [10, 1], [NaN, 0]])('maps volume %p to level %p', (volume, level) => {
+    expect(voiceLevelFromVolume(volume)).toBeCloseTo(level);
   });
 
   it('does not start recognition when the bar unmounts during the permission prompt (Greptile A11)', async () => {
@@ -329,7 +419,7 @@ describe('VoiceInputBar', () => {
   });
 
   // A journal field can unmount its voice bar inside the flush, for example on a
-  // switch from Free Write to SOAP. The words the reader accepted still arrive.
+  // switch from Free write to SOAP. The words the reader accepted still arrive.
   it('commits an accepted transcript when the bar unmounts before the flush ends', async () => {
     const onChangeText = jest.fn();
     let tree: any;
@@ -510,5 +600,111 @@ describe('VoiceInputBar', () => {
         });
       }
     }
+  });
+
+  describe('when a recording ends without the reader accepting it', () => {
+    async function record(props: Record<string, unknown> = {}) {
+      const onChangeText = jest.fn();
+      const onEnded = jest.fn();
+      let tree: any;
+      await act(async () => {
+        tree = renderer.create(
+          <VoiceInputBar value="" onChangeText={onChangeText} onEnded={onEnded} autoStart {...props} />,
+        );
+      });
+      return { tree, onChangeText, onEnded };
+    }
+
+    it('keeps the words already heard when the recognizer fails, and says it stopped', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am worried about my dad.' }] }));
+      act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'He is' }] }));
+      act(() => dispatchSpeechEvent('error', { error: 'network' }));
+
+      expect(onChangeText).toHaveBeenCalledTimes(1);
+      expect(onChangeText).toHaveBeenCalledWith('I am worried about my dad. He is');
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('stopped');
+      await act(async () => tree.unmount());
+    });
+
+    it('keeps the words at the longest recording, and says why it stopped', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Still talking' }] }));
+      for (let second = 0; second < 60; second += 1) act(() => { jest.advanceTimersByTime(1000); });
+      await act(async () => { jest.advanceTimersByTime(300); });
+      expect(onChangeText).toHaveBeenCalledWith('Still talking');
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('limit');
+      await act(async () => tree.unmount());
+    });
+
+    it('says so when the recognizer fails before any words', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      act(() => dispatchSpeechEvent('error', { error: 'network' }));
+      expect(onChangeText).not.toHaveBeenCalled();
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('failed');
+      await act(async () => tree.unmount());
+    });
+
+    it('says so when nothing was heard', async () => {
+      const { tree, onEnded } = await record();
+      act(() => dispatchSpeechEvent('error', { error: 'no-speech' }));
+      expect(onEnded).toHaveBeenCalledWith('empty');
+      await act(async () => tree.unmount());
+    });
+
+    it('says so when the reader accepts silence', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      await act(async () => {
+        findPressablesByLabel(tree.root, 'Accept voice input')[0].props.onPress();
+        jest.advanceTimersByTime(250);
+      });
+      expect(onChangeText).not.toHaveBeenCalled();
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('empty');
+      await act(async () => tree.unmount());
+    });
+
+    it('adds the words once when an error lands while the accepted words settle', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Thank you' }] }));
+      await act(async () => {
+        findPressablesByLabel(tree.root, 'Accept voice input')[0].props.onPress();
+        dispatchSpeechEvent('error', { error: 'no-speech' });
+        jest.advanceTimersByTime(250);
+      });
+      expect(onChangeText).toHaveBeenCalledTimes(1);
+      expect(onChangeText).toHaveBeenCalledWith('Thank you');
+      expect(onEnded).not.toHaveBeenCalled();
+      await act(async () => tree.unmount());
+    });
+
+    it('reports a failure when the microphone cannot be claimed', async () => {
+      mockAcquireSpeechRecognitionSession.mockReturnValue(null as never);
+      const { tree, onEnded } = await record();
+      expect(onEnded).toHaveBeenCalledWith('failed');
+      await act(async () => tree.unmount());
+    });
+
+    it('reports a failure when the permission request itself fails', async () => {
+      mockRequestPermissionsAsync.mockRejectedValueOnce(new Error('unavailable'));
+      const { tree, onEnded } = await record();
+      expect(mockStart).not.toHaveBeenCalled();
+      expect(onEnded).toHaveBeenCalledWith('failed');
+      await act(async () => tree.unmount());
+    });
+
+    it('stays quiet when the reader cancels', async () => {
+      const onCancel = jest.fn();
+      const { tree, onChangeText, onEnded } = await record({ onCancel });
+      act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'Never mind.' }] }));
+      act(() => findPressablesByLabel(tree.root, 'Cancel voice input')[0].props.onPress());
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onChangeText).not.toHaveBeenCalled();
+      expect(onEnded).not.toHaveBeenCalled();
+      await act(async () => tree.unmount());
+    });
   });
 });

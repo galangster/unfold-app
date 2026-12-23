@@ -1,19 +1,10 @@
 ---
 schemaVersion: 1
 name: Unfold
-status: ratified-record
+status: revised-record
 ratifiedBy: "Nick, 2026-09-28"
-recordedFrom: "origin/main b2be53a42e50, 2026-09-23. The source files are unchanged at f9d8549c8, 2026-09-28."
-sources:
-  "src/constants/colors.ts": "819f805114f8"
-  "src/constants/fonts.ts": "80d63c40aee2"
-  "src/constants/typography.ts": "91188f16545c"
-  "src/constants/spacing.ts": "0694a77c1486"
-  "src/constants/radius.ts": "dfdccd63790d"
-  "src/constants/shadows.ts": "1f033ec2ba4b"
-  "src/lib/store.ts": "0ff5165473dd"
-  "tailwind.config.js": "4f435e17c88a"
-  ".impeccable.md": "f3820e111040"
+revised: "2026-12-23. Token changes made to raise the design system score. Not ratified again yet."
+recordedFrom: "branch design-system-9, 2026-12-23, based on origin/main de245301b527"
 colors:
   dark:
     background: "#0A0A0A"
@@ -25,27 +16,29 @@ colors:
     background: "#FAF7F2"
     backgroundElevated: "#FFFFFF"
     text: "#1C1710"
-    accent: "#866B2F"
+    accent: "#78602B"
     contrastText: "#FAF7F2"
 typography:
   display: "PP Editorial New Light"
   body: "Inter"
-  sizes: [12, 14, 16, 18, 20, 24, 30, 36, 48, 60]
+  sizes: [11, 12, 13, 14, 15, 16, 17, 18, 20, 24, 28, 32, 36, 44, 48, 60, 80, 108]
 spacing:
-  scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 48, 64]
+  scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192]
 radii:
-  scale: [0, 8, 10, 12, 14, 16, 20, 24, 999]
+  scale: [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 999]
 ---
 
 # Unfold Design Context
 
-> This file records the tokens of `origin/main` as they are. It makes no design change.
-> Nick ratified it as a record on 2026-09-28. The named source files remain authoritative.
-> Each source value above is the Git blob ID of the file at the recorded commit.
+> The files in `src/constants` are authoritative. This file explains them.
+> Nick ratified the first version on 2026-09-28. The 2026-12-23 revision adds scale steps,
+> deepens four light accents, and records the shared components and the lint rule.
+> `src/lib/__tests__/design-doc.test.ts` fails when a table here and the code disagree.
 
 ## Overview
 
-Unfold is a React Native app with Expo and NativeWind.
+Unfold is a React Native app with Expo. Styles use the tokens in `src/constants`.
+NativeWind stays in the build, but `tailwind.config.js` carries no theme and `className` is a lint error.
 The design context file `.impeccable.md` gives the personality: warm, sacred, and personal.
 The interface is a calm editorial devotional companion. It is not a dashboard.
 
@@ -70,7 +63,7 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `backgroundElevated` | `#141210` | `#FFFFFF` | Elevated surface |
 | `text` | `#F5F0EB` | `#1C1710` | Body copy. 17.49 to 1 dark, 16.66 to 1 light |
 | `textMuted` | text at alpha 0.6 | text at alpha 0.68 | Readable meta at 12 to 15 px. 6.56 to 1 dark, 5.94 to 1 light |
-| `textSubtle` | text at alpha 0.4 | text at alpha 0.55 | Icons and placeholders only. 3.46 to 1 dark, 3.88 to 1 light |
+| `textSubtle` | text at alpha 0.4 | text at alpha 0.55 | Icons only. Never words. 3.46 to 1 dark, 3.88 to 1 light |
 | `textHint` | text at alpha 0.25 | text at alpha 0.40 | Non-text chrome. 2.04 to 1 dark, 2.52 to 1 light |
 | `inputBackground` | text at alpha 0.05 | text at alpha 0.06 | Input fill |
 | `inputBackgroundFocused` | text at alpha 0.08 | text at alpha 0.09 | Input fill with focus |
@@ -81,25 +74,29 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `borderStrong` | text at alpha 0.28 | text at alpha 0.25 | Strong border |
 | `glassBackground` | text at alpha 0.12 | white at alpha 0.9 | Glass menu fill |
 | `glassBorder` | text at alpha 0.18 | text at alpha 0.08 | Glass menu border |
-| `accent` | `#C8A55C` | `#866B2F` | Warm gold, for minimal use. The light value has 4.73 to 1 on cream |
-| `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 4.73 to 1 light |
+| `fillSubtle` | text at alpha 0.055 | text at alpha 0.045 | Segmented controls, list rows, setting groups |
+| `fillSelected` | text at alpha 0.16 | text at alpha 0.10 | Selected option inside a `fillSubtle` group |
+| `accent` | `#C8A55C` | `#78602B` | Warm gold, for minimal use. The light value has 5.6 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
+| `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 5.6 to 1 light |
 | `success` | `rgba(74, 222, 128, 0.9)` | `rgba(34, 197, 94, 0.9)` | Status |
-| `error` | `rgba(248, 113, 113, 0.9)` | `rgba(204, 25, 38, 0.9)` | Status. The light value has 4.70 to 1 on cream |
+| `error` | `rgba(248, 113, 113, 0.9)` | `rgba(184, 18, 30, 0.95)` | Status. The light value has 5.9 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
 
-The source states each contrast ratio. This record did not measure them again.
+`src/lib/__tests__/accent-contrast.test.ts` measures the text, error and accent ratios.
+`Fixed` in the same file holds colors that do not follow the theme: scrims, ink on photos, red letters.
 
 ### Accent themes
 
-Source: `src/lib/store.ts`, the constant `ACCENT_THEMES`.
+Source: `src/constants/colors.ts`, the constant `ACCENT_THEMES`.
+Each value holds 4.5 to 1 as text on the page, as text on a 15% wash of itself, and as a button fill.
 
 | Theme | Dark | Light |
 | --- | --- | --- |
-| Gold | `#C8A55C` | `#9A7B3C` |
-| Ocean | `#5B9BD5` | `#3A6FA0` |
-| Rose | `#D4828F` | `#A8596A` |
-| Forest | `#6DAF7B` | `#4A8A5A` |
-| Lavender | `#9B8EC4` | `#6A5C9E` |
-| Ember | `#D4895C` | `#A86840` |
+| Gold | `#C8A55C` | `#78602B` |
+| Ocean | `#5B9BD5` | `#366794` |
+| Rose | `#D4828F` | `#934E5D` |
+| Forest | `#6DAF7B` | `#3C6E48` |
+| Lavender | `#9B8EC4` | `#675A9A` |
+| Ember | `#D4895C` | `#8B5635` |
 | Slate | `#7796C5` | `#395D93` |
 
 ## Typography
@@ -117,37 +114,78 @@ The source gives two rules in its comments:
 - The display italic uses the regular face. Nick prefers no serif italics.
 - The interface uses upright text. Journal marks can use a true italic.
 
-Sizes (`FontSize`): 12, 14, 16, 18, 20, 24, 30, 36, 48, 60.
-Line heights (`LineHeight`): tight 1.2, normal 1.5, relaxed 1.7.
+| `FontSize` | Value | `FontSize` | Value |
+| --- | --- | --- | --- |
+| `micro` | 11 | `xl` | 20 |
+| `xs` | 12 | `2xl` | 24 |
+| `footnote` | 13 | `headline` | 28 |
+| `sm` | 14 | `hero` | 32 |
+| `subhead` | 15 | `4xl` | 36 |
+| `base` | 16 | `display` | 44 |
+| `body` | 17 | `5xl` | 48 |
+| `lg` | 18 | `6xl` | 60 |
+| `7xl` | 80 | `8xl` | 108 |
+
+Line heights in points (`Leading`): even steps from 12 to 40, then 48, 56, 96 and 128. Leave the line height out only for a label that stays on one line.
+HTML pages (the reading page, the notes page, the printed book) take their families from `WebFontStack`.
+Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, wider 0.5, label 1.2, ornament 4.
 
 | Preset | Family | Size | Line height | Tracking |
 | --- | --- | --- | --- | --- |
+| `wordmark` | Display | 48 | none | -0.5 |
 | `displayLg` | Display | 32 | 38 | -0.15 |
-| `displayMd` | Display | 21 | 25 | none |
-| `displaySm` | Display | 18 | 22 | none |
-| `bodyLg` | Inter regular | 18 | 27 | none |
+| `screenTitle` | Display | 28 | 36 | none |
+| `sheetTitle` | Display | 20 | 28 | none |
+| `displayMd` | Display | 20 | 28 | none |
 | `bodyMd` | Inter regular | 16 | 24 | none |
-| `bodySm` | Inter regular | 14 | 21 | none |
 | `bodyRelaxed` | Inter regular | 16 | 26 | 0 |
-| `uiLg` | Inter semibold | 16 | 19 | none |
-| `uiMd` | Inter medium | 14 | 17 | none |
-| `uiSm` | Inter regular | 12 | 14 | none |
-| `caption` | Inter regular | 11 | 17 | none |
+| `uiHero` | Inter medium | 17 | 22 | 0.2 |
+| `uiLg` | Inter semibold | 16 | 22 | none |
+| `uiMd` | Inter medium | 14 | 20 | none |
+| `uiSm` | Inter regular | 12 | 16 | none |
+| `caption` | Inter regular | 11 | 16 | none |
 | `sectionHeader` | Inter semibold | 20 | 24 | 0 |
 | `cardMeta` | Inter regular | 12 | 18 | 0 |
-| `onboardingHeadline` | Display | 28 | 37 | -0.15 |
+| `onboardingHeadline` | Display | 28 | 36 | -0.15 |
 
-The source gives three rules in its comments:
+Line heights come from `LINE_HEIGHTS`. The first is for labels, buttons and titles, the last for
+reading. `type-scale.test.ts` holds every screen to this table.
+
+| Type size | Inter line height | Display line height |
+| --- | --- | --- |
+| `micro` | 14, 16 | none |
+| `xs` | 16, 18 | none |
+| `footnote` | 18, 20 | none |
+| `sm` | 20, 22 | none |
+| `subhead` | 22, 24 | none |
+| `base` | 22, 24, 26 | 24 |
+| `body` | 22, 28 | 24 |
+| `lg` | 26, 30 | 24, 28 |
+| `xl` | 24, 30 | 28 |
+| `2xl` | 32 | 30 |
+| `headline` | none | 36 |
+| `hero` | 40 | 38 |
+| `4xl` | none | 40 |
+| `display` | none | 48 |
+| `5xl` | none | 56 |
+| `7xl` | none | 96 |
+| `8xl` | none | 128 |
+
+The rules for type:
 
 - `sectionHeader` uses sentence case. It replaces a label with a rule above a content group.
+- Every label, button and title uses sentence case ("Try again", "Select a day"). Names keep their capitals: Streak Society, Unfold Premium, Old Testament, Privacy Policy.
 - `cardMeta` sits below the card title.
+- `FontSize.micro` (11) is for badges, counts and labels inside a drawing. Anything a reader reads as words is 12 or larger.
 - `onboardingHeadline` is the one scale for each onboarding question.
 
 ## Spacing
 
 Source: `src/constants/spacing.ts`. The base is 8, with half steps.
 
-Scale: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 48, 64.
+Scale: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192.
+Icons (`IconSize`): xs 12, sm 14, md 16, lg 18, xl 20, 2xl 24, 3xl 28, 4xl 32, 5xl 40, 6xl 48, 7xl 64.
+Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything else, none 1.
 
 ## Radius
 
@@ -156,6 +194,9 @@ Source: `src/constants/radius.ts`.
 | Token | Value |
 | --- | --- |
 | `none` | 0 |
+| `bar` | 2 |
+| `xs` | 4 |
+| `tag` | 6 |
 | `sm` | 8 |
 | `chip` | 10 |
 | `md` | 12 |
@@ -167,7 +208,7 @@ Source: `src/constants/radius.ts`.
 
 ## Depth
 
-Source: `src/constants/shadows.ts`. Each shadow is black with an x offset of 0.
+Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x offset (4).
 
 | Tier | Offset y | Opacity | Radius | Android elevation |
 | --- | --- | --- | --- | --- |
@@ -175,31 +216,82 @@ Source: `src/constants/shadows.ts`. Each shadow is black with an x offset of 0.
 | `md` | 2 | 0.08 | 10 | 3 |
 | `lg` | 4 | 0.12 | 16 | 6 |
 | `sheet` | -4 | 0.12 | 20 | 24 |
+| `drawer` | 0 | 0.18 | 12 | 12 |
+
+Screens never use `Shadow` directly. `elevated(tier, isDark)` gives the shadow in light mode and a thin
+light edge in dark mode, where a shadow cannot be seen. The lint rule rejects the rest.
 
 In the dark theme, a surface styled with `elevated` takes a border in place of a shadow.
 The border is 1 px of warm white at alpha 0.09. The tiers `lg` and `sheet` use alpha 0.14.
 The function `elevated` applies the correct treatment for the theme.
-The source keeps accent glows separate from depth. It names the home hero and the paywall action as examples.
+Accent glows are separate from depth: `Glow.action`, `Glow.card`, `Glow.strong` and `Glow.halo`.
 
 ## Motion
 
-The file `src/constants/animations.ts` exists. This record does not cover it.
+Source: `src/constants/animations.ts`.
 
-## Differences between sources
-
-This record states each difference. It does not resolve them.
-
-| Subject | First source | Second source |
+| Token | Values (ms) | Use |
 | --- | --- | --- |
-| Light gold accent | `#866B2F` in `colors.ts` | `#9A7B3C` in `ACCENT_THEMES` |
-| Color set | Warm cream text `#F5F0EB` in `colors.ts` | Pure white text `#FFFFFF` in the `unfold` colors of `tailwind.config.js` |
-| Hint alpha, dark theme | 0.25 in `colors.ts` | 0.3 in `tailwind.config.js` |
-| Font sizes | 12 to 60 in `FontSize` | 10 to 80 in `tailwind.config.js`, with different values at each step |
-| Preset sizes | `FontSize` has no step at 11, 21, 28, or 32 | The presets `caption`, `displayMd`, `onboardingHeadline`, and `displayLg` use those sizes |
+| `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
+| `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
+| `Hold` | streak 1700, milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
+| `beat(n)` | n x 200 | Entrance choreography |
+| `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
+| `stagger(i, step)` | i x step, up to 6 items | List items that enter one after another |
 
-One search found 544 uses of the `FontSize` and `Typography` constants in `app` and `src`.
-The same search found no `className` that uses a Tailwind size or an `unfold` color.
-The search used one pattern, so it can miss a use.
+| Curve | Use |
+| --- | --- |
+| `Ease.out` | Anything that enters, leaves or answers a touch |
+| `Ease.sheet` | Bottom sheets sliding in |
+| `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
+| `Ease.drift` | Particles, sparks and rings that coast to a stop |
+
+Every timed animation names its curve; the library's own is never used. `easeLayout()` is the one exception: the system draws those layout changes, on its ease-out.
+Nothing with words in it is faded to say it can't be used: the words turn `textMuted`. `DISABLED_OPACITY` is for swatches and icons.
+There is no ease-in. It starts slowly, which is the moment the reader is watching.
+A pressed control shrinks to `PRESS_SCALE` (0.97) on touch down.
+Content does not wait on an entrance: outside onboarding and celebrations, delays stay within `Delay`.
+The outside bar for design and motion is a separate 15-row standard, held with the project's notes.
+
+`Spring` and `SpringConfig` do not overshoot. `Spring.release` returns a dragged surface to rest.
+Each caller must snap or skip the motion when the reader asks for reduced motion.
+
+## Shared components
+
+Source: `src/components/ui`.
+
+| Component | Use |
+| --- | --- |
+| `Button` | Filled actions. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls. Until it can be used it is gray with readable words, never faded. Four stay their own: the paywall's lit action, `RecoveryButton` (it works when the theme can't load), the answer that could not be saved in `CheckInSheet` (its width holds while the label changes) and round icon buttons |
+| `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
+| `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out, such as Skip or Not now: it turns gray, so it never competes with the main action |
+| `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
+| `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
+| `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
+| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control in its title row |
+| `SegmentButton` | One of a few settings side by side, such as theme or translation |
+| `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
+| `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
+| `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
+| `Sheet` | A bottom sheet with standard layout |
+| `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |
+| `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
+| `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
+| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
+| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. Full-width rows, tabs and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
+
+`Input` takes `invalid` for a field that failed.
+Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors.
+
+## Enforcement
+
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes and press fades. A color counts anywhere: under any key, in a gradient, or in CSS text.
+  It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
+- `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
+- `design-doc.test.ts` holds the tables in this file to the code.
+- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`.
 
 ## Not defined
 

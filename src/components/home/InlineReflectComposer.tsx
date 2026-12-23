@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { AppState, View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { createAutosaveController } from '@/lib/autosave-controller';
+import { createAutosaveController, shouldFlushAutosaveOnAppState } from '@/lib/autosave-controller';
 import { reflectionComposerPlaceholder } from '@/constants/daily-copy';
+import { flushUnfoldStorePersist } from '@/lib/store';
 import { copyVariationFor } from '@/lib/copy-variation';
 import {
   captureSyncSession,
@@ -61,6 +64,9 @@ export function InlineReflectComposer({
   const [text, setText] = useState(initialDraft);
   const [inputHeight, setInputHeight] = useState(MIN_HEIGHT);
   const [isFocused, setIsFocused] = useState(false);
+  // Once shown the line stays, so nothing below moves as the field loses focus.
+  const [showSaveLine, setShowSaveLine] = useState(false);
+  const [savedText, setSavedText] = useState<string | null>(null);
   // A different prompt each day, stable while the card is on screen.
   const [placeholder] = useState(() => reflectionComposerPlaceholder(copyVariationFor(new Date())));
 
@@ -79,6 +85,7 @@ export function InlineReflectComposer({
           if (textRef.current === savedRef.current) return;
           savedRef.current = textRef.current;
           onSaveDraftRef.current(textRef.current);
+          setSavedText(textRef.current);
         },
       }),
     [syncSession],
@@ -86,6 +93,16 @@ export function InlineReflectComposer({
 
   // Flush pending text on unmount (tab switch, state change) so nothing is lost.
   useEffect(() => () => { autosave.flush(); }, [autosave]);
+
+  // iOS can stop the app soon after it leaves the screen, before the timer runs.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (!shouldFlushAutosaveOnAppState(nextState)) return;
+      // The store's own flush ran before this one, so write these words out too.
+      if (autosave.flush()) flushUnfoldStorePersist();
+    });
+    return () => subscription.remove();
+  }, [autosave]);
 
   useEffect(() => {
     if (screenFocused) return;
@@ -101,6 +118,7 @@ export function InlineReflectComposer({
 
   const handleFocus = useCallback(() => {
     setIsFocused(true);
+    setShowSaveLine(true);
     onFocus?.();
   }, [onFocus]);
 
@@ -109,6 +127,8 @@ export function InlineReflectComposer({
     autosave.flush();
     onBlur?.();
   }, [autosave, onBlur]);
+
+  const isSaved = savedText !== null && savedText === text && text.trim().length > 0;
 
   const fullLinkLabel = reflectionStatus === 'started'
     ? 'Finish your reflection'
@@ -144,11 +164,21 @@ export function InlineReflectComposer({
           ]}
         />
       </GlassSurface>
+      {showSaveLine && (
+        <Text
+          testID="home-reflect-save-line"
+          accessibilityLiveRegion="polite"
+          style={[styles.saveLine, { color: colors.textMuted }]}
+        >
+          {isSaved ? 'Saved to Journal' : 'Saves to your Journal as you write'}
+        </Text>
+      )}
+      <CrisisHelp words={text} />
       <View style={styles.linksRow}>
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={onOpenFull}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={styles.link}
           accessibilityRole="button"
           accessibilityLabel={fullLinkLabel}
           accessibilityHint="Opens the full journal with guided questions and prayer"
@@ -159,9 +189,9 @@ export function InlineReflectComposer({
         </TouchableOpacity>
         {onReadAgain && (
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={onReadAgain}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.link}
             accessibilityRole="button"
             accessibilityLabel="Read today's devotional again"
           >
@@ -178,19 +208,28 @@ export function InlineReflectComposer({
 const styles = StyleSheet.create({
   input: {
     paddingHorizontal: Spacing['4'],
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingTop: Spacing['3.5'],
+    paddingBottom: Spacing['3.5'],
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlignVertical: 'top',
   },
   linksRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: Spacing['3'],
-    minHeight: 24,
+    gap: Spacing['4'],
+  },
+  // A full touch target that keeps the text where it was.
+  link: {
+    minHeight: Spacing[11],
+    justifyContent: 'center',
+    flexShrink: 1,
+  },
+  saveLine: {
+    ...Typography.cardMeta,
+    marginTop: Spacing['2'],
   },
   fullLink: {
     fontFamily: FontFamily.uiMedium,

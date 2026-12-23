@@ -82,7 +82,7 @@ jest.mock('@react-native-community/slider', () => {
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'Animated.View' },
-  Easing: {
+  Easing: { bezier: () => (value: number) => value,
     out: jest.fn((value) => value),
     in: jest.fn((value) => value),
     inOut: jest.fn((value) => value),
@@ -103,7 +103,7 @@ jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   const makePan = () => {
     const gesture: Record<string, jest.Mock> = {};
-    ['activeOffsetY', 'failOffsetX', 'onUpdate', 'onEnd'].forEach((name) => {
+    ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd'].forEach((name) => {
       gesture[name] = jest.fn(() => gesture);
     });
     return gesture;
@@ -161,8 +161,7 @@ describe('DevotionalReaderPreferencesSheet', () => {
     const tree = renderSheet();
     const content = JSON.stringify(tree.toJSON());
 
-    // Visible "Reader preferences" title + close X were removed (dismissal is
-    // swipe-down/backdrop); the sheet keeps its accessible name.
+    // The sheet keeps its own accessible name beside the visible title.
     expect(content).toContain('Devotional reader preferences');
     expect(content).toContain('Appearance');
     expect(content).toContain('Theme');
@@ -178,7 +177,7 @@ describe('DevotionalReaderPreferencesSheet', () => {
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Use light theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Use large text size' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
       tree.root.findByProps({ testID: 'reader-brightness-slider' }).props.onValueChange(0.72);
       tree.root.findByProps({ accessibilityLabel: 'Reset reader brightness to system level' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Garamond reading font' }).props.onPress();

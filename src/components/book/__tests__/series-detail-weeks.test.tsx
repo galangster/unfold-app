@@ -18,7 +18,7 @@ jest.mock('react-native-reanimated', () => ({
   useSharedValue: (value: unknown) => ({ value }),
   withTiming: (value: unknown) => value,
   interpolate: () => 0,
-  Easing: { out: () => undefined, in: () => undefined, inOut: () => undefined },
+  Easing: { bezier: () => (value: number) => value, out: () => undefined, in: () => undefined, inOut: () => undefined },
 }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
 jest.mock('react-native-svg', () => ({

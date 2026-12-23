@@ -40,8 +40,8 @@ export function useReadingFont() {
       // Keep non-body fonts the same
       display: FontFamily.display,
       displayItalic: FontFamily.displayItalic,
-      mono: FontFamily.mono,
-      monoMedium: FontFamily.monoMedium,
+      mono: FontFamily.ui,
+      monoMedium: FontFamily.uiMedium,
       ui: FontFamily.ui,
       uiMedium: FontFamily.uiMedium,
       uiSemiBold: FontFamily.uiSemiBold,

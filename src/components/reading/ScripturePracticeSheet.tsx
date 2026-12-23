@@ -5,7 +5,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -16,9 +15,10 @@ import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layo
 import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { selectedAccentSurface } from '@/constants/contrast';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
@@ -39,6 +39,9 @@ import {
 } from '@/lib/scripture-practice';
 import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
@@ -291,6 +294,7 @@ export function ScripturePracticeSheet({
         adaptiveSafeGutterStyle(insets.left, insets.right),
       ]}
       testID="scripture-practice-sheet"
+      onAccessibilityEscape={onClose}
     >
       {/* Refresh native text bounds after Dynamic Type changes. Session state stays above this boundary. */}
       <KeyboardAvoidingView
@@ -299,27 +303,27 @@ export function ScripturePracticeSheet({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[clusterFrameStyle, styles.header, { paddingTop: Math.max(insets.top, Spacing['3']) }]}>
-          <TouchableOpacity
+          <PressScale
             onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel={onIntro ? 'Close practice' : 'Back'}
             testID="scripture-practice-back"
             style={styles.iconButton}
           >
-            <CaretLeftIcon size={22} color={colors.text} weight="light" />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+          </PressScale>
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
           </Text>
-          <TouchableOpacity
+          <PressScale
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Close practice and return to the reading"
             testID="scripture-practice-close"
             style={styles.iconButton}
           >
-            <XIcon size={20} color={colors.text} weight="light" />
-          </TouchableOpacity>
+            <XIcon size={IconSize.xl} color={colors.text} weight="light" />
+          </PressScale>
         </View>
 
         <ScrollView
@@ -395,17 +399,15 @@ export function ScripturePracticeSheet({
             <View style={styles.pickerBlock}>
               {showSampleReadings ? (
                 <View style={styles.block}>
-                  <TouchableOpacity
-                    onPress={onOpenSamples}
-                    accessibilityRole="button"
+                  <Button
+                    size="lg"
+                    shape="pill"
+                    haptic={false}
+                    label="Explore sample readings"
                     accessibilityLabel="Explore sample readings. Does not change this day."
+                    onPress={onOpenSamples}
                     testID="scripture-practice-qa-method-readings"
-                    style={[styles.primaryAction, { backgroundColor: colors.accent }]}
-                  >
-                    <Text style={[styles.primaryActionLabel, { color: colors.background }]}>
-                      Explore sample readings
-                    </Text>
-                  </TouchableOpacity>
+                  />
                   <Text style={[styles.pickerHint, { color: colors.textMuted }]}>
                     Does not change this day.
                   </Text>
@@ -473,17 +475,16 @@ export function ScripturePracticeSheet({
               Skip
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onIntro && session.readingMode == null ? () => chooseReading('physical') : goNext}
-            accessibilityRole="button"
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            label={!onIntro && stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
             accessibilityLabel={onIntro ? 'Continue to the practice' : stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
+            onPress={onIntro && session.readingMode == null ? () => chooseReading('physical') : goNext}
             testID="scripture-practice-continue"
-            style={[styles.footerPrimary, { backgroundColor: colors.accent }]}
-          >
-            <Text style={[styles.footerPrimaryLabel, { color: colors.background }]}>
-              {onIntro ? 'Continue' : stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
-            </Text>
-          </TouchableOpacity>
+            style={styles.footerPrimary}
+          />
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -525,27 +526,25 @@ function IntroBody({
         hidden={false}
         testID="scripture-practice-passage"
       />
-      <TouchableOpacity
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        icon={<BookOpenIcon weight="light" />}
+        label="Read in Bible"
         onPress={onReadInBible ?? undefined}
         disabled={!onReadInBible}
-        accessibilityState={{ disabled: !onReadInBible }}
-        accessibilityRole="button"
-        accessibilityLabel="Read in Bible"
         testID="scripture-practice-read-in-bible"
-        style={[styles.primaryAction, { backgroundColor: colors.accent, opacity: onReadInBible ? 1 : 0.5 }]}
-      >
-        <BookOpenIcon size={18} color={colors.background} weight="light" />
-        <Text style={[styles.primaryActionLabel, { color: colors.background }]}>Read in Bible</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
+      />
+      <Button
+        variant="secondary"
+        size="lg"
+        shape="pill"
+        haptic={false}
+        label="I have my Bible"
         onPress={onPhysicalBible}
-        accessibilityRole="button"
-        accessibilityLabel="I have my Bible"
         testID="scripture-practice-physical"
-        style={[styles.secondaryAction, { borderColor: colors.borderStrong }]}
-      >
-        <Text style={[styles.secondaryActionLabel, { color: colors.text }]}>I have my Bible</Text>
-      </TouchableOpacity>
+      />
       {onReadChapter && chapterReference ? (
         <TouchableOpacity
           onPress={onReadChapter}
@@ -612,7 +611,7 @@ function StepBody({
       <Text style={[styles.stepCount, { color: colors.textMuted }]}>
         {`${stepIndex + 1} of ${stepCount}`}
       </Text>
-      <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
+      <Text accessibilityRole="header" style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
       <Text style={[styles.prompt, { color: colors.textMuted }]}>{step.prompt}</Text>
 
       {manuscript ? (
@@ -677,7 +676,7 @@ function StepBody({
           {step.choices.map((choice) => {
             const selected = (answers[choiceKey] ?? '').split('\u001f').filter(Boolean).includes(choice);
             return (
-              <TouchableOpacity
+              <PressScale
                 key={choice}
                 onPress={() => {
                   const current = (answers[choiceKey] ?? '').split('\u001f').filter(Boolean);
@@ -693,12 +692,12 @@ function StepBody({
                   styles.choice,
                   {
                     borderColor: selected ? colors.accent : colors.border,
-                    backgroundColor: selected ? colors.inputBackgroundFocused : colors.inputBackground,
+                    backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                   },
                 ]}
               >
-                <Text style={[styles.choiceLabel, { color: colors.text }]}>{choice}</Text>
-              </TouchableOpacity>
+                <Text style={[styles.choiceLabel, { color: selected ? colors.accent : colors.text }]}>{choice}</Text>
+              </PressScale>
             );
           })}
         </View>
@@ -757,7 +756,7 @@ function CompareBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID="scripture-practice-compare-loading">
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
       </View>
     );
   }
@@ -818,7 +817,7 @@ function PassageBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID={testID}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
       </View>
     );
   }
@@ -850,24 +849,15 @@ function AnswerField({
   return (
     <View style={styles.field}>
       <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</Text>
-      <TextInput
+      <Input
         value={value}
         onChangeText={onChange}
         placeholder={label}
-        placeholderTextColor={colors.textHint}
         multiline
         maxLength={ANSWER_LIMIT}
-        textAlignVertical="top"
         testID="scripture-practice-input"
         accessibilityLabel={label}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-            backgroundColor: colors.inputBackground,
-            borderColor: colors.border,
-          },
-        ]}
+        containerStyle={{ minHeight: 88 }}
       />
     </View>
   );
@@ -889,9 +879,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 28,
+    ...Typography.sheetTitle,
     textAlign: 'center',
   },
   iconButton: {
@@ -906,16 +894,16 @@ const styles = StyleSheet.create({
   },
   reference: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: FontSize.base,
+    lineHeight: Leading[22],
   },
   block: {
     gap: Spacing['3'],
   },
   intro: {
     fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
   },
   prompt: {
     ...Typography.bodyMd,
@@ -925,44 +913,19 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
   },
   verse: {
     fontFamily: FontFamily.body,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[30],
   },
   unavailable: {
     ...Typography.bodyMd,
   },
   deviceNote: {
-    ...Typography.caption,
-  },
-  primaryAction: {
-    minHeight: 44,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  primaryActionLabel: {
-    ...Typography.uiLg,
-  },
-  secondaryAction: {
-    minHeight: 44,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionLabel: {
-    ...Typography.uiLg,
+    ...Typography.uiSm,
   },
   textAction: {
     minHeight: 44,
@@ -976,16 +939,6 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...Typography.uiMd,
-  },
-  input: {
-    minHeight: 120,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    fontFamily: FontFamily.body,
-    fontSize: 16,
-    lineHeight: 24,
   },
   choices: {
     gap: Spacing['2'],
@@ -1057,16 +1010,5 @@ const styles = StyleSheet.create({
   footerGhostLabel: {
     ...Typography.uiLg,
   },
-  footerPrimary: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['4'],
-  },
-  footerPrimaryLabel: {
-    ...Typography.uiLg,
-    textAlign: 'center',
-  },
+  footerPrimary: { flex: 1 },
 });

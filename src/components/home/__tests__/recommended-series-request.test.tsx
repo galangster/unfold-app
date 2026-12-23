@@ -19,6 +19,7 @@ afterEach(async () => {
 
 const mockStorage = new Map<string, string>();
 const mockUpdateUser = jest.fn();
+let mockDevotionals: { themeCategory?: string }[] = [];
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 const mockTrackPickStart = jest.fn();
@@ -48,6 +49,7 @@ jest.mock('@/lib/sync-ids', () => ({
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: unknown) => unknown) => selector({
     user: { aboutMe: 'qa-today-profile' },
+    devotionals: mockDevotionals,
     updateUser: mockUpdateUser,
   }),
 }));
@@ -83,7 +85,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View },
     FadeIn: animation,
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       out: () => 'out',
       in: () => 'in',
@@ -406,7 +408,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
       variant: 'completion',
       renderFallback: () => (
         <TouchableOpacity accessibilityLabel="Create a new devotional series" onPress={onCreateNew}>
-          <Text>Create Series</Text>
+          <Text>Create series</Text>
         </TouchableOpacity>
       ),
     });
@@ -415,11 +417,52 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     });
 
     const texts = renderedTexts(tree);
-    expect(texts.filter((text) => text === 'Create Series')).toHaveLength(1);
+    expect(texts.filter((text) => text === 'Create series')).toHaveLength(1);
     expect(texts).not.toContain('Create your own series');
     expect(texts).not.toContain('Finding your next thread.');
     act(() => tree.root.findByProps({ accessibilityLabel: 'Create a new devotional series' }).props.onPress());
     expect(onCreateNew).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when an empty Today cannot load its recommendation', () => {
+    const mountOffline = async (props = {}) => {
+      mockIsQaToolsEnabled.mockReturnValue(false);
+      mockFetch.mockRejectedValue(new Error('offline'));
+      const tree = await mount({ variant: 'empty', ...props });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      return tree;
+    };
+    const idea = (tree: ReturnType<typeof renderer.create>, name: string) =>
+      tree.root.findAll((node: { props: { accessibilityLabel?: string; onPress?: unknown } }) =>
+        !!node.props.onPress && !!node.props.accessibilityLabel?.startsWith(`${name}, 7 days`));
+
+    afterEach(() => { mockDevotionals = []; });
+
+    it('offers two of its own themes and starts one like a recommendation', async () => {
+      const tree = await mountOffline();
+      expect(idea(tree, 'Trust').length).toBeGreaterThan(0);
+      act(() => idea(tree, 'Rest')[0].props.onPress());
+      expect(mockUpdateUser).toHaveBeenCalledWith({
+        selectedTheme: 'rest', selectedType: 'personal', selectedStudySubject: undefined, devotionalLength: 7,
+      });
+      expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/life-update', params: { next: 'series' } });
+    });
+
+    it('leaves out themes the reader has already had', async () => {
+      mockDevotionals = [{ themeCategory: 'rest' }];
+      const tree = await mountOffline();
+      expect(idea(tree, 'Rest')).toHaveLength(0);
+      expect(idea(tree, 'Hope').length).toBeGreaterThan(0);
+    });
+
+    it('asks the creation gate first', async () => {
+      mockUpdateUser.mockClear();
+      const tree = await mountOffline({ gateCreation: () => false });
+      act(() => idea(tree, 'Rest')[0].props.onPress());
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+    });
   });
 
   it('skips the recommendation fetch when storedPick is present', async () => {

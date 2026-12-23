@@ -1,16 +1,17 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { BookBookmarkIcon, WifiHighIcon, WarningCircleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { BookBookmarkIcon, WarningCircleIcon } from '@/components/icons';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { Button } from '@/components/ui/Button';
 
-const GENERIC_DOWNLOAD_ERROR = "Something went wrong. Please try again.";
+const GENERIC_DOWNLOAD_ERROR = "The download didn't finish. Please try again.";
 
 /**
  * Map a raw download error (a thrown Error's message, straight from the
@@ -71,38 +72,23 @@ export function DownloadBibleSheet({
   onDownload,
 }: DownloadBibleSheetProps) {
   const reducedMotion = useReducedMotion();
-  const accentInk = accentFillInk(colors.accent, colors.contrastText ?? colors.background);
 
   if (!visible) return null;
+  // A retry in progress shows the setup words again, not the last failure.
+  const failed = Boolean(error) && !isDownloading;
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
       <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)} style={styles.content}>
-        <BookBookmarkIcon size={56} color={colors.accent} weight="light" />
+        <EmptyState
+          icon={failed ? WarningCircleIcon : BookBookmarkIcon}
+          title={failed ? 'Your Bible isn’t ready yet' : 'Set up your Bible'}
+          message={failed ? mapBibleDownloadError(error) : 'Download it once, then read anywhere, even without a connection.'}
+        />
 
-        <Text style={[styles.title, { color: colors.text, fontFamily: FontFamily.uiSemiBold }]}>
-          Set up your Bible
+        <Text style={[styles.sizeText, { color: colors.textMuted }]}>
+          About 14 MB. Includes the Berean Standard Bible and the King James Version.
         </Text>
-
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          Download the Bible for offline reading. This only happens once.
-        </Text>
-
-        <View style={styles.sizeRow}>
-          <WifiHighIcon size={14} color={colors.textMuted} weight="light" />
-          <Text style={[styles.sizeText, { color: colors.textMuted }]}>
-            ~14 MB — BSB + KJV translations
-          </Text>
-        </View>
-
-        {error && (
-          <View style={styles.errorRow}>
-            <WarningCircleIcon size={16} color={colors.error} weight="light" />
-            <Text style={[styles.errorText, { color: colors.error }]}>
-              {mapBibleDownloadError(error)}
-            </Text>
-          </View>
-        )}
 
         {isDownloading ? (
           <View style={styles.progressContainer}>
@@ -131,17 +117,14 @@ export function DownloadBibleSheet({
             </Text>
           </View>
         ) : (
-          <TouchableOpacity
-            onPress={onDownload}
-            style={[styles.downloadButton, { backgroundColor: colors.accent }]}
-            activeOpacity={0.7}
+          <Button
+            size="lg"
+            haptic={false}
+            label={error ? 'Try again' : 'Download'}
             accessibilityLabel={error ? 'Try again' : 'Download Bible'}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.downloadButtonText, { fontFamily: FontFamily.uiMedium, color: accentInk }]}>
-              {error ? 'Try again' : 'Download'}
-            </Text>
-          </TouchableOpacity>
+            onPress={onDownload}
+            style={styles.downloadButton}
+          />
         )}
       </Animated.View>
     </ScrollView>
@@ -151,7 +134,7 @@ export function DownloadBibleSheet({
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    paddingVertical: 24,
+    paddingVertical: Spacing[6],
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing['10'],
@@ -160,38 +143,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['3'],
   },
-  title: {
-    textAlign: 'center',
-    fontSize: FontSize['2xl'],
-    marginTop: Spacing['2'],
-  },
-  subtitle: {
-    fontFamily: FontFamily.ui,
-    fontSize: 15,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  sizeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
   sizeText: {
-    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-  },
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  errorText: {
-    flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
   },
   progressContainer: {
     width: '100%',
@@ -202,25 +158,17 @@ const styles = StyleSheet.create({
   progressBar: {
     width: '100%',
     height: 6,
-    borderRadius: 3,
+    borderRadius: Radius.full,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: Radius.xs,
   },
   progressText: {
-    fontFamily: FontFamily.mono,
-    fontSize: 13,
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.footnote,
     fontVariant: ['tabular-nums'],
   },
-  downloadButton: {
-    paddingHorizontal: Spacing['8'],
-    paddingVertical: 14,
-    borderRadius: Radius.card,
-    marginTop: Spacing['4'],
-  },
-  downloadButtonText: {
-    fontSize: FontSize.base,
-  },
+  downloadButton: { marginTop: Spacing[4] },
 });

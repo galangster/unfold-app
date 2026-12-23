@@ -1,3 +1,4 @@
+import { Spacing } from '@/constants/spacing';
 /**
  * Warm-pearl Companion geometry. Ported from the approved Experience Studio
  * face. Arrow and hat stay omitted. Halo is an Unfold addition.
@@ -20,14 +21,7 @@ export const COMPANION_EXPRESSIONS = [
 
 export type CompanionExpression = (typeof COMPANION_EXPRESSIONS)[number];
 
-export const PEARL = {
-  lit: '#FFF9F0',
-  mid: '#E6D7C2',
-  dark: '#9C866D',
-  eye: '#493D32',
-  eyeDeep: '#211B17',
-  halo: '#D0AA5F',
-} as const;
+export { PEARL } from '@/constants/palettes';
 
 /** Approved morph: whole character becomes three equal spheres. */
 export const COMPANION_MORPH_MS = 520;
@@ -305,7 +299,7 @@ const STATES = {
     lean: 0.3,
     lid: 0,
     squint: 0,
-    gap: 8.6,
+    gap: Spacing[2],
     asym: 0.24,
     gazeY: -0.08,
     lidAsym: 0,
@@ -318,7 +312,7 @@ const STATES = {
     lean: 0.18,
     lid: 0.06,
     squint: 0.1,
-    gap: 7.4,
+    gap: Spacing[2],
     asym: 0.12,
     gazeY: 0.04,
     lidAsym: 0.04,
@@ -331,7 +325,7 @@ const STATES = {
     lean: 0,
     lid: 0,
     squint: 0.28,
-    gap: 8.8,
+    gap: Spacing[2],
     asym: 0,
     gazeY: 0.05,
     lidAsym: 0,
@@ -344,7 +338,7 @@ const STATES = {
     lean: 0.1,
     lid: 0,
     squint: 0.04,
-    gap: 9.0,
+    gap: Spacing['2.5'],
     asym: 0,
     gazeY: -0.1,
     lidAsym: 0,

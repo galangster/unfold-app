@@ -5,8 +5,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui/utils/alpha';
 import { HERO_GROUND } from '@/constants/today-surfaces';
+import { Fixed } from '@/constants/colors';
 
-const MASK_COLORS = ['transparent', 'black', 'black', 'transparent'] as const;
+const MASK_COLORS = ['transparent', Fixed.black, Fixed.black, 'transparent'] as const;
 const GROUND_LOCATIONS = [0, HERO_GROUND.midStop, HERO_GROUND.endStop] as const;
 
 type Props = {

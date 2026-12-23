@@ -6,7 +6,7 @@ const src = fs.readFileSync(
   'utf8',
 );
 
-const dismissStart = src.indexOf('<TouchableOpacity accessible={false} activeOpacity={1}');
+const dismissStart = src.indexOf('<TouchableOpacity accessible={false} activeOpacity={PressOpacity.none}');
 const dismissEnd = src.lastIndexOf('</TouchableOpacity>');
 
 describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
@@ -20,12 +20,13 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
   it('leaves Close, Save, input, mode, voice, and prayer controls independently labeled', () => {
     const composer = src.slice(dismissStart, dismissEnd);
     expect(composer).toContain('accessibilityLabel="Close journal"');
-    expect(composer).toContain('accessibilityLabel="Save journal entry"');
+    expect(composer).toContain('accessibilityLabel="Done"');
     expect(composer).toContain('accessibilityLabel="Journal entry"');
-    expect(composer).toContain("label: 'Free Write'");
-    expect(composer).toContain("label: 'SOAP'");
+    expect(composer).toContain('<SegmentTabs tabs={MODE_TABS}');
+    expect(src).toContain("label: 'Free write'");
+    expect(src).toContain("label: 'SOAP'");
     expect(composer).toContain('<VoiceInputBar');
-    expect(composer).toContain('accessibilityLabel="Add prayer"');
+    expect(composer).toContain('label="Add prayer"');
     expect(composer).toContain('accessibilityLabel="New prayer request"');
     expect(composer).toContain('accessibilityRole="checkbox"');
     expect(composer).toContain('accessibilityState={{ checked: prayer.isAnswered }}');

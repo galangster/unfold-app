@@ -24,7 +24,6 @@ import {
   foregroundStyle,
   frame,
   padding,
-  background,
   containerBackground,
   lineLimit,
   truncationMode,
@@ -70,22 +69,22 @@ const StreakWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // System-appearance palette. Dark = original shipped values; light mirrors
-  // src/constants/colors.ts LightColors (keep in sync by hand — module-scope
-  // imports are unavailable inside 'widget' functions). Unknown scheme → dark.
+  // src/constants/colors.ts LightColors (module-scope imports are unavailable
+  // inside 'widget' functions; design-token-mirrors.test.ts pins the values). Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
         bg: '#FAF7F2',
         text: '#1C1710',
         textMuted: 'rgba(28,23,16,0.68)',
-        textSubtle: 'rgba(28,23,16,0.55)',
-        accent: '#866B2F',
+        caption: 'rgba(28,23,16,0.62)',
+        accent: '#78602B',
       }
     : {
         bg: '#0A0A0A',
         text: '#F5F0EB',
         textMuted: 'rgba(245,240,235,0.6)',
-        textSubtle: 'rgba(245,240,235,0.5)',
+        caption: 'rgba(245,240,235,0.5)',
         accent: '#C8A55C',
       };
 
@@ -112,7 +111,7 @@ const StreakWidget = (
           />
           <Text
             modifiers={[
-              font({ family: F.display, size: 22 }),
+              font({ family: F.display, size: 20 }),
               foregroundStyle({ type: 'hierarchical', style: 'primary' }),
               kerning(-0.5),
               lineLimit(1),
@@ -163,7 +162,7 @@ const StreakWidget = (
 
         <Text
           modifiers={[
-            font({ family: F.display, size: 40 }),
+            font({ family: F.display, size: 36 }),
             foregroundStyle(c.text),
             kerning(-1),
           ]}
@@ -190,7 +189,7 @@ const StreakWidget = (
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle(c.textSubtle),
+            foregroundStyle(c.caption),
             lineLimit(1),
             truncationMode('tail'),
           ]}

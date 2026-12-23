@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 
 import { SunIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 
 interface TomorrowPreviewProps {
   title: string;
@@ -34,7 +34,7 @@ export function TomorrowPreview({ title, teaser, colors }: TomorrowPreviewProps)
       />
       <View testID="tomorrow-label-row" style={styles.labelRow}>
         <View testID="tomorrow-sun" accessible={false} pointerEvents="none">
-          <SunIcon size={12} color={colors.accent} weight="light" />
+          <SunIcon size={IconSize.xs} color={colors.accent} weight="light" />
         </View>
         <Text
           testID="tomorrow-label"
@@ -44,6 +44,7 @@ export function TomorrowPreview({ title, teaser, colors }: TomorrowPreviewProps)
         </Text>
       </View>
       <Text
+        accessibilityRole="header"
         textBreakStrategy="highQuality"
         lineBreakStrategyIOS="standard"
         testID="tomorrow-title"
@@ -81,22 +82,22 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.3,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
+    letterSpacing: Tracking.wide,
     textAlign: 'left',
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
     marginBottom: Spacing['2'],
     textAlign: 'left',
   },
   teaser: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
     textAlign: 'left',
   },
 });

@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing['6'], paddingTop: Spacing['4'], paddingBottom: 160, gap: Spacing['5'] },
   devHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   devKicker: { fontFamily: FontFamily.uiSemiBold, fontSize: 10, letterSpacing: 1.3, marginBottom: 4 },
-  devTitle: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'] },
+  devTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline },
   routeClose: { minHeight: 44, paddingHorizontal: Spacing['4'], borderRadius: Radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   routeCloseText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   controlGroup: { gap: Spacing['2'] },

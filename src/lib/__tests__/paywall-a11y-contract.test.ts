@@ -66,7 +66,8 @@ describe('paywall plan selector semantics (RT-PAYWALL-3/4/6)', () => {
   it('disables purchase CTA and exposes retry while prices are unavailable', () => {
     expect(src).toContain('const isSubscribeDisabled = isPurchasing || !offeringsReady || isWaitingForEntitlement');
     expect(src).toContain('Subscription plans unavailable');
-    expect(src).toContain('Tap to retry');
+    expect(src).toContain('label="Try again"');
+    expect(src).toContain('{plansFailed ? null : (');
   });
 
   it('comparison boolean cells expose Free/Premium inclusion labels', () => {
@@ -76,9 +77,9 @@ describe('paywall plan selector semantics (RT-PAYWALL-3/4/6)', () => {
 
   it('SAVE badge uses background ink on solid accent and is hidden from the a11y tree', () => {
     const badge = src.slice(src.indexOf('Save {savingsPercent}%') - 600, src.indexOf('Save {savingsPercent}%'));
-    expect(badge).toContain('backgroundColor: colors.accent,');
+    expect(badge).toContain("backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,");
     expect(badge).toContain('accessibilityElementsHidden');
-    expect(badge).toContain('color: colors.background');
+    expect(badge).toContain("color: selectedPlan === 'yearly' ? colors.background : colors.textMuted");
     expect(src).not.toContain('`${colors.accent}30`');
   });
 });

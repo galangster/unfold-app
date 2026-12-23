@@ -13,19 +13,25 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  TextInput,
   TouchableOpacity,
   FlatList,
   useWindowDimensions,
   Platform,
   StyleSheet,
-  LayoutAnimation,
   Keyboard,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
+import { UndoToast } from '@/components/UndoToast';
+import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
+import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
+import { CompanionTalkSheet, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
+import { useUnfoldStore } from '@/lib/store';
+import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import Animated, {
   useAnimatedStyle,
   withSpring,
@@ -36,12 +42,12 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { Gesture } from 'react-native-gesture-handler';
-import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle, XIcon } from '@/components/icons';
+import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui';
 import {
@@ -49,25 +55,30 @@ import {
   type Conversation,
 } from '@/lib/companion-chat-store';
 import {
-  buildListItems,
-  conversationMatchesTitleQuery,
+  searchHistory,
+  type SearchExcerpt,
+  drawerOpensOnRelease,
   formatRelativeDate,
   getFullConversationTitle,
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
+import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
+import { Hold, SpringConfig } from '@/constants/animations';
+import { Fixed } from '@/constants/colors';
+import { elevated } from '@/constants/shadows';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { easeLayout } from '@/lib/ease-layout';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
-const TAB_BAR_CONTENT_HEIGHT = 56;
 export const DRAWER_WIDTH = 320;
 
-const SPRING_CONFIG = { duration: 300, dampingRatio: 1 } as const; // Critically damped — no bounce
+const SPRING_CONFIG = SpringConfig.standard; // Critically damped — no bounce
 const EDGE_WIDTH = 36;
 const ACTIVE_OFFSET_X = 5;
 const FAIL_OFFSET_Y = 15;
-const MIN_SWIPE_DISTANCE = 60;
-const VELOCITY_THRESHOLD = 500;
-const VELOCITY_PROJECTION = 0.05;
+/** As long as the journal's undo. */
+const UNDO_MS = Hold.undo;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -80,10 +91,12 @@ interface CompanionDrawerProps {
   /** Called before switching to another conversation — lets the screen stop
    * an in-flight stream in the conversation being left (P0-5). */
   onWillSwitchConversation?: () => void;
+  /** Called after a search result opens, with the message that matched. */
+  onOpenMessage?: (messageId: string) => void;
   /** Docked beside the conversation in a paired window. Renders statically:
    * no translate, scrim, modal flag, close control, or keyboard listener. */
   docked?: boolean;
-  /** The title search to start from. The screen keeps the latest one, so it
+  /** The search to start from. The screen keeps the latest one, so it
    * survives the swap between the docked list and the overlay on a fold. */
   initialSearchQuery?: string;
   onSearchQueryChange?: (query: string) => void;
@@ -93,6 +106,14 @@ interface CompanionDrawerProps {
 }
 
 type ListItem = DrawerListItem;
+
+/** What an undo needs to put a deleted conversation back. */
+interface DeletedConversation {
+  conversation: Conversation;
+  draft: string;
+  /** It was the open one, so an undo opens it again. */
+  wasActive: boolean;
+}
 
 type ActionMode = 'actions' | 'rename' | 'delete';
 
@@ -108,6 +129,7 @@ export function useDrawerGesture(
 ) {
   const { width: windowWidth } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
+  const reducedMotion = useReducedMotion();
   const startX = useSharedValue(0);
   const isEdgeSwipe = useSharedValue(false);
 
@@ -128,34 +150,11 @@ export function useDrawerGesture(
     })
     .onEnd((e) => {
       if (!isEdgeSwipe.value) return;
-      const distance = Math.abs(e.translationX);
-
-      if (distance < MIN_SWIPE_DISTANCE) {
-        translateX.value = withSpring(isOpen ? 0 : -drawerWidth, SPRING_CONFIG);
-        return;
-      }
-
-      if (Math.abs(e.velocityX) > VELOCITY_THRESHOLD) {
-        if (e.velocityX > 0) {
-          translateX.value = withSpring(0, SPRING_CONFIG);
-          runOnJS(onOpen)();
-        } else {
-          translateX.value = withSpring(-drawerWidth, SPRING_CONFIG);
-          runOnJS(onClose)();
-        }
-        return;
-      }
-
-      const projected = translateX.value + VELOCITY_PROJECTION * e.velocityX;
-      const threshold = -drawerWidth * 0.5;
-
-      if (projected > threshold) {
-        translateX.value = withSpring(0, SPRING_CONFIG);
-        runOnJS(onOpen)();
-      } else {
-        translateX.value = withSpring(-drawerWidth, SPRING_CONFIG);
-        runOnJS(onClose)();
-      }
+      const opens = drawerOpensOnRelease(translateX.value, e.velocityX, drawerWidth);
+      const rest = opens ? 0 : -drawerWidth;
+      // The drawer leaves the finger at the finger's own speed.
+      translateX.value = reducedMotion ? rest : withSpring(rest, { ...SPRING_CONFIG, velocity: e.velocityX });
+      if (opens !== isOpen) runOnJS(opens ? onOpen : onClose)();
     });
 
   return panGesture;
@@ -165,12 +164,14 @@ export function useDrawerGesture(
 
 interface ConversationRowProps {
   conversation: Conversation;
+  /** Where a search found its words, when the title does not show them. */
+  excerpt?: SearchExcerpt;
   isCurrent: boolean;
-  onSelect: (conv: Conversation) => void;
+  onSelect: (conv: Conversation, messageId?: string) => void;
   onOpenActions: (conv: Conversation) => void;
 }
 
-function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: ConversationRowProps) {
+function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenActions }: ConversationRowProps) {
   const { colors } = useTheme();
   const title = getFullConversationTitle(conversation);
   const dateLabel = formatRelativeDate(conversation.lastMessageAt);
@@ -185,39 +186,50 @@ function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: C
       style={[
         styles.conversationRow,
         isCurrent && {
-          backgroundColor: alpha(colors.backgroundElevated, 0.5),
+          backgroundColor: alpha(colors.accent, 0.14),
           borderRadius: Radius.sm,
         },
       ]}
     >
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPress={() => onSelect(conversation)}
+      <PressScale
+        activeOpacity={PressOpacity.default}
+        onPress={() => onSelect(conversation, excerpt?.messageId)}
         onLongPress={handleLongPress}
         delayLongPress={400}
         style={styles.conversationMain}
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current conversation' : ''}`}
-        accessibilityHint="Opens this conversation. Long press is optional; use the options button to star, rename, or delete."
+        accessibilityLabel={`${title}, ${dateLabel}${isCurrent ? ', current chat' : ''}${excerpt ? `, ${excerpt.before}${excerpt.match}${excerpt.after}` : ''}`}
+        accessibilityHint="Opens this chat. Long press is optional; use the options button to star, rename, or delete."
       >
         <Text
-          style={[styles.convTitle, { color: colors.text }]}
+          style={[styles.convTitle, isCurrent && styles.convTitleCurrent, { color: colors.text }]}
           numberOfLines={2}
         >
           {title}
         </Text>
+        {excerpt && (
+          <Text
+            testID="companion-search-excerpt"
+            style={[styles.convExcerpt, { color: colors.textMuted }]}
+            numberOfLines={2}
+          >
+            {excerpt.before}
+            <Text style={[styles.convExcerptMatch, { color: colors.text }]}>{excerpt.match}</Text>
+            {excerpt.after}
+          </Text>
+        )}
         <Text style={[styles.convDate, { color: colors.textMuted }]}>{dateLabel}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        activeOpacity={0.7}
+      </PressScale>
+      <PressScale
+        activeOpacity={PressOpacity.default}
         onPress={() => onOpenActions(conversation)}
         style={styles.conversationOptions}
         accessibilityRole="button"
-        accessibilityLabel={`Conversation options for ${title}`}
-        accessibilityHint="Star, rename, or delete this conversation"
+        accessibilityLabel={`Chat options for ${title}`}
+        accessibilityHint="Star, rename, or delete this chat"
       >
-        <DotsThreeIcon size={20} color={colors.textMuted} weight="bold" />
-      </TouchableOpacity>
+        <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
+      </PressScale>
     </View>
   );
 }
@@ -254,13 +266,15 @@ function ConversationActionPanel({
   const isPinned = conversation.pinned ?? false;
   const canSaveRename = renameDraft.trim().length > 0;
   const heading = mode === 'rename'
-    ? 'Rename conversation'
+    ? 'Rename chat'
     : mode === 'delete'
-      ? 'Delete conversation'
-      : 'Conversation options';
+      ? 'Delete chat'
+      : 'Chat options';
 
   return (
-    <Sheet visible onClose={onClose} contentPadding={16} bottomPadding={12}>
+    <Sheet visible onClose={onClose} bottomPadding={Spacing['3']}>
+      {(dismiss) => (
+      <>
         <View style={styles.actionHeaderRow}>
           <View style={styles.actionHeaderCopy}>
             <Text style={[styles.actionHeading, { color: colors.text }]}>{heading}</Text>
@@ -268,26 +282,29 @@ function ConversationActionPanel({
               {title}
             </Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.76}
-            onPress={onClose}
-            style={styles.headerClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close options"
-          >
-            <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
-          </TouchableOpacity>
+          {/* Rename and delete have their own Cancel. */}
+          {mode === 'actions' && (
+            <PressScale
+              activeOpacity={PressOpacity.default}
+              onPress={dismiss}
+              style={styles.headerClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close options"
+            >
+              <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
+            </PressScale>
+          )}
         </View>
 
         <View style={styles.actionScrollContent}>
           {mode === 'actions' && (
             <View style={styles.actionButtonGroup}>
-              <TouchableOpacity
-                activeOpacity={0.76}
+              <PressScale
+                activeOpacity={PressOpacity.default}
                 onPress={onPin}
-                style={[styles.actionButton, { borderColor: colors.border, backgroundColor: alpha(colors.accent, 0.08) }]}
+                style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel={isPinned ? 'Unstar conversation' : 'Star conversation'}
+                accessibilityLabel={isPinned ? 'Unstar chat' : 'Star chat'}
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>
                   {isPinned ? 'Unstar' : 'Star'}
@@ -295,107 +312,92 @@ function ConversationActionPanel({
                 <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>
                   {isPinned ? 'Move this chat out of Starred' : 'Keep this chat easy to find'}
                 </Text>
-              </TouchableOpacity>
+              </PressScale>
 
-              <TouchableOpacity
-                activeOpacity={0.76}
+              <PressScale
+                activeOpacity={PressOpacity.default}
                 onPress={onStartRename}
                 style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel="Rename conversation"
+                accessibilityLabel="Rename chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.text }]}>Rename</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this thread a clearer title</Text>
-              </TouchableOpacity>
+                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Give this chat a clearer title</Text>
+              </PressScale>
 
-              <TouchableOpacity
-                activeOpacity={0.76}
+              <PressScale
+                activeOpacity={PressOpacity.default}
                 onPress={onStartDelete}
-                style={[styles.actionButton, { borderColor: alpha(colors.error, 0.35), backgroundColor: alpha(colors.error, 0.08) }]}
+                style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel="Delete conversation"
+                accessibilityLabel="Delete chat"
               >
                 <Text style={[styles.actionButtonLabel, { color: colors.error }]}>Delete</Text>
-                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this conversation permanently</Text>
-              </TouchableOpacity>
+                <Text style={[styles.actionButtonMeta, { color: colors.textMuted }]}>Remove this chat from your history</Text>
+              </PressScale>
             </View>
           )}
 
           {mode === 'rename' && (
             <View style={styles.actionButtonGroup}>
-              <TextInput
+              <Input
                 value={renameDraft}
                 onChangeText={onRenameDraftChange}
                 autoFocus
                 selectTextOnFocus
-                placeholder="Conversation title"
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
-                style={[
-                  styles.renameInput,
-                  {
-                    color: colors.text,
-                    borderColor: colors.border,
-                    backgroundColor: colors.inputBackground,
-                  },
-                ]}
-                accessibilityLabel="Conversation title"
+                placeholder="Chat title"
+                accessibilityLabel="Chat title"
+                style={{ fontFamily: FontFamily.body }}
               />
               <View style={styles.actionFooterRow}>
-                <TouchableOpacity
-                  activeOpacity={0.76}
-                  onPress={onClose}
-                  style={[styles.secondaryAction, { borderColor: colors.border }]}
-                  accessibilityRole="button"
+                <Button
+                  variant="secondary"
+                  shape="pill"
+                  label="Cancel"
+                  onPress={dismiss}
+                  style={styles.footerButton}
                   accessibilityLabel="Cancel rename"
-                >
-                  <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={canSaveRename ? 0.76 : 1}
-                  onPress={canSaveRename ? onConfirmRename : undefined}
+                />
+                <Button
+                  shape="pill"
+                  label="Save"
+                  haptic={false}
                   disabled={!canSaveRename}
-                  style={[
-                    styles.primaryAction,
-                    { backgroundColor: canSaveRename ? colors.accent : alpha(colors.textMuted, 0.25) },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Save conversation title"
-                  accessibilityState={{ disabled: !canSaveRename }}
-                >
-                  <Text style={[styles.primaryActionText, { color: colors.background }]}>Save</Text>
-                </TouchableOpacity>
+                  onPress={onConfirmRename}
+                  style={styles.footerButton}
+                  accessibilityLabel="Save chat title"
+                />
               </View>
             </View>
           )}
 
           {mode === 'delete' && (
             <View style={styles.actionButtonGroup}>
-              <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This permanently removes the conversation from your history.</Text>
+              <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This removes the chat from your history. You can undo it for a few seconds.</Text>
               <View style={styles.actionFooterRow}>
-                <TouchableOpacity
-                  activeOpacity={0.76}
-                  onPress={onClose}
-                  style={[styles.secondaryAction, { borderColor: colors.border }]}
-                  accessibilityRole="button"
+                <Button
+                  variant="secondary"
+                  shape="pill"
+                  label="Cancel"
+                  onPress={dismiss}
+                  style={styles.footerButton}
                   accessibilityLabel="Cancel delete"
-                >
-                  <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.76}
+                />
+                <Button
+                  variant="destructive"
+                  shape="pill"
+                  label="Delete"
+                  haptic={false}
                   onPress={onConfirmDelete}
-                  style={[styles.primaryAction, { backgroundColor: colors.error }]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Permanently delete conversation"
-                >
-                  <Text style={[styles.primaryActionText, { color: colors.background }]}>Delete</Text>
-                </TouchableOpacity>
+                  style={styles.footerButton}
+                  accessibilityLabel="Confirm delete chat"
+                />
               </View>
             </View>
           )}
         </View>
+      </>
+      )}
     </Sheet>
   );
 }
@@ -412,16 +414,25 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   onClose,
   onNewChat,
   onWillSwitchConversation,
+  onOpenMessage,
   docked = false,
   initialSearchQuery = '',
   onSearchQueryChange,
   hideHeading = false,
 }: CompanionDrawerProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const reducedMotion = useReducedMotion();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const talkTitle = useCompanionTalkTitle();
+  const personality = useUnfoldStore((state) => {
+    const value = resolveCompanionPersonality(state.user?.companionPersonality);
+    return COMPANION_PERSONALITIES.find((option) => option.value === value)?.label;
+  });
   const [keyboardInset, setKeyboardInset] = useState(() => Keyboard.metrics()?.height ?? 0);
 
   useEffect(() => {
@@ -451,6 +462,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       .join('|')
   );
   const deleteConversation = useCompanionChatStore((s) => s.deleteConversation);
+  const restoreConversation = useCompanionChatStore((s) => s.restoreConversation);
   const setActiveConversation = useCompanionChatStore((s) => s.setActiveConversation);
   const updateConversation = useCompanionChatStore((s) => s.updateConversation);
 
@@ -470,6 +482,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
   const [actionMode, setActionMode] = useState<ActionMode>('actions');
   const [renameDraft, setRenameDraft] = useState('');
+  const [deleted, setDeleted] = useState<DeletedConversation[]>([]);
 
   // Reset only on a real close. The overlay mounts closed when a paired
   // window folds shut, and a dismiss then would drop the composer keyboard.
@@ -491,13 +504,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (docked) setGroupingNow(Date.now());
   }, [docked, conversationsFingerprint]);
 
-  const visibleConversations = useMemo(
-    () => allWithMessages.filter((conversation) => conversationMatchesTitleQuery(conversation, searchQuery)),
-    [allWithMessages, searchQuery],
-  );
   const listItems = useMemo(
-    () => buildListItems(visibleConversations, groupingNow),
-    [visibleConversations, groupingNow],
+    () => searchHistory(allWithMessages, searchQuery, groupingNow),
+    [allWithMessages, searchQuery, groupingNow],
   );
 
   const activeActionConversation = useMemo(() => {
@@ -529,7 +538,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   }, []);
 
   const handleSelectConversation = useCallback(
-    (conv: Conversation) => {
+    (conv: Conversation, messageId?: string) => {
       Keyboard.dismiss();
       if (conv.id === activeId) {
         onClose();
@@ -538,9 +547,10 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         setActiveConversation(conv.id);
         onClose();
       }
+      if (messageId) onOpenMessage?.(messageId);
       closeActionPanel();
     },
-    [activeId, setActiveConversation, onClose, closeActionPanel, onWillSwitchConversation],
+    [activeId, setActiveConversation, onClose, closeActionPanel, onWillSwitchConversation, onOpenMessage],
   );
 
   const handlePin = useCallback(
@@ -548,13 +558,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       const conv = allWithMessages.find(c => c.id === id);
       const isPinned = conv?.pinned ?? false;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      if (!reducedMotion) {
-        LayoutAnimation.configureNext({
-          duration: 250,
-          update: { type: LayoutAnimation.Types.easeOut },
-          create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-        });
-      }
+      easeLayout(reducedMotion);
       updateConversation(id, { pinned: !isPinned });
     },
     [allWithMessages, updateConversation, reducedMotion],
@@ -590,18 +594,34 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (!activeActionConversation) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (!reducedMotion) {
-      LayoutAnimation.configureNext({
-        duration: 250,
-        update: { type: LayoutAnimation.Types.easeOut },
-        delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-      });
+      easeLayout(reducedMotion);
     }
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();
     }
-    deleteConversation(activeActionConversation.id);
+    const { id } = activeActionConversation;
+    // Read again: stopping a reply above may have just changed its last message.
+    const conversation = useCompanionChatStore.getState().conversations.find((c) => c.id === id);
+    if (conversation) {
+      const draft = readCompanionDraft(id);
+      setDeleted((earlier) => [...earlier, { conversation, draft, wasActive: id === activeId }]);
+    }
+    deleteConversation(id);
     closeActionPanel();
   }, [activeActionConversation, activeId, deleteConversation, closeActionPanel, reducedMotion, onWillSwitchConversation]);
+
+  const forgetDeleted = useCallback(() => setDeleted([]), []);
+
+  const handleUndoDelete = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    for (const { conversation, draft, wasActive } of deleted) {
+      restoreConversation(conversation);
+      if (draft) writeCompanionDraft(conversation.id, draft);
+      // Not over a chat the reader has opened since.
+      if (wasActive && !useCompanionChatStore.getState().activeConversationId) setActiveConversation(conversation.id);
+    }
+    setDeleted([]);
+  }, [deleted, restoreConversation, setActiveConversation]);
 
   // Scrim animated style — opacity only. pointerEvents controlled by isOpen prop.
   // IMPORTANT: Do NOT set pointerEvents in animated style — it conflicts with
@@ -621,6 +641,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       if (item.type === 'header') {
         return (
           <Text
+            accessibilityRole="header"
             style={[styles.sectionHeader, { color: colors.textMuted }]}
           >
             {item.label}
@@ -631,6 +652,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       return (
         <ConversationRow
           conversation={item.conversation}
+          excerpt={item.excerpt}
           isCurrent={item.conversation.id === activeId}
           onSelect={handleSelectConversation}
           onOpenActions={openActionPanel}
@@ -644,6 +666,23 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     (item: ListItem) =>
       item.type === 'header' ? `h-${item.label}` : `c-${item.conversation.id}`,
     [],
+  );
+
+  // Ends the list rather than sitting over it, so more chats fit on screen.
+  // Tapping the companion opens the same sheet.
+  const talkRow = (
+    <PressScale
+      testID="companion-talk-row"
+      onPress={() => setTalkOpen(true)}
+      activeOpacity={PressOpacity.default}
+      style={[styles.helpRow, styles.talkRow]}
+      accessibilityRole="button"
+      accessibilityLabel={talkTitle}
+      accessibilityValue={{ text: personality }}
+    >
+      <Text style={[styles.helpLabel, styles.talkLabel, { color: colors.textMuted }]}>{talkTitle}</Text>
+      <Text style={[styles.helpLabel, { color: colors.text }]}>{personality}</Text>
+    </PressScale>
   );
 
   const historyPanel = (
@@ -662,65 +701,55 @@ export const CompanionDrawer = memo(function CompanionDrawer({
               Chats
             </Text>
             {docked ? null : (
-              <TouchableOpacity
+              <PressScale
                 onPress={handleCloseHistory}
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 style={styles.headerClose}
                 accessibilityRole="button"
                 accessibilityLabel="Close history"
               >
                 <Text style={[styles.headerCloseLabel, { color: colors.textMuted }]}>Close</Text>
-              </TouchableOpacity>
+              </PressScale>
             )}
           </View>
         )}
 
-        <TouchableOpacity
+        <PressScale
           onPress={handleDrawerNewChat}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           style={[styles.newChatButton, { borderBottomColor: colors.border }]}
           accessibilityRole="button"
-          accessibilityLabel="Start new conversation"
+          accessibilityLabel="Start new chat"
         >
-          <PlusCircle size={20} color={colors.accent} weight="light" />
+          <PlusCircle size={IconSize.xl} color={colors.accent} weight="light" />
           <Text style={[styles.newChatLabel, { color: colors.accent }]}>
-            New Chat
+            New chat
           </Text>
-        </TouchableOpacity>
+        </PressScale>
 
-        <View style={[styles.searchRow, { borderBottomColor: colors.border, backgroundColor: colors.inputBackground }]}>
-          <MagnifyingGlassIcon size={16} color={colors.textMuted} weight="light" />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search titles"
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[styles.searchInput, { color: colors.text }]}
-            accessibilityLabel="Search conversation titles"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              style={styles.searchClear}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <XIcon size={16} color={colors.textMuted} weight="bold" />
-            </TouchableOpacity>
-          )}
-        </View>
+        <Input
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          icon={<MagnifyingGlassIcon />}
+          clearable
+          clearLabel="Clear search"
+          placeholder="Search chats"
+          accessibilityLabel="Search chats"
+          autoCorrect={false}
+          autoCapitalize="none"
+          wrapperStyle={styles.searchRow}
+        />
 
         {listItems.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               {searchQuery.trim()
-                ? 'No conversations match that title'
-                : 'Your conversations will appear here'}
+                ? 'No chats match your search. Try a name, a verse or a word you remember.'
+                : 'Your chats will appear here'}
             </Text>
+            {searchQuery.trim() ? (
+              <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
+            ) : null}
           </View>
         ) : (
           <FlatList
@@ -728,12 +757,47 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             contentContainerStyle={styles.listContent}
+            // The undo bar takes this row's place while it shows.
+            ListFooterComponent={searchQuery.trim() || deleted.length > 0 ? null : talkRow}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="none"
           />
         )}
+
+        {/* Between the list and the row below it, so it covers neither. */}
+        <UndoToast
+          // Each delete starts the time to undo again.
+          key={`undo-${deleted.length}`}
+          visible={deleted.length > 0}
+          message={deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
+          onUndo={handleUndoDelete}
+          onDismiss={forgetDeleted}
+          duration={UNDO_MS}
+          inline
+        />
+
+        {/* Out of the way of the search while the keyboard is up. */}
+        {keyboardInset > 0 ? null : (
+          <>
+          {listItems.length === 0 && !searchQuery.trim() && deleted.length === 0 ? talkRow : null}
+          <PressScale
+            testID="companion-help-row"
+            onPress={() => setHelpOpen(true)}
+            activeOpacity={PressOpacity.default}
+            style={[styles.helpRow, { borderTopColor: colors.border }]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.helpLabel, { color: colors.textMuted }]}>
+              Crisis help and about your companion
+            </Text>
+          </PressScale>
+          </>
+        )}
       </View>
+
+      <CompanionTalkSheet visible={talkOpen} onClose={() => setTalkOpen(false)} />
+      <CompanionHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <ConversationActionPanel
         conversation={activeActionConversation}
@@ -769,7 +833,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           onPress={onClose}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           accessible={false}
         />
       </Animated.View>
@@ -778,11 +842,14 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       <Animated.View
         style={[
           styles.drawer,
+          elevated('drawer', isDark),
           {
             width: drawerWidth,
             backgroundColor: colors.background,
             paddingTop: insets.top,
-            bottom: Math.max(keyboardInset, TAB_BAR_CONTENT_HEIGHT + insets.bottom),
+            // The panel stops at the bottom tab bar. Beside the side rail it runs to the window's edge.
+            bottom: Math.max(keyboardInset, tabBarContentHeight > 0 ? tabBarContentHeight + insets.bottom : 0),
+            paddingBottom: tabBarContentHeight > 0 || keyboardInset > 0 ? 0 : insets.bottom,
           },
           drawerStyle,
         ]}
@@ -802,7 +869,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#000',
+    backgroundColor: Fixed.black,
     zIndex: 10,
   },
   drawer: {
@@ -811,11 +878,6 @@ const styles = StyleSheet.create({
     left: 0,
     bottom: 0,
     zIndex: 11,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 12,
   },
   docked: {
     flex: 1,
@@ -834,7 +896,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: 26,
+    lineHeight: Leading[28],
   },
   headerClose: {
     minWidth: 44,
@@ -862,10 +924,31 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: Spacing['4'],
   },
+  helpRow: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing['4'],
+    // Large text wraps to two lines.
+    paddingVertical: Spacing['2'],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  talkRow: {
+    borderTopWidth: 0,
+    marginTop: Spacing['3'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing['3'],
+  },
+  talkLabel: { flexShrink: 1 },
+  helpLabel: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.sm,
+  },
   sectionHeader: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.xs,
-    letterSpacing: 0.1,
+    letterSpacing: Tracking.wide,
     paddingHorizontal: Spacing['4'],
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['2'],
@@ -892,33 +975,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
     marginHorizontal: Spacing['3'],
     marginTop: Spacing['3'],
     marginBottom: Spacing['1'],
-    paddingHorizontal: Spacing['3'],
-    minHeight: 44,
-    borderRadius: Radius.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  searchInput: {
-    flex: 1,
-    minHeight: 44,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-  },
-  searchClear: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   convTitle: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    marginBottom: 2,
+    marginBottom: Spacing['0.5'],
+  },
+  convTitleCurrent: {
+    fontFamily: FontFamily.bodyMedium,
+  },
+  convExcerpt: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.xs,
+    marginBottom: Spacing['0.5'],
+  },
+  convExcerptMatch: {
+    fontFamily: FontFamily.uiSemiBold,
+    fontSize: FontSize.xs,
   },
   convDate: {
     fontFamily: FontFamily.body,
@@ -935,8 +1011,8 @@ const styles = StyleSheet.create({
   },
   actionHeading: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
   },
   actionScrollContent: {
     paddingBottom: Spacing['1'],
@@ -944,7 +1020,7 @@ const styles = StyleSheet.create({
   actionConversationTitle: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     marginTop: Spacing['1'],
   },
   actionButtonGroup: {
@@ -962,54 +1038,25 @@ const styles = StyleSheet.create({
   actionButtonLabel: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.sm,
-    lineHeight: 18,
+    lineHeight: Leading[20],
   },
   actionButtonMeta: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.xs,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  renameInput: {
-    minHeight: 48,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2.5'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    lineHeight: Leading[18],
+    marginTop: Spacing['0.5'],
   },
   actionFooterRow: {
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  secondaryAction: {
+  footerButton: {
     flex: 1,
-    minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryAction: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
-  },
-  primaryActionText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
   },
   deleteCopy: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
   },
   emptyState: {
     flex: 1,
@@ -1017,9 +1064,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing['8'],
   },
+  emptyAction: { marginTop: Spacing['3'] },
   emptyText: {
     fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.sm, lineHeight: Leading[20],
     textAlign: 'center',
   },
 });

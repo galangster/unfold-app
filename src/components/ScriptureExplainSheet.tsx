@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
-  ScrollView,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
-import { SheetHandle } from '@/components/ui/SheetHandle';
+import { Sheet } from '@/components/ui/Sheet';
+import { Button } from '@/components/ui/Button';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
+import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { useReadingFont } from '@/lib/useReadingFont';
+import type { AskedPassage } from '@/lib/ask-companion';
 import { useTheme } from '@/lib/theme';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
 import {
@@ -27,6 +29,7 @@ import {
   type ScriptureExplainSource,
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
+import { PressScale } from '@/components/ui/PressScale';
 
 interface ScriptureExplainSheetProps {
   visible: boolean;
@@ -36,6 +39,8 @@ interface ScriptureExplainSheetProps {
   translation: string;
   source: ScriptureExplainSource;
   devotionalContext?: ScriptureExplainDevotionalContext;
+  /** Takes the passage to the companion. Left out where the reader is already in the chat. */
+  onAsk?: (passage: AskedPassage) => void;
 }
 
 type ExplainStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -98,8 +103,11 @@ export function ScriptureExplainSheet({
   translation,
   source,
   devotionalContext,
+  onAsk,
 }: ScriptureExplainSheetProps) {
   const { colors } = useTheme();
+  const readingFont = useReadingFont();
+  const companionName = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName));
   const reducedMotion = useReducedMotion();
   const [status, setStatus] = useState<ExplainStatus>('idle');
   const [response, setResponse] = useState<ScriptureExplanationResponse | null>(null);
@@ -190,164 +198,134 @@ export function ScriptureExplainSheet({
   const showRetry = status === 'error' && errorCode !== 'SCRIPTURE_EXPLAIN_INVALID_INPUT';
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      bottomPadding={Spacing['6']}
+      // Always in reach: a reader with a question need not wait for the
+      // explanation, and has somewhere to go when it does not load.
+      footer={onAsk && reference.trim() ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          label={`Ask ${companionName ?? 'your companion'} about this`}
+          accessibilityHint="Starts a new chat with this passage"
+          testID="scripture-explain-ask"
+          onPress={() => onAsk({ reference: reference.trim(), text: passageText, translation: displayTranslation })}
+        />
+      ) : null}
     >
-      <View style={styles.container}>
-        <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.backdrop} />
+      {(dismiss) => (
+      <>
+      <View style={styles.header}>
+        <View style={styles.headerTextGroup}>
+          <View style={styles.referenceRow}>
+            <Text accessibilityRole="header" style={[styles.reference, { color: colors.text }]} numberOfLines={1}>
+              {response?.reference ?? reference}
+            </Text>
+            <View style={[styles.translationPill, { backgroundColor: alpha(colors.accent, 0.10) }]}>
+              <Text style={[styles.translationPillText, { color: colors.accent }]}>
+                {displayTranslation}
+              </Text>
+            </View>
+          </View>
+        </View>
 
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+        <PressScale
+          activeOpacity={PressOpacity.default}
+          onPress={dismiss}
+          style={styles.iconButton}
+          accessibilityLabel="Close scripture explanation"
+          accessibilityRole="button"
+        >
+          <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+        </PressScale>
+      </View>
+
+      <View style={styles.content}>
+        <View
           style={[
-            styles.sheet,
+            styles.scriptureBlock,
             {
-              backgroundColor: colors.background,
-              borderColor: colors.border,
+              borderTopColor: alpha(colors.accent, 0.18),
+              borderBottomColor: alpha(colors.accent, 0.10),
             },
           ]}
         >
-          <SheetHandle />
+          <Text style={[styles.scriptureText, { fontFamily: readingFont.body, color: colors.text }]} numberOfLines={6}>
+            {passageText.trim() || 'Select a verse first.'}
+          </Text>
+        </View>
 
-          <View style={styles.header}>
-            <View style={styles.headerTextGroup}>
-              <View style={styles.referenceRow}>
-                <Text style={[styles.reference, { color: colors.text }]} numberOfLines={1}>
-                  {response?.reference ?? reference}
-                </Text>
-                <View style={[styles.translationPill, { backgroundColor: alpha(colors.accent, 0.10) }]}>
-                  <Text style={[styles.translationPillText, { color: colors.accent }]}>
-                    {displayTranslation}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.6}
-              onPress={onClose}
-              style={styles.iconButton}
-              accessibilityLabel="Close scripture explanation"
-              accessibilityRole="button"
-            >
-              <XIcon size={18} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+        {status === 'loading' && (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={[styles.loadingText, { color: colors.textMuted }]}>Reading the passage...</Text>
           </View>
+        )}
 
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            bounces
+        {status === 'success' && response && (
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            style={styles.explanationWrap}
           >
-            <View
-              style={[
-                styles.scriptureBlock,
-                {
-                  borderTopColor: alpha(colors.accent, 0.18),
-                  borderBottomColor: alpha(colors.accent, 0.10),
-                },
-              ]}
-            >
-              <Text style={[styles.scriptureText, { color: colors.text }]} numberOfLines={6}>
-                {passageText.trim() || 'Select a verse first.'}
-              </Text>
+            <View style={styles.explanationBody}>
+              {explanationParagraphs(response).map((paragraph, index) => (
+                <Text
+                  key={`${index}-${paragraph.slice(0, 12)}`}
+                  style={[styles.explanationText, { color: colors.text }]}
+                >
+                  {paragraph}
+                </Text>
+              ))}
             </View>
 
-            {status === 'loading' && (
-              <View style={styles.loadingWrap}>
-                <ActivityIndicator size="small" color={colors.accent} />
-                <Text style={[styles.loadingText, { color: colors.textMuted }]}>Reading the passage...</Text>
-              </View>
-            )}
-
-            {status === 'success' && response && (
-              <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                style={styles.explanationWrap}
+            {response.explanation.reflectionPrompt ? (
+              <View
+                style={[
+                  styles.carryNote,
+                  {
+                    borderTopColor: alpha(colors.accent, 0.18),
+                  },
+                ]}
               >
-                <View style={styles.explanationBody}>
-                  {explanationParagraphs(response).map((paragraph, index) => (
-                    <Text
-                      key={`${index}-${paragraph.slice(0, 12)}`}
-                      style={[styles.explanationText, { color: colors.textMuted }]}
-                    >
-                      {paragraph}
-                    </Text>
-                  ))}
-                </View>
-
-                {response.explanation.reflectionPrompt ? (
-                  <View
-                    style={[
-                      styles.carryNote,
-                      {
-                        borderTopColor: alpha(colors.accent, 0.18),
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.promptText, { color: colors.text }]}>
-                      {response.explanation.reflectionPrompt}
-                    </Text>
-                  </View>
-                ) : null}
-              </Animated.View>
-            )}
-
-            {status === 'error' && (
-              <View style={styles.errorWrap}>
-                <WarningCircleIcon size={22} color={colors.accent} weight="light" />
-                <Text style={[styles.errorText, { color: colors.text }]}>
-                  {errorCode === 'SCRIPTURE_EXPLAIN_INVALID_INPUT'
-                    ? 'Select a verse first.'
-                    : "This didn't load. Try again in a moment."}
+                <Text style={[styles.promptText, { color: colors.text }]}>
+                  {response.explanation.reflectionPrompt}
                 </Text>
-                {showRetry ? (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={loadExplanation}
-                    style={[styles.retryButton, { backgroundColor: alpha(colors.accent, 0.10) }]}
-                    accessibilityLabel="Retry scripture explanation"
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.retryText, { color: colors.accent }]}>Try again</Text>
-                  </TouchableOpacity>
-                ) : null}
               </View>
-            )}
-          </ScrollView>
-        </Animated.View>
+            ) : null}
+          </Animated.View>
+        )}
+
+        {status === 'error' && (
+          <View style={styles.errorWrap}>
+            <WarningCircleIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+            <Text style={[styles.errorText, { color: colors.text }]}>
+              {errorCode === 'SCRIPTURE_EXPLAIN_INVALID_INPUT'
+                ? 'Select a verse first.'
+                : "This didn't load. Try again in a moment."}
+            </Text>
+            {showRetry ? (
+              <Button
+                variant="soft"
+                label="Try again"
+                onPress={loadExplanation}
+                accessibilityLabel="Retry scripture explanation"
+              />
+            ) : null}
+          </View>
+        )}
       </View>
-    </Modal>
+      </>
+      )}
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.56)',
-  },
-  sheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    maxHeight: '84%',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['5'],
-    paddingTop: Spacing['2'],
     paddingBottom: Spacing['4'],
   },
   headerTextGroup: {
@@ -361,12 +339,12 @@ const styles = StyleSheet.create({
   reference: {
     flexShrink: 1,
     fontFamily: FontFamily.display,
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
   },
   translationPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing[1],
     borderRadius: Radius.md,
   },
   translationPillText: {
@@ -381,12 +359,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: Spacing['3'],
+    // The cross lines up with the text margin, not the edge of its touch area.
+    marginRight: -Spacing['3'],
   },
-  scroll: {
-    paddingHorizontal: Spacing['5'],
-  },
-  scrollContent: {
-    paddingBottom: Spacing['12'],
+  content: {
     gap: Spacing['6'],
   },
   scriptureBlock: {
@@ -396,9 +372,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['5'],
   },
   scriptureText: {
-    fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[28],
   },
   loadingWrap: {
     alignItems: 'center',
@@ -419,7 +394,7 @@ const styles = StyleSheet.create({
   explanationText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 26,
+    lineHeight: Leading[26],
   },
   carryNote: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -430,8 +405,8 @@ const styles = StyleSheet.create({
   },
   promptText: {
     fontFamily: FontFamily.display,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   errorWrap: {
     alignItems: 'center',
@@ -442,16 +417,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlign: 'center',
-  },
-  retryButton: {
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-  },
-  retryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
 });

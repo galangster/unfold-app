@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { SunIcon } from '@/components/icons';
+import { CheckIcon, SunIcon } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -123,9 +123,9 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
     : hasReadToday ? 'Today is complete.' : 'Today is not complete yet.';
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(260).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
       <TouchableOpacity
-        activeOpacity={0.74}
+        activeOpacity={PressOpacity.default}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${streakCount} ${streakLabel} devotional rhythm. ${todayStatus} Open streak settings`}
@@ -135,7 +135,7 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
             <View style={styles.headerLeft}>
               <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? 0.16 : 0.08) }]}>
                 <SunIcon
-                  size={18}
+                  size={IconSize.lg}
                   color={streakCount > 0 ? colors.accent : colors.textMuted}
                   weight={streakCount >= 7 ? 'fill' : 'light'}
                 />
@@ -168,7 +168,10 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                         borderColor: day.isToday ? alpha(colors.accent, 0.55) : 'transparent',
                       },
                     ]}
-                  />
+                  >
+                    {/* A check means a finished reading, so not when the row only counts the streak. */}
+                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight="bold" /> : null}
+                  </View>
                   <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     {day.day}
                   </Text>
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
   iconShell: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -220,19 +223,19 @@ const styles = StyleSheet.create({
   },
   motivationText: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
   },
   streakCountRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 4,
+    gap: Spacing[1],
   },
   streakNumber: {
     fontFamily: FontFamily.display,
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
   },
   streakUnit: {
     fontFamily: FontFamily.ui,
@@ -247,13 +250,15 @@ const styles = StyleSheet.create({
   },
   dayColumn: {
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dayDot: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: Radius.full,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dayLabel: {
     fontFamily: FontFamily.ui,

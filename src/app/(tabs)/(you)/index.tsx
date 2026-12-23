@@ -7,7 +7,6 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
@@ -17,17 +16,19 @@ import {
   CrownIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { useSavedHighlights } from '@/hooks/useSavedHighlights';
+import { libraryCountLabel } from '@/lib/saved-items';
 import {
   ProfileSettingsSections,
   useSettingsSectionScroll,
@@ -54,7 +55,8 @@ export default function YouScreen() {
       }
     : adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const youProfileColumnStyle = youPanes ? { width: youPanes.first } : undefined;
-  const youRowsColumnStyle = youPanes ? { width: youPanes.second } : undefined;
+  // Beside the profile, the settings start level with it.
+  const youRowsColumnStyle = youPanes ? { width: youPanes.second, paddingTop: Spacing['4'] } : undefined;
   const [profileHeight, setProfileHeight] = useState(0);
   const profileScrollY = useSharedValue(0);
   const handleProfileScroll = useAnimatedScrollHandler({
@@ -66,7 +68,7 @@ export default function YouScreen() {
     transform: [{ translateY: canKeepProfileVisible ? Math.max(0, profileScrollY.value) : 0 }],
   }));
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const { section } = useLocalSearchParams<{ section?: string }>();
   const [settingsWrapperY, setSettingsWrapperY] = useState(0);
@@ -86,22 +88,24 @@ export default function YouScreen() {
     setIsEditingName(false);
   }, [nameDraft, user?.name, updateUser]);
   const devotionals = useUnfoldStore((s) => s.devotionals);
+  const daysRead = devotionals.reduce((sum, devotional) => sum + devotional.days.filter((day) => day.isRead).length, 0);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
-  const highlights = useUnfoldStore((s) => s.highlights);
-  const journalEntries = useUnfoldStore((s) => s.journalEntries);
+  const saved = useSavedHighlights();
   const isPremium = usePremiumAccessPolicy() === 'granted';
 
   const menuItems: MenuItem[] = [
     {
       icon: BookOpenIcon,
       label: 'Past devotionals',
-      subtitle: `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}`,
+      subtitle: devotionals.length === 0
+        ? 'None yet'
+        : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
       route: '/(tabs)/(you)/past-devotionals',
     },
     {
       icon: PencilLineIcon,
       label: 'My library',
-      subtitle: `${journalEntries.length + bookmarks.length + highlights.length} saved items`,
+      subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
     },
   ];
@@ -118,7 +122,7 @@ export default function YouScreen() {
           onLayout={handleScrollLayout}
           onScroll={handleProfileScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingBottom: Spacing[24] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={youFrameStyle}>
@@ -147,27 +151,27 @@ export default function YouScreen() {
                 maxLength={40}
                 returnKeyType="done"
                 placeholder="Your name"
-                placeholderTextColor={colors.textHint}
+                placeholderTextColor={colors.textMuted}
                 selectionColor={colors.accent}
                 cursorColor={colors.accent}
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: 23,
+                  fontSize: FontSize['2xl'],
                   color: colors.text,
-                  letterSpacing: -0.15,
-                  marginTop: 10,
+                  letterSpacing: Tracking.snug,
+                  marginTop: Spacing['2.5'],
                   textAlign: 'center',
                   minWidth: 120,
                   minHeight: 44,
-                  paddingHorizontal: 12,
-                  paddingVertical: 4,
+                  paddingHorizontal: Spacing[3],
+                  paddingVertical: Spacing[1],
                   borderBottomWidth: 1,
                   borderBottomColor: colors.accent,
                 }}
               />
             ) : (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   setNameDraft(user?.name ?? '');
                   setIsEditingName(true);
@@ -179,18 +183,19 @@ export default function YouScreen() {
                 style={{
                   minWidth: 120,
                   minHeight: 44,
-                  marginTop: 10,
-                  paddingHorizontal: 12,
+                  marginTop: Spacing['2.5'],
+                  paddingHorizontal: Spacing[3],
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <Text
+                  accessibilityRole="header"
                   style={{
                     fontFamily: FontFamily.display,
-                    fontSize: 23,
+                    fontSize: FontSize['2xl'],
                     color: colors.text,
-                    letterSpacing: -0.15,
+                    letterSpacing: Tracking.snug,
                     textAlign: 'center',
                   }}
                 >
@@ -199,14 +204,15 @@ export default function YouScreen() {
               </TouchableOpacity>
             )}
             <View style={{ marginTop: Spacing['2'] }}>
-              <StreakDisplay compact hideDayLabel />
+              <StreakDisplay compact />
             </View>
           </Animated.View>
 
           {!isPremium && (
             <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['5'] }}>
               <TouchableOpacity
-                activeOpacity={0.7}
+                accessibilityRole="button"
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   logger.log('[YOU] Premium banner tapped!');
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -218,39 +224,34 @@ export default function YouScreen() {
                     borderRadius: Radius.xl,
                     overflow: 'hidden',
                     shadowColor: colors.accent,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.2,
-                    shadowRadius: 16,
-                    elevation: 5,
+                    ...Glow.action,
                   }}
                 >
-                  <LinearGradient
-                    colors={[colors.accent, alpha(colors.accent, 0.80)]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                  <View
                     style={{
-                      padding: 22,
+                      backgroundColor: colors.accent,
+                      padding: Spacing[6],
                       borderRadius: Radius.xl,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-                        <CrownIcon size={20} color={colors.background} weight="fill" />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2], flexShrink: 1 }}>
+                        <CrownIcon size={IconSize.xl} color={colors.background} weight="fill" />
                         <Text
                           style={{
                             fontFamily: FontFamily.uiSemiBold,
-                            fontSize: 17,
+                            fontSize: FontSize.body,
                             color: colors.background,
-                            letterSpacing: -0.2,
+                            letterSpacing: Tracking.snug,
                             flexShrink: 1,
                           }}
                         >
                           Upgrade to Premium
                         </Text>
                       </View>
-                      <SparkleIcon size={16} color={alpha(colors.background, 0.67)} weight="fill" />
+                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, 0.67)} weight="fill" />
                     </View>
-                  </LinearGradient>
+                  </View>
                 </View>
               </TouchableOpacity>
             </View>
@@ -263,13 +264,13 @@ export default function YouScreen() {
                 borderRadius: Radius.lg,
                 borderWidth: 1,
                 borderColor: colors.border,
-                ...Shadow.sm,
+                ...elevated('sm', isDark),
                 overflow: 'hidden',
               }}
             >
               {menuItems.map((item, index) => (
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   key={item.label}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -282,7 +283,7 @@ export default function YouScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      paddingVertical: 14,
+                      paddingVertical: Spacing['3.5'],
                       paddingHorizontal: Spacing['4'],
                       borderBottomWidth: index < menuItems.length - 1 ? 1 : 0,
                       borderBottomColor: colors.border,
@@ -293,19 +294,19 @@ export default function YouScreen() {
                         width: 36,
                         height: 36,
                         borderRadius: Radius.chip,
-                        backgroundColor: alpha(colors.accent, 0.06),
+                        backgroundColor: colors.buttonBackground,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        marginRight: 14,
+                        marginRight: Spacing['3.5'],
                       }}
                     >
-                      <item.icon size={18} color={colors.accent} weight="light" />
+                      <item.icon size={IconSize.lg} color={colors.text} weight="light" />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text
                         style={{
-                          fontFamily: FontFamily.uiMedium,
-                          fontSize: 15,
+                          fontFamily: FontFamily.ui,
+                          fontSize: FontSize.subhead,
                           color: colors.text,
                         }}
                       >
@@ -315,16 +316,16 @@ export default function YouScreen() {
                         <Text
                           style={{
                             fontFamily: FontFamily.ui,
-                            fontSize: 13,
+                            fontSize: FontSize.footnote, lineHeight: Leading[18],
                             color: colors.textMuted,
-                            marginTop: 2,
+                            marginTop: Spacing['0.5'],
                           }}
                         >
                           {item.subtitle}
                         </Text>
                       )}
                     </View>
-                    <CaretRightIcon size={16} color={colors.textSubtle} weight="light" />
+                    <CaretRightIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
                   </View>
                 </TouchableOpacity>
               ))}

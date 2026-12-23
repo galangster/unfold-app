@@ -12,7 +12,8 @@
  *    timestamp the later enqueue wins (writes are ms-resolution; a flush
  *    can put several writes to one record in the same millisecond).
  *  - Durable queue is uncapped. Drain posts at most 500 changes and 5 MiB
- *    per request. Each initial snapshot is attempted once per cycle.
+ *    per request, and fewer after a request ran out of time. Each initial
+ *    snapshot is attempted once per cycle, plus one smaller try on a timeout.
  *  - Never throws: drain resolves (not rejects) on network failure.
  *  - Only accepted results and conflicts with object serverData clear a
  *    submitted entry when the current snapshot equals the sent snapshot.
@@ -54,6 +55,19 @@ export type { SyncPushChange };
 export const OUTBOX_KEY = RECOVERY_OUTBOX_KEY;
 const MAX_PUSH_CHANGES = 500;
 const MAX_PUSH_BODY_BYTES = 5 * 1024 * 1024;
+const PUSH_TIMEOUT_MS = 15_000;
+const SLOW_PUSH_SHRINK = 8;
+const QUICK_PUSH_GROWTH = 4;
+
+/**
+ * How many changes one request may carry. A request that runs out of time
+ * settles nothing, so sending the same large batch again could time out every
+ * time and finished days would never reach the server. After a timeout the
+ * next request is smaller. A request that used less than a quarter of its
+ * time lets the next one carry four times as much, so one dead spot does not
+ * leave a good connection sending single changes.
+ */
+let pushChangeLimit = MAX_PUSH_CHANGES;
 
 // mmkvStorage.getItem has a union return type (string | null | Promise<...>)
 // for the StateStorage contract, but our adapter is synchronous. Cast once here.
@@ -190,7 +204,7 @@ function takeTransportBatch(
       return !!live && syncSnapshotsEqual(live, candidate);
     },
     envelope,
-    MAX_PUSH_CHANGES,
+    pushChangeLimit,
     MAX_PUSH_BODY_BYTES,
   );
 }
@@ -202,6 +216,7 @@ function takeTransportBatch(
 export function resetDrainStateForTesting(): void {
   inflight = null;
   lastDrainCompletedAt = 0;
+  pushChangeLimit = MAX_PUSH_CHANGES;
   enqueueRevision = 0;
   lastAttemptedEnqueueRevision = 0;
 }
@@ -333,7 +348,11 @@ export function drainSyncOutbox(): Promise<void> {
   }
 
   if (inflight && inflight.session === session) return inflight.promise;
-  const operation = createSyncOperation({ action: 'sync push', session, deadlineAt: Date.now() + 15_000 });
+  const timeoutError = new Error('sync push timed out');
+  const startOperation = () => createSyncOperation({
+    action: 'sync push', session, deadlineAt: Date.now() + PUSH_TIMEOUT_MS, timeoutError,
+  });
+  let operation = startOperation();
 
   const promise = (async () => {
     try {
@@ -346,6 +365,7 @@ export function drainSyncOutbox(): Promise<void> {
       const envelope = createSyncPushBodyEnvelope();
       let offset = 0;
       let completed = true;
+      let retriedSmaller = false;
       while (offset < initial.length) {
         if (!isSyncSessionCurrent(session)) {
           completed = false;
@@ -356,27 +376,45 @@ export function drainSyncOutbox(): Promise<void> {
           readOutbox().map((entry) => [`${entry.table}:${entry.id}`, entry] as const),
         );
         const { batch, next, body } = takeTransportBatch(initial, offset, liveByKey, envelope);
-        offset = next;
-        if (batch.length === 0) continue;
-
-        operation.setDeadlineAt(Date.now() + 15_000);
-        operation.assertCurrent();
-
-        const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
-          method: 'POST',
-          headers,
-          body,
-          signal: operation.signal,
-        }));
-
-        if (!response.ok) {
-          completed = false;
-          break;
+        if (batch.length === 0) {
+          offset = next;
+          continue;
         }
 
-        const payload = (await operation.wait(response.json().catch(() => null))) as {
-          results?: unknown[];
-        } | null;
+        const sentAt = Date.now();
+        operation.setDeadlineAt(sentAt + PUSH_TIMEOUT_MS);
+        operation.assertCurrent();
+
+        let payload: { results?: unknown[] } | null;
+        try {
+          const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
+            method: 'POST',
+            headers,
+            body,
+            signal: operation.signal,
+          }));
+
+          if (!response.ok) {
+            completed = false;
+            break;
+          }
+
+          payload = (await operation.wait(response.json().catch(() => null))) as typeof payload;
+        } catch (error) {
+          if (error !== timeoutError || batch.length === 1) throw error;
+          pushChangeLimit = Math.ceil(batch.length / SLOW_PUSH_SHRINK);
+          // One smaller try now, so a short visit still makes progress. The
+          // smaller limit stays for the next drain when this one fails too.
+          if (retriedSmaller) throw error;
+          retriedSmaller = true;
+          operation.dispose();
+          operation = startOperation();
+          continue;
+        }
+        offset = next;
+        if (Date.now() - sentAt < PUSH_TIMEOUT_MS / QUICK_PUSH_GROWTH) {
+          pushChangeLimit = Math.min(MAX_PUSH_CHANGES, pushChangeLimit * QUICK_PUSH_GROWTH);
+        }
 
         operation.assertCurrent();
 
@@ -416,6 +454,7 @@ export function drainSyncOutbox(): Promise<void> {
         }
       }
       if (completed && isSyncSessionCurrent(session)) {
+        pushChangeLimit = MAX_PUSH_CHANGES;
         lastAttemptedEnqueueRevision = capturedRevision;
         lastDrainCompletedAt = Date.now();
       }

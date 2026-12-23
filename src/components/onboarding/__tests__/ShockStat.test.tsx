@@ -14,7 +14,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View: native.View, Text: native.Text },
     FadeIn: animation,
-    Easing: { cubic: 'cubic', in: () => 'in', inOut: () => 'inOut', out: () => 'out' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', in: () => 'in', inOut: () => 'inOut', out: () => 'out' },
     useSharedValue: (value: unknown) => ({ value }),
     useAnimatedStyle: () => ({}),
     withTiming: (value: unknown) => value,
@@ -44,8 +44,8 @@ describe('ShockStat accessibility', () => {
       .map((node) => node.props.accessibilityLabel);
 
     expect(labels).toEqual([
-      '93% of Christians want a deeper relationship with God.',
-      '11% read the Bible daily.',
+      '62% of churchgoers miss their time with God after a few days without the Bible.',
+      '31% read it every day.',
     ]);
     act(() => tree.unmount());
   });

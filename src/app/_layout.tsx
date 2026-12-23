@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Text as RNText, TextInput as RNTextInput, View } from 'react-native';
 import { useFonts } from 'expo-font';
 
-import { Colors } from '@/constants/colors';
+import { Colors, Fixed, DarkColors } from '@/constants/colors';
 import { shouldLoadBundledFontsAtRuntime } from '@/constants/fonts';
 import { LaterEntryNotifySheet } from '@/components/onboarding/LaterEntryNotifySheet';
 import { onNotificationPermissionMaybeChanged } from '@/lib/notification-ask';
@@ -47,6 +47,7 @@ import { createSplashGate } from '@/lib/splash-gate';
 import { AudioPlayerOverlay } from '@/components/AudioPlayerOverlay';
 import { AmbientSoundOverlay } from '@/components/ambient/AmbientSoundOverlay';
 import { PrivacyShield } from '@/components/PrivacyShield';
+import { isAlwaysDarkPath } from '@/lib/always-dark-paths';
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -244,7 +245,7 @@ function RootLayoutNav() {
           options={{
             presentation: 'modal',
             headerShown: false,
-            contentStyle: { backgroundColor: '#000000' },
+            contentStyle: { backgroundColor: Fixed.black },
           }}
         />
         <Stack.Screen
@@ -255,7 +256,7 @@ function RootLayoutNav() {
             // Opaque modal surface (like share-card) so the paywall can never
             // bleed through the transparent (tabs) background if it lingers on
             // the nav stack.
-            contentStyle: { backgroundColor: '#0A0A0A' },
+            contentStyle: { backgroundColor: DarkColors.background },
           }}
         />
         <Stack.Screen
@@ -270,7 +271,7 @@ function RootLayoutNav() {
           options={{
             presentation: 'fullScreenModal',
             animation: 'slide_from_bottom',
-            contentStyle: { backgroundColor: '#0a0a0a' },
+            contentStyle: { backgroundColor: DarkColors.background },
           }}
         />
         <Stack.Screen
@@ -309,7 +310,7 @@ function RootLayoutNav() {
         <ShelfOpeningOverlay />
         <PrivacyShield />
       </View>
-      <StatusBar style={isDark || pathname === '/onboarding' ? 'light' : 'dark'} />
+      <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />
     </NavigationThemeProvider>
   );
 }

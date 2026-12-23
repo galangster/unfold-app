@@ -6,6 +6,7 @@ import {
   ErrorBoundary,
   FAILED_RETRIES_BEFORE_HOME,
   resolveBoundaryColors,
+  resolveBoundaryScheme,
   shouldOfferHomeEscape,
 } from '../ErrorBoundary';
 
@@ -99,7 +100,7 @@ describe('ErrorBoundary', () => {
     consoleError.mockRestore();
   });
 
-  it('shows the fallback, logs the error, and a press on Try Again remounts the subtree', () => {
+  it('shows the fallback, logs the error, and a press on Try again remounts the subtree', () => {
     const tree = renderBoundary();
 
     expect(has(tree.root, 'error-boundary-retry')).toBe(true);
@@ -149,7 +150,7 @@ describe('ErrorBoundary', () => {
     });
   });
 
-  it('breadcrumbs a Try Again press in the error fallback', () => {
+  it('breadcrumbs a Try again press in the error fallback', () => {
     const tree = renderBoundary();
     explode = false;
 
@@ -161,7 +162,7 @@ describe('ErrorBoundary', () => {
     });
   });
 
-  it('breadcrumbs a Try Again press on the recovery screen', () => {
+  it('breadcrumbs a Try again press on the recovery screen', () => {
     mockRecordCrash.mockReturnValue(3);
     const tree = renderBoundary();
     explode = false;
@@ -318,7 +319,15 @@ describe('ErrorBoundary', () => {
     expect(visibleText(tree.root)).toContain('recovered');
   });
 
-  it('follows the system colour scheme instead of the (unmounted) theme provider', () => {
+  it('keeps the reader’s saved theme, and follows the phone only when they chose that', () => {
+    expect(resolveBoundaryScheme('dark', 'light')).toBe('dark');
+    expect(resolveBoundaryScheme('light', 'dark')).toBe('light');
+    expect(resolveBoundaryScheme('system', 'light')).toBe('light');
+    // Dark is the app's default before a reader has chosen.
+    expect(resolveBoundaryScheme(undefined, 'light')).toBe('dark');
+  });
+
+  it('maps a scheme to its colours without the (unmounted) theme provider', () => {
     expect(resolveBoundaryColors('light')).toBe(LightColors);
     expect(resolveBoundaryColors('dark')).toBe(DarkColors);
     expect(resolveBoundaryColors(null)).toBe(DarkColors);

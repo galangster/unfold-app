@@ -122,7 +122,7 @@ jest.mock('react-native-reanimated', () => ({
   withDelay: (_d: number, value: unknown) => value,
   withRepeat: (value: unknown) => value,
   interpolate: () => 0,
-  Easing: {
+  Easing: { bezier: () => (value: number) => value,
     out: () => undefined,
     in: () => undefined,
     inOut: () => undefined,

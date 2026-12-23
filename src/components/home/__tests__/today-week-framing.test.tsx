@@ -4,6 +4,7 @@
  */
 /* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, type RenderResult } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => {
@@ -45,6 +46,7 @@ jest.mock('expo-router', () => ({
     require('react').useEffect(callback, []);
   },
 }));
+jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
 jest.mock('../RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string, opacity: number) => `${color}:${opacity}` }));
 jest.mock('@/lib/theme', () => ({
@@ -56,6 +58,8 @@ jest.mock('@/lib/theme', () => ({
     },
   }),
 }));
+let mockSideRail: object | null = null;
+jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => mockSideRail }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ reducedMotion: true, entering: (a: unknown) => a, exiting: (a: unknown) => a }),
@@ -123,6 +127,26 @@ function revealReady(weeks: typeof WEEKS | null = WEEKS): DevotionalCardState {
 function allText(screen: RenderResult): string {
   return JSON.stringify(screen.toJSON());
 }
+
+describe('Space held for a reading that is not open yet', () => {
+  afterEach(() => { mockSideRail = null; });
+  // What each view ends up with, since a later style can undo an earlier one.
+  const tallest = (screen: RenderResult) => Math.max(...screen.UNSAFE_root
+    .findAll(node => typeof node.type === 'string')
+    .map(node => Number(StyleSheet.flatten(node.props.style)?.minHeight ?? 0)));
+
+  it.each([revealReady(), unread()])('keeps the full hero height on a phone for $type', state => {
+    const screen = render(<DevotionalCard state={state} availableWidth={402} />);
+    // The test window reports large text, which holds 360.
+    expect(tallest(screen)).toBe(360);
+  });
+
+  it.each([revealReady(), unread()])('holds less beside the iPhone Duo side rail for $type', state => {
+    mockSideRail = { top: 168, right: 14, bottom: 34, width: 68 };
+    const screen = render(<DevotionalCard state={state} availableWidth={382} />);
+    expect(tallest(screen)).toBe(300);
+  });
+});
 
 describe('Today meta line (rows 8-12)', () => {
   it.each([unread(), tomorrowLocked(), completeToday()])('offers series switching on $type', state => {

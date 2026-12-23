@@ -83,7 +83,7 @@ jest.mock('react-native-reanimated', () => {
     LayoutAnimationConfig: function LayoutAnimationConfig({ children }: { children: React.ReactNode }) {
       return children;
     },
-    Easing: { cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
     useReducedMotion: () => true,
   };
 });

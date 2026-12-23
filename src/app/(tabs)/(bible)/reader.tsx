@@ -7,20 +7,20 @@ import { adaptiveFrameStyle, chapterSwipeMetrics } from '@/lib/adaptive-layout';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat, Easing, runOnJS, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat,runOnJS, useReducedMotion } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
-import { CaretRightIcon, CaretLeftIcon, GearSixIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
-import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
+import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
-import { Shadow, elevated } from '@/constants/shadows';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
+import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -29,8 +29,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, findVisibleVerseAnchor, isCurrentBibleLayoutReport, resolveActiveVerseScrollTarget, resolveBibleReaderLocation, resolveBibleResizeVerseAnchor, resolveInitialVerseAnchor, resolveRecordedVerseAnchor, resolveTargetVerse, resolveTranslationRefreshVerse, resolveVerseScrollTarget, shouldFlashVerseForScroll } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
-import { BIBLE_BOOKS, getNextChapter, getPreviousChapter, formatScriptureReference } from '@/lib/bible-constants';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { BIBLE_BOOKS, getNextChapter, getPreviousChapter, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
 import { ReadingSettingsSheet } from '@/components/bible/ReadingSettingsSheet';
@@ -52,11 +51,21 @@ import {
 } from '@/lib/bible-reader-visuals';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
+import { beginQuestionAbout } from '@/lib/ask-companion';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
+import { Fixed, DarkColors, LightColors } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
+/** A section heading is one point above the reader's own text size. */
+const HEADING_STEP = 1;
 const HEADER_HEIGHT = 52;
 
 // Header overlap: content has paddingTop for the header, but onLayout Y is relative
@@ -65,31 +74,17 @@ const HEADER_HEIGHT = 52;
 // Module-scoped so the scroll-to-verse callbacks can keep empty dep arrays.
 const headerOverlap = 12; // slight breathing room below the fixed header
 
-/* ─────────────────────────────────────────────────────────
- * ANIMATION STORYBOARD — Bible Reader
- *
- *  Verse content:    400ms  fade in on chapter load
- *  Context bar:      180ms  enter (fade + slide up 8px, ease-out-quart)
- *                    100ms  exit (fade only)
- *  Verse flash:      spring in (stiffness 400, damping 20)
- *                    600ms  hold → 600ms fade out (ease-in-cubic)
- *  Toast:            200ms  enter (fade)
- *                    150ms  exit (fade)
- *  Swipe nav:        horizontal pan > 50px + velocity > 400
- *                    triggers chapter change (fade in via verse content)
- * ───────────────────────────────────────────────────────── */
-
 const ANIM = {
   verseFade:     Duration.fast,     // verse content fade in (speed over delight)
-  contextEnter:  180,   // context bar enter (fade + slide)
-  contextExit:   100,   // context bar exit (fade only)
-  flashHold:     600,   // flash highlight hold before fade
-  flashOut:      600,   // flash highlight fade out
-  toastEnter:    200,   // toast fade in
-  toastExit:     150,   // toast fade out
+  contextEnter:  Duration.fast,   // context bar enter (fade + slide)
+  contextExit:   Duration.instant,   // context bar exit (fade only)
+  flashHold:     Narrative.reveal,   // flash highlight hold before fade
+  flashOut:      Narrative.reveal,   // flash highlight fade out
+  toastEnter:    Duration.normal,   // toast fade in
+  toastExit:     Duration.fast,   // toast fade out
 };
 
-const EASE_OUT_QUART = Easing.bezier(0.165, 0.84, 0.44, 1);
+const EASE_OUT_QUART = Ease.out;
 
 // ─── Chapter swipe config ─────────────────────────────────────────────────
 // Activate horizontal swipe only after deliberate 20px intent (protects taps + text selection)
@@ -100,16 +95,16 @@ const SWIPE_VELOCITY_THRESHOLD = 500;
 // Rubber-band divisor when there's no chapter to navigate to
 const EDGE_RESISTANCE = 3;
 // Duration of the "slide off screen" exit after commit
-const NAV_EXIT_DURATION = 180;
-// Spring back when gesture ends without commit (clamped — raw config is ζ≈0.72, so no-bounce needs overshootClamping)
-const SWIPE_SPRING_BACK = { damping: 22, stiffness: 260, mass: 0.9, overshootClamping: true };
+const NAV_EXIT_DURATION = Duration.fast;
+// Spring back when gesture ends without commit (clamped, so it never overshoots)
+const SWIPE_SPRING_BACK = Spring.release;
 
 // ─── One-time chapter-swipe discoverability hint ──────────────────────────
 // Chapter swipe has no visible affordance, so the edge arrow briefly peeks
 // on its own the first time ever a chapter loads. Persisted so it shows once.
 const bibleReaderHints = new MMKV({ id: 'unfold-bible-reader-hints' });
 const HAS_SEEN_SWIPE_HINT_KEY = 'hasSeenChapterSwipeHint';
-const SWIPE_HINT_PEEK_DURATION = 260;
+const SWIPE_HINT_PEEK_DURATION = Duration.normal;
 
 /** Pure decision: should the one-time swipe hint play on this load? */
 export function shouldPlaySwipeHint(params: {
@@ -143,8 +138,8 @@ function BibleChapterSkeleton({ colors }: { colors: { text: string } }) {
     if (reducedMotion) return;
     pulse.value = withRepeat(
       withSequence(
-        withTiming(0.62, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.38, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.62, { duration: Loop.breath, easing: Ease.loop }),
+        withTiming(0.38, { duration: Loop.breath, easing: Ease.loop }),
       ),
       -1,
       false,
@@ -188,6 +183,8 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter,
   isDark,
   textColor,
+  numberColor,
+  accentColor,
   contentKey,
   layoutKey,
   contentRootRef,
@@ -216,6 +213,9 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter: boolean;
   isDark: boolean;
   textColor: string;
+  /** Verse numbers: quieter than the words, still readable. */
+  numberColor: string;
+  accentColor: string;
   contentKey: string;
   layoutKey: string;
   contentRootRef: React.RefObject<View | null>;
@@ -251,14 +251,14 @@ const VerseItem = React.memo(function VerseItem({
       if (reducedMotion) {
         // Skip the fade choreography — jump to the flash color, then clear after the hold.
         flashOpacity.value = 1;
-        flashOpacity.value = withDelay(ANIM.flashHold, withTiming(0, { duration: 0 }));
+        flashOpacity.value = withDelay(ANIM.flashHold, withTiming(0, { duration: 0, easing: Ease.out }));
         return;
       }
       // Fast fade in (200ms), then after holding, fade out over 600ms
       flashOpacity.value = withTiming(1, { duration: Duration.normal, easing: EASE_OUT_QUART }, () => {
         // After reaching full opacity, hold then fade out
         flashOpacity.value = withDelay(ANIM.flashHold,
-          withTiming(0, { duration: ANIM.flashOut, easing: Easing.in(Easing.cubic) }),
+          withTiming(0, { duration: ANIM.flashOut, easing: Ease.out }),
         );
       });
     } else {
@@ -282,7 +282,7 @@ const VerseItem = React.memo(function VerseItem({
       .maxDistance(VERSE_TAP_MAX_DISTANCE)
       .onBegin(() => {
         'worklet';
-        pressOpacity.value = withTiming(0.8, { duration: 80 });
+        pressOpacity.value = withTiming(0.8, { duration: Duration.instant, easing: Ease.out });
       })
       .onEnd(() => {
         'worklet';
@@ -290,7 +290,7 @@ const VerseItem = React.memo(function VerseItem({
       })
       .onFinalize(() => {
         'worklet';
-        pressOpacity.value = withTiming(1, { duration: 120 });
+        pressOpacity.value = withTiming(1, { duration: Duration.instant, easing: Ease.out });
       }),
     [onPress, pressOpacity, verseNum],
   );
@@ -312,11 +312,11 @@ const VerseItem = React.memo(function VerseItem({
   const strokeFit = strokeFitFor(fontFamily);
 
   // Flash highlight color — white glow on dark, subtle gray on light
-  const flashBg = isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.10)';
+  const flashBg = (isDark ? DarkColors : LightColors).buttonBackgroundPressed;
 
   // Red-letter: bright warm red for Jesus's words
-  const redLetterColor = isDark ? '#F56B5E' : '#C0392B';
-  const selectedTextColor = isSelected ? (isDark ? '#221B12' : '#FFFDF8') : undefined;
+  const redLetterColor = isDark ? Fixed.redLetterDark : Fixed.redLetterLight;
+  const selectedTextColor = isSelected ? (isDark ? SELECTED_VERSE_TEXT.dark : SELECTED_VERSE_TEXT.light) : undefined;
   const displayText = selectedTextColor ?? (isRedLetter ? redLetterColor : textColor);
 
   const handleTextLayout = useCallback((e: any) => {
@@ -340,7 +340,9 @@ const VerseItem = React.memo(function VerseItem({
     setTextLines(hasOverlay ? measuredLinesRef.current : EMPTY_LINES);
   }, [hasOverlay]);
 
-  const verseNumSize = Math.max(11, Math.round(fontSize * 0.55));
+  const verseNumSize = Math.max(FontSize.micro, Math.round(fontSize * 0.55));
+
+  const headingSize = fontSize + HEADING_STEP;
 
   return (
     <View ref={rowRef} collapsable={false} onLayout={handleLayout}>
@@ -351,8 +353,8 @@ const VerseItem = React.memo(function VerseItem({
           {
             color: textColor,
             fontFamily,
-            fontSize: fontSize + 1,
-            lineHeight: Math.round((fontSize + 1) * 1.4),
+            fontSize: headingSize,
+            lineHeight: Math.round(headingSize * 1.4),
           },
         ]}>
           {sectionHeading}
@@ -371,7 +373,7 @@ const VerseItem = React.memo(function VerseItem({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: flashBg, borderRadius: 6, marginHorizontal: -6, marginVertical: -2 },
+            { backgroundColor: flashBg, borderRadius: Radius.tag, marginHorizontal: -Spacing['1.5'], marginVertical: -Spacing['0.5'] },
             flashStyle,
           ]}
           pointerEvents="none"
@@ -410,25 +412,24 @@ const VerseItem = React.memo(function VerseItem({
             lineHeight,
             fontFamily,
             color: displayText,
-            letterSpacing: 0.15,
+            letterSpacing: Tracking.wide,
           }}
         >
           <Text style={{
             fontSize: verseNumSize,
             lineHeight,
             fontFamily: FontFamily.uiMedium,
-            color: displayText,
-            opacity: isSelected ? 0.6 : 0.5,
+            color: isSelected ? displayText : numberColor,
           }}>
             {verse.verse}{' '}
           </Text>
           {hasNote && (
             <Text
               style={{
-                fontSize: Math.max(8, Math.round(fontSize * 0.5)),
+                fontSize: Math.max(FontSize.micro, Math.round(fontSize * 0.5)),
                 lineHeight,
                 fontFamily: FontFamily.uiMedium,
-                color: isDark ? '#F5B041' : '#C87F0A',
+                color: accentColor,
               }}
             >
               {'● '}
@@ -446,7 +447,6 @@ const VerseItem = React.memo(function VerseItem({
 
 export default function BibleReaderScreen() {
   const { colors, isDark } = useTheme();
-  const accentInk = accentFillInk(colors.accent, colors.contrastText ?? colors.background);
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
   const swipeMetrics = useMemo(
@@ -475,7 +475,8 @@ export default function BibleReaderScreen() {
 
   const insets = useSafeAreaInsets();
   const [measuredHeaderHeight, setMeasuredHeaderHeight] = useState(0);
-  const tabBarHeight = 56 + insets.bottom;
+  const sideRail = useSideRail();
+  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
   const readingFont = useReadingFont();
   const book = useMemo(() => BIBLE_BOOKS.find((b) => b.id === bookId), [bookId]);
   const { verses, isLoading } = useBibleChapter({
@@ -981,9 +982,9 @@ export default function BibleReaderScreen() {
 
   const handleCopy = useCallback(async () => {
     if (!verses || selectedVerses.size === 0 || !book) return;
-    const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
-    const selectedTexts = sorted.map((v) => verses.find((vr) => vr.verse === v)?.text ?? '').join(' ');
-    const refStr = formatScriptureReference(book.name, chapter, sorted[0], sorted[sorted.length - 1]);
+    const { text: selectedTexts, reference: refStr } = quoteVerses(
+      book.name, chapter, selectedVerses, (v) => verses.find((vr) => vr.verse === v)?.text ?? '',
+    );
 
     await Clipboard.setStringAsync(`${selectedTexts}\n— ${refStr} (${bibleReaderSettings.translation})`);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -1017,9 +1018,9 @@ export default function BibleReaderScreen() {
   const handleShare = useCallback(() => {
     if (!verses || selectedVerses.size === 0 || !book) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
-    const selectedTexts = sorted.map((v) => verses.find((vr) => vr.verse === v)?.text ?? '').join(' ');
-    const refStr = formatScriptureReference(book.name, chapter, sorted[0], sorted[sorted.length - 1]);
+    const { text: selectedTexts, reference: refStr } = quoteVerses(
+      book.name, chapter, selectedVerses, (v) => verses.find((vr) => vr.verse === v)?.text ?? '',
+    );
 
     router.push({
       pathname: '/share-card',
@@ -1072,8 +1073,9 @@ export default function BibleReaderScreen() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   }, [verses, selectedVerses, book, highlights, restoreTabBarForClosedActions]);
 
-  const handleSaveNote = useCallback(() => {
-    if (!verses || selectedVerses.size === 0 || !book) return;
+  /** Writes the note in the composer to its verses. Returns their reference. */
+  const commitNote = useCallback(() => {
+    if (!verses || selectedVerses.size === 0 || !book) return null;
     const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
     const verseStart = sorted[0];
     const verseEnd = sorted[sorted.length - 1];
@@ -1102,15 +1104,37 @@ export default function BibleReaderScreen() {
       });
     }
 
+    return formatScriptureReference(book.name, chapter, verseStart, verseEnd);
+  }, [verses, selectedVerses, book, chapter, highlights, noteText, bookId, bibleReaderSettings.translation, addBibleHighlight, updateBibleHighlightNote]);
+
+  const handleSaveNote = useCallback(() => {
+    const refStr = commitNote();
+    if (!refStr) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const refStr = formatScriptureReference(book.name, chapter, verseStart, verseEnd);
     showToast(noteText.trim() ? `Note saved on ${refStr}` : `Note removed from ${refStr}`);
     setShowNoteInput(false);
     setNoteText('');
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
-  }, [verses, selectedVerses, book, chapter, highlights, noteText, bookId, bibleReaderSettings.translation, addBibleHighlight, updateBibleHighlightNote, showToast, restoreTabBarForClosedActions]);
+  }, [commitNote, noteText, showToast, restoreTabBarForClosedActions]);
+
+  // A half-written note is saved to its verses when the reader moves on, as
+  // the note sheet does. Without this it stayed in the composer and turned up
+  // under a verse of the next chapter, or was lost on leaving.
+  const keepUnsavedNote = useCallback(() => {
+    if (!showNoteInput) return;
+    const refStr = noteText.trim() ? commitNote() : null;
+    if (refStr) showToast(`Note saved on ${refStr}`);
+    setShowNoteInput(false);
+    setNoteText('');
+  }, [commitNote, noteText, showNoteInput, showToast]);
+
+  const saveNoteOnLeave = useRef<() => void>(() => {});
+  saveNoteOnLeave.current = () => {
+    if (showNoteInput && noteText.trim()) commitNote();
+  };
+  useEffect(() => () => saveNoteOnLeave.current(), []);
 
   // ─── Existing highlight color for selected verses ──────────────────────────
 
@@ -1136,16 +1160,18 @@ export default function BibleReaderScreen() {
     const target = dir === 1 ? nextChapter : prevChapter;
     if (!target) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    keepUnsavedNote();
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
     setShowColorPicker(false);
     scrollReaderTo(0, false);
     router.setParams({ bookId: String(target.bookId), chapter: String(target.chapter), verse: '1' });
-  }, [nextChapter, prevChapter, router, restoreTabBarForClosedActions, scrollReaderTo]);
+  }, [nextChapter, prevChapter, router, keepUnsavedNote, restoreTabBarForClosedActions, scrollReaderTo]);
 
   const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     setShowNavigator(false);
+    keepUnsavedNote();
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
@@ -1169,7 +1195,7 @@ export default function BibleReaderScreen() {
       chapter: String(selectedChapter),
       verse: String(verse ?? 1),
     });
-  }, [router, bookId, chapter, readerContentKey, readerLayoutKey, restoreTabBarForClosedActions, persistVerseAnchor, scrollReaderTo]);
+  }, [router, bookId, chapter, readerContentKey, readerLayoutKey, restoreTabBarForClosedActions, persistVerseAnchor, scrollReaderTo, keepUnsavedNote]);
 
   // ─── Reading settings ─────────────────────────────────────────────────────
 
@@ -1323,7 +1349,7 @@ export default function BibleReaderScreen() {
 
     const peekTarget = nextChapter ? -arrowRevealDistance : arrowRevealDistance;
     dragX.value = withDelay(
-      500,
+      beat(3),
       withSequence(
         withTiming(peekTarget, { duration: SWIPE_HINT_PEEK_DURATION, easing: EASE_OUT_QUART }),
         withTiming(0, { duration: SWIPE_HINT_PEEK_DURATION, easing: EASE_OUT_QUART }),
@@ -1395,6 +1421,13 @@ export default function BibleReaderScreen() {
       wasScrollHiddenBeforeActions: wasScrollHiddenRef.current,
     });
 
+    if (sideRail) {
+      // The rail never hides on scroll, so closing the actions always brings it back.
+      wasScrollHiddenRef.current = false;
+      applyTabBarHidden(showActions, 'instant');
+      return;
+    }
+
     if (showActions) {
       // Remember if tab bar was already hidden from scrolling
       wasScrollHiddenRef.current = tabBarHiddenRef.current;
@@ -1411,47 +1444,56 @@ export default function BibleReaderScreen() {
         applyTabBarHidden(tabBarState.hidden, tabBarState.mode);
       }
     }
-  }, [showActions, applyTabBarHidden, showActionsSV]);
+  }, [showActions, applyTabBarHidden, showActionsSV, sideRail]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
+
+  const headerSideSpace = Math.max(0, (adaptiveLayout.width - insets.left - insets.right - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'];
+
+  // In the header, or at the top of the page beside the side rail.
+  const chapterTitle = (
+    <TouchableOpacity
+      onPress={() => setShowNavigator(true)}
+      style={sideRail ? styles.railChapterTitle : styles.headerCenter}
+      activeOpacity={PressOpacity.default}
+      testID="reader-chapter-title"
+      accessibilityLabel={`${book?.name ?? ''} chapter ${chapter}. Tap to navigate.`}
+      accessibilityRole="button"
+      hitSlop={8}
+    >
+      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text, fontFamily: FontFamily.uiMedium }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        {book?.name ?? ''}{' '}
+        <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]} testID="bible-reader-screen">
       {/* Header — hidden when navigator is open to prevent double-header jitter */}
+      {sideRail ? null : (
       <View onLayout={(event) => setMeasuredHeaderHeight(event.nativeEvent.layout.height)} style={[styles.header, {
-        paddingTop: insets.top + 4,
-        paddingLeft: Math.max(insets.left, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
-        paddingRight: Math.max(insets.right, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
+        paddingTop: insets.top + Spacing['1'],
+        // Centered in the safe area like the text below, not in the whole window.
+        paddingLeft: insets.left + headerSideSpace,
+        paddingRight: insets.right + headerSideSpace,
         borderBottomColor: alpha(colors.text, 0.04),
         backgroundColor: colors.background,
         opacity: showNavigator ? 0 : 1,
       }]}>
         <View style={[styles.headerActions, { width: chapterNotebookNotes.length > 0 ? 88 : 44 }]} testID="reader-header-leading">
           {params.fromSearch === 'true' && (
-            <TouchableOpacity
+            <PressScale
               onPress={guardedBack}
               style={styles.headerButton}
               accessibilityRole="button"
               accessibilityLabel="Back to search"
             >
-              <CaretLeftIcon size={20} color={colors.text} weight="light" />
-            </TouchableOpacity>
+              <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
+            </PressScale>
           )}
         </View>
-        <TouchableOpacity
-          onPress={() => setShowNavigator(true)}
-          style={styles.headerCenter}
-          activeOpacity={0.6}
-          testID="reader-chapter-title"
-          accessibilityLabel={`${book?.name ?? ''} chapter ${chapter}. Tap to navigate.`}
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text, fontFamily: FontFamily.uiMedium }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-            {book?.name ?? ''}{' '}
-            <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
-          </Text>
-        </TouchableOpacity>
+        {chapterTitle}
 
         <View style={styles.headerActions} testID="reader-header-trailing">
           {chapterNotebookNotes.length > 0 && (
@@ -1463,7 +1505,7 @@ export default function BibleReaderScreen() {
               accessibilityLabel={`${chapterNotebookNotes.length} notebook ${chapterNotebookNotes.length === 1 ? 'note' : 'notes'} reference this chapter`}
               hitSlop={8}
             >
-              <NotepadIcon size={20} color={colors.text} weight="light" />
+              <NotepadIcon size={IconSize.xl} color={colors.text} weight="light" />
               <View style={[styles.headerNoteBadge, { backgroundColor: colors.accent }]}>
                 <Text style={[styles.headerNoteBadgeText, { color: colors.background }]}>
                   {chapterNotebookNotes.length}
@@ -1471,7 +1513,7 @@ export default function BibleReaderScreen() {
               </View>
             </TouchableOpacity>
           )}
-          <TouchableOpacity
+          <PressScale
             onPress={() => setShowSettings(true)}
             style={styles.headerButton}
             testID="reader-settings-button"
@@ -1479,10 +1521,11 @@ export default function BibleReaderScreen() {
             accessibilityRole="button"
             hitSlop={8}
           >
-            <GearSixIcon size={20} color={colors.text} weight="light" />
-          </TouchableOpacity>
+            <GearSixIcon size={IconSize.xl} color={colors.text} weight="light" />
+          </PressScale>
         </View>
       </View>
+      )}
 
       {/* Scroll content — wrapped in gesture detector for swipe chapter navigation */}
       <GestureDetector gesture={swipeGesture}>
@@ -1503,12 +1546,15 @@ export default function BibleReaderScreen() {
         // halve the time window each threshold is measured over.
         scrollEventThrottle={16}
         style={styles.flex}
-        contentContainerStyle={{ paddingTop: (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + 16, paddingBottom: tabBarHeight + 80, paddingLeft: insets.left, paddingRight: insets.right }}
+        contentContainerStyle={{ paddingTop: sideRail ? insets.top + Spacing['16'] : (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + Spacing['4'], paddingBottom: tabBarHeight + Spacing['20'], paddingLeft: insets.left, paddingRight: insets.right }}
         showsVerticalScrollIndicator={false}
       >
+        {sideRail ? (
+          <View style={{ position: 'absolute', top: insets.top + Spacing['3'], left: insets.left + Spacing['8'] }}>{chapterTitle}</View>
+        ) : null}
         <View ref={verseContentRootRef} collapsable={false} style={[readerFrameStyle, styles.versesContent]}>
         {!isDbReady ? (
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
+          <View style={{ flex: 1 }}>
             <DownloadBibleSheet
               visible
               onComplete={() => {}}
@@ -1545,6 +1591,8 @@ export default function BibleReaderScreen() {
                 isRedLetter={isRedLetterVerse(bookId, chapter, v.verse)}
                 isDark={isDark}
                 textColor={colors.text}
+                numberColor={colors.textMuted}
+                accentColor={colors.accent}
                 contentKey={readerContentKey}
                 layoutKey={readerLayoutKey}
                 contentRootRef={verseContentRootRef}
@@ -1569,7 +1617,8 @@ export default function BibleReaderScreen() {
                 </Text>
               </View>
             ) : canGoNext && (
-              <TouchableOpacity
+              <PressScale
+                accessibilityRole="button"
                 key={`next-chapter-${adaptiveLayout.fontScale}`}
                 onPress={() => navigateChapter(1)}
                 style={[
@@ -1579,21 +1628,21 @@ export default function BibleReaderScreen() {
                     backgroundColor: alpha(colors.backgroundElevated, isDark ? 0.56 : 0.8),
                   },
                 ]}
-                activeOpacity={0.6}
+                activeOpacity={PressOpacity.default}
                 accessibilityLabel={isCrossBook ? `Continue to ${nextBookName}` : `Continue to chapter ${nextChapter?.chapter}`}
               >
                 {isCrossBook ? (
                   <View style={styles.crossBookPrompt}>
                     <Text style={[styles.nextChapterText, { color: colors.text }]}>Continue to {nextBookName}</Text>
-                    <Text style={[styles.crossBookSubtitle, { color: colors.textHint }]}>Chapter 1</Text>
+                    <Text style={[styles.crossBookSubtitle, { color: colors.textMuted }]}>Chapter 1</Text>
                   </View>
                 ) : (
                   <Text style={[styles.nextChapterText, { color: colors.text }]}>
-                    Continue to Chapter {nextChapter?.chapter}
+                    Continue to chapter {nextChapter?.chapter}
                   </Text>
                 )}
-                <CaretRightIcon size={14} color={colors.accent} weight="bold" />
-              </TouchableOpacity>
+                <CaretRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />
+              </PressScale>
             )}
           </Animated.View>
         )}
@@ -1608,13 +1657,13 @@ export default function BibleReaderScreen() {
         pointerEvents="none"
         style={[styles.edgeArrow, styles.edgeArrowLeft, leftArrowStyle]}
       >
-        <CaretLeftIcon size={20} color={colors.textMuted} weight="bold" />
+        <CaretLeftIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
       </Animated.View>
       <Animated.View
         pointerEvents="none"
         style={[styles.edgeArrow, styles.edgeArrowRight, rightArrowStyle]}
       >
-        <CaretRightIcon size={20} color={colors.textMuted} weight="bold" />
+        <CaretRightIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
       </Animated.View>
 
       {/* ─── Context Bar — replaces bottom tab bar when verses selected ──── */}
@@ -1622,13 +1671,13 @@ export default function BibleReaderScreen() {
       {showActions && (
         <Animated.View
           style={[
-            styles.contextBarFull,
+            styles.contextBarFull, elevated('sheet', isDark),
             {
               // Near-opaque iOS system surface tone (not the app's warm text/border
               // palette) — chosen for max legibility under the action bar's
               // controls; alpha(colors.text, …) would tint it visibly warmer.
-              backgroundColor: isDark ? 'rgba(28, 28, 30, 0.98)' : 'rgba(255, 255, 255, 0.98)',
-              paddingBottom: showNoteInput && keyboardHeight > 0 ? 8 : Math.max(insets.bottom, 8),
+              backgroundColor: colors.backgroundElevated,
+              paddingBottom: showNoteInput && keyboardHeight > 0 ? Spacing[2] : Math.max(insets.bottom, Spacing[2]),
               paddingLeft: insets.left,
               paddingRight: insets.right,
               bottom: showNoteInput && keyboardHeight > 0 ? keyboardHeight - insets.bottom + 12 : 0,
@@ -1641,18 +1690,18 @@ export default function BibleReaderScreen() {
             /* Color picker mode */
             <View style={styles.contextRow}>
               {existingHighlightColor && (
-                <TouchableOpacity onPress={handleRemoveHighlight} style={styles.contextColorButton} testID="bible-highlight-remove" accessibilityLabel="Remove highlight" accessibilityRole="button" hitSlop={8}>
+                <PressScale onPress={handleRemoveHighlight} style={styles.contextColorButton} testID="bible-highlight-remove" accessibilityLabel="Remove highlight" accessibilityRole="button" hitSlop={8}>
                   <View style={[styles.contextRemoveCircle, {
-                    backgroundColor: HIGHLIGHT_COLORS.find((c) => c.key === existingHighlightColor)?.color ?? '#888',
+                    backgroundColor: HIGHLIGHT_COLORS.find((c) => c.key === existingHighlightColor)?.color ?? DarkColors.textSubtle,
                   }]}>
-                    <XIcon size={9} color="#FFF" weight="bold" />
+                    <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               )}
               {HIGHLIGHT_COLORS.map((c) => {
                 const isLocked = !isPremium && !isHighlightColorFree(c.key);
                 return (
-                  <TouchableOpacity
+                  <PressScale
                     key={c.key}
                     onPress={() => {
                       if (isLocked) {
@@ -1663,85 +1712,77 @@ export default function BibleReaderScreen() {
                       handleHighlight(c.key);
                     }}
                     style={styles.contextColorButton}
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     testID={`bible-highlight-color-${c.key}`}
                     accessibilityLabel={isLocked ? `${c.key} highlight color, premium only` : `${c.key} highlight color`}
                     accessibilityRole="button"
                     hitSlop={8}
                   >
-                    <View style={[styles.contextColorDot, { backgroundColor: c.color, opacity: isLocked ? 0.4 : 1 }]}>
+                    <View style={[styles.contextColorDot, { backgroundColor: c.color, opacity: isLocked ? DISABLED_OPACITY : 1 }]}>
                       {isLocked && (
-                        <LockSimpleIcon size={10} color="#FFF" weight="fill" />
+                        <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
                       )}
                     </View>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>
           ) : showNoteInput ? (
             /* Note input mode */
             <View style={styles.noteInputRow}>
-              <TextInput
+              <Input
                 ref={noteInputRef}
                 testID="bible-verse-note-input"
-                style={[styles.noteInput, {
-                  color: colors.text,
-                  backgroundColor: isDark ? alpha(colors.text, 0.06) : alpha(colors.text, 0.04),
-                  borderColor: alpha(colors.text, 0.1),
-                }]}
                 placeholder="Add a note..."
-                placeholderTextColor={colors.textHint}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 value={noteText}
                 onChangeText={setNoteText}
                 multiline
-                maxLength={500}
+                maxLength={1000}
                 returnKeyType="done"
                 blurOnSubmit
                 onSubmitEditing={handleSaveNote}
+                containerStyle={styles.noteInput}
               />
               <View style={styles.noteButtons}>
                 <TouchableOpacity
                   onPress={() => { setShowNoteInput(false); setNoteText(''); }}
                   style={styles.noteCancelButton}
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   testID="bible-verse-note-cancel"
                   accessibilityRole="button"
                   accessibilityLabel="Cancel note"
                 >
                   <Text style={[styles.noteButtonText, { color: colors.textMuted }]}>Cancel</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <Button
+                  size="sm"
+                  label="Save"
+                  haptic={false}
                   onPress={handleSaveNote}
-                  style={[styles.noteSaveButton, { backgroundColor: colors.accent }]}
-                  activeOpacity={0.7}
                   testID="bible-verse-note-save"
-                  accessibilityRole="button"
                   accessibilityLabel="Save note"
-                >
-                  <Text style={[styles.noteButtonText, { color: accentInk }]}>Save</Text>
-                </TouchableOpacity>
+                  hitSlop={8}
+                />
               </View>
             </View>
           ) : (
             /* Main options — 4 icon buttons */
             <View style={styles.contextIconRow}>
-              <TouchableOpacity onPress={handleExplain} style={styles.contextIconButton} activeOpacity={0.6} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain">
-                <BookOpenIcon size={22} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
+              <TouchableOpacity onPress={handleExplain} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Explain">
+                <BookOpenIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} activeOpacity={0.6} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight">
-                <HighlighterCircleIcon size={22} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
+              <TouchableOpacity onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Highlight">
+                <HighlighterCircleIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleNote} style={styles.contextIconButton} activeOpacity={0.6} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note">
-                <NotePencilIcon size={22} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
+              <TouchableOpacity onPress={handleNote} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Note">
+                <NotePencilIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleShare} style={styles.contextIconButton} activeOpacity={0.6} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share">
-                <UploadSimpleIcon size={22} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
+              <TouchableOpacity onPress={handleShare} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Share">
+                <UploadSimpleIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -1756,6 +1797,11 @@ export default function BibleReaderScreen() {
           passageText={selectedExplanationInput.passageText}
           translation={selectedExplanationInput.translation}
           source={selectedExplanationInput.source}
+          onAsk={(passage) => {
+            setShowExplainSheet(false);
+            beginQuestionAbout(passage, '(bible)');
+            router.navigate('/(tabs)/(ask)');
+          }}
         />
       )}
 
@@ -1797,7 +1843,7 @@ export default function BibleReaderScreen() {
             // Neutral near-black gray for contrast in both themes, not a tint
             // of the warm text/border palette — alpha(colors.text, …) reads
             // visibly warmer here, so this stays a raw token.
-            style={[styles.toastPill, elevated('lg', isDark), { backgroundColor: isDark ? '#3A3A3C' : 'rgba(30, 30, 30, 0.92)' }]}
+            style={[styles.toastPill, elevated('lg', isDark), { backgroundColor: Fixed.toolbarDark }]}
           >
             <Text style={styles.toastText}>{toast}</Text>
           </Animated.View>
@@ -1817,7 +1863,7 @@ export default function BibleReaderScreen() {
         onClose={() => setShowChapterNotes(false)}
         bottomPadding={24}
       >
-        <Text style={[styles.chapterNotesTitle, { color: colors.text }]} numberOfLines={1}>
+        <Text accessibilityRole="header" style={[styles.chapterNotesTitle, { color: colors.text }]} numberOfLines={1}>
           Notes on {book?.name ?? ''} {chapter}
         </Text>
         {chapterNotebookNotes.map((n) => {
@@ -1828,12 +1874,12 @@ export default function BibleReaderScreen() {
             <TouchableOpacity
               key={n.id}
               onPress={() => handleOpenNotebookNote(n.id)}
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={`Open note: ${rowTitle}`}
               style={styles.chapterNotesRow}
             >
-              <NotePencilIcon size={18} color={colors.accent} weight="light" />
+              <NotePencilIcon size={IconSize.lg} color={colors.accent} weight="light" />
               <View style={styles.chapterNotesRowBody}>
                 <Text style={[styles.chapterNotesRowTitle, { color: colors.text }]} numberOfLines={1}>
                   {rowTitle}
@@ -1844,7 +1890,7 @@ export default function BibleReaderScreen() {
                   </Text>
                 ) : null}
               </View>
-              <CaretRightIcon size={14} color={colors.textMuted} weight="light" />
+              <CaretRightIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           );
         })}
@@ -1867,11 +1913,48 @@ export default function BibleReaderScreen() {
           }
         }}
       />
+
+      {showNavigator || showActions ? null : (
+        <SideRailTools>
+          {params.fromSearch === 'true' ? (
+            <SideRailGroup quiet>
+              <SideRailButton
+                icon={<CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+                label="Back to search"
+                onPress={guardedBack}
+              />
+            </SideRailGroup>
+          ) : null}
+          <SideRailGroup quiet>
+            <SideRailButton
+              icon={<ListBulletsIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+              label="Books and chapters"
+              onPress={() => setShowNavigator(true)}
+            />
+            {chapterNotebookNotes.length > 0 ? (
+              <SideRailButton
+                icon={<NotepadIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
+                label={`${chapterNotebookNotes.length} notebook ${chapterNotebookNotes.length === 1 ? 'note' : 'notes'} reference this chapter`}
+                onPress={handleOpenChapterNotes}
+              />
+            ) : null}
+            <SideRailButton
+              icon={<GearSixIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+              label="Reader settings"
+              testID="reader-settings-button"
+              onPress={() => setShowSettings(true)}
+            />
+          </SideRailGroup>
+        </SideRailTools>
+      )}
     </View>
   );
 }
 
 // ─── Styles ─────────────────────────────────────────────────────────────────
+
+/** Four labels share one row, so they stop growing here. Holding one shows it large. */
+const CONTEXT_LABEL_MAX_SCALE = 1.35;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -1892,15 +1975,15 @@ const styles = StyleSheet.create({
     right: 5,
     minWidth: 14,
     minHeight: 14,
-    borderRadius: 7,
-    paddingHorizontal: 3,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing[1],
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerNoteBadgeText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: FontSize.micro,
+    lineHeight: Leading[14],
   },
 
   // Chapter Notebook-notes sheet
@@ -1922,31 +2005,32 @@ const styles = StyleSheet.create({
   },
   chapterNotesRowPreview: {
     fontFamily: FontFamily.body,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
+    marginTop: Spacing['0.5'],
   },
   headerCenter: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  headerBook: { fontSize: 17 },
-  headerChapter: { fontFamily: FontFamily.ui, fontSize: 15 },
+  railChapterTitle: { minHeight: 44, justifyContent: 'center' },
+  headerBook: { fontSize: FontSize.body },
+  headerChapter: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
 
   // Verses
   versesContent: { paddingHorizontal: Spacing['8'] },
-  loadingContainer: { paddingTop: 8, gap: 12 },
-  loadingLine: { height: 18, borderRadius: 3 },
+  loadingContainer: { paddingTop: Spacing[2], gap: Spacing[3] },
+  loadingLine: { height: 18, borderRadius: Radius.xs },
   verseRow: { paddingVertical: Spacing['2'] },
 
   // Section headings
   sectionHeading: {
     fontStyle: 'normal',
-    marginTop: 28,
+    marginTop: Spacing[7],
     marginBottom: Spacing['2'],
     opacity: 0.85,
   },
 
   // End of chapter
-  endMarker: { alignItems: 'center', marginTop: 40, marginBottom: 20 },
-  endOrnament: { fontFamily: FontFamily.ui, fontSize: FontSize.xl, letterSpacing: 6 },
+  endMarker: { alignItems: 'center', marginTop: Spacing[10], marginBottom: Spacing[5] },
+  endOrnament: { fontFamily: FontFamily.ui, fontSize: FontSize.xl, letterSpacing: Tracking.ornament },
   nextChapterPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1954,14 +2038,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing['2'],
     minHeight: 44,
-    paddingVertical: 14,
-    paddingHorizontal: 22,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[6],
     borderWidth: 1,
     borderRadius: Radius.card,
   },
-  nextChapterText: { fontFamily: FontFamily.uiMedium, fontSize: 14 },
+  nextChapterText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   crossBookPrompt: { alignItems: 'center' },
-  crossBookSubtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: 2 },
+  crossBookSubtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
   endOfBibleContainer: { alignItems: 'center', paddingVertical: Spacing['4'] },
   endOfBibleText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, fontStyle: 'normal' },
 
@@ -1973,13 +2057,12 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 50,
     borderTopWidth: StyleSheet.hairlineWidth,
-    ...Shadow.sheet,
   },
   contextRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['1'],
   },
   contextIconRow: {
@@ -1993,44 +2076,32 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 2,
+    paddingVertical: Spacing['0.5'],
     gap: Spacing['1'],
   },
   contextIconLabel: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.xs,
     letterSpacing: 0,
-    marginTop: 2,
+    marginTop: Spacing['0.5'],
   },
   // Note input mode
   noteInputRow: {
     padding: Spacing['3'],
     paddingHorizontal: Spacing['4'],
   },
-  noteInput: {
-    fontFamily: FontFamily.ui,
-    fontSize: 15,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxHeight: 100,
-    minHeight: 44,
-  },
+  noteInput: { minHeight: 44, maxHeight: 100 },
   noteButtons: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 10,
+    gap: Spacing['2.5'],
+    marginTop: Spacing['2.5'],
   },
   noteCancelButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['2'],
-  },
-  noteSaveButton: {
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.sm,
   },
   noteButtonText: {
     fontFamily: FontFamily.uiMedium,
@@ -2046,7 +2117,7 @@ const styles = StyleSheet.create({
   contextColorButton: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 2,
+    paddingVertical: Spacing['0.5'],
   },
   contextColorDot: {
     width: 32,
@@ -2060,19 +2131,11 @@ const styles = StyleSheet.create({
   edgeArrow: {
     position: 'absolute',
     top: '50%',
-    marginTop: -20,
+    marginTop: -Spacing[5],
     zIndex: 5,
   },
   edgeArrowLeft: { left: Spacing['3'] },
   edgeArrowRight: { right: Spacing['3'] },
-  edgeArrowPill: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
 
   // Toast
   toast: {
@@ -2080,12 +2143,12 @@ const styles = StyleSheet.create({
     alignItems: 'center', zIndex: 200,
   },
   toastPill: {
-    paddingHorizontal: Spacing['5'], paddingVertical: 10, borderRadius: Radius.xl,
+    paddingHorizontal: Spacing['5'], paddingVertical: Spacing['2.5'], borderRadius: Radius.xl,
     // Shadow comes from elevated('lg', isDark) at the call site — the
     // strongest tier, matching this pill's original hand-tuned strength.
   },
   toastText: {
-    color: '#FFFFFF', fontFamily: FontFamily.uiMedium,
-    fontSize: 13, letterSpacing: 0.2,
+    color: Fixed.white, fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.footnote, letterSpacing: Tracking.wide,
   },
 });

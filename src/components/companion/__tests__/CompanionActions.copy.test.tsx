@@ -1,11 +1,12 @@
 import React from 'react';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, type RenderResult } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { CheckIcon, CopyIcon } from '@/components/icons';
 import { CompanionActions } from '../CompanionActions';
 
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -43,12 +44,16 @@ jest.mock('@/components/icons', () => ({
 jest.mock('@/constants/animations', () => ({
   Duration: { fast: 150 },
   Ease: { out: jest.fn() },
-  Stagger: { normal: 80 },
+  Delay: { sm: 80 },
+  SpringConfig: { standard: { duration: 280, dampingRatio: 1 } },
 }));
+// The verse pill's tint is not under test, and the shared parts bring gestures.
+jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: { success: '#2E7D32', textMuted: '#666666' } }),
 }));
 jest.mock('../CompanionMessageContent', () => ({ COMPANION_TEXT_INDENT: 0 }));
+jest.mock('../UserMessageBubble', () => ({ USER_BUBBLE_INSET: 26 }));
 
 const REPLY = 'Grace is a gift, not a wage.';
 const COPY_LABEL = /^(Copy response|Copied)$/;
@@ -92,6 +97,33 @@ describe('CompanionActions copy', () => {
   afterEach(() => {
     announce.mockRestore();
     jest.useRealTimers();
+  });
+
+  it('says whose message it copies', async () => {
+    const tree = render(<CompanionActions content="I feel unseen." own reducedMotion />);
+    expect(tree.queryByLabelText('Copy response')).toBeNull();
+    expect(tree.getByLabelText('Share your message')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(tree.getByLabelText('Copy your message'));
+      await Promise.resolve();
+    });
+    expect(setStringAsync).toHaveBeenCalledWith('I feel unseen.');
+    expect(tree.getByLabelText('Copied')).toBeTruthy();
+  });
+
+  it('copies and shares a reply as it reads, and your own message as you typed it', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'dismissedAction' });
+    const marked = '**Read** [Psalm 13] first.';
+    const reply = render(<CompanionActions content={marked} reducedMotion />);
+    await pressCopy(reply);
+    expect(setStringAsync).toHaveBeenLastCalledWith('Read Psalm 13 first.');
+    fireEvent.press(reply.getByLabelText('Share response'));
+    expect(share).toHaveBeenLastCalledWith({ message: 'Read Psalm 13 first.' });
+
+    const mine = render(<CompanionActions content={marked} own reducedMotion />);
+    fireEvent.press(mine.getByLabelText('Share your message'));
+    expect(share).toHaveBeenLastCalledWith({ message: marked });
+    share.mockRestore();
   });
 
   it('shows the copy icon and the copy label before a copy', () => {

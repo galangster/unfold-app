@@ -12,13 +12,13 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
+import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
-  CaretLeftIcon,
   DotsThreeIcon,
   TrashIcon,
   ArrowUpRightIcon,
@@ -50,9 +50,10 @@ import {
   useBridgeState,
   useKeyboard,
 } from '@10play/tentap-editor';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -74,6 +75,7 @@ import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import {
   UnfoldEditor,
   type UnfoldEditorRef,
@@ -105,6 +107,11 @@ import {
   type AutosaveController,
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
+import { Fixed } from '@/constants/colors';
+import { elevated } from '@/constants/shadows';
+import { selectedAccentSurface } from '@/constants/contrast';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -161,7 +168,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
       line-height: 1.65;
       color: ${colors.text};
       background-color: ${colors.background} !important;
-      padding: 0 4px 200px;
+      padding: 0 ${Spacing['1']}px ${Spacing['48']}px;
       margin: 0;
       width: auto;
       max-width: 100vw;
@@ -188,14 +195,14 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
       overflow-x: hidden;
     }
     .tiptap { scroll-padding-bottom: 60vh; }
-    p { margin: 0 0 4px 0; }
-    h1 { font-size: ${Math.round(bodyFontSize * 1.45)}px; font-weight: 700; margin: 14px 0 4px; }
-    h2 { font-size: ${Math.round(bodyFontSize * 1.25)}px; font-weight: 600; margin: 10px 0 4px; }
-    h3 { font-size: ${Math.round(bodyFontSize * 1.1)}px; font-weight: 600; margin: 8px 0 4px; }
-    ul, ol { padding-left: 22px; margin: 4px 0; }
-    li { margin: 2px 0; }
+    p { margin: 0 0 ${Spacing['1']}px 0; }
+    h1 { font-size: ${Math.round(bodyFontSize * 1.45)}px; font-weight: 700; margin: ${Spacing['3.5']}px 0 ${Spacing['1']}px; }
+    h2 { font-size: ${Math.round(bodyFontSize * 1.25)}px; font-weight: 600; margin: ${Spacing['2.5']}px 0 ${Spacing['1']}px; }
+    h3 { font-size: ${Math.round(bodyFontSize * 1.1)}px; font-weight: 600; margin: ${Spacing['2']}px 0 ${Spacing['1']}px; }
+    ul, ol { padding-left: ${Spacing['5']}px; margin: ${Spacing['1']}px 0; }
+    li { margin: ${Spacing['0.5']}px 0; }
     ul[data-type="taskList"] { padding-left: 0; list-style: none; }
-    ul[data-type="taskList"] li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    ul[data-type="taskList"] li { display: flex; align-items: center; gap: ${Spacing['2']}px; margin: ${Spacing['1']}px 0; }
     ul[data-type="taskList"] li > label { flex-shrink: 0; line-height: 1; display: flex; align-items: center; }
     ul[data-type="taskList"] li > label input[type="checkbox"] {
       width: 18px; height: 18px;
@@ -206,7 +213,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
     ul[data-type="taskList"] li[data-checked="true"] > div {
       text-decoration: line-through;
-      opacity: 0.45;
+      color: ${colors.textMuted};
     }
     ul[data-type="taskList"] .is-editor-empty::before,
     ul[data-type="taskList"] .is-empty::before {
@@ -214,17 +221,17 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     }
     blockquote {
       border: 1px solid ${alpha(colors.accent, 0.18)};
-      border-radius: 12px;
+      border-radius: ${Radius.md}px;
       background-color: ${alpha(colors.accent, 0.055)};
-      padding: 12px 14px;
-      margin: 10px 0;
+      padding: ${Spacing['3']}px ${Spacing['3.5']}px;
+      margin: ${Spacing['2.5']}px 0;
       color: ${colors.textMuted};
       font-style: normal;
     }
     strong { font-weight: 700; }
     em { font-style: italic; }
     .tiptap p.is-editor-empty:first-child::before {
-      color: ${colors.textHint};
+      color: ${colors.textMuted};
       content: attr(data-placeholder);
       float: left;
       height: 0;
@@ -256,7 +263,6 @@ const DEFAULT_SELECTION_STATE: UnfoldEditorSelectionState = {
   end: 0,
 };
 
-const JOURNAL_TAB_BAR_CONTENT_HEIGHT = 56;
 const JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM = 24;
 
 /* ─────────────────────────────────────────────────────────
@@ -270,6 +276,19 @@ const JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM = 24;
  * read-only view (`editable={false}` everywhere).
  * iOS: unfold-editor native module. Android: tentap WebView.
  * ───────────────────────────────────────────────────────── */
+
+function MissingNote() {
+  const router = useRouter();
+  return (
+    <MissingContent
+      testID="note-missing"
+      title="This note isn’t here"
+      message="If you deleted it, look in Recently deleted. Notes stay there for 30 days."
+      actionLabel="Open Recently deleted"
+      onAction={() => router.replace('/(tabs)/(journal)/recently-deleted')}
+    />
+  );
+}
 
 export default function NoteDetailScreen() {
   const reducedMotion = useReducedMotion();
@@ -465,9 +484,10 @@ export default function NoteDetailScreen() {
     isKeyboardUp,
     toolbarHeight: editorToolbarHeight,
   });
+  const tabBarContentHeight = useTabBarContentHeight();
   const nativeEditorBottomOverlayInset = isKeyboardUp
     ? 0
-    : JOURNAL_TAB_BAR_CONTENT_HEIGHT + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
+    : tabBarContentHeight + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
 
   useFocusEffect(
     useCallback(() => {
@@ -1291,23 +1311,9 @@ export default function NoteDetailScreen() {
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
         <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, styles.headerAnchor]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={exitToJournal}
-              style={styles.headerButton}
-              activeOpacity={0.6}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+          <ScreenHeader onBack={exitToJournal} />
           </View>
-          </View>
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-              Note not found.
-            </Text>
-          </View>
+          <MissingNote />
         </SafeAreaView>
       </View>
     );
@@ -1324,19 +1330,9 @@ export default function NoteDetailScreen() {
           style={[clusterFrameStyle, styles.headerAnchor]}
           onLayout={handleHeaderLayout}
         >
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={handleBack}
-            style={styles.headerButton}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={0.6}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-
-          <View style={styles.headerRight}>
+        <ScreenHeader
+          onBack={handleBack}
+          right={<View style={styles.headerRight}>
             {isKeyboardUp && (
               <>
                 <TouchableOpacity
@@ -1344,13 +1340,13 @@ export default function NoteDetailScreen() {
                   disabled={!IS_NATIVE_EDITOR && !editorState.canUndo}
                   style={styles.headerButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={!IS_NATIVE_EDITOR && !editorState.canUndo ? 1 : 0.6}
+                  activeOpacity={!IS_NATIVE_EDITOR && !editorState.canUndo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Undo note edit"
                   accessibilityState={{ disabled: !IS_NATIVE_EDITOR && !editorState.canUndo }}
                 >
                   <ArrowCounterClockwiseIcon
-                    size={21}
+                    size={IconSize.xl}
                     color={!IS_NATIVE_EDITOR && !editorState.canUndo ? colors.textHint : colors.textMuted}
                     weight="light"
                   />
@@ -1361,13 +1357,13 @@ export default function NoteDetailScreen() {
                   disabled={!IS_NATIVE_EDITOR && !editorState.canRedo}
                   style={styles.headerButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={!IS_NATIVE_EDITOR && !editorState.canRedo ? 1 : 0.6}
+                  activeOpacity={!IS_NATIVE_EDITOR && !editorState.canRedo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Redo note edit"
                   accessibilityState={{ disabled: !IS_NATIVE_EDITOR && !editorState.canRedo }}
                 >
                   <ArrowClockwiseIcon
-                    size={21}
+                    size={IconSize.xl}
                     color={!IS_NATIVE_EDITOR && !editorState.canRedo ? colors.textHint : colors.textMuted}
                     weight="light"
                   />
@@ -1377,18 +1373,18 @@ export default function NoteDetailScreen() {
                   onPress={handleMinimize}
                   style={styles.headerButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={1}
+                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
-                  <ArrowsInSimpleIcon size={22} color={colors.textMuted} weight="light" />
+                  <ArrowsInSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
                 </TouchableOpacity>
 
                 {/* Done — dismisses the keyboard and flushes the pending save */}
                 <TouchableOpacity
                   onPress={handleDismissKeyboard}
                   style={styles.actionButton}
-                  activeOpacity={1}
+                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Done editing"
                 >
@@ -1400,7 +1396,7 @@ export default function NoteDetailScreen() {
             )}
 
             {/* More menu button */}
-            <TouchableOpacity
+            <PressScale
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setShowMoreMenu(!showMoreMenu);
@@ -1408,15 +1404,15 @@ export default function NoteDetailScreen() {
               }}
               style={styles.headerButton}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               testID="note-more-button"
               accessibilityRole="button"
               accessibilityLabel="More options"
             >
-              <DotsThreeIcon size={24} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
-          </View>
-        </View>
+              <DotsThreeIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+            </PressScale>
+          </View>}
+        />
         </View>
 
         <View style={[readableFrameStyle, styles.editorColumn]}>
@@ -1435,7 +1431,7 @@ export default function NoteDetailScreen() {
                   style={{
                     width: 6,
                     height: 6,
-                    borderRadius: 3,
+                    borderRadius: Radius.full,
                     backgroundColor: currentFolder.color,
                   }}
                 />
@@ -1450,7 +1446,7 @@ export default function NoteDetailScreen() {
               <Text style={[styles.metadataDot, { color: colors.textMuted }]}>
                 {'\u00B7'}
               </Text>
-              <StarIcon size={12} color={colors.accent} weight="fill" />
+              <StarIcon size={IconSize.xs} color={colors.accent} weight="fill" />
             </View>
           )}
 
@@ -1649,7 +1645,7 @@ export default function NoteDetailScreen() {
                 ]}
               >
                 <View style={styles.formattingHeadingRow}>
-                  <Text style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
+                  <Text accessibilityRole="header" style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
                   <Text style={[styles.formattingDescription, { color: colors.textMuted }]}>Selected text</Text>
                 </View>
                 <View style={styles.formattingGrid}>
@@ -1658,70 +1654,70 @@ export default function NoteDetailScreen() {
             active={IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive}
             label="Bold"
           >
-            <TextBIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextBIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight="regular" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleItalic}
             active={IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive}
             label="Italic"
           >
-            <TextItalicIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextItalicIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight="regular" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH1}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1}
             label="Heading 1"
           >
-            <TextHOneIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHOneIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight="regular" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH2}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2}
             label="Heading 2"
           >
-            <TextHTwoIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHTwoIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight="regular" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleH3}
             active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3}
             label="Heading 3"
           >
-            <TextHThreeIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight="regular" />
+            <TextHThreeIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight="regular" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleBulletList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive}
             label="Bullets"
           >
-            <ListBulletsIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <ListBulletsIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight="light" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleOrderedList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive}
             label="Numbered"
           >
-            <ListNumbersIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <ListNumbersIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight="light" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleTaskList}
             active={IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive}
             label="Checklist"
           >
-            <CheckSquareIcon size={19} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight="light" />
+            <CheckSquareIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight="light" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleIndent}
             label="Indent"
             disabled={IS_NATIVE_EDITOR ? false : (!editorState.canSink && !editorState.canSinkTaskListItem)}
           >
-            <ArrowLineRightIcon size={19} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
+            <ArrowLineRightIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
           </ToolbarButton>
           <ToolbarButton
             onPress={handleOutdent}
             label="Outdent"
             disabled={IS_NATIVE_EDITOR ? false : (!editorState.canLift && !editorState.canLiftTaskListItem)}
           >
-            <ArrowLineLeftIcon size={19} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
+            <ArrowLineLeftIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight="light" />
           </ToolbarButton>
                 </View>
               </View>
@@ -1740,7 +1736,7 @@ export default function NoteDetailScreen() {
         <View style={styles.menuOverlay} pointerEvents="box-none" testID="note-more-menu-overlay">
           <TouchableOpacity
             style={styles.backdrop}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={dismissMoreMenu}
             accessibilityRole="button"
             accessibilityLabel="Dismiss more options"
@@ -1750,26 +1746,25 @@ export default function NoteDetailScreen() {
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
             pointerEvents="auto"
             style={[
-              styles.moreMenu,
+              styles.moreMenu, elevated('lg', isDark),
               moreMenuPlacement,
               {
                 backgroundColor: colors.backgroundElevated,
-                borderColor: colors.border,
-                shadowColor: '#000',
+                shadowColor: Fixed.black,
               },
             ]}
           >
             <TouchableOpacity
               onPress={handleShare}
               style={styles.menuItem}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-share"
               accessibilityRole="button"
               accessibilityLabel="Share note"
               accessibilityHint="Opens the share sheet for this note"
             >
-              <ArrowUpRightIcon size={16} color={colors.textMuted} weight="light" />
+              <ArrowUpRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 Share
               </Text>
@@ -1780,7 +1775,7 @@ export default function NoteDetailScreen() {
             <TouchableOpacity
               onPress={handleToggleFavorite}
               style={styles.menuItem}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-toggle-favorite"
               accessibilityRole="button"
@@ -1789,7 +1784,7 @@ export default function NoteDetailScreen() {
               accessibilityState={{ selected: isFavorite }}
             >
               <StarIcon
-                size={16}
+                size={IconSize.md}
                 color={isFavorite ? colors.accent : colors.textMuted}
                 weight={isFavorite ? 'fill' : 'light'}
               />
@@ -1803,14 +1798,14 @@ export default function NoteDetailScreen() {
             <TouchableOpacity
               onPress={handleMoveToFolder}
               style={styles.menuItem}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-move-to-folder"
               accessibilityRole="button"
               accessibilityLabel={currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'}
               accessibilityHint="Opens the folder picker for this note"
             >
-              <FolderSimpleIcon size={16} color={colors.textMuted} weight="light" />
+              <FolderSimpleIcon size={IconSize.md} color={colors.textMuted} weight="light" />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {currentFolder ? `Folder: ${currentFolder.name}` : 'Move to folder'}
               </Text>
@@ -1821,14 +1816,14 @@ export default function NoteDetailScreen() {
             <TouchableOpacity
               onPress={handleDelete}
               style={styles.menuItem}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-delete"
               accessibilityRole="button"
               accessibilityLabel={deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note'}
               accessibilityHint={deleteConfirm ? 'Deletes this note. Tap outside the menu to cancel.' : 'Shows a confirmation before deleting'}
             >
-              <TrashIcon size={16} color={colors.error} weight="light" />
+              <TrashIcon size={IconSize.md} color={colors.error} weight="light" />
               <Text style={[styles.menuItemText, { color: colors.error }]}>
                 {deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note'}
               </Text>
@@ -1897,15 +1892,15 @@ function ToolbarButton({
       disabled={!!disabled}
       style={[
         styles.toolbarButton,
-        active && { backgroundColor: alpha(colors.accent, 0.2) },
-        disabled && styles.toolbarButtonDisabled,
+        active && { backgroundColor: selectedAccentSurface(colors.accent) },
       ]}
-      activeOpacity={disabled ? 1 : 0.6}
+      activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!active, disabled: !!disabled }}
     >
-      {children}
+      {/* The icon fades and the name stays readable. */}
+      <View style={disabled ? styles.toolbarIconDisabled : undefined}>{children}</View>
       <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
         {label}
       </Text>
@@ -1927,13 +1922,6 @@ const styles = StyleSheet.create({
   },
   headerAnchor: {
     position: 'relative',
-  },
-  header: {
-    height: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing['4'],
   },
   editorColumn: {
     flex: 1,
@@ -1968,10 +1956,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: Spacing['1.5'],
     zIndex: 1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 8,
   },
   menuItem: {
     flexDirection: 'row',
@@ -1996,15 +1980,6 @@ const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
   },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: 15,
-  },
   metadataRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2023,13 +1998,13 @@ const styles = StyleSheet.create({
   },
   metadataDot: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
+    fontSize: FontSize.xs,
   },
   metadataText: {
     flexShrink: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.2,
+    fontSize: FontSize.xs,
+    letterSpacing: Tracking.wide,
   },
   scriptureSection: {
     paddingHorizontal: Spacing['6'],
@@ -2040,7 +2015,7 @@ const styles = StyleSheet.create({
   scriptureCard: {
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['2.5'],
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     borderWidth: StyleSheet.hairlineWidth,
   },
   titleInput: {
@@ -2052,7 +2027,7 @@ const styles = StyleSheet.create({
   titleDivider: {
     width: 40,
     height: 1.5,
-    borderRadius: 1,
+    borderRadius: Radius.full,
     marginHorizontal: Spacing['6'],
     marginBottom: Spacing['1'],
   },
@@ -2076,7 +2051,7 @@ const styles = StyleSheet.create({
   },
   tagPill: {
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 5,
+    paddingVertical: Spacing['1.5'],
     borderRadius: Radius.md,
     borderWidth: 1,
   },
@@ -2103,14 +2078,14 @@ const styles = StyleSheet.create({
   },
   formattingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
   },
   formattingDescription: {
     flexShrink: 1,
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     textAlign: 'right',
   },
   formattingGrid: {
@@ -2127,14 +2102,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing['1'],
   },
-  toolbarButtonDisabled: {
-    opacity: 0.3,
+  toolbarIconDisabled: {
+    opacity: DISABLED_OPACITY,
   },
   toolbarButtonLabel: {
     flexShrink: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
     textAlign: 'center',
   },
 });

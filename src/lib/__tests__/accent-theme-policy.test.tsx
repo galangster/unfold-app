@@ -12,7 +12,7 @@ const GOLD_DARK = '#C8A55C';
 
 jest.mock('@/lib/store', () => ({
   ACCENT_THEMES: [
-    { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#9A7B3C' },
+    { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' },
     { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#A8596A' },
   ],
   useUnfoldStore: (selector: (state: typeof mockState) => unknown) => selector(mockState),

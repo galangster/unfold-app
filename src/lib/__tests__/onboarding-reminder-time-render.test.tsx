@@ -15,6 +15,7 @@ const mockMmkvStore = new Map<string, string>();
 
 let mockOnboardingSearchParams: Record<string, string> = {};
 
+jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = require('react-native');
   const chainable = () => {
@@ -29,7 +30,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View, Text: RNText, createAnimatedComponent: (c: unknown) => c },
     FadeIn: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
+    Easing: { bezier: () => (value: number) => value, out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
     useReducedMotion: () => true,
     useSharedValue: (initial: unknown) => ({ value: initial }),
     useAnimatedStyle: () => ({}),
@@ -49,7 +50,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = require('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
@@ -96,6 +97,7 @@ jest.mock('@/lib/ui-state', () => ({
   ),
 }));
 jest.mock('@/lib/theme', () => ({
+  AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children,
   useTheme: () => ({ colors: { accent: '#C8A55C', text: '#F6EFE3', textMuted: '#B8AA96', background: '#111' }, isDark: true }),
 }));
 jest.mock('@/hooks/useOnboardingDarkColors', () => ({
@@ -343,7 +345,7 @@ describe('G7 onboarding reminderTime render', () => {
 
   it('asks once then replaces /generating when there is no intent', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning')[0];
+    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
     await act(async () => {
       morning.props.onPress();
     });
@@ -360,7 +362,7 @@ describe('G7 onboarding reminderTime render', () => {
     mockMmkvStore.set(AUTO_TRIAL_INTENT_KEY, JSON.stringify(purchasedIntent()));
     const { tree, unmount } = await renderOnboarding();
     await act(async () => {
-      findByLabel(tree, 'Morning')[0].props.onPress();
+      findByLabel(tree, 'Morning, 8:00 AM')[0].props.onPress();
     });
     await settleReminderCommit();
 
@@ -372,7 +374,7 @@ describe('G7 onboarding reminderTime render', () => {
 
   it('navigates once when the reminder option is tapped twice', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning')[0];
+    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
     await act(async () => {
       morning.props.onPress();
       morning.props.onPress();

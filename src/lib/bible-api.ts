@@ -10,7 +10,7 @@
 
 import { MMKV } from 'react-native-mmkv';
 import { logger } from '@/lib/logger';
-import { referenceToRoute, BIBLE_BOOKS, formatScriptureReference, normalizeScriptureReference } from '@/lib/bible-constants';
+import { referenceToRoute, parseCitationSpans, BIBLE_BOOKS, type CitationSpan, formatScriptureReference, normalizeScriptureReference } from '@/lib/bible-constants';
 import { getChapter, getVerseByReference, getBibleDbStatus, type BibleTranslation } from '@/lib/bible-db';
 import { expectedVerseNumbers, versesMatchExpected } from '@/lib/bible-verse-integrity';
 import { PRIMARY_BACKEND_URL, getAuthHeaders, sanitizeForPrompt } from '@/lib/api-config';
@@ -292,6 +292,43 @@ export async function fetchVerseLocal(
       verses: verses.map((v) => ({ verse: v.verse, text: v.text.trim() })),
     },
   };
+}
+
+async function loadSpan(span: CitationSpan, translation: BibleTranslation) {
+  const { bookId, chapter, verse } = span;
+  let verseEnd = span.verseEnd;
+  if (span.toChapterEnd) {
+    verseEnd = expectedVerseNumbers({ translation, bookId, chapter })?.at(-1);
+    if (verseEnd === undefined) return null;
+  }
+  const expected = expectedVerseNumbers({ translation, bookId, chapter, verseStart: verse, verseEnd });
+  if (!expected) return null;
+  const verses = verse === undefined
+    ? await getChapter(bookId, chapter, translation)
+    : await getVerseByReference(bookId, chapter, verse, verseEnd, translation);
+  return versesMatchExpected(verses, expected) ? verses : null;
+}
+
+/**
+ * Like `fetchVerseLocal`, for a citation as someone wrote it: it may list
+ * verses or run into the next chapter. Each part is a paragraph. A citation
+ * with any part missing is unavailable, never shown short.
+ */
+export async function fetchCitationLocal(
+  reference: string,
+  translation: BibleTranslation = 'BSB',
+): Promise<VerseResult | null> {
+  const spans = parseCitationSpans(reference);
+  if (!spans || spans.length === 1) return fetchVerseLocal(reference, translation);
+  if (getBibleDbStatus().status !== 'ready') return null;
+
+  const parts = await Promise.all(spans.map((span) => loadSpan(span, translation)));
+  const paragraphs: string[] = [];
+  for (const verses of parts) {
+    if (!verses) return null;
+    paragraphs.push(verses.map((v) => `${toSuperscript(v.verse)} ${v.text.trim()}`).join(' '));
+  }
+  return { reference: reference.trim(), text: paragraphs.join('\n\n'), translation };
 }
 
 // ---------- AI Commentary ----------

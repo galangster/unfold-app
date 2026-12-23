@@ -1,10 +1,11 @@
 /**
- * CompanionActions — post-response action row.
+ * CompanionActions — the action row under a reply, or under the reader's own
+ * message once they hold it.
  * Copy and native iOS share only.
  * Staggered 80ms fade-in per Storyboard D.
  */
 import { useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
@@ -21,20 +22,24 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
-import { Duration, Ease, Stagger } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Duration, Ease, Delay, SpringConfig } from '@/constants/animations';
+import { PressOpacity, Spacing } from '@/constants/spacing';
+import { PressScale } from '@/components/ui/PressScale';
+import { plainReply } from '@/components/companion/RichMessageText';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
+import { USER_BUBBLE_INSET } from './UserMessageBubble';
 
 const HIT = 44;
 const ICON = 18;
-const PRESS_SCALE = 0.96;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
-const ICON_SWAP_SPRING = { duration: 300, dampingRatio: 1 } as const;
+const ICON_SWAP_SPRING = SpringConfig.standard;
 
 interface Props {
   content: string;
+  /** The reader wrote it: the row sits under their bubble and says so. */
+  own?: boolean;
   motionActive?: boolean;
   reducedMotion?: boolean;
 }
@@ -154,63 +159,38 @@ function ActionButton({
   children: ReactNode;
 }) {
   const opacity = useSharedValue(motionActive && !reducedMotion ? 0 : 1);
-  const scale = useSharedValue(1);
 
   useEffect(() => {
     cancelAnimation(opacity);
     opacity.value = motionActive && !reducedMotion
       ? withDelay(delay, withTiming(1, { duration: Duration.fast, easing: Ease.out }))
       : 1;
-    if (reducedMotion) {
-      cancelAnimation(scale);
-      scale.value = 1;
-    }
-    return () => {
-      cancelAnimation(opacity);
-      cancelAnimation(scale);
-    };
-  }, [delay, motionActive, opacity, reducedMotion, scale]);
+    return () => cancelAnimation(opacity);
+  }, [delay, motionActive, opacity, reducedMotion]);
 
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ scale: scale.value }],
-  }));
-
-  const pressIn = () => {
-    if (reducedMotion) return;
-    cancelAnimation(scale);
-    scale.value = withTiming(PRESS_SCALE, { duration: Duration.fast, easing: Ease.out });
-  };
-
-  const pressOut = () => {
-    cancelAnimation(scale);
-    scale.value = reducedMotion
-      ? 1
-      : withTiming(1, { duration: Duration.fast, easing: Ease.out });
-  };
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <Animated.View style={style}>
-      <Pressable
+      <PressScale
+        activeOpacity={PressOpacity.default}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onPress();
         }}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
-        android_ripple={{ color: 'transparent' }}
         style={styles.hit}
       >
         {children}
-      </Pressable>
+      </PressScale>
     </Animated.View>
   );
 }
 
 export function CompanionActions({
   content,
+  own = false,
   motionActive = true,
   reducedMotion = false,
 }: Props) {
@@ -218,21 +198,21 @@ export function CompanionActions({
   const { copied, copy } = useCopyConfirmation();
 
   const handleCopy = () => {
-    void copy(content);
+    void copy(own ? content : plainReply(content));
   };
 
   const handleShare = () => {
-    void Share.share({ message: content }).catch(() => {
+    void Share.share({ message: own ? content : plainReply(content) }).catch(() => {
       // Share cancelled or failed
     });
   };
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, own && styles.ownRow]}>
       <ActionButton
         delay={0}
         onPress={handleCopy}
-        accessibilityLabel={copied ? 'Copied' : 'Copy response'}
+        accessibilityLabel={copied ? 'Copied' : own ? 'Copy your message' : 'Copy response'}
         motionActive={motionActive}
         reducedMotion={reducedMotion}
       >
@@ -244,9 +224,9 @@ export function CompanionActions({
         />
       </ActionButton>
       <ActionButton
-        delay={Stagger.normal}
+        delay={Delay.sm}
         onPress={handleShare}
-        accessibilityLabel="Share response"
+        accessibilityLabel={own ? 'Share your message' : 'Share response'}
         motionActive={motionActive}
         reducedMotion={reducedMotion}
       >
@@ -259,9 +239,14 @@ export function CompanionActions({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: Spacing['4'],
-    marginTop: Spacing['2'],
-    paddingLeft: COMPANION_TEXT_INDENT,
+    marginTop: Spacing['1'],
+    // The first icon, not its larger tap area, lines up with the text.
+    paddingLeft: COMPANION_TEXT_INDENT - (HIT - ICON) / 2,
+  },
+  ownRow: {
+    justifyContent: 'flex-end',
+    // The last icon lines up with the bubble's edge.
+    paddingRight: USER_BUBBLE_INSET - (HIT - ICON) / 2,
   },
   hit: {
     alignItems: 'center',

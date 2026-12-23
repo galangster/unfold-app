@@ -1,4 +1,4 @@
-import { View, TouchableOpacity, ActionSheetIOS, Alert } from 'react-native';
+import { View, ActionSheetIOS, Alert } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,8 +9,10 @@ import { CameraIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { useUnfoldStore } from '@/lib/store';
 import { useCallback, useEffect, useState } from 'react';
+import { PressOpacity } from '@/constants/spacing';
 
 interface ProfileAvatarProps {
   /** Circle diameter in points */
@@ -191,8 +193,8 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
   const handlePress = editable ? showEditOptions : onPress;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       testID={testID}
@@ -254,6 +256,6 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
           <CameraIcon size={badgeIconSize} color={colors.background} weight="fill" />
         </View>
       )}
-    </TouchableOpacity>
+    </PressScale>
   );
 }

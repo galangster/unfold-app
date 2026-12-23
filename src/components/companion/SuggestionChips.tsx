@@ -4,21 +4,19 @@
  *
  * ANIMATION STORYBOARD — Chip Interactions
  *
- *   0ms   staggered entrance: fade + slide up (250ms, 60ms stagger)
- *   tap   pressed chip: scale 0.95 (spring, critically-damped)
- *   release: scale 1.0 (spring)
+ *   0ms   staggered entrance: fade + slide up (250ms, 40ms stagger)
+ *   tap   shared press feedback (PressScale)
  *   unmount: all chips fade out (150ms)
  */
 import { useEffect } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   FadeOut,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withDelay,
-  withSpring,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -26,28 +24,30 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
+import { Fixed } from '@/constants/colors';
 
-const EASE_OUT = Easing.out(Easing.cubic);
+const CHIP_HIT_SLOP = { top: Spacing['1'], bottom: Spacing['1'] };
+
+const EASE_OUT = Ease.out;
 
 // Edge-fade bands as a fraction of the row width. Leading kept tight so the
-// 56pt companion-text alignment stays crisp; trailing carries the bezel softening.
+// companion-text alignment stays crisp; trailing carries the bezel softening.
 const CHIP_LEADING_FADE = 0.02;
 const CHIP_TRAILING_FADE = 0.09;
 
 interface Props {
-  suggestions: string[];
+  suggestions: readonly string[];
   onSelect: (text: string) => void;
   visible: boolean;
 }
-
-const PRESS_SPRING = { damping: 35, stiffness: 300 }; // critically-damped (ratio >= 1.0), no bounce
 
 function AnimatedChip({
   text,
@@ -65,7 +65,6 @@ function AnimatedChip({
   const reducedMotion = useReducedMotion();
   const opacity = useSharedValue(reducedMotion ? 1 : 0);
   const translateY = useSharedValue(reducedMotion ? 0 : 16);
-  const scale = useSharedValue(1);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -79,19 +78,19 @@ function AnimatedChip({
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ translateY: translateY.value }, { scale: scale.value }],
+    transform: [{ translateY: translateY.value }],
   }));
 
   return (
-    <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPressIn={() => {
-          scale.value = withSpring(0.95, PRESS_SPRING);
-        }}
-        onPressOut={() => {
-          scale.value = withSpring(1, PRESS_SPRING);
-        }}
+    <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}>
+      <PressScale
+        activeOpacity={PressOpacity.default}
+        accessibilityRole="button"
+        accessibilityLabel={smartQuotes(text)}
+        accessibilityHint="Sends this to your companion"
+        // The chip stays its own height so the reserved row does not move, but
+        // the tap area reaches the 44-point minimum.
+        hitSlop={CHIP_HIT_SLOP}
         onPress={() => {
           Haptics.selectionAsync();
           onPress();
@@ -101,7 +100,7 @@ function AnimatedChip({
           borderWidth: 1,
           borderColor: alpha(accentColor, 0.20),
           borderRadius: Radius.xl,
-          paddingHorizontal: 14,
+          paddingHorizontal: Spacing['3.5'],
           paddingVertical: Spacing['2'],
         }}
       >
@@ -118,7 +117,7 @@ function AnimatedChip({
         >
           {smartQuotes(text)}
         </Text>
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   );
 }
@@ -133,14 +132,14 @@ export function SuggestionChips({ suggestions, onSelect, visible }: Props) {
       {/* Horizontal edge fade — chips soften at the screen bezel instead of
           hard-clipping mid-pill. The mask only touches alpha, so it reads
           identically on dark and light. The leading band is kept narrow so the
-          56pt companion-text alignment is preserved; the trailing band carries
+          companion-text alignment is preserved; the trailing band carries
           the bezel fade. */}
       <MaskedView
         style={{ flexGrow: 0 }}
         maskElement={
           <LinearGradient
             style={{ flex: 1 }}
-            colors={['transparent', 'black', 'black', 'transparent']}
+            colors={['transparent', Fixed.black, Fixed.black, 'transparent']}
             locations={[0, CHIP_LEADING_FADE, 1 - CHIP_TRAILING_FADE, 1]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
@@ -162,7 +161,7 @@ export function SuggestionChips({ suggestions, onSelect, visible }: Props) {
               key={text}
               text={text}
               onPress={() => onSelect(text)}
-              delay={i * 60}
+              delay={i * Delay.xs}
               accentColor={colors.accent}
               colors={colors}
             />

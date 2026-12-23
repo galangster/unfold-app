@@ -152,8 +152,6 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/home/SeriesCarousel', () => ({ SeriesCarousel: () => null }));
-jest.mock('@/components/home/CompactStreakRow', () => ({ CompactStreakRow: () => null }));
 jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
 let mockTourProps: { layoutRects?: { rhythm: { y: number } | null } } | null = null;
 jest.mock('@/components/HomeOnboardingTooltips', () => ({
@@ -639,7 +637,7 @@ describe('Today across local midnight', () => {
     // Applied, then written to disk, and only then the cursor.
     expect(applyOrder[applyOrder.length - 1]).toBeLessThan(flushOrder[flushOrder.length - 1]);
     expect(flushOrder[flushOrder.length - 1]).toBeLessThan(commitOrder[commitOrder.length - 1]);
-    // The card follows the watch again, so its Checking / Check Again action
+    // The card follows the watch again, so its Checking / Check again action
     // tracks the job, instead of a recovery-less "Check back in a moment".
     expect(mockDevotionalCardProps?.state).toEqual(expect.objectContaining({
       type: 'preparing',

@@ -20,6 +20,7 @@ const mockMmkvStore = new Map<string, string>();
 
 let mockOnboardingSearchParams: Record<string, string> = { startAt: 'reminderTime' };
 
+jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = require('react-native');
   const chainable = () => {
@@ -34,7 +35,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View, Text: RNText, createAnimatedComponent: (c: unknown) => c },
     FadeIn: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
+    Easing: { bezier: () => (value: number) => value, out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
     useReducedMotion: () => true,
     useSharedValue: (initial: unknown) => ({ value: initial }),
     useAnimatedStyle: () => ({}),
@@ -54,7 +55,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('react-native-keyboard-controller', () => {
   const { ScrollView } = require('react-native');
-  return { KeyboardAwareScrollView: ScrollView };
+  return { KeyboardAwareScrollView: ScrollView, KeyboardStickyView: ScrollView };
 });
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: 'DateTimePicker' }));
 jest.mock('expo-router', () => ({
@@ -107,6 +108,7 @@ jest.mock('@/lib/ui-state', () => ({
   ),
 }));
 jest.mock('@/lib/theme', () => ({
+  AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children,
   useTheme: () => ({ colors: { accent: '#C8A55C', text: '#F6EFE3', textMuted: '#B8AA96', background: '#111' }, isDark: true }),
 }));
 jest.mock('@/hooks/useOnboardingDarkColors', () => ({
@@ -264,7 +266,7 @@ describe('G5 onboarding completion draft retirement', () => {
     });
 
     await act(async () => {
-      findByLabel(tree!, 'Morning')[0].props.onPress();
+      findByLabel(tree!, 'Morning, 8:00 AM')[0].props.onPress();
     });
     await act(async () => {
       await new Promise<void>((resolve) => {
@@ -361,9 +363,9 @@ describe('new series from Today', () => {
   function selectedLengthCards(): string[] {
     // The touchable and its host view both carry the props: count each label once.
     return [...new Set<string>(tree.root.findAll(
-      (node: { props?: { accessibilityRole?: string; accessibilityState?: { selected?: boolean }; onPress?: unknown } }) =>
+      (node: { props?: { accessibilityRole?: string; accessibilityState?: { checked?: boolean }; onPress?: unknown } }) =>
         node.props?.accessibilityRole === 'radio'
-        && node.props?.accessibilityState?.selected === true
+        && node.props?.accessibilityState?.checked === true
         && typeof node.props?.onPress === 'function',
     ).map((node: { props: { accessibilityLabel: string } }) => node.props.accessibilityLabel))];
   }
@@ -414,6 +416,19 @@ describe('new series from Today', () => {
     expect(lifeQuestionField().props.defaultValue).toBe('');
   });
 
+  it('shows crisis help while the life answer names self-harm, and never blocks the answer', async () => {
+    const help = () => tree.root.findAll(
+      (n: { props?: { children?: unknown } }) => n.props?.children === "You don't have to carry this alone.",
+    ).length;
+    await openAt('themeType');
+    await tap({ text: 'Just guide me' });
+    expect(help()).toBe(0);
+    await type(lifeQuestionField(), 'Some days I want to die');
+    expect(help()).toBeGreaterThan(0);
+    await type(lifeQuestionField(), 'A new job this month');
+    expect(help()).toBe(0);
+  });
+
   it('types the life question in before its answer controls appear', async () => {
     await openAt('themeType');
     mockTypewriterFinishes = false;
@@ -426,11 +441,26 @@ describe('new series from Today', () => {
   it('skipping the life question keeps the saved context without asking about the old answer', async () => {
     await openAt('themeType');
     await tap({ text: 'Just guide me' });
+    // One way on while nothing is written.
+    expect(tree.root.findAll((n: { props?: { accessibilityLabel?: string } }) => n.props?.accessibilityLabel === 'Skip life update')).toHaveLength(0);
+    await type(lifeQuestionField(), 'Something I would rather not send.');
     await tap({ label: 'Skip life update' });
 
     // The diagnostic round would otherwise build follow-ups from the old answer.
     expect(mockGenerateDiagnosticQuestions).not.toHaveBeenCalled();
     expect(mockStoreState.newSeriesLifeDraft).toBeNull();
+    expect(tree.root.findAll(
+      (n: { props?: { children?: unknown } }) => typeof n.props?.children === 'string' && n.props.children.startsWith('When you imagine your faith'),
+    ).length).toBeGreaterThan(0);
+  });
+
+  it('the main button skips an unanswered life question without asking about the old answer', async () => {
+    await openAt('themeType');
+    await tap({ text: 'Just guide me' });
+    await tap({ label: 'Skip for now' });
+
+    expect(mockGenerateDiagnosticQuestions).not.toHaveBeenCalled();
+    expect(mockStoreState.newSeriesLifeDraft ?? null).toBeNull();
     expect(tree.root.findAll(
       (n: { props?: { children?: unknown } }) => typeof n.props?.children === 'string' && n.props.children.startsWith('When you imagine your faith'),
     ).length).toBeGreaterThan(0);
@@ -447,7 +477,7 @@ describe('new series from Today', () => {
     // No diagnostic questions come back, so the next step is spiritualSeeking.
     await type(tree.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0], 'More patience.');
     await tap({ label: 'Continue' });
-    await tap({ label: 'Continue' }); // upcomingEvent is optional
+    await tap({ label: 'Skip for now' }); // upcomingEvent is optional
     await tap({ label: '15 minutes' });
     await tap({ label: '7 days' });
 

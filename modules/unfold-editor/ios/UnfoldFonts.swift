@@ -67,8 +67,8 @@ enum UnfoldFonts {
   }
 
   static var h2: UIFont {
-    let base = UIFont(name: "Inter-Bold", size: 22)
-      ?? UIFont.systemFont(ofSize: 22, weight: .bold)
+    let base = UIFont(name: "Inter-Bold", size: 24)
+      ?? UIFont.systemFont(ofSize: 24, weight: .bold)
     return UIFontMetrics(forTextStyle: .title2).scaledFont(for: base)
   }
 

@@ -9,14 +9,13 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
-  Easing,
   cancelAnimation,
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
 
@@ -38,10 +37,10 @@ interface TypewriterTextProps {
   highlightColor?: string;
 }
 
-const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: 25, letterSpacing: -0.15 };
+const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], letterSpacing: Tracking.snug };
 
-const COLOR_FADE_DELAY_MS = 50;
-const COLOR_FADE_MS = 600;
+const COLOR_FADE_DELAY_MS = Delay.xs;
+const COLOR_FADE_MS = Narrative.reveal;
 /** The entrance ends with its delayed color fade. */
 const ENTRANCE_SETTLE_MS = COLOR_FADE_DELAY_MS + COLOR_FADE_MS;
 
@@ -60,10 +59,6 @@ const MagicalChar = React.memo(function MagicalChar({ char, accentColor, textCol
   const reducedMotion = useReducedMotion();
   // Reduce Motion has no entrance to wait for.
   const [settled, setSettled] = useState(reducedMotion);
-
-  useEffect(() => {
-    Haptics.selectionAsync();
-  }, []);
 
   useEffect(() => {
     // A shimmering word loops and never settles.
@@ -90,34 +85,30 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
     // Fade + rise
     opacity.value = withTiming(1, {
       duration: Duration.instant,
-      easing: Easing.out(Easing.cubic),
+      easing: Ease.out,
     });
     translateY.value = withTiming(0, {
-      duration: 180,
-      easing: Easing.out(Easing.cubic),
+      duration: Duration.fast,
+      easing: Ease.out,
     });
 
     // Scale spring
-    scale.value = withSpring(1, {
-      damping: 19,
-      stiffness: 220,
-      mass: 0.4,
-    });
+    scale.value = withSpring(1, Spring.snappy);
 
     // Golden glow → normal text color
     colorProgress.value = withDelay(
       COLOR_FADE_DELAY_MS,
-      withTiming(1, { duration: COLOR_FADE_MS, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: COLOR_FADE_MS, easing: Ease.out }),
     );
 
     // Shimmer — gentle brightness pulse after appearing
     if (shimmer) {
       shimmerOpacity.value = withDelay(
-        800,
+        beat(4),
         withRepeat(
           withSequence(
-            withTiming(0.6, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
-            withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
+            withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),
+            withTiming(1, { duration: Loop.breath, easing: Ease.loop }),
           ),
           -1,
           false,
@@ -187,6 +178,8 @@ export function TypewriterText({
     let lastWordFired = false;
 
     const delayId = setTimeout(() => {
+      // One tap as the line begins. A tap per letter was a long buzz.
+      Haptics.selectionAsync();
       intervalId = setInterval(() => {
         count++;
         setVisibleCount(count);

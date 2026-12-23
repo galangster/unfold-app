@@ -13,7 +13,6 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
-  Easing,
   FadeIn,
   runOnJS,
   cancelAnimation,
@@ -21,7 +20,7 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { CaretUp } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersistAsync, updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -47,13 +46,15 @@ import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
+import { Duration, Ease, Loop, Narrative, Spring, beat, Delay } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 
 // Gesture thresholds
 const APPROACH_THRESHOLD = -40;
 const COMMIT_THRESHOLD = -120;
 
 // Spring config — critically-damped (damping 30, stiffness 200, mass 1 = slightly overdamped)
-const CURTAIN_SPRING = { damping: 30, stiffness: 200, mass: 1 };
+const CURTAIN_SPRING = Spring.snappy;
 
 /**
  * Pull the series a ready push names onto this device. A failure leaves the
@@ -192,8 +193,8 @@ export default function RevealScreen() {
     }
     // Eyebrow fades in at 200ms
     eyebrowOpacity.value = withDelay(
-      200,
-      withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }),
+      beat(1),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, eyebrowOpacity, promptOpacity]);
 
@@ -202,13 +203,13 @@ export default function RevealScreen() {
     if (reducedMotion) return; // Already shown immediately
     // Day counter fades in ~100ms after title completes
     dayCounterOpacity.value = withDelay(
-      100,
-      withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }),
+      Delay.md,
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
     // Swipe prompt fades in ~300ms after title completes
     promptOpacity.value = withDelay(
-      300,
-      withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }),
+      beat(2),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, promptOpacity]);
 
@@ -230,7 +231,7 @@ export default function RevealScreen() {
     chevronY.value = 0;
     if (reducedMotion || !focused) return;
     chevronY.value = withRepeat(
-      withTiming(-8, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
+      withTiming(-8, { duration: Loop.breath, easing: Ease.loop }),
       -1,
       true,
     );
@@ -460,13 +461,15 @@ export default function RevealScreen() {
   return (
     <GestureDetector gesture={panGesture}>
     <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(600)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Narrative.reveal).easing(Ease.out)}
         style={[
           styles.container,
           {
             backgroundColor: colors.background,
             paddingTop: insets.top,
             paddingBottom: insets.bottom,
+            paddingLeft: insets.left + Spacing[8],
+            paddingRight: insets.right + Spacing[8],
           },
           curtainStyle,
         ]}
@@ -506,13 +509,13 @@ export default function RevealScreen() {
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
             {reducedMotion ? (
-              <Text style={{ fontFamily: FontFamily.display, fontSize: 42, lineHeight: 50, textAlign: 'center', color: colors.text }}>
-                {dayTitle ?? "Today's Reading"}
+              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], color: colors.text }}>
+                {dayTitle ?? "Today's reading"}
               </Text>
             ) : <ScatterTitle
-              text={dayTitle ?? "Today's Reading"}
+              text={dayTitle ?? "Today's reading"}
               color={colors.text}
-              fontSize={42}
+              fontSize={FontSize.display}
               baseDelay={500}
               stagger={80}
               onComplete={onScatterComplete}
@@ -539,22 +542,22 @@ export default function RevealScreen() {
         <GestureDetector gesture={promptPanGesture}>
         <Animated.View style={[styles.swipePrompt, promptStyle]}>
           <Animated.View style={chevronStyle}>
-            <CaretUp size={24} color={colors.textMuted} weight="light" />
+            <CaretUp size={IconSize['2xl']} color={colors.text} weight="light" />
           </Animated.View>
 
           {reducedMotion || !focused ? (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, lineHeight: 20, textAlign: 'center', color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center', color: colors.text }}>
               Swipe up to reveal your devotional
             </Text>
           ) : <ShimmerText
             text="Swipe up to reveal your devotional"
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: 13,
+              fontSize: FontSize.subhead,
               textAlign: 'center',
-              lineHeight: 20,
-              marginTop: 8,
-              color: colors.textMuted,
+              lineHeight: Leading[22],
+              marginTop: Spacing[2],
+              color: colors.text,
             }}
             shimmerWidth={60}
             sweepDuration={800}
@@ -566,7 +569,7 @@ export default function RevealScreen() {
               secondary since swiping is the primary affordance, but never
               hidden from touch or screen-reader navigation. */}
           <TouchableOpacity
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             onPress={activateReveal}
             hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
             style={styles.revealButton}
@@ -588,19 +591,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 32,
   },
   content: {
     flexGrow: 1,
-    paddingVertical: 24,
+    paddingVertical: Spacing[6],
     justifyContent: 'center',
   },
   eyebrow: {
     ...Typography.cardMeta,
-    marginBottom: 12,
+    marginBottom: Spacing[3],
   },
   titleContainer: {
-    marginBottom: 16,
+    marginBottom: Spacing[4],
     overflow: 'hidden',
   },
   dayCounter: {
@@ -608,16 +610,16 @@ const styles = StyleSheet.create({
   },
   swipePrompt: {
     alignItems: 'center',
-    paddingBottom: 16,
+    paddingBottom: Spacing[4],
   },
   revealButton: {
-    marginTop: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    marginTop: Spacing[4],
+    paddingVertical: Spacing['1.5'],
+    paddingHorizontal: Spacing[3],
   },
   revealButtonText: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
+    fontSize: FontSize.footnote,
     textAlign: 'center',
     textDecorationLine: 'underline',
   },

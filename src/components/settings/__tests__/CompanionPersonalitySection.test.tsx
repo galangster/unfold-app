@@ -5,8 +5,11 @@ import { CompanionPersonalitySection } from '../CompanionPersonalitySection';
 
 const mockUpdateUser = jest.fn();
 const mockProfile = { companionPersonality: undefined as string | undefined, writingStyle: { tone: 'poetic' } };
-jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn() }));
+jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: require('react-native').TouchableOpacity }));
+jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View }, FadeIn: { duration: () => ({ easing: () => undefined }) }, useReducedMotion: () => true }));
+jest.mock('@/constants/animations', () => ({ Duration: {}, Ease: {} }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { text: '#fff', textMuted: '#aaa', accent: '#c8a55c', border: '#333', inputBackground: '#111' } }) }));
 let mockCompanionName: string | null = null;
 jest.mock('@/lib/store', () => ({
@@ -17,10 +20,16 @@ jest.mock('@/lib/store', () => ({
   }),
 }));
 
+/** The choices sit under one row until it is opened. */
+const openChoices = (tree: renderer.ReactTestRenderer) => act(() => {
+  tree.root.findAll((node) => /^How .* talks$/.test(String(node.props.accessibilityLabel ?? '')) && typeof node.props.onPress === 'function')[0].props.onPress();
+});
+
 it('changes the selected personality without writing devotional preferences', () => {
   let tree!: renderer.ReactTestRenderer;
   act(() => { tree = renderer.create(<CompanionPersonalitySection />); });
-  const option = (label: string) => tree.root.findAll((node) => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === label)[0];
+  openChoices(tree);
+  const option = (label: string) => tree.root.findAll((node) => node.props.accessibilityRole === 'radio' && String(node.props.accessibilityLabel).startsWith(`${label},`))[0];
   expect(option('Gentle').props.accessibilityState.checked).toBe(true);
   act(() => { option('Thoughtful').props.onPress(); });
   expect(mockUpdateUser).toHaveBeenCalledWith({ companionPersonality: 'thoughtful' });
@@ -37,7 +46,8 @@ it('repairs an invalid saved personality when Gentle is selected', () => {
   mockUpdateUser.mockClear();
   let tree!: renderer.ReactTestRenderer;
   act(() => { tree = renderer.create(<CompanionPersonalitySection />); });
-  const gentle = tree.root.findAll((node) => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === 'Gentle')[0];
+  openChoices(tree);
+  const gentle = tree.root.findAll((node) => node.props.accessibilityRole === 'radio' && String(node.props.accessibilityLabel).startsWith('Gentle,'))[0];
   expect(gentle.props.accessibilityState.checked).toBe(true);
   act(() => { gentle.props.onPress(); });
   expect(mockUpdateUser).toHaveBeenCalledWith({ companionPersonality: 'gentle' });
@@ -51,6 +61,7 @@ it('names the saved Companion in the description, and says your Companion when n
     .find((text) => text.startsWith('Choose how'));
   let tree!: renderer.ReactTestRenderer;
   act(() => { tree = renderer.create(<CompanionPersonalitySection />); });
+  openChoices(tree);
   expect(description(tree)).toContain('Choose how your Companion talks with you.');
 
   mockCompanionName = 'Selah';

@@ -40,16 +40,18 @@ import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
-import { Shadow } from '@/constants/shadows';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Loop } from '@/constants/animations';
+import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { shouldSwipeAway } from '@/components/ui/swipe-motion';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const TAB_BAR_CONTENT_HEIGHT = 56;
 const SWIPE_DISMISS_THRESHOLD = 80;
 const DOT_SIZE = 8;
 const ICON_SIZE = 16;
@@ -66,7 +68,7 @@ type AudioPlayerPillProps = {
 };
 
 export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { togglePlayPause, stopAudio } = useGlobalAudioPlayer();
@@ -85,15 +87,15 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     if (isPlaying) {
       dotOpacity.value = withRepeat(
         withSequence(
-          withTiming(0.4, { duration: 1000 }),
-          withTiming(1, { duration: 1000 }),
+          withTiming(0.4, { duration: Loop.breath, easing: Ease.loop }),
+          withTiming(1, { duration: Loop.breath, easing: Ease.loop }),
         ),
         -1, // infinite
         false,
       );
     } else {
       // Snap to solid when paused
-      dotOpacity.value = withTiming(1, { duration: Duration.fast });
+      dotOpacity.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
     }
   }, [isPlaying, dotOpacity]);
 
@@ -125,10 +127,10 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
       translateX.value = e.translationX;
     })
     .onEnd((e) => {
-      if (Math.abs(e.translationX) > SWIPE_DISMISS_THRESHOLD) {
+      if (shouldSwipeAway(e.translationX, e.velocityX)) {
         runOnJS(handleDismiss)();
       } else {
-        translateX.value = withTiming(0, { duration: Duration.fast });
+        translateX.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
       }
     });
 
@@ -143,14 +145,14 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
 
   // -- Bottom offset — tracks tab bar visibility --
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
-  const bottomWithTabBar = TAB_BAR_CONTENT_HEIGHT + insets.bottom + Spacing['2'];
+  const bottomWithTabBar = useTabBarContentHeight() + insets.bottom + Spacing['2'];
   const bottomWithoutTabBar = insets.bottom + Spacing['2'];
 
   const animatedBottom = useSharedValue(bottomWithTabBar);
   React.useEffect(() => {
     animatedBottom.value = withTiming(
       tabBarHidden ? bottomWithoutTabBar : bottomWithTabBar,
-      { duration: Duration.normal },
+      { duration: Duration.normal, easing: Ease.out },
     );
   }, [tabBarHidden, bottomWithTabBar, bottomWithoutTabBar, animatedBottom]);
 
@@ -193,7 +195,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
         <Animated.View
           style={[
             styles.pill,
-            Shadow.lg,
+            elevated('lg', isDark),
             {
               backgroundColor: alpha(colors.backgroundElevated, 0.95),
               borderColor: alpha(colors.border, 0.2),
@@ -211,7 +213,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
         >
           {/* Body — tap to expand to sheet */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleExpand}
             style={styles.bodyTouchable}
             accessible={false}
@@ -244,8 +246,8 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
 
           {/* Play / Pause — separate tap target */}
           {!isCompleted && (
-            <TouchableOpacity
-              activeOpacity={0.7}
+            <PressScale
+              activeOpacity={PressOpacity.default}
               onPress={handleToggle}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.iconTouchable}
@@ -256,7 +258,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
               ) : (
                 <PlayIcon size={ICON_SIZE} color={colors.accent} weight="fill" />
               )}
-            </TouchableOpacity>
+            </PressScale>
           )}
         </Animated.View>
       </GestureDetector>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Animated from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine } from '@/lib/book-opening';
@@ -7,12 +7,15 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
+import { Radius } from '@/constants/radius';
+import { Fixed } from '@/constants/colors';
+import { PressScale } from '@/components/ui/PressScale';
 
 function PageEngraving({ color }: { color: string }) {
   return (
@@ -40,12 +43,17 @@ function PageTurnCorner({ page }: { page: BookPageColors }) {
             <Stop stopColor={page.light} /><Stop offset="0.7" stopColor={page.fold} /><Stop offset="1" stopColor={page.rim} />
           </LinearGradient>
         </Defs>
-        <Path d="M0 64Q43 55 64 0V64Z" fill="#000" opacity={0.12} />
+        <Path d="M0 64Q43 55 64 0V64Z" fill={Fixed.black} opacity={0.12} />
         <Path d="M0 64Q42 57 64 0Q61 61 0 64Z" fill="url(#book-page-fold)" />
       </Svg>
     </View>
   );
 }
+
+/** Space under the action for a one-line hint, and the gap kept above a taller one. */
+const HINT_ROOM = Spacing[11];
+const HINT_BOTTOM = Spacing['3'];
+const HINT_GAP = Spacing['3.5'];
 
 export function OpenReadingPage({
   page,
@@ -60,6 +68,10 @@ export function OpenReadingPage({
 }) {
   const pageRef = useRef<View>(null);
   const opening = useBookPageOpening({ pageRef, page, colors, isDark, onContinue });
+  // The hint sits over the page's lower edge, so the page grows with it when
+  // large text wraps it onto a second line.
+  const [hintHeight, setHintHeight] = useState(0);
+  const hintRoom = Math.max(HINT_ROOM, hintHeight + HINT_BOTTOM + HINT_GAP);
   const paper = bookPageColors(colors, isDark);
   const actionLabel = bookActionLabel(page.action);
   const statusLine = bookPlaceLine(page);
@@ -94,7 +106,7 @@ export function OpenReadingPage({
         </Text>
         {page.chapterName ? <Text style={[styles.chapter, { color: paper.muted }]}>{page.chapterName}</Text> : null}
         {page.title ? (
-          <Text style={[styles.title, { color: paper.ink }]}>{page.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: paper.ink }]}>{page.title}</Text>
         ) : null}
         {page.invitation ? (
           <Text style={[styles.invitation, { color: paper.muted }]}>
@@ -107,27 +119,27 @@ export function OpenReadingPage({
           </Text>
         ) : null}
         {actionLabel && page.canOpen ? (
-          <TouchableOpacity
+          <PressScale
             testID="book-continue-reading"
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
             accessibilityHint={statusLine}
             onPress={opening.open}
-            activeOpacity={1}
-            style={styles.readingTurn}
+            activeOpacity={PressOpacity.none}
+            style={[styles.readingTurn, { paddingBottom: hintRoom }]}
           >
             <View style={styles.turnLine}>
               <Text style={[styles.turnLabel, { color: paper.ink, textDecorationColor: paper.accent }]}>{actionLabel}</Text>
 
             </View>
             {statusLine ? <Text style={[styles.savedPlace, { color: paper.muted }]}>{statusLine}</Text> : null}
-          </TouchableOpacity>
+          </PressScale>
         ) : null}
         {(!actionLabel || !page.canOpen) && statusLine ? <Text style={[styles.place, { color: paper.muted }]}>{statusLine}</Text> : null}
       </View>
         {actionLabel && page.canOpen ? (
           <>
-            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none">Tap or drag the corner to read</Text> : null}
+            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Tap or drag the corner to read</Text> : null}
             <GestureDetector gesture={opening.gesture}>
               <TouchableOpacity
                 testID="book-page-corner"
@@ -135,7 +147,7 @@ export function OpenReadingPage({
                 accessibilityLabel={actionLabel}
                 accessibilityHint="Opens this reading. You can also drag this corner to the left."
                 onPress={opening.open}
-                activeOpacity={0.85}
+                activeOpacity={PressOpacity.soft}
                 style={styles.cornerButton}
               >
                 <PageTurnCorner page={paper} />
@@ -156,9 +168,9 @@ const styles = StyleSheet.create({
   },
   frame: {
     overflow: 'hidden',
-    borderRadius: 3,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
+    borderRadius: Radius.xs,
+    borderTopRightRadius: Radius.card,
+    borderBottomRightRadius: Radius.card,
     borderWidth: 1,
   },
   page: {
@@ -193,14 +205,14 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['4xl'],
-    lineHeight: 40,
-    letterSpacing: -0.4,
+    lineHeight: Leading[40],
+    letterSpacing: Tracking.display,
     marginBottom: Spacing['2'],
   },
   invitation: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     maxWidth: 280,
   },
   meta: {
@@ -215,12 +227,11 @@ const styles = StyleSheet.create({
     marginBottom: -Spacing['3.5'],
     paddingLeft: Spacing['6'],
     paddingRight: Spacing['5'],
-    paddingBottom: 44,
     minHeight: 92,
   },
   turnLine: {
     minHeight: 58,
-    paddingRight: 54,
+    paddingRight: Spacing[14],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -229,20 +240,20 @@ const styles = StyleSheet.create({
   turnLabel: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: 29,
+    lineHeight: Leading[28],
     textDecorationLine: 'underline',
     textDecorationStyle: 'solid',
     flex: 1,
     flexShrink: 1,
   },
   savedPlace: {
-    paddingRight: 62,
+    paddingRight: Spacing[16],
     fontFamily: FontFamily.ui,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   chapter: { ...Typography.cardMeta, marginBottom: Spacing['2'] },
-  hint: { position: 'absolute', left: 24, right: 78, bottom: 12, fontFamily: FontFamily.ui, fontSize: 11, lineHeight: 15 },
+  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
   cornerButton: { position: 'absolute', right: 0, bottom: 0, width: 76, height: 76 },
   turnCorner: {
     position: 'absolute',
@@ -254,8 +265,8 @@ const styles = StyleSheet.create({
   place: {
     marginTop: Spacing['2.5'],
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
 });

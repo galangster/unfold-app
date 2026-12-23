@@ -5,13 +5,13 @@
  *
  * Variants:
  *   filter     — Toggle-able filter pills (folders, theme selection)
+ *   answer     — An answer to a question, picked or not (onboarding)
  *   suggestion — Tappable action chips (companion prompts)
  *   reference  — Compact inline refs (scripture pills)
  */
 
 import React, { useCallback } from 'react';
 import {
-  TouchableOpacity,
   TouchableOpacityProps,
   View,
   StyleSheet,
@@ -19,29 +19,33 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
+import { PressScale } from './PressScale';
+import { accentFillInk, selectedAccentSurface } from '@/constants/contrast';
+import { alpha, renderIcon } from './utils';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type ChipVariant = 'filter' | 'suggestion' | 'reference';
-type ChipSize = 'sm' | 'md';
+type ChipVariant = 'filter' | 'answer' | 'suggestion' | 'reference';
+type ChipSize = 'sm' | 'md' | 'touch' | 'lg';
 
 interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
   variant?: ChipVariant;
   size?: ChipSize;
   label: string;
   icon?: React.ReactNode;
-  /** Whether the chip is in its active/selected state (filter variant) */
+  /** Whether the chip is in its active/selected state (filter and answer) */
   selected?: boolean;
   /** Color dot indicator (e.g. folder color) */
   colorDot?: string;
   /** Numbered badge for selection order (e.g. onboarding themes) */
   badge?: number;
+  /** Trailing item count (e.g. saved filters) */
+  count?: number;
   onPress: () => void;
   onLongPress?: () => void;
   haptic?: boolean;
@@ -52,24 +56,45 @@ interface ChipProps extends Omit<TouchableOpacityProps, 'children'> {
 // ---------------------------------------------------------------------------
 
 const SIZE_CONFIG = {
+  lg: {
+    height: Spacing[10],
+    paddingHorizontal: Spacing[5],
+    paddingVertical: Spacing['2.5'],
+    fontSize: FontSize.sm,
+    iconSize: IconSize.md,
+    badgeSize: 20,
+    badgeFontSize: FontSize.xs,
+    colorDotSize: 8,
+  },
+  /** Meets the 44 point touch area on its own. */
+  touch: {
+    height: 44,
+    paddingHorizontal: Spacing['3.5'],
+    paddingVertical: Spacing['3'],
+    fontSize: FontSize.sm,
+    iconSize: IconSize.sm,
+    badgeSize: 18,
+    badgeFontSize: FontSize.micro,
+    colorDotSize: 8,
+  },
   md: {
     height: 32,
     paddingHorizontal: Spacing['3.5'], // 14
     paddingVertical: Spacing['1.5'],   // 6
-    fontSize: 13,
-    iconSize: 14,
+    fontSize: FontSize.footnote,
+    iconSize: IconSize.sm,
     badgeSize: 18,
-    badgeFontSize: 11,
+    badgeFontSize: FontSize.micro,
     colorDotSize: 8,
   },
   sm: {
     height: undefined, // intrinsic
     paddingHorizontal: Spacing['2'],   // 8
-    paddingVertical: 3,
-    fontSize: 11,
-    iconSize: 11,
+    paddingVertical: Spacing[1],
+    fontSize: FontSize.xs,
+    iconSize: IconSize.xs,
     badgeSize: 16,
-    badgeFontSize: 10,
+    badgeFontSize: FontSize.micro,
     colorDotSize: 6,
   },
 } as const;
@@ -86,6 +111,7 @@ export function Chip({
   selected = false,
   colorDot,
   badge,
+  count,
   onPress,
   onLongPress,
   haptic = true,
@@ -111,10 +137,17 @@ export function Chip({
     switch (variant) {
       case 'filter':
         return {
-          backgroundColor: selected ? alpha(colors.accent, 0.09) : colors.buttonBackground,
+          backgroundColor: selected ? colors.accent : 'transparent',
           borderWidth: 1,
-          borderColor: selected ? alpha(colors.accent, 0.25) : colors.border,
-          borderRadius: Radius.lg, // 16 — pill shape
+          borderColor: selected ? colors.accent : colors.border,
+          borderRadius: Radius.xl, // 20 — pill shape
+        };
+      case 'answer':
+        return {
+          backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
+          borderWidth: 1,
+          borderColor: selected ? colors.accent : colors.border,
+          borderRadius: Radius.xl,
         };
       case 'suggestion':
         return {
@@ -141,9 +174,15 @@ export function Chip({
   };
 
   const getTextColor = () => {
+    // Gray, not faded: the words stay readable.
+    if (disabled) return colors.textMuted;
     switch (variant) {
       case 'filter':
-        return selected ? colors.accent : colors.textMuted;
+        return selected
+          ? accentFillInk(colors.accent, colors.contrastText ?? colors.background)
+          : colors.textMuted;
+      case 'answer':
+        return selected ? colors.accent : colors.text;
       case 'suggestion':
         return colors.text;
       case 'reference':
@@ -156,6 +195,8 @@ export function Chip({
   const getFontFamily = () => {
     switch (variant) {
       case 'filter':
+        return selected ? FontFamily.uiSemiBold : FontFamily.ui;
+      case 'answer':
         return selected ? FontFamily.uiMedium : FontFamily.ui;
       case 'suggestion':
         return FontFamily.body;
@@ -177,13 +218,13 @@ export function Chip({
   // --- Render --------------------------------------------------------------
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       disabled={disabled}
       onPress={handlePress}
       onLongPress={onLongPress}
       accessibilityRole="button"
-      accessibilityState={{ disabled, selected: variant === 'filter' ? selected : undefined }}
+      accessibilityState={{ disabled, selected: variant === 'filter' || variant === 'answer' ? selected : undefined }}
       accessibilityLabel={label}
       style={[
         styles.base,
@@ -193,7 +234,6 @@ export function Chip({
           paddingVertical: config.paddingVertical,
           ...variantStyles,
         },
-        disabled && styles.disabled,
         style,
       ]}
       {...rest}
@@ -224,12 +264,16 @@ export function Chip({
             fontFamily,
             fontSize: config.fontSize,
             color: textColor,
-            letterSpacing: variant === 'reference' ? 0.3 : 0,
+            letterSpacing: variant === 'reference' ? Tracking.wide : 0,
           },
         ]}
       >
         {label}
       </Text>
+
+      {count !== undefined && (
+        <Text style={[styles.count, { color: textColor }]}>{count}</Text>
+      )}
 
       {/* Selection order badge */}
       {badge !== undefined && badge > 0 && (
@@ -257,7 +301,7 @@ export function Chip({
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -274,9 +318,6 @@ const styles = StyleSheet.create({
   label: {
     flexShrink: 1,
   },
-  disabled: {
-    opacity: DISABLED_OPACITY,
-  },
   colorDot: {
     marginRight: Spacing['1.5'], // 6
   },
@@ -287,6 +328,11 @@ const styles = StyleSheet.create({
     marginLeft: Spacing['1'], // 4
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  count: {
+    marginLeft: Spacing['1.5'],
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.micro,
   },
   badgeText: {
     fontFamily: FontFamily.uiMedium,

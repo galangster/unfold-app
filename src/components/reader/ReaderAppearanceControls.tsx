@@ -3,15 +3,17 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
 import {
   LockSimpleIcon,
-  MinusIcon,
-  PlusIcon,
   SunDimIcon,
   TextAaIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize as TypeSize } from '@/constants/fonts';
+import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
+import { TextSizeStepper } from './TextSizeStepper';
+import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
+import { SegmentButton } from '@/components/ui/SegmentButton';
 import {
   READING_FONTS,
   type FontSize,
@@ -20,7 +22,6 @@ import {
 } from '@/lib/store';
 
 type ThemeOption = { label: string; value: ThemeMode; accessibilityLabel: string };
-type FontSizeOption = { label: string; value: FontSize; accessibilityLabel: string };
 
 interface ReaderAppearanceControlsProps {
   themeMode: ThemeMode;
@@ -49,14 +50,9 @@ const THEME_OPTIONS: ThemeOption[] = [
   { label: 'Dark', value: 'dark', accessibilityLabel: 'Use dark theme' },
 ];
 
-const FONT_SIZE_OPTIONS: FontSizeOption[] = [
-  { label: 'Small', value: 'small', accessibilityLabel: 'Use small text size' },
-  { label: 'Medium', value: 'medium', accessibilityLabel: 'Use medium text size' },
-  { label: 'Large', value: 'large', accessibilityLabel: 'Use large text size' },
-];
-
 const MIN_BIBLE_FONT_SIZE = 14;
 const MAX_BIBLE_FONT_SIZE = 28;
+const BIBLE_FONT_SIZES = Array.from({ length: MAX_BIBLE_FONT_SIZE - MIN_BIBLE_FONT_SIZE + 1 }, (_, i) => MIN_BIBLE_FONT_SIZE + i);
 const FREE_READING_FONT_ID: ReadingFontId = 'source-serif';
 
 export function ReaderAppearanceControls({
@@ -76,9 +72,8 @@ export function ReaderAppearanceControls({
   onLockedFontPress,
 }: ReaderAppearanceControlsProps) {
   const { colors, isDark } = useTheme();
-  const surfaceColor = isDark ? 'rgba(245, 240, 235, 0.055)' : 'rgba(28, 23, 16, 0.045)';
-  const selectedColor = isDark ? 'rgba(245, 240, 235, 0.16)' : 'rgba(28, 23, 16, 0.10)';
-  const disabledColor = isDark ? 'rgba(245, 240, 235, 0.035)' : 'rgba(28, 23, 16, 0.035)';
+  const surfaceColor = colors.fillSubtle;
+  const selectedColor = colors.fillSelected;
   const sliderValue = brightness ?? 0.5;
 
   const renderSegment = <T extends string>({
@@ -94,30 +89,20 @@ export function ReaderAppearanceControls({
     selected: boolean;
     onPress: (value: T) => void;
   }) => (
-    <TouchableOpacity
+    <SegmentButton
       key={value}
-      style={[
-        styles.segmentButton,
-        { backgroundColor: selected ? selectedColor : surfaceColor, borderColor: selected ? colors.borderStrong : colors.border },
-      ]}
-      activeOpacity={0.72}
+      label={label}
+      selected={selected}
       onPress={() => onPress(value)}
-      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
+      style={styles.segment}
+    />
   );
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.groupTitle, { color: colors.text }]}>Appearance</Text>
-
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textSubtle }]}>Theme</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>Theme</Text>
         <View style={styles.segmentRow}>
           {THEME_OPTIONS.map((option) =>
             renderSegment({
@@ -132,14 +117,14 @@ export function ReaderAppearanceControls({
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionLabelRow}>
-            <SunDimIcon size={17} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Brightness</Text>
+            <SunDimIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+            <Text style={[styles.label, { color: colors.textMuted }]}>Brightness</Text>
           </View>
           {onResetBrightness ? (
             <TouchableOpacity
               style={styles.resetButton}
               onPress={onResetBrightness}
-              activeOpacity={0.72}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel="Reset reader brightness to system level"
               accessibilityState={{ disabled: false }}
@@ -171,18 +156,16 @@ export function ReaderAppearanceControls({
 
       {fontSizeKind && onFontSizeKindChange ? (
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-          <View style={styles.sectionLabelRow}>
-            <TextAaIcon size={17} color={colors.textMuted} weight="regular" />
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Text size</Text>
-          </View>
-          <View style={styles.segmentRow}>
-            {FONT_SIZE_OPTIONS.map((option) =>
-              renderSegment({
-                ...option,
-                selected: fontSizeKind === option.value,
-                onPress: onFontSizeKindChange,
-              }),
-            )}
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionLabelRow}>
+              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
+            </View>
+            <TextSizeStepper
+              sizes={READING_BODY_SIZES}
+              value={FONT_SIZE_VALUES[fontSizeKind].body}
+              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body))}
+            />
           </View>
         </View>
       ) : null}
@@ -191,46 +174,27 @@ export function ReaderAppearanceControls({
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionLabelRow}>
-              <TextAaIcon size={17} color={colors.textMuted} weight="regular" />
-              <Text style={[styles.label, { color: colors.textSubtle }]}>Text size</Text>
+              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
             </View>
-            <View style={styles.bibleFontControls}>
-              <TouchableOpacity
-                style={[styles.roundControl, { backgroundColor: bibleFontSize <= MIN_BIBLE_FONT_SIZE ? disabledColor : selectedColor }]}
-                onPress={() => onBibleFontSizeChange(Math.max(MIN_BIBLE_FONT_SIZE, bibleFontSize - 1))}
-                disabled={bibleFontSize <= MIN_BIBLE_FONT_SIZE}
-                activeOpacity={0.72}
-                accessibilityRole="button"
-                accessibilityLabel="Decrease Bible text size"
-                accessibilityState={{ disabled: bibleFontSize <= MIN_BIBLE_FONT_SIZE }}
-              >
-                <MinusIcon size={15} color={bibleFontSize <= MIN_BIBLE_FONT_SIZE ? colors.textHint : colors.text} weight="bold" />
-              </TouchableOpacity>
-              <Text style={[styles.bibleFontValue, { color: colors.text }]}>{bibleFontSize}</Text>
-              <TouchableOpacity
-                style={[styles.roundControl, { backgroundColor: bibleFontSize >= MAX_BIBLE_FONT_SIZE ? disabledColor : selectedColor }]}
-                onPress={() => onBibleFontSizeChange(Math.min(MAX_BIBLE_FONT_SIZE, bibleFontSize + 1))}
-                disabled={bibleFontSize >= MAX_BIBLE_FONT_SIZE}
-                activeOpacity={0.72}
-                accessibilityRole="button"
-                accessibilityLabel="Increase Bible text size"
-                accessibilityState={{ disabled: bibleFontSize >= MAX_BIBLE_FONT_SIZE }}
-              >
-                <PlusIcon size={15} color={bibleFontSize >= MAX_BIBLE_FONT_SIZE ? colors.textHint : colors.text} weight="bold" />
-              </TouchableOpacity>
-            </View>
+            <TextSizeStepper
+              sizes={BIBLE_FONT_SIZES}
+              value={bibleFontSize}
+              onChange={onBibleFontSizeChange}
+              name="Bible text size"
+            />
           </View>
         </View>
       ) : null}
 
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textSubtle }]}>Reading font</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>Reading font</Text>
         <View style={styles.fontList}>
           {READING_FONTS.map((font) => {
             const selected = readingFont === font.id;
             const locked = !isPremium && font.id !== FREE_READING_FONT_ID;
             return (
-              <TouchableOpacity
+              <PressScale
                 key={font.id}
                 style={[
                   styles.fontRow,
@@ -239,7 +203,7 @@ export function ReaderAppearanceControls({
                     borderColor: selected ? colors.borderStrong : colors.border,
                   },
                 ]}
-                activeOpacity={0.72}
+                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   if (locked) {
                     onLockedFontPress();
@@ -255,8 +219,8 @@ export function ReaderAppearanceControls({
                   <Text style={[styles.fontName, { color: colors.text }]}>{font.name}</Text>
                   <Text style={[styles.fontPreview, { color: colors.textMuted }]}>{font.preview}</Text>
                 </View>
-                {locked ? <LockSimpleIcon size={15} color={colors.textSubtle} weight="regular" /> : null}
-              </TouchableOpacity>
+                {locked ? <LockSimpleIcon size={IconSize.md} color={colors.textSubtle} weight="regular" /> : null}
+              </PressScale>
             );
           })}
         </View>
@@ -268,10 +232,6 @@ export function ReaderAppearanceControls({
 const styles = StyleSheet.create({
   container: {
     gap: Spacing['3'],
-  },
-  groupTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.base,
   },
   block: {
     gap: Spacing['3'],
@@ -300,19 +260,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  segmentButton: {
-    minHeight: 44,
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['2'],
-  },
-  segmentText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.sm,
-  },
+  segment: { flex: 1 },
   resetButton: {
     minHeight: 44,
     justifyContent: 'center',
@@ -325,25 +273,7 @@ const styles = StyleSheet.create({
   helperText: {
     fontFamily: FontFamily.ui,
     fontSize: TypeSize.sm,
-    lineHeight: 20,
-  },
-  bibleFontControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
-  },
-  roundControl: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bibleFontValue: {
-    minWidth: 28,
-    textAlign: 'center',
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.base,
+    lineHeight: Leading[20],
   },
   fontList: {
     gap: Spacing['2'],

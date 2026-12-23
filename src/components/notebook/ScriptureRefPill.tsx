@@ -1,14 +1,17 @@
 import { useCallback } from 'react';
-import { Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { Text, StyleSheet, ViewStyle } from 'react-native';
 import { BookOpenIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { FontFamily } from '@/constants/fonts';
+import { FontSize, FontFamily, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 export type { ScriptureRef };
 
@@ -31,10 +34,10 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   const router = useRouter();
 
   const isRegular = size === 'regular';
-  const iconSize = isRegular ? 13 : 11;
-  const fontSize = isRegular ? 13 : 11;
-  const paddingH = isRegular ? 10 : 8;
-  const paddingV = isRegular ? 4 : 3;
+  const iconSize = isRegular ? IconSize.sm : IconSize.xs;
+  const fontSize = isRegular ? FontSize.footnote : FontSize.micro;
+  const paddingH = isRegular ? Spacing['2.5'] : Spacing['2'];
+  const paddingV = isRegular ? Spacing['1'] : Spacing['0.5'];
 
   const handlePress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -54,9 +57,9 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   }, [reference, router]);
 
   return (
-    <TouchableOpacity
+    <PressScale
       onPress={handlePress}
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="link"
       accessibilityLabel={`Open ${reference.reference} in Bible reader`}
       style={[
@@ -73,7 +76,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
         size={iconSize}
         color={colors.accent}
         weight="light"
-        style={{ marginRight: 4 }}
+        style={{ marginRight: Spacing[1] }}
       />
       <Text
         style={[
@@ -87,7 +90,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
       >
         {reference.reference}
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -96,11 +99,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: 6,
-    gap: 4,
+    borderRadius: Radius.tag,
+    gap: Spacing[1],
   },
   text: {
     fontFamily: FontFamily.uiMedium,
-    letterSpacing: 0.3,
+    letterSpacing: Tracking.wide,
   },
 });

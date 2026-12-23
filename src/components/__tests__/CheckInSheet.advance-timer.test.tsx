@@ -32,6 +32,17 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#888888' }) }),
 }));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  const pan: Record<string, unknown> = {};
+  for (const method of ['onStart', 'onUpdate', 'onEnd', 'activeOffsetY', 'failOffsetX']) pan[method] = () => pan;
+  return {
+    Gesture: { Pan: () => pan },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
+
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   const chainable = () => {
@@ -45,7 +56,7 @@ jest.mock('react-native-reanimated', () => {
     FadeIn: chainable(),
     SlideInDown: chainable(),
     SlideOutDown: chainable(),
-    Easing: { out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useReducedMotion: () => true,
     useSharedValue: (value: unknown) => ({ value }),
@@ -492,5 +503,140 @@ describe('CheckInSheet answer that was not saved', () => {
 
     expect(source).not.toMatch(/from '@\/lib\/(logger|bug-logger|sentry|report-error|analytics)[^']*'/);
     expect(source).not.toMatch(/console\./);
+  });
+});
+
+describe('CheckInSheet crisis help', () => {
+  const HELP = 'Call or text 988';
+  let tree: renderer.ReactTestRenderer;
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+
+  const write = (words: string) => act(async () => {
+    tree.root.findByType(TextInput).props.onChangeText(words);
+  });
+
+  it('shows help for a typed answer, through the note and after saving', async () => {
+    tree = await open({ onComplete: jest.fn(() => true) });
+    await press(tree, 'Struggling');
+    await press(tree, 'Type my own answer');
+    expect(shownText(tree)).not.toContain(HELP);
+    await write('I want to die');
+    expect(shownText(tree)).toContain(HELP);
+
+    await press(tree, 'Submit answer');
+    expect(shownText(tree)).toContain(HELP);
+
+    await press(tree, 'Skip this step');
+    expect(shownText(tree)).toContain(HELP);
+    expect(shownText(tree)).not.toContain('Tap anywhere to continue');
+  });
+
+  it('shows help for a note, and hides it when the words are gone', async () => {
+    tree = await open();
+    await press(tree, 'Struggling');
+    await press(tree, 'Work stress');
+    await write('I feel suicidal');
+    expect(shownText(tree)).toContain(HELP);
+    await write('Work is heavy this week');
+    expect(shownText(tree)).not.toContain(HELP);
+  });
+
+  it('keeps help on screen when the check-in could not be saved', async () => {
+    tree = await open({ onComplete: jest.fn(() => false) });
+    await press(tree, 'Struggling');
+    await press(tree, 'Work stress');
+    await write('I feel suicidal');
+    await press(tree, 'Submit note');
+    expect(shownText(tree)).toContain('Check-in not saved');
+    expect(shownText(tree)).toContain(HELP);
+  });
+});
+
+describe('CheckInSheet keeps what the reader has given', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    props.onClose.mockClear();
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (Alert.alert as jest.Mock).mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const type = (tree: renderer.ReactTestRenderer, text: string) =>
+    act(async () => { tree.root.findByType(TextInput).props.onChangeText(text); });
+  const value = (tree: renderer.ReactTestRenderer) => tree.root.findByType(TextInput).props.value;
+
+  it('shows the mood, the typed answer and the note again after Back', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Type my own answer');
+    await type(tree, 'A long week');
+    await press(tree, 'Submit answer');
+    await type(tree, 'Grateful anyway');
+
+    await press(tree, 'Back');
+    expect(value(tree)).toBe('A long week');
+    await press(tree, 'Back');
+    expect(buttons(tree, 'Good')[0].props.accessibilityState).toEqual({ checked: true });
+    expect(buttons(tree, 'Low')[0].props.accessibilityState).toEqual({ checked: false });
+
+    await press(tree, 'Good');
+    await press(tree, 'Submit answer');
+    expect(value(tree)).toBe('Grateful anyway');
+  });
+
+  it('offers Continue only to a reader who came back', async () => {
+    const continueButtons = (t: renderer.ReactTestRenderer) =>
+      t.root.findAll((node) => node.type === TouchableOpacity && node.findAllByProps({ children: 'Continue' }).length > 0);
+    const tree = await open();
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Good');
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Work stress');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain('Anything on your heart?');
+    await press(tree, 'Back');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain(props.question);
+  });
+
+  it('asks before it closes over words that are not saved', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Work stress');
+    await type(tree, 'Please help me rest');
+
+    expect(tree.root.findByProps({ testID: 'check-in-backdrop' }).props.onPress).toBeUndefined();
+    await press(tree, 'Close check-in');
+    expect(props.onClose).not.toHaveBeenCalled();
+    const [title, , choices] = (Alert.alert as jest.Mock).mock.calls[0];
+    expect(title).toBe('Leave this check-in?');
+    choices.find((choice: { text: string }) => choice.text === 'Leave').onPress();
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes at once when nothing was typed, and starts empty next time', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Close check-in');
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+
+    await press(tree, 'Type my own answer');
+    await type(tree, 'Old words');
+    await act(async () => { tree.update(<CheckInSheet {...props} visible={false} />); });
+    await act(async () => { tree.update(<CheckInSheet {...props} visible />); });
+    await press(tree, 'Good');
+    expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
   });
 });

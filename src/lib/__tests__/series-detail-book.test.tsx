@@ -16,10 +16,12 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
 let mockCurrentDevotionalId: string | null = 'devo-1';
+let mockKept: { highlights: object[]; bookmarks: object[]; journalEntries: object[] } = { highlights: [], bookmarks: [], journalEntries: [] };
 let mockFontScale = 1;
 let mockPairedLayout: object | null = null;
 
@@ -78,7 +80,7 @@ function withActs(over: Partial<Devotional> = {}): Devotional {
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date() }));
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ canGoBack: () => true, push: mockPush, back: jest.fn(), navigate: jest.fn() }),
+  useRouter: () => ({ canGoBack: () => true, push: mockPush, replace: mockReplace, back: jest.fn(), navigate: jest.fn() }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
   useLocalSearchParams: () => mockParams,
@@ -91,6 +93,7 @@ jest.mock('@/lib/store', () => ({
       devotionals: mockDevotionals,
       currentDevotionalId: mockCurrentDevotionalId,
       setCurrentDevotional: mockSetCurrentDevotional,
+      ...mockKept,
     }),
 }));
 
@@ -134,7 +137,7 @@ jest.mock('react-native-reanimated', () => ({
   withDelay: (_d: number, value: unknown) => value,
   withRepeat: (value: unknown) => value,
   interpolate: () => 0,
-  Easing: {
+  Easing: { bezier: () => (value: number) => value,
     out: () => undefined,
     in: () => undefined,
     inOut: () => undefined,
@@ -182,9 +185,12 @@ jest.mock('@/components/ProfileEntryButton', () => ({
 
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 jest.mock('@/hooks/useCreationGate', () => ({ useCreationGate: () => ({ gate: jest.fn() }) }));
-jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => jest.fn() }));
+const mockStartNewSeries = jest.fn();
+jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => mockStartNewSeries }));
 jest.mock('@/components/icons', () => ({
   PlusIcon: () => null,
+  BookOpenIcon: 'BookOpenIcon',
+  MagnifyingGlassIcon: 'MagnifyingGlassIcon',
   CaretLeftIcon: 'CaretLeftIcon',
   CaretRightIcon: 'CaretRightIcon',
   CheckCircleIcon: 'CheckCircleIcon',
@@ -410,7 +416,11 @@ describe('Book of Seasons tab root', () => {
     const emptyTree = renderTab();
     const empty = allRenderedText(emptyTree);
     expect(empty).toContain('No series in progress.');
-    expect(empty).toContain('Go to Today');
+    // Starts right here. It used to send the reader to Today to look for the same button.
+    expect(empty).toContain('Start a new series');
+    const startFirst = emptyTree.root.findAllByProps({ testID: 'book-start-first-series' })[0] as { props: { onPress: () => void } };
+    act(() => startFirst.props.onPress());
+    expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
     expect(empty).toContain('Past series');
     const emptyArchive = emptyTree.root.findAllByProps({ testID: 'book-past-series' })[0] as { props: { onPress: () => void } };
     act(() => emptyArchive.props.onPress());
@@ -442,6 +452,50 @@ describe('Book of Seasons tab root', () => {
     });
     expect(mockPush.mock.calls[0][0].params.dayNumber).toBe('4');
     expect(mockPush.mock.calls[0][0].params.readOnly).toBeUndefined();
+  });
+
+  describe('a finished series opened from the library', () => {
+    const finished = withActs({
+      totalDays: 2,
+      currentDay: 2,
+      seriesArc: undefined,
+      days: [day(1, { isRead: true, readAt: start }), day(2, { isRead: true, readAt: start })],
+    });
+    const open = () => {
+      mockDevotionals = [finished];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      return tree;
+    };
+    afterEach(() => { mockKept = { highlights: [], bookmarks: [], journalEntries: [] }; mockCurrentDevotionalId = 'devo-1'; });
+
+    it('says it is finished and what was kept, and starts again from Day 1', () => {
+      mockKept = { highlights: [{ devotionalId: 'devo-1' }, { devotionalId: 'devo-1' }, { devotionalId: 'other' }], bookmarks: [{ devotionalId: 'devo-1' }], journalEntries: [] };
+      const tree = open();
+      const text = allRenderedText(tree);
+      expect(text).toContain('You finished this series on');
+      expect(text).toContain('You kept 2 highlights and 1 bookmark from it.');
+      expect(tree.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
+      act(() => { tree.root.findAll((n) => n.props.label === 'Read again from Day 1')[0].props.onPress(); });
+      expect(mockPush.mock.calls.at(-1)?.[0].params.dayNumber).toBe('1');
+    });
+
+    it('offers a new series, and says nothing about saves when there are none', () => {
+      const text = allRenderedText(open());
+      expect(text).toContain('Start a new series');
+      expect(text).not.toContain('You kept');
+    });
+
+    it('offers the series in progress instead when there is one', () => {
+      mockCurrentDevotionalId = 'devo-2';
+      mockDevotionals = [finished, withActs({ id: 'devo-2', title: 'Second' })];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      expect(allRenderedText(tree)).toContain('Continue your current series');
+      expect(allRenderedText(tree)).not.toContain('Start a new series');
+    });
   });
 
   it('shows a completed series without inventing a next season', () => {
@@ -509,4 +563,14 @@ it('labels a paused series day not prepared and leaves the check to the reader',
   const button = tree.root.findAllByProps({ testID: 'book-continue-reading' })[0];
   act(() => { button.props.onPress(); });
   expect(mockPush.mock.calls[0][0].params).toMatchObject({ devotionalId: 'devo-1', dayNumber: '4', readOnly: '1' });
+});
+
+it('takes a reader from a missing series to the library in the same tab', () => {
+  mockParams = { id: 'gone' };
+  mockDevotionals = [];
+  let tree!: ReactTestRenderer;
+  act(() => { tree = renderer.create(<SeriesArcScreen hostTab="(today)" />); });
+  const action = tree.root.findAll((n) => n.props.label === 'Open your library')[0];
+  act(() => action.props.onPress());
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/(today)/past-devotionals' });
 });

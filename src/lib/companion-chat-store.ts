@@ -9,6 +9,7 @@
  * v5: Add deepLinks to CompanionMessage.
  */
 import { AppState } from 'react-native';
+import type { EarlierChat } from './companion-earlier-chats';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { mmkvStorage } from './mmkv-storage';
@@ -60,6 +61,8 @@ export interface CompanionMessage {
   /** Thumbs-down reason chip id (companion-regenerate.ts FEEDBACK_REASONS); null until picked. */
   feedbackReason?: string | null;
   deepLinks?: DeepLinkData[];
+  /** Earlier chats the reply looked at. Kept on this device; not synced. */
+  earlierChats?: EarlierChat[];
   updatedAt?: string; // ISO timestamp for sync
   /**
    * A reply that was cut off mid-stream and reconciled to `status: 'error'`
@@ -161,7 +164,20 @@ function toSentenceCase(words: string[]): string {
   return joined.charAt(0).toUpperCase() + joined.slice(1);
 }
 
+/** How a chat opened from a verse begins: "About Psalm 27:13-14: Was he afraid?" */
+const VERSE_OPENING = /^About (.{2,40}? \d[\d:,\s\u2013-]*): (?=\S)/;
+
 export function deriveConversationTitleFromText(text: string): string | null {
+  // The reference leads the title and does not use up the question's words.
+  const opening = text.match(VERSE_OPENING);
+  if (opening) {
+    const question = titleFromWords(text.slice(opening[0].length), 8);
+    return question ? `${opening[1]}: ${question}` : opening[1];
+  }
+  return titleFromWords(text, 6);
+}
+
+function titleFromWords(text: string, maxWords: number): string | null {
   const normalized = text
     .replace(/[\n\r\t]+/g, ' ')
     .replace(/[“”"'`]/g, '')
@@ -184,7 +200,7 @@ export function deriveConversationTitleFromText(text: string): string | null {
 
   if (words.length === 0) return null;
 
-  const selected = words.slice(0, 6);
+  const selected = words.slice(0, maxWords);
   const title = toSentenceCase(selected);
   return title.length > 0 ? title : null;
 }
@@ -194,7 +210,19 @@ const TITLE_KEEP_WORDS = new Set([
   'i', "i'm", "i'll", "i've", "i'd",
   'god', "god's", 'jesus', "jesus'", 'christ', "christ's", 'lord', "lord's",
   'holy', 'spirit', 'bible', 'scripture', 'scriptures', 'christian', 'christians',
+  'solomon', 'songs', 'sabbath', 'advent', 'christmas', 'lent', 'easter', 'pentecost', 'thanksgiving',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  'january', 'february', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
 ]);
+
+// A capital on one of these mid-title is the mark of machine Title Case.
+const TITLE_SMALL_WORDS = new Set([
+  'a', 'about', 'after', 'and', 'as', 'at', 'before', 'by', 'for', 'from', 'how', 'in', 'is', 'my',
+  'of', 'on', 'or', 'our', 'the', 'through', 'to', 'when', 'with', 'without', 'your',
+]);
+
+// Everyday words that are never a name, so a lone one can still be lowered.
+const TITLE_PLAIN_WORDS = new Set(['daily', 'today', 'together', 'tonight', 'tomorrow']);
 
 /**
  * Display-side de-slop for stored/AI conversation titles (machine Title Case
@@ -202,26 +230,41 @@ const TITLE_KEEP_WORDS = new Set([
  * keeping likely proper nouns — Bible book names (via BOOK_NAME_TO_ID), faith
  * terms, "I" — plus acronyms (NIV), mixed-case words, anything with digits
  * (Psalm 23, 3:16), and the word after a numbered-book digit (1 Corinthians).
+ * A title that is not Title Case keeps its capitals, and so does any word the
+ * reader wrote as a name.
  */
-export function sentenceCaseTitle(title: string): string {
+export function sentenceCaseTitle(title: string, writtenByReader = ''): string {
   const words = title.split(' ');
+  const bareWord = (word: string) => word.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '');
+  const canLower = (word: string, index: number): boolean => {
+    // The word after a colon starts a sentence too.
+    if (index === 0 || words[index - 1].endsWith(':') || /\d/.test(word)) return false;
+    // Only simple Title Case words (Xxxx…) are candidates; ALL-CAPS (NIV)
+    // and mixed-case (McRae) pass through untouched.
+    const letters = word.replace(/[^A-Za-z'’]+$/g, '');
+    if (!/^[A-Z][a-z'’]*$/.test(letters)) return false;
+    const bare = bareWord(word);
+    if (TITLE_KEEP_WORDS.has(bare)) return false;
+    if (BOOK_NAME_TO_ID[bare] !== undefined) return false;
+    // Numbered books: "1 Corinthians", "2 Timothy" — keyed with the digit
+    const prev = words[index - 1] ?? '';
+    if (/^[1-3]$/.test(prev) && BOOK_NAME_TO_ID[`${prev} ${bare}`] !== undefined) return false;
+    return !readerCapitalizes(letters, writtenByReader);
+  };
+
+  const candidates = words.filter(canLower).map(bareWord);
+  // One stray capital is more likely a name ("Praying for Sarah") than Title Case.
+  const isTitleCase = candidates.length > 1 || candidates.some((word) => TITLE_SMALL_WORDS.has(word));
   return words
-    .map((word, index) => {
-      if (index === 0) return word;
-      if (/\d/.test(word)) return word;
-      // Only simple Title Case words (Xxxx…) are candidates; ALL-CAPS (NIV)
-      // and mixed-case (McRae) pass through untouched.
-      const letters = word.replace(/[^A-Za-z'’]+$/g, '');
-      if (!/^[A-Z][a-z'’]*$/.test(letters)) return word;
-      const bare = word.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '');
-      if (TITLE_KEEP_WORDS.has(bare)) return word;
-      if (BOOK_NAME_TO_ID[bare] !== undefined) return word;
-      // Numbered books: "1 Corinthians", "2 Timothy" — keyed with the digit
-      const prev = words[index - 1] ?? '';
-      if (/^[1-3]$/.test(prev) && BOOK_NAME_TO_ID[`${prev} ${bare}`] !== undefined) return word;
-      return word.toLowerCase();
-    })
+    .map((word, index) =>
+      canLower(word, index) && (isTitleCase || TITLE_PLAIN_WORDS.has(bareWord(word))) ? word.toLowerCase() : word)
     .join(' ');
+}
+
+/** The reader wrote it with a capital in the middle of a sentence, so it is a name. */
+function readerCapitalizes(word: string, text: string): boolean {
+  const name = word.replace(/['’]s$/, '');
+  return text.includes(name) && new RegExp(`[a-z,;] ${name}\\b`).test(text);
 }
 
 export function generateTitle(conversation: Conversation): string {
@@ -267,6 +310,8 @@ interface CompanionChatState {
   archiveActiveConversation: (title?: string, topicTags?: string[]) => void;
   checkAndArchiveStale: () => void;
   deleteConversation: (id: string) => void;
+  /** Undoes a delete: puts back the conversation as it was just before it. */
+  restoreConversation: (conversation: Conversation) => void;
   clearAllConversations: () => void;
   updateConversation: (id: string, updates: Partial<Pick<Conversation, 'title' | 'topicTags' | 'pinned'>>) => void;
   setActiveConversation: (id: string) => void;
@@ -546,6 +591,25 @@ export const useCompanionChatStore = create<CompanionChatState>()(
           };
         });
       },
+
+      restoreConversation: (conversation) =>
+        set((s) => {
+          if (s.conversations.some((c) => c.id === conversation.id)) return s;
+          // Newer than the delete, so the restore wins on every device. A
+          // reply the delete cut off is settled the way a cold start does it.
+          const now = new Date().toISOString();
+          const [settled] = reconcileUnfinishedCompanionReplies([conversation]).conversations;
+          const restored: Conversation = {
+            ...settled,
+            messages: (settled.messages ?? []).map((message) => ({ ...message, updatedAt: now })),
+            updatedAt: now,
+          };
+          enqueuePersonalDataSyncChange('companion_conversations', restored.id, companionConversationSyncData(restored), now);
+          restored.messages.filter(shouldEnqueueCompanionMessage).forEach((message) => {
+            enqueuePersonalDataSyncChange('companion_messages', message.id, companionMessageSyncData(message, restored.id), now);
+          });
+          return { conversations: [restored, ...s.conversations] };
+        }),
 
       clearAllConversations: () => {
         set((s) => {

@@ -103,6 +103,7 @@ jest.mock('expo-router', () => ({
 }));
 
 // The recommendation below the sentence has its own test.
+jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
 jest.mock('../RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
 
 jest.mock('@/components/ui', () => ({
@@ -125,6 +126,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 
 jest.mock('@/hooks/useAccessibility', () => ({

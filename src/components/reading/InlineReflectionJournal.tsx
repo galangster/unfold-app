@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { AppState, View, TextInput, Keyboard, Pressable, StyleSheet, TouchableOpacity } from 'react-native';
+import { AppState, View, TextInput, Keyboard, StyleSheet, TouchableOpacity } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, {
@@ -12,10 +12,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
+import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
   flushUnfoldStorePersistAsync,
@@ -682,10 +683,11 @@ export function InlineReflectionJournal({
         >
           <Text
             testID="reflection-heading"
+            accessibilityRole="header"
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 24,
-              lineHeight: 30,
+              fontSize: typography.headingFontSize,
+              lineHeight: typography.headingLineHeight,
               color: colors.text,
               textAlign: 'left',
             }}
@@ -697,7 +699,7 @@ export function InlineReflectionJournal({
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSizeTokens.xs,
-              lineHeight: 16,
+              lineHeight: Leading[16],
               color: colors.textMuted,
               textAlign: 'left',
             }}
@@ -750,10 +752,11 @@ export function InlineReflectionJournal({
       })}
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(questions.length * 100 + 200)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           testID="reflection-journal-link"
           accessibilityRole="button"
           accessibilityLabel="Continue in Journal"
@@ -781,7 +784,7 @@ export function InlineReflectionJournal({
               Continue in Journal →
             </Text>
           </View>
-        </Pressable>
+        </TouchableOpacity>
       </Animated.View>
     </View>
   );
@@ -846,19 +849,19 @@ function ReflectionQuestionCard({
   const [isFocused, setIsFocused] = useState(false);
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(index * 120)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(stagger(index, Delay.md))}
       style={{ marginBottom: isExpanded ? Spacing['6'] : Spacing['4'] }}
     >
       {/* Question — tappable */}
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={() => onTap(index)}
         accessibilityRole="button"
         accessibilityLabel={`Reflection question ${index + 1}: ${question}`}
         accessibilityHint={isExpanded ? 'Tap to collapse' : 'Tap to write your thoughts'}
         accessibilityState={{ expanded: isExpanded }}
       >
-        <View style={{ paddingVertical: Spacing['3'], paddingRight: 32 }}>
+        <View style={{ paddingVertical: Spacing['3'], paddingRight: Spacing[8] }}>
           {/* Question text */}
           <Text
             testID={`reflection-question-text-${index}`}
@@ -866,7 +869,7 @@ function ReflectionQuestionCard({
             lineBreakStrategyIOS="standard"
             style={{
               // Leave room for native line rounding without constraining prompt height.
-              paddingBottom: 2,
+              paddingBottom: Spacing['0.5'],
               fontFamily: FontFamily.body,
               fontSize: typography.questionFontSize,
               color: colors.text,
@@ -879,9 +882,9 @@ function ReflectionQuestionCard({
           {/* Expand affordance — matches journal.tsx's Go Deeper prompts */}
           <View style={{ position: 'absolute', top: Spacing['3'] + 3, right: 8 }}>
             {isExpanded ? (
-              <CaretUpIcon size={14} color={colors.textSubtle} weight="light" />
+              <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
             ) : (
-              <CaretDownIcon size={14} color={colors.textSubtle} weight="light" />
+              <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
             )}
           </View>
         </View>
@@ -905,15 +908,14 @@ function ReflectionQuestionCard({
           accessibilityElementsHidden={!isExpanded}
         >
           <View
-            testID={`reflection-ruled-input-${index}`}
+            testID={`reflection-input-${index}`}
             style={{
-              borderBottomWidth: StyleSheet.hairlineWidth,
-              borderBottomColor: isFocused
-                ? (colors.borderFocused ?? colors.accent)
-                : colors.border,
-              paddingTop: 8,
-              paddingBottom: 10,
-              opacity: editable ? 1 : 0.5,
+              backgroundColor: isFocused ? colors.inputBackgroundFocused : colors.inputBackground,
+              borderRadius: Radius.md,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: isFocused ? (colors.borderFocused ?? colors.accent) : colors.border,
+              paddingVertical: Spacing['3'],
+              paddingHorizontal: Spacing['4'],
             }}
           >
             <TextInput
@@ -996,7 +998,7 @@ function ReflectionQuestionCard({
                     flexShrink: 1,
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 8,
+                    gap: Spacing[2],
                   }}
                 >
                   {checkMode !== 'hidden' ? <DrawnCheck
@@ -1027,7 +1029,7 @@ function ReflectionQuestionCard({
                 accessibilityRole="button"
                 accessibilityLabel={isLastQuestion ? 'Done' : 'Next question'}
                 onPress={() => onTap(isLastQuestion ? index : index + 1)}
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 style={{
                   minHeight: 44,
                   flexDirection: 'row',
@@ -1047,7 +1049,7 @@ function ReflectionQuestionCard({
                   {isLastQuestion ? 'Done' : 'Next question'}
                 </Text>
                 {isLastQuestion ? null : (
-                  <ArrowRightIcon size={12} color={colors.accent} weight="light" />
+                  <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight="light" />
                 )}
               </TouchableOpacity>
             </View>
@@ -1058,7 +1060,7 @@ function ReflectionQuestionCard({
       {/* Collapsed: Show response preview if answered — tap to re-open editing */}
       {!isExpanded && isAnswered && (
         <TouchableOpacity
-          activeOpacity={0.6}
+          activeOpacity={PressOpacity.default}
           onPress={() => onTap(index)}
           accessibilityRole="button"
           accessibilityLabel={`Edit your response to question ${index + 1}`}
@@ -1067,8 +1069,8 @@ function ReflectionQuestionCard({
           <Animated.View
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
             style={{
-              marginLeft: 50,
-              marginTop: 6,
+              marginLeft: Spacing[12],
+              marginTop: Spacing['1.5'],
               paddingRight: Spacing['4'],
             }}
           >

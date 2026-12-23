@@ -5,6 +5,7 @@
  * The first pane can show the day's reading instead, and the history search
  * survives a fold.
  */
+import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
@@ -33,6 +34,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: () => ({}),
+  withTiming: (value: unknown) => value,
+  Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
   useSharedValue: (value: unknown) => ({ value }),
   withSpring: (value: unknown) => value,
 }));
@@ -73,6 +79,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
     activeRequestCompanionId: null,
     suggestions: [],
     sendMessage: jest.fn(),
+    answerLastMessage: jest.fn(),
     regenerateReply: jest.fn(),
     stopGeneration: jest.fn(),
     startNewConversation: jest.fn(),
@@ -81,9 +88,13 @@ jest.mock('@/lib/use-companion-chat', () => ({
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
+jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: ({ visible }: { visible: boolean }) => { const { View } = require('react-native'); return visible ? <View testID="talk-sheet" /> : null; }, useCompanionLabel: () => 'Companion', useCompanionTalkTitle: () => 'How your companion talks' }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
+jest.mock('@/components/companion/StepAside', () => ({ StepAside: ({ children }: { children: unknown }) => children }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
+jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
+jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));
 jest.mock('@/components/companion/UserMessageBubble', () => ({ UserMessageBubble: () => null }));
 jest.mock('@/components/companion/CompanionMessageContent', () => ({ CompanionMessageContent: () => null }));
 jest.mock('@/components/companion/CompanionActions', () => ({ CompanionActions: () => null }));
@@ -207,7 +218,7 @@ function hostCount(tree: renderer.ReactTestRenderer, testID: string) {
 function historyToggle(tree: renderer.ReactTestRenderer) {
   const [toggle] = tree.root.findAll(
     (node) => typeof node.props.accessibilityLabel === 'string'
-      && node.props.accessibilityLabel.endsWith('conversation history')
+      && node.props.accessibilityLabel.endsWith('chat history')
       && typeof node.props.onPress === 'function',
   );
   return toggle;
@@ -215,7 +226,7 @@ function historyToggle(tree: renderer.ReactTestRenderer) {
 
 /** The glyph inside the toggle: the sidebar on a paired window, else the list. */
 function toggleGlyph(tree: renderer.ReactTestRenderer) {
-  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 22);
+  const [glyph] = historyToggle(tree).findAll((node) => typeof node.type === 'function' && node.props.size === 24);
   return glyph;
 }
 
@@ -239,12 +250,23 @@ describe('Ask docked conversation history', () => {
     });
   });
 
+  it('opens how the companion talks from the companion in the header', () => {
+    const tree = render(PAIRED);
+    const [companion] = tree.root.findAll(
+      (node) => node.props.testID === 'companion-talk-button' && typeof node.props.onPress === 'function',
+    );
+    expect(companion.props.accessibilityLabel).toBe('How your companion talks');
+    expect(hostCount(tree, 'talk-sheet')).toBe(0);
+    act(() => companion.props.onPress());
+    expect(hostCount(tree, 'talk-sheet')).toBe(1);
+  });
+
   it('docks the history on a paired window and offers to hide it', () => {
     const tree = render(PAIRED);
 
     expect(hostCount(tree, 'docked-history')).toBe(1);
     expect(hostCount(tree, 'overlay-drawer')).toBe(0);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide chat history');
   });
 
   it('collapses and restores the docked history without remounting the conversation', () => {
@@ -255,11 +277,11 @@ describe('Ask docked conversation history', () => {
     expect(hostCount(tree, 'docked-history')).toBe(0);
     expect(hostCount(tree, 'overlay-drawer')).toBe(0);
     expect(hostCount(tree, 'ask-composer')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Show conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Show chat history');
 
     press(tree);
     expect(hostCount(tree, 'docked-history')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Hide chat history');
     expect(mockComposerMounts).toHaveBeenCalledTimes(1);
   });
 
@@ -289,7 +311,7 @@ describe('Ask docked conversation history', () => {
 
     expect(hostCount(tree, 'docked-history')).toBe(0);
     expect(hostCount(tree, 'overlay-drawer')).toBe(1);
-    expect(historyToggle(tree).props.accessibilityLabel).toBe('Open conversation history');
+    expect(historyToggle(tree).props.accessibilityLabel).toBe('Open chat history');
     expect(toggleGlyph(tree).type).toBe(jest.requireMock('@/components/icons').List);
 
     press(tree);
@@ -312,9 +334,28 @@ describe('Ask docked conversation history', () => {
     expect(searchField(tree).props.value).toBe('psalm');
   });
 
+  afterEach(() => {
+    useCompanionChatStore.setState({ conversations: [] });
+  });
+
+  it('opens on the day\'s reading while there are no chats to list', () => {
+    mockState.devotionals = [TODAY];
+    mockState.currentDevotionalId = 'psalms';
+    const tree = render(PAIRED);
+
+    expect(paneTab(tree, "Today's reading").props.accessibilityState).toEqual({ selected: true });
+    expect(hostCount(tree, 'companion-reading-page')).toBe(1);
+
+    act(() => {
+      paneTab(tree, 'Chats').props.onPress();
+    });
+    expect(hostCount(tree, 'docked-history')).toBe(1);
+  });
+
   it('shows the day\'s reading in the first pane from the switch', () => {
     mockState.devotionals = [TODAY];
     mockState.currentDevotionalId = 'psalms';
+    useCompanionChatStore.setState({ conversations: [{ id: 'chat', messages: [{}] }] } as never);
     const tree = render(PAIRED);
 
     expect(paneTab(tree, 'Chats').props.accessibilityState).toEqual({ selected: true });

@@ -1,8 +1,8 @@
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/lib/book-of-seasons';
 import type { PremiumAccessPolicy } from '@/lib/premium-access-policy';
 import { weekRowSpokenLabel, weekRowTitle, weeksHeadingLabel, withholdsWeekPromise, type SeriesWeeks } from '@/lib/series-weeks';
+import { Radius } from '@/constants/radius';
 
 function chapterNumber(index: number): string {
   return String(index + 1).padStart(2, '0');
@@ -47,7 +48,7 @@ export function ChapterJourney({
   return (
     <View testID="book-chapter-journey" accessibilityLabel="In this season">
       <View style={styles.heading}>
-        <Text style={[styles.headingTitle, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[styles.headingTitle, { color: colors.text }]}>
           In this season
         </Text>
         <Text style={[styles.headingCount, { color: colors.textMuted }]}>
@@ -79,12 +80,12 @@ export function ChapterJourney({
               onPress={() => {
                 if (openable) onOpenChapter(chapter);
               }}
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               style={styles.row}
             >
               {week ? null : <View style={styles.numberSlot}>
                 {chapter.status === 'done' ? (
-                  <CheckIcon size={18} color={colors.accent} weight="regular" />
+                  <CheckIcon size={IconSize.lg} color={colors.accent} weight="regular" />
                 ) : (
                   <Text
                     style={[
@@ -118,7 +119,7 @@ export function ChapterJourney({
                 />
               ) : openable ? (
                 <CaretRightIcon
-                  size={14}
+                  size={IconSize.sm}
                   color={colors.textMuted}
                   weight="regular"
                 />
@@ -142,14 +143,14 @@ const styles = StyleSheet.create({
   },
   headingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[28],
     flexShrink: 1,
   },
   headingCount: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     flexShrink: 0,
   },
   rowWrap: {},
@@ -177,17 +178,15 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   status: {
     ...Typography.cardMeta,
-    fontSize: 11,
-    lineHeight: 16,
   },
   marker: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: Radius.full,
     marginRight: Spacing['1'],
   },
 });

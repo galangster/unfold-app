@@ -1,4 +1,5 @@
 import type { NoteCategory, ScriptureRef } from './store';
+import { Spacing } from '@/constants/spacing';
 
 export type NativeListType = 'bullet' | 'ordered' | 'checklist' | null;
 export type RequestedNativeListType = Exclude<NativeListType, null>;
@@ -243,6 +244,6 @@ export function getTitleDividerPresentation({
   return {
     backgroundColor: visibleAccent,
     height: 2,
-    marginHorizontal: 24,
+    marginHorizontal: Spacing[6],
   };
 }

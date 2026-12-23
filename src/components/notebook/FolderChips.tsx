@@ -11,11 +11,12 @@ import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActio
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
 
 export type FolderChipAction = 'rename' | 'addSubfolder' | 'delete';
@@ -100,12 +101,13 @@ export function FolderChips({
       {breadcrumbs.length > 0 && (
         <View style={[styles.breadcrumbRow, compact && { paddingHorizontal: 0 }]}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onDrillInto?.(null);
               onSelectFolder(null);
             }}
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           >
             <Text style={[styles.breadcrumbText, { color: colors.textMuted }]}>All</Text>
@@ -114,8 +116,10 @@ export function FolderChips({
             const isLast = i === breadcrumbs.length - 1;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
-                <CaretRightIcon size={10} color={colors.textSubtle} weight="bold" />
+                <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight="bold" />
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isLast }}
                   onPress={() => {
                     if (!isLast) {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -123,7 +127,7 @@ export function FolderChips({
                       onSelectFolder(crumb.id);
                     }
                   }}
-                  activeOpacity={isLast ? 1 : 0.6}
+                  activeOpacity={isLast ? PressOpacity.none : PressOpacity.default}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 >
                   <Text
@@ -147,7 +151,7 @@ export function FolderChips({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          compact && { paddingHorizontal: 0, paddingRight: 24 },
+          compact && { paddingHorizontal: 0, paddingRight: Spacing[6] },
         ]}
         style={styles.scrollContainer}
       >
@@ -183,28 +187,35 @@ export function FolderChips({
 
         {/* Add folder chip */}
         {onCreateFolder && (
-          <TouchableOpacity
+          <PressScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onCreateFolder();
             }}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Create new folder"
+            hitSlop={{ left: 4, right: 4 }}
           >
             <View
               style={[
                 styles.pill,
                 styles.addPill,
                 {
-                  borderColor: colors.border,
+                  borderColor: colors.borderStrong,
                   borderStyle: 'dashed',
                 },
               ]}
             >
-              <PlusIcon size={14} color={colors.textMuted} weight="bold" />
+              <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
+              {/* With no folders yet, a bare plus doesn't say what it adds. */}
+              {folders.length === 0 && (
+                <Text style={[styles.pillText, { fontFamily: FontFamily.ui, color: colors.textMuted }]}>
+                  New folder
+                </Text>
+              )}
             </View>
-          </TouchableOpacity>
+          </PressScale>
         )}
       </ScrollView>
     </View>
@@ -274,7 +285,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         onPress={handlePress}
         onLongPress={folder ? handleLongPress : undefined}
         delayLongPress={400}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`Filter by ${label}`}
         accessibilityHint={
@@ -329,15 +340,15 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
       {/* Chevron indicator for folders with subfolders — its own accessible
           element and hit target, sibling to the label touchable above. */}
       {hasChildren && folderId && onDrillIn && (
-        <TouchableOpacity
+        <PressScale
           onPress={() => onDrillIn(folderId)}
           hitSlop={{ top: 14, bottom: 14, left: 10, right: 14 }}
-          activeOpacity={0.6}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel={`Open ${label} subfolders`}
         >
-          <CaretRightIcon size={11} color={pillTextColor} weight="bold" style={{ marginLeft: -2 }} />
-        </TouchableOpacity>
+          <CaretRightIcon size={IconSize.xs} color={pillTextColor} weight="bold" style={{ marginLeft: -Spacing['0.5'] }} />
+        </PressScale>
       )}
     </View>
   );
@@ -355,33 +366,34 @@ const styles = StyleSheet.create({
   },
   pill: {
     minHeight: 44,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: Spacing['3.5'],
     borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   pillLabelTouchable: {
-    minHeight: 44,
+    // The pill's border makes up the rest of its 44 points.
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   colorDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: Radius.full,
   },
   pillText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
   },
   addPill: {
     backgroundColor: 'transparent',
-    paddingHorizontal: 10,
+    minWidth: Spacing[11],
+    paddingHorizontal: Spacing['3'],
   },
   breadcrumbRow: {
     flexDirection: 'row',
@@ -389,12 +401,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing['6'],
     paddingBottom: Spacing['2'],
-    gap: 4,
+    gap: Spacing[1],
   },
   breadcrumbSegment: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing[1],
   },
   breadcrumbText: {
     fontFamily: FontFamily.ui,

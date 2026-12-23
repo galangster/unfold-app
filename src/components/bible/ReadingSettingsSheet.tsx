@@ -1,4 +1,4 @@
-import { TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
@@ -8,9 +8,10 @@ import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { SegmentButton } from '@/components/ui/SegmentButton';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
 
 interface ReadingSettingsSheetProps {
@@ -50,13 +51,13 @@ export function ReadingSettingsSheet({
   const updateUser = useUnfoldStore((state) => state.updateUser);
   const readerBrightness = useReaderBrightness();
 
-  const blockBackground = isDark ? 'rgba(245, 240, 235, 0.055)' : 'rgba(28, 23, 16, 0.045)';
-  const selectedBackground = isDark ? 'rgba(245, 240, 235, 0.16)' : 'rgba(28, 23, 16, 0.10)';
+  const blockBackground = colors.fillSubtle;
+  const selectedBackground = colors.fillSelected;
 
   return (
     <ReaderBottomSheet
       visible={visible}
-      title="Reader preferences"
+      title="Appearance"
       onClose={onClose}
       bottomInset={0}
       maxHeightRatio={0.72}
@@ -83,60 +84,38 @@ export function ReadingSettingsSheet({
           <Text style={[styles.groupTitle, { color: colors.text }]}>Bible</Text>
 
           <View style={styles.controlGroup}>
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Line height</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Line height</Text>
             <View style={[styles.segmentRow, stackLineHeightOptions && styles.segmentRowStacked]}>
               {LINE_HEIGHT_OPTIONS.map((option) => {
                 const selected = settings.lineHeightMultiplier === option.value;
                 return (
-                  <TouchableOpacity
+                  <SegmentButton
                     key={option.value}
-                    style={[
-                      styles.segmentButton,
-                      {
-                        backgroundColor: selected ? selectedBackground : 'transparent',
-                        borderColor: selected ? colors.borderStrong : colors.border,
-                      },
-                    ]}
-                    activeOpacity={0.72}
+                    label={option.label}
+                    selected={selected}
                     onPress={() => updateSettings({ lineHeightMultiplier: option.value })}
-                    accessibilityRole="button"
                     accessibilityLabel={`${option.label} line height`}
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
-                      {option.label}
-                    </Text>
-                  </TouchableOpacity>
+                    style={styles.lineHeightOption}
+                  />
                 );
               })}
             </View>
           </View>
 
           <View style={styles.controlGroup}>
-            <Text style={[styles.label, { color: colors.textSubtle }]}>Translation</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Translation</Text>
             <View style={styles.segmentRowCompact}>
               {TRANSLATION_OPTIONS.map((translation) => {
                 const selected = settings.translation === translation;
                 return (
-                  <TouchableOpacity
+                  <SegmentButton
                     key={translation}
-                    style={[
-                      styles.translationButton,
-                      {
-                        backgroundColor: selected ? selectedBackground : 'transparent',
-                        borderColor: selected ? colors.borderStrong : colors.border,
-                      },
-                    ]}
-                    activeOpacity={0.72}
+                    label={translation}
+                    selected={selected}
                     onPress={() => updateSettings({ translation })}
-                    accessibilityRole="button"
                     accessibilityLabel={`${translation} translation`}
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.translationText, { color: selected ? colors.text : colors.textMuted }]}>
-                      {translation}
-                    </Text>
-                  </TouchableOpacity>
+                    style={styles.translationOption}
+                  />
                 );
               })}
             </View>
@@ -157,7 +136,7 @@ export function ReadingSettingsSheet({
             useCrossTabBack return to the Bible tab on back. */}
         <ReaderLibraryRow
           label="All settings"
-          icon={<GearSixIcon size={18} color={colors.text} weight="regular" />}
+          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight="regular" />}
           testID="reader-all-settings-row"
           onPress={() => {
             onClose();
@@ -203,33 +182,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  segmentButton: {
-    minHeight: 44,
-    flexGrow: 1,
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['3'],
-  },
-  segmentText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    textAlign: 'center',
-  },
-  translationButton: {
-    minHeight: 44,
-    minWidth: 78,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['4'],
-  },
-  translationText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    letterSpacing: 0.2,
-  },
+  lineHeightOption: { flexGrow: 1, flexShrink: 0 },
+  translationOption: { minWidth: 78 },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppState, TextInput, TouchableOpacity } from 'react-native';
+import { Alert, AppState, TextInput, TouchableOpacity } from 'react-native';
 import * as renderer from 'react-test-renderer';
 import { VoiceCheckInSheet } from '../VoiceCheckInSheet';
 import type { VoiceCheckInDraft, SavedVoiceCheckIn } from '@/lib/voice-check-ins';
@@ -73,6 +73,16 @@ jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const gesture: Record<string, unknown> = {};
+  for (const method of ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd']) gesture[method] = () => gesture;
+  return {
+    Gesture: { Pan: () => gesture },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
 jest.mock('react-native-reanimated', () => {
   const ReactNative = jest.requireActual('react-native');
   const chainable = () => {
@@ -93,7 +103,7 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: (value: unknown) => value,
     withDelay: (_delay: unknown, value: unknown) => value,
     cancelAnimation: jest.fn(),
-    Easing: { cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
   };
 });
 jest.mock('react-native-svg', () => {
@@ -196,6 +206,47 @@ describe('VoiceCheckInSheet save motion', () => {
     expect(tree!.root.findByProps({ testID: 'voice-save-check-static' })).toBeTruthy();
     expect(tree!.root.findAllByProps({ testID: 'voice-save-check-draw' })).toHaveLength(0);
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
+  });
+
+  it('asks before it deletes a saved check-in', async () => {
+    mockReadVoiceCheckInDraft.mockReturnValue(null);
+    mockListVoiceCheckIns.mockResolvedValue([savedNote]);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const button = (label: string) => tree!.root.findAll(
+      (node) => node.type === TouchableOpacity && String(node.props.accessibilityLabel ?? '').startsWith(label),
+    );
+    await act(async () => { button('Open voice check-in')[0].props.onPress(); });
+    await act(async () => { button('Delete saved voice check-in')[0].props.onPress(); });
+    expect(alert).toHaveBeenCalledWith('Delete this check-in?', expect.any(String), expect.any(Array));
+    // Nothing is gone yet: the saved words are still on screen.
+    expect(button('Delete saved voice check-in')).toHaveLength(1);
+    alert.mockRestore();
+  });
+
+  it.each([
+    ['I feel suicidal.', true],
+    ['I named what I was carrying.', false],
+  ])('shows crisis help with a saved transcript only when it names a crisis: %s', async (transcript, shown) => {
+    mockReadVoiceCheckInDraft.mockReturnValue(null);
+    mockListVoiceCheckIns.mockResolvedValue([{ ...savedNote, transcript }]);
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      tree!.root.findAll(
+        (node) => node.type === TouchableOpacity && String(node.props.accessibilityLabel ?? '').startsWith('Open voice check-in'),
+      )[0].props.onPress();
+    });
+    expect(tree!.root.findAllByProps({ testID: 'journal-crisis-card' }).length > 0).toBe(shown);
   });
 
   it('keeps the recording after a send failure and does not show a saved check', async () => {

@@ -17,11 +17,12 @@
  * title/message rhythm and button) so the two calm full-screen states read as
  * one family.
  */
-import { Pressable, StyleSheet, View, ScrollView } from 'react-native';
+import { StyleSheet, View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { RecoveryButton } from '@/components/RecoveryButton';
 import { Spacing } from '@/constants/spacing';
 
 
@@ -66,22 +67,7 @@ export function RecoveryScreen({ colors, variant = 'locked', onRetry }: Recovery
           </Text>
         )}
         {!isReady && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Try again"
-          onPress={onRetry}
-          testID="storage-locked-retry"
-          hitSlop={8}
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor: pressed ? colors.buttonBackgroundPressed : colors.buttonBackground,
-              borderColor: colors.accent,
-            },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: colors.accent }]}>Try again</Text>
-        </Pressable>
+        <RecoveryButton primary label="Try again" onPress={onRetry} colors={colors} testID="storage-locked-retry" />
         )}
       </View>
     </ScrollView>
@@ -104,46 +90,33 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['8'],
-    letterSpacing: 2,
+    letterSpacing: Tracking.label,
   },
   iconContainer: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['6'],
   },
   icon: {
-    fontSize: 28,
+    fontSize: FontSize.headline,
   },
   title: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xl,
+    fontSize: FontSize.xl, lineHeight: Leading[24],
     marginBottom: Spacing['3'],
     textAlign: 'center',
   },
   message: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
-  },
-  button: {
-    minWidth: 220,
-    alignItems: 'center',
-    paddingVertical: Spacing['4'],
-    paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    marginTop: Spacing['3'],
-  },
-  buttonText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
   },
 });
 

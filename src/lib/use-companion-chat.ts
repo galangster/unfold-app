@@ -6,7 +6,7 @@
  *           time of day, mood history, conversation memory).
  * Phase 5: Non-streaming retry after an explicit pre-provider rejection.
  */
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
 import { v4 as uuidv4 } from 'uuid';
@@ -26,15 +26,16 @@ import { generateConversationTitle } from './companion-service';
 import { companionReplyAnnouncement } from '@/lib/companion-announcements';
 import { pickRegenerateTarget } from './companion-regenerate';
 import { buildCompanionRequestMessages } from './companion-chat-request';
-import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
-import { CRISIS_REPLY, crisisFailure, type CrisisFailure } from '@/lib/crisis-words';
+import { conversationCrisis, CRISIS_REPLY, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
 import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
 import { SONNET_REQUEST_MODEL } from './ai-model';
-import { readSuggestionList, replySuggestions } from './companion-suggestions';
+import { readEarlierChats, type EarlierChat } from './companion-earlier-chats';
+import { readSuggestionList, replySuggestions, suggestionsForConversation } from './companion-suggestions';
 
 /**
  * WR-20: screen-reader users get no signal when a reply lands — the list
@@ -57,12 +58,14 @@ function announceWithCrisisLines(spoken: string, content: string) {
 /**
  * Outcome of a sendMessage call:
  *  'sent'  — a companion response was received (including a user-stopped partial)
+ *  'cut'   — part of a response arrived and then it broke off. The reader asks
+ *             again to get the rest, so it uses no daily message.
  *  'noop'  — early return (empty text or already streaming)
  *  'error' — no usable companion response was received
  *  'crisis' — no response arrived, and the app showed its own crisis reply.
  *             It is not a companion response, so it uses no daily message.
  */
-export type SendOutcome = 'sent' | 'noop' | 'error' | 'crisis';
+export type SendOutcome = 'sent' | 'cut' | 'noop' | 'error' | 'crisis';
 
 /**
  * A regenerate turn rewrites an existing companion reply under its own id
@@ -73,6 +76,11 @@ interface RegenerateTurn {
   previousReply: string;
   originalMessage: CompanionMessage;
   reason?: string;
+}
+
+/** Filled in when a reply was lost because the reader left the app. */
+interface CutOff {
+  reply?: { conversationId: string; companionId: string };
 }
 
 export { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
@@ -151,7 +159,7 @@ interface SSECallbacks {
   onToken: (text: string) => void;
   onThinking: () => void;
   /** `suggestions` is undefined when the done frame carried no list. */
-  onDone: (suggestions: string[] | undefined, cleanText?: string) => void;
+  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[]) => void;
   onError: (message: string) => void;
   onActivity: () => void;
 }
@@ -271,7 +279,7 @@ async function consumeSSE(
     }
     if (typeof event.t === 'string' && event.t) onToken(event.t);
     if (event.d) {
-      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined);
+      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb));
       return 'done';
     }
     if (event.error) {
@@ -401,12 +409,12 @@ async function fallbackNonStreaming(
 
 export function useCompanionChat() {
   const messages = useCompanionChatStore(selectActiveMessages);
+  const suggestions = useMemo(() => suggestionsForConversation(messages), [messages]);
   const addMessage = useCompanionChatStore((s) => s.addMessage);
   const updateMessage = useCompanionChatStore((s) => s.updateMessage);
   const startNewConversation = useCompanionChatStore((s) => s.startNewConversation);
   const checkAndArchiveStale = useCompanionChatStore((s) => s.checkAndArchiveStale);
   const [isSearching, setIsSearching] = useState(false);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // WR-09: streams are keyed by conversation so switching mid-stream neither
@@ -417,7 +425,11 @@ export function useCompanionChat() {
     companionId: string;
     lastActivityAt: number;
     stoppedByUser: boolean;
+    /** The app went to the background while this reply was on its way. */
+    leftApp: boolean;
   }>());
+  const appInFrontRef = useRef(true);
+  const whenBackRef = useRef<(() => void)[]>([]);
   const [, setStreamVersion] = useState(0);
   const bumpStreamVersion = useCallback(() => setStreamVersion((v) => v + 1), []);
   const isStreaming = activeConversationId != null && inFlightRef.current.has(activeConversationId);
@@ -444,7 +456,7 @@ export function useCompanionChat() {
     checkAndArchiveStale();
   }, [checkAndArchiveStale]);
 
-  // P0-4: transient chrome (suggestions, searching indicator) belongs to
+  // P0-4: transient chrome (the searching indicator) belongs to
   // the conversation it came from — clear it on switch.
   //
   // Only a switch *between* conversations counts. The first send of a session
@@ -457,7 +469,6 @@ export function useCompanionChat() {
     previousConversationIdRef.current = activeConversationId ?? null;
     if (previous === null || previous === activeConversationId) return;
     setIsSearching(false);
-    setSuggestions([]);
     setError(null);
   }, [activeConversationId]);
 
@@ -466,7 +477,13 @@ export function useCompanionChat() {
   // the stream died without its error path running) — mark them retryable.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'background') {
+        appInFrontRef.current = false;
+        inFlightRef.current.forEach((request) => { request.leftApp = true; });
+      }
       if (status !== 'active') return;
+      appInFrontRef.current = true;
+      whenBackRef.current.splice(0).forEach((resolve) => resolve());
       const { conversations, updateMessage: update } = useCompanionChatStore.getState();
       const now = Date.now();
       for (const conv of conversations ?? []) {
@@ -495,7 +512,7 @@ export function useCompanionChat() {
   // ── Send message ───────────────────────────────────────────────────────
 
   const runTurn = useCallback(
-    async (text: string, regenerate?: RegenerateTurn): Promise<SendOutcome> => {
+    async (text: string, regenerate?: RegenerateTurn, userTurnExists = false, cutOff: CutOff = {}): Promise<SendOutcome> => {
       const trimmedText = text.trim();
       if (!trimmedText) return 'noop';
 
@@ -519,7 +536,6 @@ export function useCompanionChat() {
       if (inFlightRef.current.has(streamConversationId)) return 'noop';
 
       setError(null);
-      setSuggestions([]);
 
       let companionId: string;
       if (regenerate) {
@@ -541,14 +557,16 @@ export function useCompanionChat() {
       } else {
         // User message — uuid ids: Date.now() collides when two messages land
         // in the same millisecond (retry taps, chip + send race).
-        const userMsg: CompanionMessage = {
-          id: uuidv4(),
-          role: 'user',
-          content: trimmedText,
-          timestamp: Date.now(),
-          status: 'sent',
-        };
-        addMessage(userMsg);
+        if (!userTurnExists) {
+          const userMsg: CompanionMessage = {
+            id: uuidv4(),
+            role: 'user',
+            content: trimmedText,
+            timestamp: Date.now(),
+            status: 'sent',
+          };
+          addMessage(userMsg);
+        }
 
         // Companion placeholder
         companionId = uuidv4();
@@ -568,6 +586,7 @@ export function useCompanionChat() {
         companionId,
         lastActivityAt: Date.now(),
         stoppedByUser: false,
+        leftApp: false,
       };
       inFlightRef.current.set(streamConversationId, inFlightRequest);
       bumpStreamVersion();
@@ -605,7 +624,7 @@ export function useCompanionChat() {
       // used to leave the indicator on until the stream finished.
       let searchingIndicatorOn = false;
 
-      // P0-4: transient UI state (suggestions, searching
+      // P0-4: transient UI state (the searching
       // indicator) belongs to the visible conversation — a background stream
       // finishing must not repaint chrome over whatever the user switched to.
       const isStreamConversationVisible = () =>
@@ -620,9 +639,17 @@ export function useCompanionChat() {
           ? patch.content ?? messages.find((message) => message.id === companionId)?.content ?? ''
           : '';
         const failure = crisisFailure(messages, patch, partial);
-        updateMessage(companionId, failure.patch, streamConversationId);
+        // Trying again cleared the half reply that was there. When the new try
+        // brings nothing, the reader gets those words back.
+        const earlier = regenerate?.originalMessage;
+        const keepsEarlier = failure.kind === 'none' && !partial && earlier?.interrupted && earlier.content;
+        updateMessage(companionId, keepsEarlier ? {
+          ...failure.patch,
+          content: earlier.content,
+          interrupted: true,
+          errorCopy: patch.errorCopy ?? patch.content ?? COMPANION_ERROR_CONNECTION,
+        } : failure.patch, streamConversationId);
         if (failure.kind === 'reply') {
-          if (isStreamConversationVisible()) setSuggestions([]);
           announceWithCrisisLines(failure.spoken, '');
         }
         return failure;
@@ -641,17 +668,17 @@ export function useCompanionChat() {
             .findIndex((message) => message.id === companionId)),
         };
         // The finish both reply paths share: the deep links out of the text,
-        // the chips, the stored reply, the visible chips and the announcement.
-        const completeReply = (rawText: string, sent: string[] | undefined) => {
+        // the chips, the stored reply and the announcement.
+        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[]) => {
           const { cleanContent, deepLinks } = parseDeepLinks(rawText);
           const suggestions = replySuggestions(sent, cleanContent, chipDraw);
           updateMessage(companionId, {
             content: cleanContent,
             deepLinks,
+            earlierChats,
             status: 'complete',
             suggestions,
           }, streamConversationId);
-          if (isStreamConversationVisible()) setSuggestions(suggestions);
           announceCompanionReply(cleanContent);
         };
         const chatMessages = buildCompanionRequestMessages(streamConversation?.messages ?? [], {
@@ -689,6 +716,9 @@ export function useCompanionChat() {
               model: SONNET_REQUEST_MODEL,
               conversationId: streamConversationId,
               context: companionContext,
+              // This app names the earlier chats a reply looked at, so the
+              // server may look. It must not for an app that cannot say so.
+              showsEarlierChats: true,
             }),
             abortController.signal,
             {
@@ -713,10 +743,10 @@ export function useCompanionChat() {
                 searchingIndicatorOn = true;
                 if (isStreamConversationVisible()) setIsSearching(true);
               },
-              onDone: (sug, cleanText) => {
+              onDone: (sug, cleanText, earlierChats) => {
                 cancelThrottle();
                 if (isStreamConversationVisible()) setIsSearching(false);
-                completeReply(cleanText || accumulatedText, sug);
+                completeReply(cleanText || accumulatedText, sug, earlierChats);
               },
               onError: (msg) => {
                 serverErrorMessage = companionFacingError(msg);
@@ -756,8 +786,8 @@ export function useCompanionChat() {
             if (isStreamConversationVisible()) {
               setError(`${serverErrorMessage} Your reply may be incomplete.`);
             }
-            announceWithCrisisLines(crisis.spoken, `Companion reply interrupted. ${serverErrorMessage}`);
-            return 'sent';
+            announceWithCrisisLines(crisis.spoken, `${companionName ?? COMPANION_FALLBACK_NAME}’s reply was interrupted. ${serverErrorMessage}`);
+            return 'cut';
           }
           if (failReply({
             status: 'error',
@@ -765,7 +795,7 @@ export function useCompanionChat() {
           }).kind === 'reply') return 'crisis';
           if (isStreamConversationVisible()) setError(serverErrorMessage);
           AccessibilityInfo.announceForAccessibility(
-            `Companion reply failed. ${serverErrorMessage}`,
+            `${companionName ?? COMPANION_FALLBACK_NAME} couldn’t reply. ${serverErrorMessage}`,
           );
           return 'error';
         }
@@ -786,7 +816,7 @@ export function useCompanionChat() {
             setError(`${COMPANION_ERROR_CONNECTION} Your reply may be incomplete.`);
           }
           announceWithCrisisLines(crisis.spoken, accumulatedText);
-          streamSucceeded = true; // partial kept — skip the fallback below
+          return 'cut'; // partial kept, so no fallback request
         }
 
         // ── Fallback: non-streaming ──────────────────────────────────────
@@ -832,6 +862,11 @@ export function useCompanionChat() {
         return 'sent';
       } catch (err: any) {
         cancelThrottle();
+        // The phone closes the connection of an app that is not in front. An
+        // answer from the server, such as a used-up budget, is not that.
+        if (inFlightRequest.leftApp && !inFlightRequest.stoppedByUser && !(err instanceof AiBudgetError)) {
+          cutOff.reply = { conversationId: streamConversationId, companionId };
+        }
         if (err.name === 'AbortError') {
           // An explicit Stop before any text should not become a red failure
           // bubble. New placeholders were never durable, so remove only that
@@ -876,7 +911,7 @@ export function useCompanionChat() {
               ? undefined
               : COMPANION_ERROR_CONNECTION,
           });
-          if (hasPartial) return 'sent';
+          if (hasPartial) return inFlightRequest.stoppedByUser ? 'sent' : 'cut';
           return crisis.kind === 'reply' ? 'crisis' : 'error';
         } else {
           const analyzed = analyzeNetworkError(err);
@@ -901,7 +936,7 @@ export function useCompanionChat() {
               crisis.spoken,
               `Connection interrupted. ${userFriendlyMessage} Your reply may be incomplete.`,
             );
-            return 'sent';
+            return 'cut';
           }
           if (failReply({
             status: 'error',
@@ -909,7 +944,7 @@ export function useCompanionChat() {
           }).kind === 'reply') return 'crisis';
           if (isStreamConversationVisible()) setError(userFriendlyMessage);
           AccessibilityInfo.announceForAccessibility(
-            `Companion reply failed. ${userFriendlyMessage}`,
+            `${companionName ?? COMPANION_FALLBACK_NAME} couldn’t reply. ${userFriendlyMessage}`,
           );
           return 'error';
         }
@@ -935,10 +970,48 @@ export function useCompanionChat() {
     ]
   );
 
-  const sendMessage = useCallback(
-    (text: string): Promise<SendOutcome> => runTurn(text),
-    [runTurn]
+  // A reply lost because the reader left the app is asked for once more when
+  // they return, in its own place. It is one turn, so it has one outcome and
+  // uses one daily message. A crisis conversation keeps the help lines it
+  // already shows, and a reader who has moved on is left alone.
+  const runTurnToTheEnd = useCallback(
+    async (text: string, regenerate?: RegenerateTurn, userTurnExists?: boolean): Promise<SendOutcome> => {
+      const cutOff: CutOff = {};
+      const outcome = await runTurn(text, regenerate, userTurnExists, cutOff);
+      if (!cutOff.reply) return outcome;
+      const { conversationId, companionId } = cutOff.reply;
+      if (!appInFrontRef.current) await new Promise<void>((resolve) => { whenBackRef.current.push(resolve); });
+
+      const state = useCompanionChatStore.getState();
+      const shown = selectActiveMessages(state);
+      const lost = shown.at(-1);
+      if (
+        state.activeConversationId !== conversationId
+        || lost?.id !== companionId
+        || lost.status !== 'error'
+        || namesCrisis(conversationCrisis(shown))
+      ) return outcome;
+
+      const again = await runTurn(text, { companionId, previousReply: '', originalMessage: lost });
+      if (again !== 'error' || !lost.interrupted) return again;
+      // Nothing new arrived: the part they already had is worth more.
+      updateMessage(companionId, lost, conversationId);
+      return outcome;
+    },
+    [runTurn, updateMessage]
   );
+
+  const sendMessage = useCallback(
+    (text: string): Promise<SendOutcome> => runTurnToTheEnd(text),
+    [runTurnToTheEnd]
+  );
+
+  // Ask again for the reader's last message when nothing answers it: they
+  // stopped the reply before any text arrived. Their message stays one row.
+  const answerLastMessage = useCallback(async (): Promise<SendOutcome> => {
+    const last = selectActiveMessages(useCompanionChatStore.getState()).at(-1);
+    return last?.role === 'user' ? runTurnToTheEnd(last.content, undefined, true) : 'noop';
+  }, [runTurnToTheEnd]);
 
   // Rewrite one finished reply in place. Same quota rules as a send: the
   // screen charges a free message on 'sent'. An explicit companionId retries
@@ -960,14 +1033,14 @@ export function useCompanionChat() {
           && companionMessage.content !== CRISIS_REPLY
           ? companionMessage.content
           : '';
-      return runTurn(target.userMessage.content, {
+      return runTurnToTheEnd(target.userMessage.content, {
         companionId: companionMessage.id,
         previousReply,
         originalMessage: companionMessage,
         reason: options?.reason,
       });
     },
-    [runTurn]
+    [runTurnToTheEnd]
   );
 
   // ── Stop generation ────────────────────────────────────────────────────
@@ -992,6 +1065,7 @@ export function useCompanionChat() {
     suggestions,
     error,
     sendMessage,
+    answerLastMessage,
     regenerateReply,
     stopGeneration,
     startNewConversation,

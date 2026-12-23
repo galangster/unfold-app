@@ -33,9 +33,9 @@ describe('first-run Today empty state copy (#24)', () => {
 
   it('keeps a single clear first-run action', () => {
     const block = firstTimeBlock();
-    expect(block).toContain('Start a New Series');
+    expect(block).toContain('Start a new series');
     expect(block).toContain('accessibilityLabel="Start a new devotional series"');
     // Exactly one primary CTA in the first-run state.
-    expect(block.match(/accessibilityRole="button"/g)).toHaveLength(1);
+    expect(block.match(/<Button\b|accessibilityRole="button"/g)).toHaveLength(1);
   });
 });

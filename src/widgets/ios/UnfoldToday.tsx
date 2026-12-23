@@ -13,7 +13,6 @@ import {
   foregroundStyle,
   frame,
   padding,
-  background,
   containerBackground,
   opacity,
   lineLimit,
@@ -65,19 +64,19 @@ const TodayWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // Dark = original shipped values; light mirrors src/constants/colors.ts
-  // LightColors with ink alphas raised for contrast. Unknown scheme → dark.
+  // LightColors with ink alphas raised so all words hold 4.5:1. Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
         bg: '#FAF7F2',
         text: '#1C1710',
         t55: 'rgba(28,23,16,0.68)',
-        t45: 'rgba(28,23,16,0.60)',
-        t40: 'rgba(28,23,16,0.55)',
-        t35: 'rgba(28,23,16,0.50)',
-        t30: 'rgba(28,23,16,0.45)',
-        accent: '#866B2F',
-        accentSoft: 'rgba(134,107,47,0.85)',
+        t45: 'rgba(28,23,16,0.65)',
+        t40: 'rgba(28,23,16,0.62)',
+        t35: 'rgba(28,23,16,0.62)',
+        t30: 'rgba(28,23,16,0.62)',
+        accent: '#78602B',
+        accentSoft: '#78602B',
       }
     : {
         bg: '#0A0A0A',
@@ -122,7 +121,7 @@ const TodayWidget = (
         />
         <Text
           modifiers={[
-            font({ family: F.display, size: 30 }),
+            font({ family: F.display, size: 32 }),
             foregroundStyle(c.text),
             kerning(-0.5),
           ]}

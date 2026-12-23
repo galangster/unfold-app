@@ -68,11 +68,11 @@ describe('Companion suggestion-chip edge fade (#13)', () => {
     // Horizontal gradient — left→right, fading both bezel edges.
     expect(source).toContain("start={{ x: 0, y: 0.5 }}");
     expect(source).toContain("end={{ x: 1, y: 0.5 }}");
-    expect(source).toContain("colors={['transparent', 'black', 'black', 'transparent']}");
+    expect(source).toContain("colors={['transparent', Fixed.black, Fixed.black, 'transparent']}");
   });
 
-  it('keeps the leading band tight to preserve the 56pt companion-text alignment', () => {
-    // Shared COMPANION_TEXT_INDENT constant (== 56) replaces the repeated magic number.
+  it('keeps the leading band tight to preserve the companion-text alignment', () => {
+    // Shared with the replies above, so chips start where the text does.
     expect(source).toContain('paddingLeft: COMPANION_TEXT_INDENT');
     expect(source).toContain('const CHIP_LEADING_FADE = 0.02;');
     expect(source).toContain('const CHIP_TRAILING_FADE = 0.09;');
@@ -93,7 +93,7 @@ describe('Book navigator — single accent, no rainbow (#25)', () => {
   it('codes book chips neutral with a single accent selected-state', () => {
     expect(navSource).toContain('color: isCurrentBook ? colors.accent : colors.text');
     expect(navSource).toContain('borderColor: colors.accent');
-    expect(navSource).toContain('alpha(colors.accent, 0.16)');
+    expect(navSource).toContain('selectedAccentSurface(colors.accent)');
     expect(navSource).toContain('accessibilityState={{ selected: isCurrentBook }}');
   });
 

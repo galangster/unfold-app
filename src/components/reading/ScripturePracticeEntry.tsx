@@ -1,11 +1,11 @@
-import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 
 interface ScripturePracticeEntryProps {
   reference: string;
@@ -22,25 +22,23 @@ export function ScripturePracticeEntry({ reference, onBegin }: ScripturePractice
       testID="scripture-practice-entry"
       accessibilityRole="summary"
     >
-      <Text style={[styles.kicker, { color: colors.accent }]}>
+      <Text accessibilityRole="header" style={[styles.kicker, { color: colors.accent }]}>
         Begin with Scripture
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>
         {`If you have a Bible, read ${passage} there first. You can also read in Unfold. This practice is optional, and your notes stay on this device.`}
       </Text>
-      <TouchableOpacity
-        onPress={onBegin}
-        activeOpacity={0.7}
-        accessibilityRole="button"
+      <Button
+        size="lg"
+        shape="pill"
+        haptic={false}
+        fullWidth
+        icon={<BookOpenIcon weight="light" />}
+        label="Begin with Scripture"
         accessibilityLabel={`Begin with Scripture. Read ${passage} first.`}
+        onPress={onBegin}
         testID="scripture-practice-begin"
-        style={[styles.button, { backgroundColor: colors.accent }]}
-      >
-        <BookOpenIcon size={18} color={colors.background} weight="light" />
-        <Text style={[styles.buttonLabel, { color: colors.background }]}>
-          Begin with Scripture
-        </Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 }
@@ -53,28 +51,12 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontFamily: FontFamily.display,
-    fontSize: 26,
-    lineHeight: 32,
-    letterSpacing: -0.2,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
+    letterSpacing: Tracking.snug,
   },
   body: {
     ...Typography.bodyMd,
-    lineHeight: 24,
-  },
-  button: {
-    minHeight: 44,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    alignSelf: 'stretch',
-  },
-  buttonLabel: {
-    ...Typography.uiLg,
-    flexShrink: 1,
-    textAlign: 'center',
+    lineHeight: Leading[24],
   },
 });

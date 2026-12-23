@@ -3,7 +3,7 @@
  * lookups in any order; only the latest tap may open the verse grid.
  */
 import renderer, { act } from 'react-test-renderer';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { BookChapterNavigator } from '../BookChapterNavigator';
 
 const mockGetChapterVerseCount = jest.fn();
@@ -16,13 +16,23 @@ jest.mock('@/hooks/useBibleSearch', () => ({
   useBibleSearch: () => ({ query: '', setQuery: jest.fn(), results: [], isSearching: false }),
 }));
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: () => ({}),
+  useSharedValue: (value: unknown) => ({ value }),
+  withTiming: (value: unknown) => value,
+  Easing: new Proxy({}, { get: () => () => (value: number) => value }),
+}));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
 }));
 
+let mockInsetRight = 0;
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: mockInsetRight }),
 }));
 
 jest.mock('@/lib/theme', () => ({
@@ -46,6 +56,22 @@ function countVerseButtons(root: renderer.ReactTestInstance) {
     (node) => node.type === TouchableOpacity && /^Verse \d+/.test(String(node.props.accessibilityLabel ?? '')),
   ).length;
 }
+
+describe('BookChapterNavigator beside the iPhone Duo side strip', () => {
+  afterEach(() => { mockInsetRight = 0; });
+
+  it('keeps the books and the close button out of the strip', () => {
+    mockInsetRight = 84;
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <BookChapterNavigator visible currentBookId={19} currentChapter={23} translation="BSB" onSelect={jest.fn()} onClose={jest.fn()} />,
+      );
+    });
+    const layer = tree.root.findAll(node => typeof node.type === 'string' && node.props.testID === 'bible-navigator')[0];
+    expect(StyleSheet.flatten(layer.props.style)).toMatchObject({ paddingLeft: 16, paddingRight: 100 });
+  });
+});
 
 describe('BookChapterNavigator chapter selection (Greptile A7)', () => {
   beforeEach(() => {
@@ -133,7 +159,7 @@ describe('BookChapterNavigator chapter selection (Greptile A7)', () => {
       void pressable(tree!.root, 'Chapter 3').props.onPress();
     });
     await act(async () => {
-      pressable(tree!.root, 'Book tab').props.onPress();
+      pressable(tree!.root, 'Book tab, 1 of 3').props.onPress();
     });
     await act(async () => {
       resolveCount(36);

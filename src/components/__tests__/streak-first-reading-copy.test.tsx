@@ -86,7 +86,15 @@ jest.mock('@/components/ui/GlassSurface', () => ({
 
 jest.mock('@/components/ui', () => ({
   alpha: (color: string, opacity: number) => `${color}:${opacity}`,
+  Button: ({ label, onPress }: { label: string; onPress: () => void }) => require('react').createElement(
+    require('react-native').Text,
+    { onPress, accessibilityRole: 'button' },
+    label,
+  ),
 }));
+
+const mockDismissTo = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ dismissTo: mockDismissTo }) }));
 
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -202,10 +210,18 @@ describe('streak copy after the onboarding devotional', () => {
     }
     for (const settings of [settingsBefore, settingsAfter]) {
       expect(settings).toContain(STARTS_TOMORROW);
-      expect(settings).not.toContain('Start your streak by completing a devotional');
+      expect(settings).not.toContain('It starts with one reading.');
     }
     expect(todayAfter).toEqual(todayBefore);
     expect(settingsAfter).toEqual(settingsBefore);
+  });
+
+  it('names each streak fact in words, and offers no freeze countdown without Premium', () => {
+    useUnfoldStore.setState({ streakCurrent: 6, streakLongest: 1, streakFreezes: 0, streakLastReadDate: new Date().toISOString() });
+    const settings = renderStreakSettings();
+    expect(settings).toEqual(expect.arrayContaining(['1 day to Glow', 'Read today', 'Best streak', '1 day', 'Weekly grace day']));
+    expect(settings).not.toContain('Next freeze');
+    expect(settings).not.toContain('Freezes saved');
   });
 
   // Streak Settings can stay mounted overnight. Yesterday's reading must not
@@ -226,7 +242,7 @@ describe('streak copy after the onboarding devotional', () => {
 
       const afterMidnight = texts(tree);
       expect(afterMidnight).not.toContain(STARTS_TOMORROW);
-      expect(afterMidnight).toContain('Start your streak by completing a devotional');
+      expect(afterMidnight).toContain('Go to Today');
     } finally {
       act(() => tree?.unmount());
       jest.useRealTimers();
@@ -263,6 +279,34 @@ describe('streak copy after the onboarding devotional', () => {
     const today = renderTodayRhythm();
     expect(showsBeginLine(today.texts)).toBe(true);
     expect(today.label).toContain('Today is not complete yet.');
-    expect(renderStreakSettings()).toContain('Start your streak by completing a devotional');
+    const settings = renderStreakSettings();
+    expect(settings).toContain('It starts with one reading.');
+    // No zero, and no levels to climb before there is anything to count.
+    expect(settings).not.toContain('0');
+    expect(settings).not.toContain('Glow');
+  });
+
+  it('gives a reader with no streak a way to start, and no card of zeros', () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => {
+      tree = renderer.create(<StreakSettingsScreen />);
+    });
+    expect(texts(tree)).not.toContain('Best streak');
+    act(() => tree.root.findByProps({ accessibilityRole: 'button', children: 'Go to Today' }).props.onPress());
+    expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/(today)');
+    act(() => tree.unmount());
+  });
+
+  it('invites a reader whose streak ended to start again, with no zero to look at', () => {
+    useUnfoldStore.setState({ streakCurrent: 0, streakLongest: 5, streakLastReadDate: new Date(2026, 0, 5).toISOString() });
+    const settings = renderStreakSettings();
+    expect(settings).toContain('Start again with one reading.');
+    expect(settings).toContain('5 days');
+    expect(settings).not.toContain('0');
+  });
+
+  it('offers no start button once today is read', () => {
+    readFirstDevotionalInOnboarding();
+    expect(renderStreakSettings()).not.toContain('Go to Today');
   });
 });

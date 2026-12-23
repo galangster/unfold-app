@@ -11,10 +11,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
@@ -23,14 +24,18 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { elevated } from '@/constants/shadows';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
+  foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
   TAB_BAR_ROW_PADDING_TOP,
   tabBarRowPaddingBottom,
   VISIBLE_TAB_GROUPS,
 } from '@/lib/visible-tabs';
+import { Fixed } from '@/constants/colors';
+import { Button } from '@/components/ui/Button';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -79,13 +84,13 @@ function buildTooltipSteps(companion: string): TooltipStep[] {
       placement: 'below',
     },
     {
-      title: 'Daily Rhythm',
+      title: 'Daily rhythm',
       message: 'A quiet signal of consistency — not a scoreboard. One faithful day at a time.',
       targetKey: 'rhythm',
       placement: 'above',
     },
     {
-      title: 'Read, Ask & Write',
+      title: 'Read, ask & write',
       message: `Devotional, Bible, ${companion}, and Journal are always one tap away whenever you want to continue a series, read, ask, or write.`,
       targetKey: 'tabs',
       placement: 'above',
@@ -145,10 +150,31 @@ const TOOLTIP_STROKE_WIDTH = 1;
 
 const TOOLTIP_ESTIMATED_HEIGHT = 130;
 
+/** Tabs stacked in the side rail are measured taller than wide. */
+const isSideRailRow = (row: TabBarRowRect) => row.height > row.width;
+
 /** Spotlight the non-Today tabs inside the tab bar row. */
-function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
+function spotlitTabsRect(row: TabBarRowRect, bottomInset: number, folded: ReturnType<typeof foldedTabRow>): TargetRect {
   const visibleTabCount = VISIBLE_TAB_GROUPS.length;
   const todayIndex = Math.max(VISIBLE_TAB_GROUPS.indexOf('(today)'), 0);
+  if (isSideRailRow(row)) {
+    const tabHeight = row.height / visibleTabCount;
+    return {
+      x: row.x,
+      y: row.y + tabHeight * (todayIndex + 1),
+      width: row.width,
+      height: tabHeight * (visibleTabCount - 1),
+    };
+  }
+  if (folded) {
+    const left = folded.starts[todayIndex + 1];
+    return {
+      x: row.x + left,
+      y: row.y + TAB_BAR_ROW_PADDING_TOP,
+      width: folded.starts[visibleTabCount - 1] + folded.tabWidth - left,
+      height: Math.max(row.height - TAB_BAR_ROW_PADDING_TOP - tabBarRowPaddingBottom(bottomInset), 0),
+    };
+  }
   const tabWidth = (row.width - TAB_BAR_HORIZONTAL_PADDING * 2) / visibleTabCount;
 
   return {
@@ -162,6 +188,8 @@ function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
 
 /** A reveal that never lands must not leave the reader on a dim screen. */
 const REVEAL_TIMEOUT_MS = 1500;
+/** The tip's width on the largest iPhone. */
+const TOOLTIP_MAX_WIDTH = 392;
 // Room left between a revealed target and the edge of the visible area.
 const REVEAL_MARGIN = 24;
 
@@ -196,6 +224,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const { colors, isDark } = useTheme();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const adaptiveLayout = useAdaptiveLayout();
   const hasSeenHomeTooltips = useUnfoldStore((s) => s.hasSeenHomeTooltips);
   const setHasSeenHomeTooltips = useUnfoldStore((s) => s.setHasSeenHomeTooltips);
   const companion = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
@@ -213,17 +242,17 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const waitingForTabBar = !tabBarHidden && !tabBarRowRect;
   // A target is visible only between these lines.
   const visibleTop = insets.top + 12;
-  const visibleBottom = (tabBarRow ? tabBarRow.y : screenH - insets.bottom) - 16;
+  const visibleBottom = (tabBarRow && !isSideRailRow(tabBarRow) ? tabBarRow.y : screenH - insets.bottom) - 16;
 
   const measuredRects = useMemo<Record<string, TargetRect>>(() => {
     if (hasSeenHomeTooltips) return {};
     const rects: Record<string, TargetRect> = {};
-    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow, insets.bottom);
+    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow, insets.bottom, foldedTabRow(adaptiveLayout));
     if (layoutRects?.reading) rects.reading = layoutRects.reading;
     if (layoutRects?.context) rects.context = layoutRects.context;
     if (layoutRects?.rhythm) rects.rhythm = layoutRects.rhythm;
     return rects;
-  }, [hasSeenHomeTooltips, layoutRects, tabBarRow, insets.bottom]);
+  }, [hasSeenHomeTooltips, layoutRects, tabBarRow, insets.bottom, adaptiveLayout]);
 
   const availableSteps = useMemo(
     () => tooltipSteps.filter((tooltipStep) => measuredRects[tooltipStep.targetKey]),
@@ -299,10 +328,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
   const isLastStep = stepIndex === availableSteps.length - 1;
   const tooltipBg = colors.backgroundElevated;
-  const tooltipBodyColor = isDark ? 'rgba(245, 240, 235, 0.74)' : colors.textMuted;
-  const tooltipBorder = isDark ? 'rgba(245, 240, 235, 0.14)' : 'rgba(28, 23, 16, 0.08)';
-  const spotlightStroke = isDark ? 'rgba(220, 180, 96, 0.62)' : 'rgba(139, 99, 32, 0.34)';
-  const spotlightHalo = isDark ? 'rgba(220, 180, 96, 0.14)' : 'rgba(139, 99, 32, 0.10)';
+  const tooltipBodyColor = colors.textMuted;
+  const tooltipBorder = colors.border;
+  const spotlightStroke = alpha(colors.accent, isDark ? 0.62 : 0.34);
+  const spotlightHalo = alpha(colors.accent, isDark ? 0.14 : 0.1);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
 
   // Calculate tooltip position
@@ -330,11 +359,21 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const maxTooltipTop = Math.max(minTooltipTop, bottomGuard - activeHeight);
   tooltipTop = Math.max(minTooltipTop, Math.min(tooltipTop, maxTooltipTop));
 
-  const tooltipWidth = screenW - TOOLTIP_MARGIN_H * 2;
+  // On a wide display the tip stays phone-sized and sits by what it describes.
+  const minTooltipLeft = TOOLTIP_MARGIN_H + insets.left;
+  const availableTooltipWidth = screenW - minTooltipLeft - insets.right - TOOLTIP_MARGIN_H;
+  const tooltipWidth = Math.min(availableTooltipWidth, TOOLTIP_MAX_WIDTH);
+  const tooltipLeft = Math.max(
+    minTooltipLeft,
+    Math.min(
+      targetRect.x + targetRect.width / 2 - tooltipWidth / 2,
+      minTooltipLeft + availableTooltipWidth - tooltipWidth,
+    ),
+  );
   const arrowCenterX = Math.max(
     Radius.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
     Math.min(
-      targetRect.x + targetRect.width / 2 - TOOLTIP_MARGIN_H,
+      targetRect.x + targetRect.width / 2 - tooltipLeft,
       tooltipWidth - Radius.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
     ),
   );
@@ -370,7 +409,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <Defs>
             <Mask id="spotlightMask">
               {/* White = backdrop visible (dimmed) */}
-              <Rect x="0" y="0" width={screenW} height={screenH} fill="white" />
+              <Rect x="0" y="0" width={screenW} height={screenH} fill={Fixed.white} />
               {/* Feathered rectangular hole — concentric rects */}
               <Rect
                 x={spotX - FEATHER_SIZE}
@@ -378,7 +417,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 2}
                 height={spotH + FEATHER_SIZE * 2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.6}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.2"
               />
               <Rect
@@ -387,7 +426,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 1.2}
                 height={spotH + FEATHER_SIZE * 1.2}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.3}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.3"
               />
               <Rect
@@ -396,7 +435,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW + FEATHER_SIZE * 0.6}
                 height={spotH + FEATHER_SIZE * 0.6}
                 rx={stepTuning.cornerRadius + FEATHER_SIZE * 0.15}
-                fill="black"
+                fill={Fixed.black}
                 opacity="0.4"
               />
               {/* Solid hole matching target bounds */}
@@ -407,7 +446,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 width={spotW}
                 height={spotH}
                 rx={stepTuning.cornerRadius}
-                fill="black"
+                fill={Fixed.black}
               />
             </Mask>
           </Defs>
@@ -416,7 +455,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
             y="0"
             width={screenW}
             height={screenH}
-            fill={`rgba(0, 0, 0, ${BACKDROP_OPACITY})`}
+            fill={alpha(Fixed.black, BACKDROP_OPACITY)}
             mask="url(#spotlightMask)"
           />
           <Rect
@@ -444,8 +483,9 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
       {/* Tooltip card */}
       <Animated.View
+        testID="home-tooltip-card"
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? 100 : 0)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
@@ -453,10 +493,12 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         }}
         style={[
           styles.tooltipCard,
+          // The drawn outline is the dark edge; a border here would be square.
+          !isDark && elevated('lg', false),
           {
             top: tooltipTop,
-            left: TOOLTIP_MARGIN_H,
-            right: TOOLTIP_MARGIN_H,
+            left: tooltipLeft,
+            width: tooltipWidth,
           },
         ]}
         pointerEvents="box-none"
@@ -486,10 +528,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.uiSemiBold,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.text,
-            letterSpacing: -0.2,
-            marginBottom: 4,
+            letterSpacing: Tracking.snug,
+            marginBottom: Spacing[1],
           }}
         >
           {step.title}
@@ -497,10 +539,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.ui,
-            fontSize: 13,
+            fontSize: FontSize.footnote,
             color: tooltipBodyColor,
-            lineHeight: 18,
-            marginBottom: 14,
+            lineHeight: Leading[18],
+            marginBottom: Spacing['3.5'],
           }}
         >
           {step.message}
@@ -517,9 +559,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                     backgroundColor:
                       index === stepIndex
                         ? colors.accent
-                        : isDark
-                          ? 'rgba(245, 240, 235, 0.15)'
-                          : 'rgba(28, 23, 16, 0.10)',
+                        : colors.buttonBackgroundPressed,
                     width: index === stepIndex ? 14 : 5,
                   },
                 ]}
@@ -530,40 +570,31 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <View style={styles.actionsRow}>
             {!isLastStep && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
+                hitSlop={{ top: 10, bottom: 10, left: 8 }}
                 style={styles.skipButton}
               >
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 13,
-                    color: colors.textSubtle,
+                    fontSize: FontSize.footnote,
+                    color: colors.textMuted,
                   }}
                 >
                   Skip
                 </Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              activeOpacity={0.7}
+            <Button
+              size="sm"
+              haptic={false}
+              label={isLastStep ? 'Got it' : 'Next'}
               onPress={handleNext}
-              accessibilityRole="button"
-              accessibilityLabel={isLastStep ? 'Got it' : 'Next'}
-              style={[styles.nextButton, { backgroundColor: colors.accent }]}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: 13,
-                  color: colors.background,
-                }}
-              >
-                {isLastStep ? 'Got it' : 'Next'}
-              </Text>
-            </TouchableOpacity>
+              hitSlop={8}
+            />
           </View>
         </View>
       </Animated.View>
@@ -577,7 +608,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           view, the entering animation could overwrite the animated opacity. */}
       <Animated.View style={[StyleSheet.absoluteFill, overlayFadeStyle]} pointerEvents={closing ? 'none' : 'box-none'}>
         {waitingForReveal ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0, 0, 0, ${BACKDROP_OPACITY})` }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(Fixed.black, BACKDROP_OPACITY) }]} />
         ) : (
           overlay
         )}
@@ -598,10 +629,9 @@ const styles = StyleSheet.create({
   tooltipCard: {
     position: 'absolute',
     overflow: 'visible',
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing[5],
     paddingTop: Spacing['4'],
-    paddingBottom: 14,
-    ...Shadow.lg,
+    paddingBottom: Spacing['3.5'],
   },
   bottomRow: {
     flexDirection: 'row',
@@ -611,11 +641,11 @@ const styles = StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dot: {
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Radius.full,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -623,12 +653,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   skipButton: {
-    paddingVertical: 6,
+    paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['2'],
-  },
-  nextButton: {
-    paddingHorizontal: 18,
-    paddingVertical: Spacing['2'],
-    borderRadius: Radius.sm,
   },
 });

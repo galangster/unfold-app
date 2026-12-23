@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   View,
   TouchableOpacity,
-  TextInput,
   ScrollView,
   StyleSheet,
   Keyboard,
@@ -13,16 +12,16 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 // reanimated no longer needed — all animations removed for instant transitions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import * as Haptics from 'expo-haptics';
 import {
   MagnifyingGlassIcon,
   BookBookmarkIcon,
   ArrowBendUpRightIcon,
   CaretLeftIcon,
-  XCircleIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import {
@@ -34,7 +33,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -44,6 +43,10 @@ import {
   bookPickerChipWidth,
   bookPickerColumnCount,
 } from './book-picker-layout';
+import { Input } from '@/components/ui/Input';
+import { selectedAccentSurface } from '@/constants/contrast';
+import { PressScale } from '@/components/ui/PressScale';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -63,8 +66,11 @@ interface BookChapterNavigatorProps {
 /** Books with only 1 chapter — tap skips straight to chapter selection */
 const SINGLE_CHAPTER_BOOK_IDS = new Set([31, 57, 63, 64, 65]);
 
-const TAB_LABELS = ['Book', 'Chapter', 'Verse'] as const;
-const TAB_PADDING = 3;
+const STEP_TABS = [
+  { id: 'book', label: 'Book' },
+  { id: 'chapter', label: 'Chapter' },
+  { id: 'verse', label: 'Verse' },
+] as const;
 
 const EMPTY_NUMBERS: number[] = [];
 
@@ -75,53 +81,6 @@ function buildNumberRange(length: number): number[] {
 }
 
 // No animations — navigator appears instantly, content swaps instantly
-
-// ─── Animated Tab Indicator ─────────────────────────────────────────────────
-
-const StepTabs = React.memo(function StepTabs({
-  activeIndex,
-  onTabPress,
-  colors,
-  isDark,
-}: {
-  activeIndex: number;
-  onTabPress: (index: number) => void;
-  colors: any;
-  isDark: boolean;
-}) {
-  const trackBg = isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
-  const pillBg = isDark ? 'rgba(245, 240, 235, 0.18)' : 'rgba(28, 23, 16, 0.12)';
-
-  return (
-    <View style={[styles.tabBar, { backgroundColor: trackBg, padding: TAB_PADDING }]}>
-      {TAB_LABELS.map((label, i) => {
-        const isActive = i === activeIndex;
-        return (
-          <TouchableOpacity
-            key={label}
-            onPress={() => onTabPress(i)}
-            activeOpacity={0.7}
-            style={[
-              styles.tabItem,
-              isActive && { backgroundColor: pillBg, borderRadius: 8 },
-            ]}
-            accessibilityLabel={`${label} tab`}
-          >
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: isActive ? colors.text : colors.textHint },
-                isActive && { fontFamily: FontFamily.uiMedium },
-              ]}
-            >
-              {label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-});
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -136,6 +95,8 @@ export function BookChapterNavigator({
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
+  // The tab bar lies over this layer, so the last row has to scroll clear of it.
+  const scrollContentStyle = { paddingBottom: useTabBarContentHeight() + Spacing['4'] };
 
   const [mode, setMode] = useState<NavigatorMode>('books');
 
@@ -337,40 +298,28 @@ export function BookChapterNavigator({
   const hasSearchResults = shouldSearch && searchResults.length > 0;
   const showSearchLoading = shouldSearch && isSearching;
 
-  const chipBg = isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)';
+  const chipBg = colors.inputBackgroundFocused;
   const bookChipBg = alpha(colors.text, isDark ? 0.05 : 0.035);
 
   // ── Render: Search bar ────────────────────────────────────────────────
 
   const renderSearchBar = () => (
-    <View
-      style={[
-        styles.searchBarContainer,
-        { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)' },
-      ]}
-    >
-      <MagnifyingGlassIcon size={16} color={colors.textSubtle} weight="light" />
-      <TextInput
-        testID="bible-navigator-search"
-        style={[styles.searchInput, { color: colors.text }]}
-        placeholder="Search books or verses..."
-        placeholderTextColor={colors.textHint}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        onSubmitEditing={handleGoToRef}
-        autoCorrect={false}
-        autoCapitalize="none"
-        returnKeyType="go"
-        accessibilityLabel="Search Bible books or verses"
-      />
-      {searchQuery.length > 0 && (
-        <TouchableOpacity onPress={handleClearSearch} hitSlop={8} accessibilityLabel="Clear search">
-          <XCircleIcon size={16} color={colors.textSubtle} weight="light" />
-        </TouchableOpacity>
-      )}
-    </View>
+    <Input
+      testID="bible-navigator-search"
+      placeholder="Search books or verses..."
+      value={searchQuery}
+      onChangeText={setSearchQuery}
+      onSubmitEditing={handleGoToRef}
+      autoCorrect={false}
+      autoCapitalize="none"
+      returnKeyType="go"
+      accessibilityLabel="Search Bible books or verses"
+      icon={<MagnifyingGlassIcon />}
+      clearable
+      clearLabel="Clear search"
+      onClear={handleClearSearch}
+      wrapperStyle={styles.searchBarContainer}
+    />
   );
 
   // ── Render: Search suggestions ────────────────────────────────────────
@@ -382,12 +331,13 @@ export function BookChapterNavigator({
       <View style={styles.suggestionsContainer}>
         {parsedRef && (
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={handleGoToRef}
-            style={[styles.suggestionRow, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.04)' }]}
+            style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
             testID="bible-navigator-goto"
             accessibilityLabel={`Go to ${BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} ${parsedRef.chapter}`}
           >
-            <ArrowBendUpRightIcon size={18} color={colors.accent} weight="light" style={styles.suggestionIcon} />
+            <ArrowBendUpRightIcon size={IconSize.lg} color={colors.accent} weight="light" style={styles.suggestionIcon} />
             <Text style={[styles.suggestionText, { color: colors.text }]}>
               Go to {BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} {parsedRef.chapter}
               {parsedRef.verse ? `:${parsedRef.verse}` : ''}
@@ -398,12 +348,13 @@ export function BookChapterNavigator({
         {!parsedRef &&
           bookMatches.map((book) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={book.id}
               onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
-              style={[styles.suggestionRow, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.04)' }]}
+              style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
               accessibilityLabel={`Navigate to ${book.name}`}
             >
-              <BookBookmarkIcon size={18} color={colors.textSubtle} weight="light" style={styles.suggestionIcon} />
+              <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight="light" style={styles.suggestionIcon} />
               <Text style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
             </TouchableOpacity>
           ))}
@@ -411,13 +362,14 @@ export function BookChapterNavigator({
         {hasSearchResults &&
           searchResults.map((result) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={result.id}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 Keyboard.dismiss();
                 onSelect(result.bookId, result.chapter, result.verse);
               }}
-              style={[styles.searchResultRow, { borderBottomColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.05)' }]}
+              style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
               accessibilityLabel={`${result.reference}: ${result.text}`}
             >
               <Text style={[styles.searchRef, { color: colors.accent }]}>{result.reference}</Text>
@@ -429,7 +381,7 @@ export function BookChapterNavigator({
 
         {showSearchLoading && (
           <View style={styles.searchLoadingRow}>
-            <ActivityIndicator size="small" color={colors.textSubtle} />
+            <ActivityIndicator accessible accessibilityLabel="Searching" size="small" color={colors.textSubtle} />
           </View>
         )}
       </View>
@@ -440,7 +392,7 @@ export function BookChapterNavigator({
 
   const renderBookChips = (books: BibleBookInfo[], sectionLabel: string) => (
     <View style={styles.bookSection}>
-      <Text style={[styles.sectionLabel, { color: colors.textSubtle }]}>{sectionLabel}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
       <View style={styles.chipGrid} onLayout={handleBookGridLayout}>
         {books.map((book) => {
           const isCurrentBook = book.id === currentBookId;
@@ -454,7 +406,7 @@ export function BookChapterNavigator({
                 styles.bookChip,
                 {
                   width: bookChipWidth,
-                  backgroundColor: isCurrentBook ? alpha(colors.accent, 0.16) : bookChipBg,
+                  backgroundColor: isCurrentBook ? selectedAccentSurface(colors.accent) : bookChipBg,
                 },
                 isCurrentBook && { borderWidth: 1.5, borderColor: colors.accent },
               ]}
@@ -484,7 +436,7 @@ export function BookChapterNavigator({
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={scrollContentStyle}
     >
       {renderSuggestions()}
       {renderBookChips(OT_BOOKS, 'Old Testament')}
@@ -500,13 +452,15 @@ export function BookChapterNavigator({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={scrollContentStyle}
       >
         <View style={styles.chipGrid}>
           {chapterNumbers.map((ch) => {
             const isCurrent = currentBookId === selectedBook.id && currentChapter === ch;
             return (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: isCurrent }}
                 key={ch}
                 onPress={() => handleChapterSelect(ch)}
                 style={[
@@ -539,7 +493,7 @@ export function BookChapterNavigator({
     if (!selectedBook || verseCount === 0) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.textSubtle} />
+          <ActivityIndicator accessible accessibilityLabel="Loading verses" size="small" color={colors.textSubtle} />
         </View>
       );
     }
@@ -548,11 +502,12 @@ export function BookChapterNavigator({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={scrollContentStyle}
       >
         <View style={styles.chipGrid}>
           {verseNumbers.map((v) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={v}
               onPress={() => handleVerseSelect(v)}
               style={[styles.numberChip, { backgroundColor: chipBg }]}
@@ -576,8 +531,11 @@ export function BookChapterNavigator({
         {
           // Dark matches colors.background exactly; light matches colors.backgroundPure.
           backgroundColor: isDark ? colors.background : colors.backgroundPure,
-          paddingTop: insets.top + 4,
+          paddingTop: insets.top + Spacing['1'],
           paddingBottom: insets.bottom,
+          // This layer covers the whole window, side strip included.
+          paddingLeft: insets.left + Spacing['4'],
+          paddingRight: insets.right + Spacing['4'],
         },
       ]}
     >
@@ -585,31 +543,33 @@ export function BookChapterNavigator({
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           {mode !== 'books' && (
-            <TouchableOpacity
+            <PressScale
+              accessibilityRole="button"
               onPress={handleBack}
               accessibilityLabel="Back"
               hitSlop={8}
               style={styles.backButton}
             >
-              <CaretLeftIcon size={20} color={colors.text} weight="light" />
-            </TouchableOpacity>
+              <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
+            </PressScale>
           )}
         </View>
-        <TouchableOpacity
+        <PressScale
+          accessibilityRole="button"
           onPress={onClose}
           accessibilityLabel="Close navigator"
-          style={[styles.closeButton, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.10)' : 'rgba(28, 23, 16, 0.07)' }]}
+          style={[styles.closeButton, { backgroundColor: colors.inputBackgroundFocused }]}
           hitSlop={8}
         >
-          <XIcon size={16} color={colors.textSubtle} weight="bold" />
-        </TouchableOpacity>
+          <XIcon size={IconSize.md} color={colors.textSubtle} weight="bold" />
+        </PressScale>
       </View>
 
       {/* Search bar (always visible) */}
       {renderSearchBar()}
 
       {/* Step tabs (below search) */}
-      <StepTabs activeIndex={tabIndex} onTabPress={handleTabPress} colors={colors} isDark={isDark} />
+      <SegmentTabs tabs={STEP_TABS} value={STEP_TABS[tabIndex].id} onChange={(id) => handleTabPress(STEP_TABS.findIndex((tab) => tab.id === id))} haptic={false} inset={false} style={styles.tabs} />
 
       {/* Content — instant swap */}
       <View style={styles.contentArea}>
@@ -627,7 +587,6 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFill,
     zIndex: 100,
-    paddingHorizontal: Spacing['4'],
   },
 
   // Header
@@ -635,20 +594,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    paddingHorizontal: Spacing[1],
     marginBottom: Spacing['3'],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-  },
-  headerTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.lg,
+    gap: Spacing[1],
   },
   backButton: {
-    padding: 4,
+    padding: Spacing[1],
   },
   closeButton: {
     width: 32,
@@ -659,45 +614,10 @@ const styles = StyleSheet.create({
   },
 
   // Step tabs
-  tabBar: {
-    flexDirection: 'row',
-    borderRadius: 10,
-    marginBottom: Spacing['3'],
-    position: 'relative',
-  },
-  tabItem: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing['2'],
-    zIndex: 1,
-  },
-  tabLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 20,
-    letterSpacing: 0.2,
-  },
+  tabs: { marginBottom: Spacing['3'] },
 
   // Search bar
-  searchBarContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 10,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
-    marginBottom: Spacing['3'],
-    gap: Spacing['2'],
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: 15,
-    lineHeight: 20,
-    paddingVertical: 4,
-    paddingHorizontal: 0,
-  },
+  searchBarContainer: { marginBottom: Spacing[3] },
 
   // Suggestions
   suggestionsContainer: { marginBottom: Spacing['3'] },
@@ -706,33 +626,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3'],
-    borderRadius: 10,
-    marginBottom: 4,
+    borderRadius: Radius.chip,
+    marginBottom: Spacing[1],
   },
-  suggestionIcon: { marginRight: 10 },
-  suggestionText: { fontFamily: FontFamily.ui, fontSize: 15, flex: 1 },
+  suggestionIcon: { marginRight: Spacing['2.5'] },
+  suggestionText: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], flex: 1 },
 
   // Search results
   searchResultRow: {
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingVertical: Spacing['2.5'],
+    paddingHorizontal: Spacing[1],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  searchRef: { fontFamily: FontFamily.uiMedium, fontSize: 13, marginBottom: 3 },
-  searchSnippet: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: 20, opacity: 0.85 },
+  searchRef: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, marginBottom: Spacing[1] },
+  searchSnippet: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], opacity: 0.85 },
   searchLoadingRow: { paddingVertical: Spacing['4'], alignItems: 'center' },
 
   // Content area
   contentArea: { flex: 1 },
-  scrollContent: { paddingBottom: Spacing['4'] },
-  loadingContainer: { paddingTop: 60, alignItems: 'center' },
+  loadingContainer: { paddingTop: Spacing[16], alignItems: 'center' },
 
   // Book sections
   bookSection: { marginBottom: Spacing['4'] },
   sectionLabel: {
     ...Typography.sectionHeader,
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    marginBottom: Spacing['2.5'],
+    paddingHorizontal: Spacing[1],
   },
 
   // Shared chip grid (books, chapters, verses all use this)
@@ -743,7 +662,7 @@ const styles = StyleSheet.create({
   },
   bookChip: {
     minHeight: 44,
-    paddingVertical: 12,
+    paddingVertical: Spacing[3],
     paddingHorizontal: Spacing['2'],
     borderRadius: Radius.sm,
     alignItems: 'center',
@@ -751,8 +670,8 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
 
@@ -761,13 +680,13 @@ const styles = StyleSheet.create({
     minWidth: '12%',
     flexGrow: 1,
     paddingVertical: Spacing['3'],
-    paddingHorizontal: 4,
-    borderRadius: 10,
+    paddingHorizontal: Spacing[1],
+    borderRadius: Radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
   numberText: {
     fontFamily: FontFamily.ui,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
   },
 });

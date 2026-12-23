@@ -1,6 +1,6 @@
 /* eslint-disable import/first */
 import React from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, Linking } from 'react-native';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -13,6 +13,7 @@ jest.mock('@/lib/api-config', () => ({
   getAuthHeaders: jest.fn(async () => ({ 'Content-Type': 'application/json' })),
 }));
 jest.mock('@/lib/device-credential');
+jest.mock('@/lib/bug-logger', () => ({ logBugEvent: jest.fn(), logBugError: jest.fn() }));
 jest.mock('@/lib/personal-data-sync-records', () => ({
   ...jest.requireActual('@/lib/personal-data-sync-records'),
   enqueuePersonalDataSyncChange: jest.fn(),
@@ -22,6 +23,7 @@ jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
+  selectionAsync: jest.fn(),
 }));
 jest.mock('@/components/icons', () => ({
   DotsThreeIcon: () => null,
@@ -29,7 +31,25 @@ jest.mock('@/components/icons', () => ({
   PlusCircle: () => null,
   XIcon: () => null,
 }));
-jest.mock('@/components/ui/Sheet', () => ({ Sheet: () => null }));
+jest.mock('@/components/ui/Sheet', () => ({
+  Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode) }) =>
+    visible ? (typeof children === 'function' ? children(onClose) : children) : null,
+}));
+jest.mock('@/components/ui/Input', () => {
+  const { TextInput, TouchableOpacity } = require('react-native');
+  return {
+    Input: ({ clearable, clearLabel, icon, wrapperStyle, ...field }: any) => (
+      <>
+        <TextInput {...field} />
+        {clearable && field.value ? (
+          <TouchableOpacity accessibilityLabel={clearLabel} onPress={() => field.onChangeText('')} />
+        ) : null}
+      </>
+    ),
+  };
+});
+jest.mock('@/components/ui/PressScale', () => ({ PressScale: require('react-native').TouchableOpacity }));
+jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -49,12 +69,13 @@ jest.mock('@/lib/theme', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 20, left: 0 }),
 }));
-jest.mock('react-native-gesture-handler', () => ({ Gesture: {} }));
+jest.mock('react-native-gesture-handler', () => ({ Gesture: {}, TouchableOpacity: require('react-native').TouchableOpacity }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
     __esModule: true,
     default: { View },
+    Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
     interpolate: () => 0,
     runOnJS: (fn: unknown) => fn,
     useAnimatedStyle: (factory: () => unknown) => factory(),
@@ -65,6 +86,8 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { CompanionDrawer } from '../CompanionDrawer';
+import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
+import { useUnfoldStore } from '@/lib/store';
 import { useCompanionChatStore, type Conversation } from '@/lib/companion-chat-store';
 
 function conversation(id: string, title: string): Conversation {
@@ -138,7 +161,7 @@ describe('CompanionDrawer docked mode', () => {
     expect(hasText(tree, 'Morning psalm')).toBe(true);
     expect(hasText(tree, 'Anxious week')).toBe(true);
     expect(hasControl(tree, 'Close history')).toBe(false);
-    expect(hasControl(tree, 'Start new conversation')).toBe(true);
+    expect(hasControl(tree, 'Start new chat')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true)).toHaveLength(0);
     expect(tree.root.findAll((node: any) => node.props.accessibilityElementsHidden === true)).toHaveLength(0);
   });
@@ -150,6 +173,142 @@ describe('CompanionDrawer docked mode', () => {
     expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(1);
     expect(hasControl(tree, 'Close history')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true).length).toBeGreaterThan(0);
+  });
+
+  it.each([{ docked: true }, { isOpen: true }])('opens the crisis lines and AI notice from the history (%p)', (props) => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    openURL.mockClear();
+    const { tree } = renderDrawer(props);
+    const press = (key: string, value: string) =>
+      act(() => {
+        tree.root.findAll((node: any) => node.props[key] === value && node.props.onPress)[0].props.onPress();
+      });
+    expect(byTestId(tree, 'companion-help-sheet')).toHaveLength(0);
+
+    press('testID', 'companion-help-row');
+    expect(byTestId(tree, 'companion-help-sheet')).toHaveLength(1);
+    const shown = tree.root
+      .findAll((node: any) => typeof node.props.children === 'string')
+      .map((node: any) => node.props.children)
+      .join(' ');
+    expect(shown).toContain('Your companion is AI, not a person.');
+
+    press('label', 'Call or text 988');
+    press('label', 'Text HOME to 741741');
+    press('label', 'Domestic violence: 1-800-799-7233');
+    press('label', 'Sexual assault: 1-800-656-4673');
+    press('label', 'Child abuse: 1-800-422-4453');
+    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233', 'tel:18006564673', 'tel:18004224453']);
+  });
+
+  it('leaves how the companion talks out of search results', () => {
+    const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'zzz' });
+    expect(byTestId(tree, 'companion-talk-row')).toHaveLength(0);
+    expect(byTestId(tree, 'companion-help-row').length).toBeGreaterThan(0);
+  });
+
+  it('shows how the companion talks at the foot of the history, and changes it there', () => {
+    act(() => useUnfoldStore.setState({ user: { companionName: 'Theo' } as never }));
+    const { tree } = renderDrawer({ docked: true });
+    const row = () => tree.root.findAll((node: any) => node.props.testID === 'companion-talk-row' && node.props.onPress)[0];
+    expect(row().props.accessibilityLabel).toBe('How Theo talks');
+    expect(row().props.accessibilityValue).toEqual({ text: 'Gentle' });
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(0);
+
+    act(() => row().props.onPress());
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(1);
+    act(() => {
+      tree.root
+        .findAll((node: any) => node.props.accessibilityRole === 'radio' && String(node.props.accessibilityLabel).startsWith('Encouraging,') && node.props.onPress)[0]
+        .props.onPress();
+    });
+    expect(useUnfoldStore.getState().user?.companionPersonality).toBe('encouraging');
+    expect(row().props.accessibilityValue).toEqual({ text: 'Encouraging' });
+    // Still open, so the choices can be compared.
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(1);
+    act(() => useUnfoldStore.setState({ user: null }));
+  });
+
+  it('renames and deletes a chat with the shared buttons, and holds Save until there is a title', () => {
+    const { tree } = renderDrawer({ docked: true });
+    const find = (key: string, value: string) =>
+      tree.root.findAll((node: any) => node.props[key] === value && node.props.onPress)[0];
+    const press = (label: string) => act(() => find('accessibilityLabel', label).props.onPress());
+    const type = (text: string) =>
+      act(() => {
+        tree.root
+          .findAll((node: any) => node.props.accessibilityLabel === 'Chat title' && node.props.onChangeText)[0]
+          .props.onChangeText(text);
+      });
+
+    press('Chat options for Morning psalm');
+    press('Rename chat');
+    type('  ');
+    expect(find('accessibilityLabel', 'Save chat title').props.disabled).toBe(true);
+    type('Psalm at dawn');
+    press('Save chat title');
+    expect(useCompanionChatStore.getState().conversations.find((c) => c.id === 'a')?.title).toBe('Psalm at dawn');
+
+    press('Chat options for Psalm at dawn');
+    press('Delete chat');
+    press('Confirm delete chat');
+    expect(useCompanionChatStore.getState().conversations.map((c) => c.id)).toEqual(['b']);
+  });
+
+  describe('after a delete', () => {
+    const controls = (tree: any) => (label: string) => act(() => {
+      tree.root.findAll((node: any) => node.props.accessibilityLabel === label && node.props.onPress)[0].props.onPress();
+    });
+    const remove = (press: (label: string) => void, title: string) => {
+      press(`Chat options for ${title}`);
+      press('Delete chat');
+      press('Confirm delete chat');
+    };
+    const ids = () => useCompanionChatStore.getState().conversations.map((c) => c.id).sort();
+
+    it('undo brings the chat back, open again, with its unsent words', () => {
+      writeCompanionDraft('a', 'Half a thought');
+      const { tree } = renderDrawer({ docked: true });
+      const press = controls(tree);
+      remove(press, 'Morning psalm');
+      expect(ids()).toEqual(['b']);
+      expect(hasText(tree, 'Chat deleted')).toBe(true);
+
+      press('Undo');
+      expect(ids()).toEqual(['a', 'b']);
+      expect(useCompanionChatStore.getState().activeConversationId).toBe('a');
+      expect(readCompanionDraft('a')).toBe('Half a thought');
+      expect(hasControl(tree, 'Undo')).toBe(false);
+      writeCompanionDraft('a', '');
+    });
+
+    it('undo brings back every chat deleted in a row, and not over the open one', () => {
+      act(() => useCompanionChatStore.setState({
+        conversations: [conversation('a', 'Morning psalm'), conversation('b', 'Anxious week'), conversation('c', 'Rest')],
+        activeConversationId: 'a',
+      }));
+      const { tree } = renderDrawer({ docked: true });
+      const press = controls(tree);
+      remove(press, 'Morning psalm');
+      act(() => useCompanionChatStore.getState().setActiveConversation('c'));
+      remove(press, 'Anxious week');
+      expect(hasText(tree, '2 chats deleted')).toBe(true);
+      press('Undo');
+      expect(ids()).toEqual(['a', 'b', 'c']);
+      expect(useCompanionChatStore.getState().activeConversationId).toBe('c');
+    });
+
+    it('stops offering undo after five seconds', () => {
+      jest.useFakeTimers();
+      const { tree } = renderDrawer({ docked: true });
+      remove(controls(tree), 'Anxious week');
+      act(() => jest.advanceTimersByTime(4900));
+      expect(hasControl(tree, 'Undo')).toBe(true);
+      act(() => jest.advanceTimersByTime(200));
+      expect(hasControl(tree, 'Undo')).toBe(false);
+      expect(ids()).toEqual(['a']);
+      jest.useRealTimers();
+    });
   });
 
   it('does not listen for the keyboard while docked', () => {
@@ -182,7 +341,7 @@ describe('CompanionDrawer docked mode', () => {
     const onSearchQueryChange = jest.fn();
     const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'psalm', onSearchQueryChange });
     const [field] = tree.root.findAll(
-      (node: any) => node.props.accessibilityLabel === 'Search conversation titles' && typeof node.type === 'string',
+      (node: any) => node.props.accessibilityLabel === 'Search chats' && typeof node.type === 'string',
     );
 
     expect(field.props.value).toBe('psalm');
@@ -208,7 +367,7 @@ describe('CompanionDrawer docked mode', () => {
     expect(hasText(renderDrawer({ docked: true }).tree, 'Chats')).toBe(true);
     const { tree } = renderDrawer({ docked: true, hideHeading: true });
     expect(hasText(tree, 'Chats')).toBe(false);
-    expect(hasText(tree, 'New Chat')).toBe(true);
+    expect(hasText(tree, 'New chat')).toBe(true);
   });
 
   it('switches conversations from the docked list as the drawer does', () => {

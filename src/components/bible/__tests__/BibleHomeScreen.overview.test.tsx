@@ -4,16 +4,12 @@ import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
 import { StyleSheet, Text } from 'react-native';
-import { DarkColors, LightColors } from '@/constants/colors';
+import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { BIBLE_BOOKS, CATEGORY_LABELS } from '@/lib/bible-constants';
 import {
-  BIBLE_HUB_INK_BLACK,
-  BIBLE_HUB_INK_WHITE,
-  BIBLE_HUB_MIN_TEXT_CONTRAST,
   bibleHubBookChrome,
-  bibleHubContrastInk,
-  contrastRatio,
-} from '@/lib/bible-hub-category-palette';
+} from '@/constants/bible-hub-category-palette';
+import { INK_BLACK, INK_WHITE, MIN_TEXT_CONTRAST, contrastInk, contrastRatio } from '@/constants/contrast';
 import {
   BIBLE_HUB_OVERVIEW_TILE_BORDER,
   BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
@@ -137,7 +133,7 @@ jest.mock('react-native-reanimated', () => {
     FadeIn: { duration: () => ({ easing: () => undefined }) },
     FadeInDown: { duration: () => ({ easing: () => undefined }) },
     useReducedMotion: () => true,
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       out: jest.fn((value) => value),
       in: jest.fn((value) => value),
       inOut: jest.fn((value) => value),
@@ -248,16 +244,10 @@ function renderedBookNames(tree: { root: any }): string[] {
 }
 
 function accentThemeFills(): { id: string; fill: string; mode: 'dark' | 'light' }[] {
-  const source = fs.readFileSync(path.join(__dirname, '../../../lib/store.ts'), 'utf8');
-  const block = source.slice(
-    source.indexOf('export const ACCENT_THEMES'),
-    source.indexOf('export const READING_FONTS'),
-  );
-  return [...block.matchAll(/\{ id: '([^']+)', name: '[^']+', dark: '(#[0-9A-Fa-f]{6})', light: '(#[0-9A-Fa-f]{6})' \}/g)]
-    .flatMap((match) => [
-      { id: match[1], fill: match[2], mode: 'dark' as const },
-      { id: match[1], fill: match[3], mode: 'light' as const },
-    ]);
+  return ACCENT_THEMES.flatMap(({ id, dark, light }) => [
+    { id, fill: dark, mode: 'dark' as const },
+    { id, fill: light, mode: 'light' as const },
+  ]);
 }
 
 function selectView(tree: { root: any }, label: 'Grid' | 'Names') {
@@ -409,13 +399,13 @@ describe('Bible hub overview restoration', () => {
       const tree = createHome();
       const control = tree.root.findByProps({ testID: 'bible-hub-view-control' });
       expect(control.props.tintColor).toBe(fill);
-      expect(control.props.activeFontStyle.color).toBe(bibleHubContrastInk(fill));
-      expect([BIBLE_HUB_INK_BLACK, BIBLE_HUB_INK_WHITE]).toContain(control.props.activeFontStyle.color);
-      const otherInk = control.props.activeFontStyle.color === BIBLE_HUB_INK_BLACK
-        ? BIBLE_HUB_INK_WHITE
-        : BIBLE_HUB_INK_BLACK;
+      expect(control.props.activeFontStyle.color).toBe(contrastInk(fill));
+      expect([INK_BLACK, INK_WHITE]).toContain(control.props.activeFontStyle.color);
+      const otherInk = control.props.activeFontStyle.color === INK_BLACK
+        ? INK_WHITE
+        : INK_BLACK;
       expect(contrastRatio(control.props.activeFontStyle.color, control.props.tintColor)).toBeGreaterThanOrEqual(
-        BIBLE_HUB_MIN_TEXT_CONTRAST,
+        MIN_TEXT_CONTRAST,
       );
       expect(contrastRatio(control.props.activeFontStyle.color, fill)).toBeGreaterThanOrEqual(
         contrastRatio(otherInk, fill),

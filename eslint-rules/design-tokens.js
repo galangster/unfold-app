@@ -1,0 +1,260 @@
+/**
+ * unfold/design-tokens — style values come from src/constants, not from the
+ * keyboard. Reports a literal color, size, font or duration where a token
+ * belongs, and any className (the app has no Tailwind theme). A color counts
+ * wherever it is typed: under any key, in a gradient array, or inside CSS text.
+ *
+ * Zero and `transparent` are always fine. `width`, `height` and `borderWidth`
+ * are layout facts rather than scale steps, so they are not checked.
+ */
+
+const SPACE = /^(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/;
+const RADIUS = /^border([A-Z][a-z]+)*Radius$/;
+const COLOR = /(^|[a-z])color$/i;
+const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTextColor|selectionColor|cursorColor)$/;
+/** `size` is a type of scale step only on an icon or a spinner. */
+const ICON = /icon$|^(IconComponent|ActivityIndicator)$/i;
+const COLOR_VALUE = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\(.*|[a-z]+)$/i;
+/** Not a color of their own. `yellow` is the name of a highlighter, saved with a reader's words. */
+const NO_COLOR = /^(transparent|inherit|none|auto|currentcolor|yellow)$/i;
+
+const CSS_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b|\brgba?\(\s*\d/i;
+/** Inside CSS text: a color by name or in short form, a typed space or corner, a typed time. */
+const CSS_VALUES = [
+  /\b(?:color|background|border(?:-[a-z]+)*|fill|stroke):[^;$]*(?:#[0-9a-f]{3}\b|(?<![-\w])(?:white|black|gr[ae]y|red)\b)/i,
+  /\b(?:padding|margin|gap|border-radius)(?:-[a-z]+)*:[^;$]*\b[1-9]\d*(?:\.\d+)?px/i,
+  /\b(?:line-height|letter-spacing):\s*-?[\d.]*[1-9][\d.]*px/i,
+  /\b(?:transition|animation)(?:-[a-z]+)*:[^;$]*\b\d*\.?[1-9]\d*m?s\b/i,
+];
+/** Points are print sizes, so only px counts. */
+const CSS_TYPE = /\bfont-size:\s*[\d.]+px/i;
+/** withDelay(200, ...) and entering.delay(200). Zero and one frame are fine. */
+const FRAME_MS = 16;
+
+const TOKENS = {
+  color: "useTheme().colors, or Fixed in constants/colors",
+  fontFamily: "FontFamily in constants/fonts",
+  fontSize: "FontSize or Typography",
+  lineHeight: "Leading or Typography",
+  letterSpacing: "Tracking",
+  space: "Spacing in constants/spacing",
+  radius: "Radius in constants/radius",
+  shadow: "Shadow, Glow or elevated() in constants/shadows",
+  easing: "Ease in constants/animations",
+  motion: "Duration, Narrative or Loop in constants/animations",
+  delay: "Delay or beat() in constants/animations",
+  spring: "Spring or SpringConfig in constants/animations",
+  untimed: "a duration from constants/animations: the library's own is not ours",
+  curve: "a curve from Ease in constants/animations: the library's own is not ours",
+  layout: "easeLayout() in lib/ease-layout: it keeps to our timing and to reduced motion",
+  weight: "a FontFamily: each weight is its own font",
+  disabled: "DISABLED_OPACITY in components/ui/utils",
+  tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
+  press: "PressOpacity in constants/spacing",
+  icon: "IconSize in constants/spacing",
+  css: "the theme, WebFontStack and FontSize, through ${}",
+};
+
+const DISABLED = /disabled|isSending|isSaving|isPurchasing|isLoading|canSend|canSave|locked/i;
+/** `opacity: ready ? 1 : 0.45` fades the words inside, whatever the condition is called. */
+const fades = (node) => node.type === "Literal" && node.value > 0 && node.value < 1;
+const isOne = (node) => node.type === "Literal" && node.value === 1;
+
+function kindOf(name) {
+  if (SPACE.test(name)) return "space";
+  if (RADIUS.test(name)) return "radius";
+  if (name === "fontSize" || name === "lineHeight" || name === "letterSpacing" || name === "fontFamily") return name;
+  if (name === "fontWeight") return "weight";
+  if (name === "damping" || name === "stiffness" || name === "dampingRatio") return "spring";
+  if (name === "shadowOpacity" || name === "shadowRadius" || name === "elevation") return "shadow";
+  if (name === "duration") return "motion";
+  if (name === "delay") return "delay";
+  if (COLOR.test(name)) return "color";
+  return null;
+}
+
+/** Literal nodes a value can resolve to, looking through ternaries, ?? and casts. */
+function literals(node) {
+  if (!node) return [];
+  switch (node.type) {
+    case "Literal":
+    case "TemplateLiteral":
+      return [node];
+    case "UnaryExpression":
+      return node.operator === "-" ? literals(node.argument) : [];
+    case "ConditionalExpression":
+      return [...literals(node.consequent), ...literals(node.alternate)];
+    case "LogicalExpression":
+      return [...literals(node.left), ...literals(node.right)];
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+      return literals(node.expression);
+    case "BinaryExpression":
+      // Spacing.md + 2 is a new step, typed in by hand. Ratios (size * 0.5) are not.
+      return node.operator === "+" || node.operator === "-" ? [...literals(node.left), ...literals(node.right)] : [];
+    case "JSXExpressionContainer":
+      return literals(node.expression);
+    case "CallExpression":
+      // alpha('#fff', 0.1) is still a typed-in color.
+      if (node.callee.type === "MemberExpression" && node.callee.object.name === "Math" && /^(max|min)$/.test(node.callee.property.name)) return node.arguments.flatMap(literals);
+      return node.callee.type === "Identifier" && node.callee.name === "alpha" ? literals(node.arguments[0]) : [];
+    default:
+      return [];
+  }
+}
+
+function isHandTyped(kind, node) {
+  if (node.type === "TemplateLiteral") {
+    return kind === "color" && /^(#|rgba?\(\s*\d)/i.test(node.quasis[0].value.raw);
+  }
+  if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value) && !NO_COLOR.test(node.value);
+  if (kind === "fontFamily") return typeof node.value === "string";
+  if (kind === "weight") return true;
+  if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
+  return typeof node.value === "number" && node.value !== 0;
+}
+
+module.exports = {
+  meta: {
+    type: "problem",
+    docs: { description: "Require design tokens for style values" },
+    schema: [],
+    messages: {
+      token: "{{value}} is typed in by hand. Use {{token}}.",
+      className: "className has no effect here: the app has no Tailwind theme. Use style with the design tokens.",
+    },
+  },
+  create(context) {
+    const icons = new Set();
+    const reported = new Set();
+    const report = (kind, label, node) => {
+      if (reported.has(node)) return;
+      reported.add(node);
+      context.report({ node, messageId: "token", data: { value: label, token: TOKENS[kind] } });
+    };
+    /** `const PAD = 13` is the same number with a name on it. */
+    const named = (node) => {
+      if (node?.type !== "Identifier") return [];
+      for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+        const found = scope.set.get(node.name);
+        if (!found) continue;
+        const definition = found.defs[0];
+        return definition?.type === "Variable" && definition.parent.kind === "const" && definition.node.init?.type !== "BinaryExpression" ? literals(definition.node.init) : [];
+      }
+      return [];
+    };
+    const checkKind = (kind, name, value) => {
+      for (const node of [...literals(value), ...named(value)]) {
+        if (isHandTyped(kind, node)) report(kind, `${name}: ${context.sourceCode.getText(node)}`, node);
+      }
+    };
+    /** `i * 40`: the step between list items is a token too. */
+    const checkDelay = (name, value) => {
+      if (value?.type === "JSXExpressionContainer") return checkDelay(name, value.expression);
+      if (value?.type === "BinaryExpression" && value.operator === "*") {
+        checkDelay(name, value.left);
+        checkDelay(name, value.right);
+      } else checkKind("delay", name, value);
+    };
+    const check = (name, value) => {
+      if (kindOf(name) === "delay") return checkDelay(name, value);
+      // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
+      if (name === "opacity" && value?.type === "ConditionalExpression" && (DISABLED.test(context.sourceCode.getText(value.test)) || (isOne(value.consequent) && fades(value.alternate)) || (isOne(value.alternate) && fades(value.consequent)))) {
+        return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
+      }
+      // `opacity: disabled && 0.3`, and `buttonDisabled: { opacity: 0.3 }` in a stylesheet.
+      if (name === "opacity" && value?.type === "LogicalExpression" && fades(value.right)) return checkKind("disabled", name, value.right);
+      if (/disabled$/i.test(name) && value?.type === "ObjectExpression") {
+        for (const side of value.properties) if (side.type === "Property" && side.key.name === "opacity" && fades(side.value)) checkKind("disabled", `${name}.opacity`, side.value);
+        return;
+      }
+      if (name === "boxShadow") {
+        for (const node of literals(value)) if (node.value && node.value !== "none") report("shadow", `${name}: ${context.sourceCode.getText(node)}`, node);
+        return;
+      }
+      if (name === "shadowOffset" && value?.type === "ObjectExpression") {
+        for (const side of value.properties) if (side.type === "Property") checkKind("shadow", name, side.value);
+        return;
+      }
+      const kind = kindOf(name);
+      if (kind) checkKind(kind, name, value);
+    };
+    return {
+      "ImportDeclaration[source.value='@/components/icons'] ImportSpecifier"(node) {
+        icons.add(node.local.name);
+      },
+      Property(node) {
+        if (node.computed || node.parent.type !== "ObjectExpression") return;
+        check(node.key.type === "Identifier" ? node.key.name : String(node.key.value), node.value);
+      },
+      JSXAttribute(node) {
+        const name = node.name.type === "JSXIdentifier" ? node.name.name : "";
+        if (name === "className") context.report({ node, messageId: "className" });
+        else if (name === "activeOpacity") checkKind("press", name, node.value);
+        else if (COLOR_ATTRIBUTES.test(name)) checkKind("color", name, node.value);
+        else if (name === "size") {
+          const element = context.sourceCode.getText(node.parent.name);
+          if (icons.has(element) || ICON.test(element)) checkKind("icon", name, node.value);
+        }
+        else check(name, node.value);
+      },
+      // A color under any other key, in an array or passed to a function.
+      Literal(node) {
+        if (typeof node.value === "string" && CSS_COLOR.test(node.value)) report("color", context.sourceCode.getText(node), node);
+      },
+      // CSS or HTML written as text.
+      "TemplateLiteral:exit"(node) {
+        const css = node.quasis.map((part) => part.value.raw).join("${}").replace(/\/\*[\s\S]*?\*\//g, "");
+        const found = [CSS_COLOR, CSS_TYPE, ...CSS_VALUES].map((rule) => css.match(rule)).find(Boolean);
+        if (found) report("css", found[0], node);
+      },
+      // Easing.out(Easing.quad), Easing.bezier(...). Easing.linear has only one meaning.
+      "CallExpression[callee.object.name='Easing']"(node) {
+        // Easing.out(Easing.back(2)): report the whole curve once.
+        if (node.parent.type === "CallExpression" && node.parent.callee.object?.name === "Easing") return;
+        context.report({
+          node,
+          messageId: "token",
+          data: { value: context.sourceCode.getText(node), token: TOKENS.easing },
+        });
+      },
+      // FadeIn.duration(400).delay(200)
+      "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(duration|delay)$/]"(node) {
+        check(node.callee.property.name, node.arguments[0]);
+      },
+      "CallExpression[callee.name='withDelay']"(node) {
+        checkDelay("withDelay", node.arguments[0]);
+      },
+      // withTiming(1) runs for 300ms on a curve that is not ours.
+      "CallExpression[callee.name='withTiming']"(node) {
+        const timing = node.arguments[1];
+        if (!timing) report("untimed", context.sourceCode.getText(node), node);
+        else if (timing.type === "ObjectExpression" && !timing.properties.some((p) => p.type !== "Property" || p.key.name === "easing")) {
+          report("curve", context.sourceCode.getText(node), node);
+        }
+      },
+      "CallExpression[callee.name='withSpring'][arguments.length=1]"(node) {
+        report("spring", context.sourceCode.getText(node), node);
+      },
+      // FadeIn.duration(...) with no curve runs on the library's.
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='duration']:exit"(node) {
+        let chain = node;
+        while (chain.parent.type === "MemberExpression" && chain.parent.parent.type === "CallExpression") chain = chain.parent.parent;
+        const text = context.sourceCode.getText(chain);
+        if (/^(Fade|Slide|Zoom|LinearTransition)/.test(text) && !/\.(easing|springify)\(/.test(text)) report("curve", text, node);
+      },
+      // entering={FadeIn} and entering={FadeIn.easing(...)}
+      "JSXAttribute[name.name=/^(entering|exiting|layout)$/]"(node) {
+        const text = node.value ? context.sourceCode.getText(node.value) : "";
+        if (/\b(Fade|Slide|Zoom|LinearTransition)/.test(text) && !text.includes(".duration(")) report("untimed", text, node);
+      },
+      "MemberExpression[object.name='LayoutAnimation'][property.name='configureNext']"(node) {
+        report("layout", context.sourceCode.getText(node), node);
+      },
+      "MemberExpression[object.name='Shadow']"(node) {
+        report("tier", context.sourceCode.getText(node), node);
+      },
+    };
+  },
+};

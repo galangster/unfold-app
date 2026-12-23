@@ -59,7 +59,7 @@ import { heroCtaLabel, todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
 import {
@@ -171,10 +171,9 @@ import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { BentoGrid } from '@/components/home/BentoGrid';
-import { SeriesCarousel } from '@/components/home/SeriesCarousel';
-import { CompactStreakRow } from '@/components/home/CompactStreakRow';
 import { stripOuterQuotes } from '@/lib/cn';
 import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
+import { SideRailAmbient } from '@/components/SideRail';
 
 function formatResumeRelativeTime(iso?: string): string {
   if (!iso) return 'Saved just now';
@@ -1530,7 +1529,7 @@ export default function HomeScreen() {
   const heroCta = useMemo(() => heroCtaLabel(streakCurrent, variation), [streakCurrent, variation]);
   const getCtaText = () => {
     if (isFirstDay && streakCurrent === 0) return 'Begin Your Journey';
-    if (isFirstDay) return "Start Today's Reading";
+    if (isFirstDay) return "Start today's reading";
     if (isLastDay && !isJourneyComplete) return 'Finish Your Series';
     return heroCta;
   };
@@ -2052,6 +2051,7 @@ export default function HomeScreen() {
           <HeroGround active={ambienceVisible} bleedLeft={0}>
             <GreetingRow
               userName={user?.name}
+              quiet={devotionalState.type === 'empty'}
               now={clockNow}
               avatarTestID="home-avatar-button"
               onAvatarPress={() => router.push('/(tabs)/(you)')}
@@ -2101,16 +2101,20 @@ export default function HomeScreen() {
             onLayout={handleRhythmLayout}
             style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}
           >
-            <Animated.View
-              entering={entering(FadeIn.duration(Duration.normal).delay(200).easing(Ease.out))}
-              style={styles.streakWrapper}
-            >
-              <StreakBox
-                streakCount={streakCurrent}
-                hasReadToday={hasReadToday}
-                onPress={() => router.push('/streak-settings')}
-              />
-            </Animated.View>
+            {/* With no series there is no reading to start, and the header
+                already says the streak is at zero. The tour points here, so it stays for the tour. */}
+            {(currentDevotional || streakCurrent > 0 || hasReadToday || tourActive) && (
+              <Animated.View
+                entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+                style={styles.streakWrapper}
+              >
+                <StreakBox
+                  streakCount={streakCurrent}
+                  hasReadToday={hasReadToday}
+                  onPress={() => router.push('/streak-settings')}
+                />
+              </Animated.View>
+            )}
           </View>
 
           {/* Zone 7: Bento Grid */}
@@ -2187,6 +2191,7 @@ export default function HomeScreen() {
           onFinish={finishTooltips}
         />
       )}
+      {devotionalState.type !== 'preparing' ? <SideRailAmbient /> : null}
     </View>
   );
 }

@@ -22,33 +22,14 @@ describe('Today tab motion guardrails', () => {
   const todayIndexSource = readSource('app/(tabs)/(today)/index.tsx');
   const todayCardStackSource = readSource('components/home/TodayCardStack.tsx');
   const crossTabBackSource = readSource('hooks/useCrossTabBack.ts');
-  const seriesCarouselSource = readSource('components/home/SeriesCarousel.tsx');
-  const yourSeriesSectionSource = readSource('components/home/YourSeriesSection.tsx');
 
-  it('suppresses the My Library initial cross-tab content slide without disabling later tab transitions', () => {
-    expect(myContentSource).toContain("const isHomeEntry = params.from === 'home';");
-    expect(myContentSource).toContain('suppressInitialContentMotion');
-    expect(myContentSource).toContain('setSuppressInitialContentMotion(false);');
-    expect(myContentSource).toContain('function getInitialTab(tab?: string): Tab {');
-    expect(myContentSource).toContain('const [activeTab, setActiveTab] = useState<Tab>(() => getInitialTab(params.tab));');
-    expect(myContentSource).toContain('const libraryContentEntering =');
-    expect(myContentSource).toContain('suppressInitialContentMotion || reducedMotion');
-    expect(myContentSource).toContain('entering={libraryContentEntering}');
-  });
-
-  it('honors reduced motion for the My Library empty-state icon pulse', () => {
-    const pulseStart = myContentSource.indexOf('const iconPulse = useSharedValue(1);');
-    const repeatStart = myContentSource.indexOf('iconPulse.value = withRepeat(', pulseStart);
-    const reducedMotionGuard = myContentSource.indexOf('if (reducedMotion) {', pulseStart);
-
-    expect(pulseStart).toBeGreaterThan(-1);
-    expect(reducedMotionGuard).toBeGreaterThan(pulseStart);
-    expect(reducedMotionGuard).toBeLessThan(repeatStart);
-    expect(myContentSource).toContain('cancelAnimation(iconPulse);');
+  it('shows My library without a content slide of its own, so it never slides twice when opened', () => {
+    expect(myContentSource).not.toContain('FadeInRight');
+    expect(myContentSource).not.toContain('withRepeat');
   });
 
   it('orders Today section entrances from hero to context to streak to bento', () => {
-    expect(bentoGridSource).toContain('FadeIn.duration(Duration.normal).delay(260).easing(Ease.out)');
+    expect(bentoGridSource).toContain('FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)');
   });
 
   it('opens Today bento library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {
@@ -65,10 +46,6 @@ describe('Today tab motion guardrails', () => {
     expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(today)/my-content'");
     expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
     expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(you)/my-content'");
-    expect(seriesCarouselSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
-    expect(seriesCarouselSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
-    expect(yourSeriesSectionSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
-    expect(yourSeriesSectionSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
     expect(todayReadingSource).toContain("resolveStackRoute(hostTab, 'my-content')");
     expect(todayReadingSource).not.toContain("pathname: '/(tabs)/(you)/my-content'");
     expect(crossTabBackSource).toContain("return currentTab !== sourceTab;");
@@ -119,8 +96,8 @@ describe('Today tab motion guardrails', () => {
     expect(dailyBridgeCardSource).toContain('TodayCompanionBubble');
     expect(todayCompanionBubbleSource).toContain('CompanionOrb');
     expect(todayCompanionBubbleSource).toContain('styles.bubble');
-    expect(todayCompanionBubbleSource).toContain('Companion says:');
-    expect(todayCompanionBubbleSource).toContain('XIcon size={13}');
+    expect(todayCompanionBubbleSource).toContain('${companionLabel} says:');
+    expect(todayCompanionBubbleSource).toContain('XIcon size={IconSize.sm}');
     expect(todayCompanionBubbleSource).not.toContain('DismissCircleButton');
     expect(companionDismissStyle).not.toContain('borderRadius');
     expect(companionDismissStyle).not.toContain('borderWidth');

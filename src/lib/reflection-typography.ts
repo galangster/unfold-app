@@ -1,12 +1,10 @@
-export type ReflectionFontSize = 'small' | 'medium' | 'large';
+import { FONT_SIZE_VALUES, type FontSize } from './reading-size';
 
-const REFLECTION_BASE_BODY_SIZE: Record<ReflectionFontSize, number> = {
-  small: 15,
-  medium: 17,
-  large: 20,
-};
+export type ReflectionFontSize = FontSize;
 
 export type ReflectionTypography = {
+  headingFontSize: number;
+  headingLineHeight: number;
   questionFontSize: number;
   questionLineHeight: number;
   responseFontSize: number;
@@ -16,11 +14,11 @@ export type ReflectionTypography = {
 };
 
 export function reflectionBodyPx(fontSize: ReflectionFontSize): number {
-  return REFLECTION_BASE_BODY_SIZE[fontSize];
+  return FONT_SIZE_VALUES[fontSize].body;
 }
 
 /**
- * Reflection prompts should follow the reader's Small/Medium/Large preference,
+ * Reflection prompts should follow the reader's text size preference,
  * but stay a touch quieter than the main devotional body so stacked questions
  * do not dominate the screen.
  */
@@ -28,7 +26,11 @@ export function getReflectionTypography(fontSize: ReflectionFontSize): Reflectio
   const body = reflectionBodyPx(fontSize);
   const preview = Math.max(12, body - 2);
 
+  const heading = FONT_SIZE_VALUES[fontSize].heading;
+
   return {
+    headingFontSize: heading,
+    headingLineHeight: Math.round(heading * 1.25),
     questionFontSize: body,
     questionLineHeight: Math.round(body * 1.65),
     responseFontSize: body,

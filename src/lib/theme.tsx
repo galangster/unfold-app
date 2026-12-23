@@ -88,3 +88,29 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     </ThemeContext.Provider>
   );
 }
+
+/**
+ * Dark colors for everything inside, whatever the reader's own theme. Use it
+ * around a screen that is dark by design, so shared components on it match.
+ */
+export function AlwaysDarkTheme({ children }: { children: ReactNode }) {
+  const parent = useTheme();
+  const persistedAccentThemeId = useUnfoldStore((s) => s.user?.accentTheme);
+  const premiumPolicy = usePremiumAccessPolicy();
+  const accentThemeId = resolveEffectiveAccentThemeId(persistedAccentThemeId, premiumPolicy);
+
+  const value = useMemo(() => {
+    const accent = ACCENT_THEMES.find((t) => t.id === accentThemeId)?.dark ?? DarkColors.accent;
+    return {
+      colors: createThemedColors(DarkColors, accent),
+      navigationTheme: {
+        ...DarkNavigationTheme,
+        colors: { ...DarkNavigationTheme.colors, notification: accent },
+      },
+      isDark: true,
+      themeMode: parent.themeMode,
+    };
+  }, [accentThemeId, parent.themeMode]);
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}

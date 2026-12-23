@@ -1,3 +1,4 @@
+import { DarkColors, LightColors, Fixed } from '@/constants/colors';
 import { darken, hexToRgb, lighten } from '@/lib/ember-system';
 
 export const RIVE_ACCENT_NUMBER_PROPERTIES = [
@@ -56,10 +57,10 @@ export interface RiveThemeValues {
   numberValues: Record<RiveAccentNumberProperty, number>;
 }
 
-const FALLBACK_DARK_ACCENT = '#C8A55C';
-const FALLBACK_LIGHT_ACCENT = '#9A7B3C';
-const FALLBACK_DARK_SURFACE = '#0A0A0A';
-const FALLBACK_LIGHT_SURFACE = '#FAF7F2';
+const FALLBACK_DARK_ACCENT = DarkColors.accent;
+const FALLBACK_LIGHT_ACCENT = LightColors.accent;
+const FALLBACK_DARK_SURFACE = DarkColors.background;
+const FALLBACK_LIGHT_SURFACE = LightColors.background;
 
 function normalizeHex(hex: string | null | undefined, fallback: string): string {
   const normalized = hex?.replace('#', '').trim();
@@ -73,7 +74,7 @@ function normalizeHex(hex: string | null | undefined, fallback: string): string 
 }
 
 export function withAlpha(hex: string, alpha: number): string {
-  const normalized = normalizeHex(hex, '#000000').slice(1);
+  const normalized = normalizeHex(hex, Fixed.black).slice(1);
   const a = Math.max(0, Math.min(255, Math.round(alpha * 255)));
   return `#${normalized}${a.toString(16).padStart(2, '0').toUpperCase()}`;
 }

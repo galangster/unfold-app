@@ -40,7 +40,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   runOnJS,
-  Easing,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -56,26 +55,27 @@ import {
   TrashIcon,
   CaretRightIcon,
   CaretLeftIcon,
+  XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
+import { elevated, Glow } from '@/constants/shadows';
+import { Ease, Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import type { NoteFolder } from '@/lib/store';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { PressScale } from '@/components/ui/PressScale';
+import { Typography } from '@/constants/typography';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 // ---------------------------------------------------------------------------
 // Animation config
 // ---------------------------------------------------------------------------
 
-const OFFSCREEN = 500;
-const SLIDE_IN = { duration: Duration.slow, easing: Easing.out(Easing.cubic) };
-const DISMISS_DURATION = 180;
-const SWIPE_THRESHOLD = 80;
-const VELOCITY_THRESHOLD = 500;
 const ROW_HEIGHT = 46;
 
 // ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@ interface MoveFolderSheetProps {
   folders: NoteFolder[];
   currentFolderId?: string;
   onSelect: (folderId: string | null) => void;
-  /** Override sheet title (default: "Move to Folder") */
+  /** Override sheet title (default: "Move to folder") */
   title?: string;
   /** Show "All Notes" option at top (for folder picker/filter mode) */
   showAllNotes?: boolean;
@@ -112,19 +112,21 @@ export function MoveFolderSheet({
   folders,
   currentFolderId,
   onSelect,
-  title = 'Move to Folder',
+  title = 'Move to folder',
   showAllNotes = false,
   onCreateFolder,
   onReorder,
   onDeleteFolder,
   currentParentId: initialParentId = null,
 }: MoveFolderSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const sheetMaxHeight = adaptiveViewportMaxHeight(adaptiveLayout.height, 0.7);
-  const translateY = useSharedValue(OFFSCREEN);
+  const { reducedMotion } = useAccessibleAnimation();
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
   const dismissing = useRef(false);
 
   // Local ordered copy of folders for drag-to-reorder
@@ -177,10 +179,8 @@ export function MoveFolderSheet({
   useEffect(() => {
     if (visible) {
       dismissing.current = false;
-      translateY.value = OFFSCREEN;
-      translateY.value = withTiming(0, SLIDE_IN);
     }
-  }, [visible, translateY]);
+  }, [visible]);
 
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
@@ -190,9 +190,10 @@ export function MoveFolderSheet({
     if (onReorder && orderedFolders.length > 0) {
       onReorder(orderedFolders.map((f) => f.id));
     }
-    translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-    setTimeout(onClose, DISMISS_DURATION);
-  }, [onClose, translateY, onReorder, orderedFolders]);
+    slideOut(onClose);
+  }, [onClose, onReorder, orderedFolders, slideOut]);
+
+  const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const handleSelect = useCallback(
     (folderId: string | null) => {
@@ -204,10 +205,9 @@ export function MoveFolderSheet({
       if (onReorder && orderedFolders.length > 0) {
         onReorder(orderedFolders.map((f) => f.id));
       }
-      translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-      setTimeout(onClose, DISMISS_DURATION);
+      slideOut(onClose);
     },
-    [onSelect, onClose, translateY, onReorder, orderedFolders],
+    [onSelect, onClose, onReorder, orderedFolders, slideOut],
   );
 
   const handleSwapFolders = useCallback(
@@ -226,29 +226,6 @@ export function MoveFolderSheet({
     [],
   );
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .onUpdate((e) => {
-          if (e.translationY > 0) {
-            translateY.value = e.translationY;
-          }
-        })
-        .onEnd((e) => {
-          if (e.translationY > SWIPE_THRESHOLD || e.velocityY > VELOCITY_THRESHOLD) {
-            translateY.value = withTiming(OFFSCREEN, { duration: DISMISS_DURATION });
-            runOnJS(dismissSheet)();
-          } else {
-            translateY.value = withTiming(0, SLIDE_IN);
-          }
-        }),
-    [dismissSheet, translateY],
-  );
-
-  const sheetAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-
   const displayFolders = onReorder ? orderedFolders : levelFolders;
 
   return (
@@ -260,10 +237,13 @@ export function MoveFolderSheet({
       onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={styles.modalContainer}>
+        <SheetScrim motion={sheetMotion} />
         {/* Transparent dismiss area (tap above sheet to close) */}
         <TouchableOpacity
+          accessibilityLabel="Close without moving"
+          accessibilityRole="button"
           style={styles.dismissArea}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={dismissSheet}
         />
 
@@ -274,13 +254,16 @@ export function MoveFolderSheet({
         >
         <GestureDetector gesture={panGesture}>
           <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={dismissSheet}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
-              styles.sheet,
-              sheetAnimatedStyle,
+              styles.sheet, elevated('sheet', isDark),
+              sheetMotionStyle,
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,
-                paddingBottom: insets.bottom + 16,
+                paddingBottom: insets.bottom + Spacing['4'],
                 maxHeight: sheetMaxHeight,
               },
             ]}
@@ -289,9 +272,20 @@ export function MoveFolderSheet({
 
             <View style={styles.content}>
               {/* Header */}
-              <Text style={[styles.title, { color: colors.text }]}>
-                {title}
-              </Text>
+              <View style={styles.headerRow}>
+                <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+                  {title}
+                </Text>
+                <PressScale
+                  activeOpacity={PressOpacity.default}
+                  onPress={dismissSheet}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  style={styles.closeButton}
+                >
+                  <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+                </PressScale>
+              </View>
 
               {/* Breadcrumb navigation when drilled into a subfolder */}
               {sheetBreadcrumbs.length > 0 && (
@@ -304,17 +298,17 @@ export function MoveFolderSheet({
                       setSheetParentId(parentFolder?.id ?? null);
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     }}
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                     style={styles.backButton}
                     accessibilityRole="button"
                     accessibilityLabel="Go back to parent folder"
                   >
-                    <CaretLeftIcon size={14} color={colors.accent} weight="bold" />
+                    <CaretLeftIcon size={IconSize.sm} color={colors.accent} weight="bold" />
                     <Text style={[styles.breadcrumbText, { color: colors.accent }]}>
                       {sheetBreadcrumbs.length > 1
                         ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2].name
-                        : 'All Folders'}
+                        : 'All folders'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -330,7 +324,7 @@ export function MoveFolderSheet({
                 {showAllNotes && (
                   <TouchableOpacity
                     onPress={() => handleSelect(null)}
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel="Show all notes"
                     accessibilityState={{ selected: currentFolderId === undefined || currentFolderId === null }}
@@ -342,7 +336,7 @@ export function MoveFolderSheet({
                     ]}
                   >
                     <NoteIcon
-                      size={18}
+                      size={IconSize.lg}
                       color={!currentFolderId ? colors.accent : colors.textMuted}
                       weight="light"
                     />
@@ -355,10 +349,10 @@ export function MoveFolderSheet({
                         },
                       ]}
                     >
-                      All Notes
+                      All notes
                     </Text>
                     {!currentFolderId && (
-                      <CheckIcon size={16} color={colors.accent} weight="bold" />
+                      <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                     )}
                   </TouchableOpacity>
                 )}
@@ -367,7 +361,7 @@ export function MoveFolderSheet({
                 {!showAllNotes && (
                   <TouchableOpacity
                     onPress={() => handleSelect(null)}
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel="Move to unfiled"
                     accessibilityState={{ selected: !currentFolderId }}
@@ -379,7 +373,7 @@ export function MoveFolderSheet({
                     ]}
                   >
                     <TrayIcon
-                      size={18}
+                      size={IconSize.lg}
                       color={!currentFolderId ? colors.accent : colors.textMuted}
                       weight="light"
                     />
@@ -395,7 +389,7 @@ export function MoveFolderSheet({
                       Unfiled
                     </Text>
                     {!currentFolderId && (
-                      <CheckIcon size={16} color={colors.accent} weight="bold" />
+                      <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                     )}
                   </TouchableOpacity>
                 )}
@@ -453,13 +447,13 @@ export function MoveFolderSheet({
                         onClose();
                         onCreateFolder();
                       }}
-                      activeOpacity={0.6}
+                      activeOpacity={PressOpacity.default}
                       accessibilityRole="button"
                       accessibilityLabel="Create new folder"
                       style={styles.folderRow}
                     >
                       <FolderSimplePlusIcon
-                        size={18}
+                        size={IconSize.lg}
                         color={colors.textMuted}
                         weight="light"
                       />
@@ -472,7 +466,7 @@ export function MoveFolderSheet({
                           },
                         ]}
                       >
-                        New Folder
+                        New folder
                       </Text>
                     </TouchableOpacity>
                   </>
@@ -536,6 +530,7 @@ function DraggableFolderRow({
   onDragEnd,
   onDelete,
 }: DraggableFolderRowProps) {
+  const { isDark } = useTheme();
   const dragOffsetY = useSharedValue(0);
   const rowScale = useSharedValue(1);
   const cumulativeSwap = useRef(0);
@@ -546,7 +541,7 @@ function DraggableFolderRow({
         .activateAfterLongPress(200)
         .onStart(() => {
           cumulativeSwap.current = 0;
-          rowScale.value = withTiming(1.02, { duration: 120 });
+          rowScale.value = withTiming(1.02, { duration: Duration.instant, easing: Ease.out });
           runOnJS(onDragStart)();
           runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
         })
@@ -561,8 +556,8 @@ function DraggableFolderRow({
           }
         })
         .onEnd(() => {
-          dragOffsetY.value = withTiming(0, { duration: Duration.fast });
-          rowScale.value = withTiming(1, { duration: Duration.fast });
+          dragOffsetY.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
+          rowScale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
           runOnJS(onDragEnd)();
         }),
     [folder.id, onSwap, onDragStart, onDragEnd, dragOffsetY, rowScale],
@@ -580,21 +575,34 @@ function DraggableFolderRow({
     <Animated.View style={animatedRowStyle}>
       <TouchableOpacity
         onPress={onSelect}
-        activeOpacity={0.6}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${showAllNotes ? 'Filter by' : 'Move to'} ${folder.name}`}
         accessibilityState={{ selected: isSelected }}
-        accessibilityActions={showDragHandle ? [
-          ...(canMoveUp ? [{ name: 'moveUp', label: `Move ${folder.name} up` }] : []),
-          ...(canMoveDown ? [{ name: 'moveDown', label: `Move ${folder.name} down` }] : []),
-        ] : undefined}
-        onAccessibilityAction={showDragHandle ? (event) => {
-          if (event.nativeEvent.actionName === 'moveUp' && canMoveUp) {
-            onSwap(folder.id, 'up');
-          } else if (event.nativeEvent.actionName === 'moveDown' && canMoveDown) {
-            onSwap(folder.id, 'down');
+        // VoiceOver reads the row as one element, so the buttons drawn inside it
+        // can only be reached as actions of the row.
+        accessibilityActions={[
+          ...(showDragHandle && canMoveUp ? [{ name: 'moveUp', label: `Move ${folder.name} up` }] : []),
+          ...(showDragHandle && canMoveDown ? [{ name: 'moveDown', label: `Move ${folder.name} down` }] : []),
+          ...(hasChildren && onDrillIn ? [{ name: 'drillIn', label: `View subfolders of ${folder.name}` }] : []),
+          ...(showDeleteButton && onDelete ? [{ name: 'delete', label: `Delete ${folder.name}` }] : []),
+        ]}
+        onAccessibilityAction={(event) => {
+          switch (event.nativeEvent.actionName) {
+            case 'moveUp':
+              if (showDragHandle && canMoveUp) onSwap(folder.id, 'up');
+              break;
+            case 'moveDown':
+              if (showDragHandle && canMoveDown) onSwap(folder.id, 'down');
+              break;
+            case 'drillIn':
+              onDrillIn?.();
+              break;
+            case 'delete':
+              onDelete?.();
+              break;
           }
-        } : undefined}
+        }}
         style={[
           styles.folderRow,
           {
@@ -603,11 +611,7 @@ function DraggableFolderRow({
               : isSelected
                 ? alpha(colors.accent, 0.04)
                 : 'transparent',
-            shadowColor: isDragging ? '#000' : 'transparent',
-            shadowOffset: { width: 0, height: isDragging ? 2 : 0 },
-            shadowOpacity: isDragging ? 0.15 : 0,
-            shadowRadius: isDragging ? 8 : 0,
-            elevation: isDragging ? 8 : 0,
+            ...(isDragging ? elevated('lg', isDark) : Glow.none),
           },
         ]}
       >
@@ -619,7 +623,7 @@ function DraggableFolderRow({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <DotsSixVerticalIcon
-                size={16}
+                size={IconSize.md}
                 color={colors.textSubtle}
                 weight="bold"
               />
@@ -631,7 +635,7 @@ function DraggableFolderRow({
           <View style={[styles.folderColorDot, { backgroundColor: folder.color }]} />
         ) : (
           <FolderSimpleIcon
-            size={18}
+            size={IconSize.lg}
             color={isSelected ? colors.accent : colors.textMuted}
             weight="light"
           />
@@ -651,31 +655,31 @@ function DraggableFolderRow({
             delete affordance — the swipe-move sheet always shows delete, and
             gating the chevron on it made subfolders unreachable there (WR-08). */}
         {hasChildren && onDrillIn && (
-          <TouchableOpacity
+          <PressScale
             onPress={onDrillIn}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`View subfolders of ${folder.name}`}
             style={styles.drillInButton}
           >
-            <CaretRightIcon size={14} color={colors.textSubtle} weight="bold" />
-          </TouchableOpacity>
+            <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="bold" />
+          </PressScale>
         )}
         {isSelected && !showDeleteButton && (
-          <CheckIcon size={16} color={colors.accent} weight="bold" />
+          <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
         )}
         {showDeleteButton && onDelete && (
-          <TouchableOpacity
+          <PressScale
             onPress={onDelete}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            activeOpacity={0.6}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${folder.name}`}
             style={styles.deleteButton}
           >
-            <TrashIcon size={16} color={colors.error} weight="light" />
-          </TouchableOpacity>
+            <TrashIcon size={IconSize.md} color={colors.error} weight="light" />
+          </PressScale>
         )}
       </TouchableOpacity>
     </Animated.View>
@@ -692,28 +696,39 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   dismissArea: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
     paddingTop: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
-    lineHeight: 28,
-    paddingHorizontal: Spacing['7'],
-    marginBottom: Spacing['4'],
+    ...Typography.sheetTitle,
+    flex: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing['6'],
+    marginBottom: Spacing['2'],
+  },
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
   list: {
     flexGrow: 0,
   },
   listContent: {
-    paddingHorizontal: Spacing['3'],
+    // With the row's own padding, a folder's name starts at the title's margin.
+    paddingHorizontal: Spacing['2'],
     paddingBottom: Spacing['2'],
   },
   folderRow: {
@@ -721,38 +736,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['3'],
     paddingHorizontal: Spacing['4'],
-    paddingVertical: 14,
+    paddingVertical: Spacing['3.5'],
     minHeight: 44,
-    borderRadius: 10,
+    borderRadius: Radius.chip,
   },
   folderName: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     flex: 1,
     flexShrink: 1,
   },
   folderColorDot: {
     width: 12,
     height: 12,
-    borderRadius: 6,
+    borderRadius: Radius.full,
   },
   dragHandle: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: -12,
-    marginLeft: -16,
-    marginRight: -12,
+    marginVertical: -Spacing[3],
+    marginLeft: -Spacing[4],
+    marginRight: -Spacing[3],
   },
   deleteButton: {
-    padding: 6,
-    marginRight: -6,
+    padding: Spacing['1.5'],
+    marginRight: -Spacing['1.5'],
   },
   divider: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: Spacing['4'],
-    marginVertical: 4,
+    marginVertical: Spacing[1],
   },
   emptyState: {
     paddingVertical: Spacing['6'],
@@ -767,22 +782,22 @@ const styles = StyleSheet.create({
   breadcrumbRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingBottom: Spacing['3'],
   },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 1,
-    gap: 4,
+    gap: Spacing[1],
   },
   breadcrumbText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
     flexShrink: 1,
   },
   drillInButton: {
-    padding: 6,
-    marginRight: -6,
+    padding: Spacing['1.5'],
+    marginRight: -Spacing['1.5'],
   },
 });
