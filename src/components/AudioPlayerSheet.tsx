@@ -18,7 +18,7 @@
  */
 
 import React, { useRef, useCallback, useState, memo } from 'react';
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
@@ -41,6 +41,7 @@ import { Duration, Spring } from '@/constants/animations';
 import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { SHEET_HANDLE, sheetHandleIndicatorStyle } from '@/components/ui/SheetHandle';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -293,7 +294,7 @@ export function AudioPlayerSheet() {
           </View>
 
           {/* Speed Pill — top right, aligned with title */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleCycleSpeed}
             style={[
@@ -306,7 +307,7 @@ export function AudioPlayerSheet() {
             <Text style={[styles.speedText, { color: colors.text }]}>
               {playbackSpeed}x
             </Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         {/* Scrubber — isolated component, only re-renders on currentTime */}
@@ -315,7 +316,7 @@ export function AudioPlayerSheet() {
         {/* Controls — perfectly centered */}
         <View style={styles.controlsRow}>
           {/* Skip Back 10s */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleSkipBack}
             style={styles.skipButton}
@@ -324,10 +325,10 @@ export function AudioPlayerSheet() {
           >
             <ArrowCounterClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
-          </TouchableOpacity>
+          </PressScale>
 
           {/* Play / Pause */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handlePlayPause}
             disabled={isPreparing}
@@ -350,10 +351,10 @@ export function AudioPlayerSheet() {
                 weight="fill"
               />
             )}
-          </TouchableOpacity>
+          </PressScale>
 
           {/* Skip Forward 10s */}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleSkipForward}
             style={styles.skipButton}
@@ -362,7 +363,7 @@ export function AudioPlayerSheet() {
           >
             <ArrowClockwiseIcon size={IconSize['3xl']} color={colors.text} weight="regular" />
             <Text style={[styles.skipLabel, { color: colors.text }]}>10</Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

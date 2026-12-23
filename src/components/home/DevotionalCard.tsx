@@ -21,7 +21,6 @@ import Animated, {
   withDelay,
   interpolateColor,
   cancelAnimation,
-  Easing,
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, PlusIcon } from '@/components/icons';
@@ -83,7 +82,7 @@ interface Props {
 
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
-const REVEAL_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const REVEAL_EASE = Ease.out;
 const DISPLAY_TEXT_MAX_SCALE = 1.18;
 const BODY_TEXT_MAX_SCALE = 1.28;
 const LABEL_TEXT_MAX_SCALE = 1.14;
@@ -127,7 +126,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
     opacity.value = withDelay(animDelay, withTiming(1, { duration: Duration.slow, easing: REVEAL_EASE }));
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
     return () => {
       cancelAnimation(opacity);

@@ -17,7 +17,7 @@ import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, Stagger, beat } from '@/constants/animations';
+import { Delay, Duration, Ease, Stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -171,7 +171,7 @@ export function SeriesCarousel() {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out))}
       style={styles.wrapper}
     >
       {/* Header row */}

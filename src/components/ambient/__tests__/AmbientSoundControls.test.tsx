@@ -51,7 +51,7 @@ jest.mock('react-native-reanimated', () => {
     withSpring: (value: unknown) => value,
     cancelAnimation: jest.fn(),
     runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
-    Easing: { out: (easing: unknown) => easing, in: (easing: unknown) => easing, inOut: (easing: unknown) => easing, cubic: (value: number) => value },
+    Easing: { bezier: () => (value: number) => value, out: (easing: unknown) => easing, in: (easing: unknown) => easing, inOut: (easing: unknown) => easing, cubic: (value: number) => value },
   };
 });
 jest.mock('@/hooks/useGlobalAudioPlayer', () => ({

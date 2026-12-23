@@ -220,6 +220,18 @@ Source: `src/constants/animations.ts`.
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades |
 
+| Curve | Use |
+| --- | --- |
+| `Ease.out` | Anything that enters, leaves or answers a touch |
+| `Ease.sheet` | Bottom sheets sliding in |
+| `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
+| `Ease.drift` | Particles, sparks and rings that coast to a stop |
+
+There is no ease-in. It starts slowly, which is the moment the reader is watching.
+A pressed control shrinks to `PRESS_SCALE` (0.97) on touch down.
+Content does not wait on an entrance: outside onboarding and celebrations, delays stay within `Delay`.
+The outside bar for design and motion: https://claude.ai/artifact/MgmZkPUUW3UG2BGnE1x1te
+
 `Spring` and `SpringConfig` do not overshoot. `Spring.release` returns a dragged surface to rest.
 Each caller must snap or skip the motion when the reader asks for reduced motion.
 
@@ -234,11 +246,16 @@ Source: `src/components/ui`.
 | `OptionCard` | One choice in a single-select list |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
 | `Sheet` | A bottom sheet with standard layout |
-| `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout |
+| `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |
+| `PressScale` | A touchable that gives under the finger. `Button`, `Chip` and `OptionCard` use it |
+| `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
+
+`Input` takes `invalid` for a field that failed.
+Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors.
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows and durations.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations and easing curves.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`.

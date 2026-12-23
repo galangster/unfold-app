@@ -44,7 +44,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: builder,
     FadeOut: builder,
     ReduceMotion: { System: 'system' },
-    Easing: { cubic: 'cubic', in: (e: unknown) => e, inOut: (e: unknown) => e, out: (e: unknown) => e },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', in: (e: unknown) => e, inOut: (e: unknown) => e, out: (e: unknown) => e },
   };
 });
 

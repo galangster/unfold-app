@@ -20,7 +20,6 @@ import Animated, {
   withDelay,
   FadeIn,
   FadeOut,
-  Easing,
   cancelAnimation,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -118,11 +117,11 @@ function WaveBar({
         withSequence(
           withTiming(1, {
             duration: BAR_DURATIONS[barIndex],
-            easing: Easing.inOut(Easing.sin),
+            easing: Ease.loop,
           }),
           withTiming(BAR_MIN_SCALE, {
             duration: BAR_DURATIONS[barIndex],
-            easing: Easing.inOut(Easing.sin),
+            easing: Ease.loop,
           }),
         ),
         -1,

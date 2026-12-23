@@ -7,7 +7,7 @@ import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -29,7 +29,7 @@ export function CompactStreakRow({ streakCount, onPress }: Props) {
   const freezeDots = streakCount > 0 && freezeProgress === 0 ? 7 : freezeProgress;
 
   return (
-    <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out))}>
+    <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out))}>
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         onPress={onPress}

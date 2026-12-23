@@ -23,7 +23,6 @@ import Animated, {
   FadeIn,
   SlideInDown,
   SlideOutDown,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
@@ -465,8 +464,8 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
   const scale = useSharedValue(0.6);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
-    scale.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
+    scale.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
   }, [delay, opacity, scale]);
 
   const style = useAnimatedStyle(() => ({

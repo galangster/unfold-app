@@ -7,13 +7,12 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
-  Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Narrative, Spring } from '@/constants/animations';
+import { Duration, Ease, Narrative, Spring } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { EmberSystem } from '@/components/EmberSystem';
@@ -129,14 +128,14 @@ export function CompletionCelebration({
       }
 
       // Background overlay fade in
-      overlayOpacity.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+      overlayOpacity.value = withTiming(1, { duration: Narrative.settle, easing: Ease.drift });
 
       // Title rises into view
-      titleOpacity.value = withDelay(500, withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) }));
+      titleOpacity.value = withDelay(500, withTiming(1, { duration: Narrative.settle, easing: Ease.drift }));
       titleTranslateY.value = withDelay(500, withSpring(0, Spring.gentle));
 
       // Subtitle follows
-      subtitleOpacity.value = withDelay(800, withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) }));
+      subtitleOpacity.value = withDelay(800, withTiming(1, { duration: Narrative.settle, easing: Ease.drift }));
       subtitleTranslateY.value = withDelay(800, withSpring(0, Spring.gentle));
 
       // Dismiss hint appears last

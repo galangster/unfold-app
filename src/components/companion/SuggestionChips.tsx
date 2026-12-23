@@ -17,8 +17,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  withSpring,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -29,13 +27,13 @@ import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Spring } from '@/constants/animations';
+import { Duration, Ease, PRESS_SCALE } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { SUGGESTION_CHIP_TEXT_LINE_HEIGHT } from '@/lib/companion-status-slot';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { Fixed } from '@/constants/colors';
 
-const EASE_OUT = Easing.out(Easing.cubic);
+const EASE_OUT = Ease.out;
 
 // Edge-fade bands as a fraction of the row width. Leading kept tight so the
 // 56pt companion-text alignment stays crisp; trailing carries the bezel softening.
@@ -47,8 +45,6 @@ interface Props {
   onSelect: (text: string) => void;
   visible: boolean;
 }
-
-const PRESS_SPRING = Spring.press; // critically-damped (ratio >= 1.0), no bounce
 
 function AnimatedChip({
   text,
@@ -88,10 +84,10 @@ function AnimatedChip({
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         onPressIn={() => {
-          scale.value = withSpring(0.95, PRESS_SPRING);
+          scale.value = reducedMotion ? 1 : withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, PRESS_SPRING);
+          scale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
         }}
         onPress={() => {
           Haptics.selectionAsync();

@@ -23,7 +23,6 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -47,7 +46,7 @@ import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Shadow } from '@/constants/shadows';
-import { Duration, Ease, Delay, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
@@ -105,7 +104,7 @@ const JOURNAL_SWIPE_VELOCITY = 520;
 const JOURNAL_SWIPE_MAX_TRANSLATE = 24;
 const JOURNAL_SWIPE_RESET_CONFIG = {
   duration: Duration.instant,
-  easing: Easing.out(Easing.cubic),
+  easing: Ease.out,
 };
 const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
 
@@ -140,7 +139,7 @@ function SegmentedControl({ activeSegment, onSegmentChange, fontScale }: Segment
         ? activeIndex * segmentWidth
         : withTiming(activeIndex * segmentWidth, {
             duration: Duration.normal,
-            easing: Easing.out(Easing.cubic),
+            easing: Ease.out,
           });
       prevIndex.current = activeIndex;
     }
@@ -575,7 +574,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
       pointerEvents={visible ? 'auto' : 'none'}
       style={[
         fabStyles.container,

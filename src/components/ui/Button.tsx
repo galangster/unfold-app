@@ -6,7 +6,6 @@
 
 import React, { useCallback } from 'react';
 import {
-  TouchableOpacity,
   TouchableOpacityProps,
   View,
   ActivityIndicator,
@@ -19,6 +18,7 @@ import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { logger } from '@/lib/logger';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
 import { renderIcon, DISABLED_OPACITY } from './utils';
 
@@ -213,7 +213,7 @@ export function Button({
   const visibleLabel = loading ? loadingLabel : label;
 
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       disabled={disabled || loading}
       onPress={handlePress}
@@ -275,7 +275,7 @@ export function Button({
           <View style={styles.iconRight}>{iconElement}</View>
         )}
       </View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

@@ -5,14 +5,13 @@ import Animated, {
   useAnimatedStyle,
   withDelay,
   withTiming,
-  Easing,
   cancelAnimation,
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { FontFamily, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Narrative } from '@/constants/animations';
+import { Ease, Narrative } from '@/constants/animations';
 
 // ─── Deterministic pseudo-random shuffle ─────────────────────────
 function shuffleOrder(length: number): number[] {
@@ -26,7 +25,7 @@ function shuffleOrder(length: number): number[] {
   return indices;
 }
 
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const EASE = Ease.out;
 
 // ─── Single character with fade + color transition ───────────────
 const ScatterChar = React.memo(function ScatterChar({
@@ -52,7 +51,7 @@ const ScatterChar = React.memo(function ScatterChar({
     );
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Narrative.sweep, easing: Ease.out }),
     );
 
     return () => {

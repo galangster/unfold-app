@@ -11,7 +11,6 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
-  Easing,
   useReducedMotion,
   cancelAnimation,
 } from 'react-native-reanimated';
@@ -53,7 +52,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
   useEffect(() => {
     if (streak > 0 && !reducedMotion) {
       flamePulse.value = withRepeat(
-        withTiming(1.15, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1.15, { duration: Loop.drift, easing: Ease.loop }),
         -1,
         true
       );

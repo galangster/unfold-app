@@ -1,4 +1,4 @@
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
@@ -6,6 +6,7 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 
 interface PillOption {
   value: string;
@@ -32,7 +33,7 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
   const isDisabled = disabled && !isSelected;
 
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.none}
       disabled={isDisabled}
       onPress={() => {
@@ -59,7 +60,7 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
       }}>
         {option.label}
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

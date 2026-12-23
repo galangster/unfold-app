@@ -8,7 +8,6 @@ import Animated, {
   withTiming,
   interpolate,
   clamp,
-  Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
@@ -17,7 +16,7 @@ import {
   TrashIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { NoteCard } from './NoteCard';
@@ -28,7 +27,7 @@ import { Fixed } from '@/constants/colors';
 
 const ACTION_WIDTH = 56;
 
-const EASE_OUT = Easing.out(Easing.cubic);
+const EASE_OUT = Ease.out;
 const TIMING_CONFIG = { duration: Duration.normal, easing: EASE_OUT };
 
 interface SwipeableNoteCardProps {

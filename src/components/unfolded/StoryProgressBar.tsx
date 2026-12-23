@@ -11,7 +11,7 @@ import Animated, {
   Easing,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { Duration, Narrative } from '@/constants/animations';
+import { Duration, Ease, Narrative } from '@/constants/animations';
 import { Colors, DarkColors } from '@/constants/colors';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -93,7 +93,7 @@ function ProgressFill({
     }
     if (duration === 0) {
       // Last card (no auto-advance) — fill bar immediately
-      width.value = withTiming(100, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+      width.value = withTiming(100, { duration: Narrative.settle, easing: Ease.out });
       return;
     }
 

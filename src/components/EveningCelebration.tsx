@@ -41,7 +41,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Narrative } from '@/constants/animations';
+import { Duration, Ease, Narrative } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   SKY_INTRO_MS,
@@ -117,7 +117,7 @@ function DarkExpansion({ bgColor, width, height }: { bgColor: string; width: num
   useEffect(() => {
     scale.value = withTiming(1, {
       duration: Narrative.linger,
-      easing: Easing.out(Easing.cubic),
+      easing: Ease.drift,
     });
   }, [scale]);
 
@@ -236,17 +236,17 @@ export function EveningCelebration({
       // Overlay appears
       overlayOpacity.value = withTiming(1, {
         duration: Narrative.settle,
-        easing: Easing.out(Easing.cubic),
+        easing: Ease.drift,
       });
 
       // Message text fades in after stars have populated
       textOpacity.value = withDelay(
         2400,
-        withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
+        withTiming(1, { duration: Narrative.linger, easing: Ease.drift })
       );
       textTranslateY.value = withDelay(
         2400,
-        withTiming(0, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
+        withTiming(0, { duration: Narrative.linger, easing: Ease.drift })
       );
 
       // Dismiss hint

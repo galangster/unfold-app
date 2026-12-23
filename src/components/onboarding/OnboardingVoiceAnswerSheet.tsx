@@ -16,7 +16,7 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import Animated, {FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
   requestRecordingPermissionsAsync,
@@ -58,7 +58,7 @@ import {
   buildWaveform,
   meterToLevel,
 } from '@/lib/voice-recording';
-import { Duration } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -809,8 +809,8 @@ export function OnboardingVoiceAnswerSheet({
       {modalContentVisible ? <View collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={voiceSheetStyles.modalRoot}>
         <Animated.View
           pointerEvents="none"
-          entering={FadeIn.duration(Duration.fast).easing(Easing.bezier(0.19, 1, 0.22, 1))}
-          exiting={FadeOut.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))}
+          entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
+          exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[voiceSheetStyles.backdrop, { backgroundColor: alpha(Fixed.black, isDark ? 0.46 : 0.28) }]}
         />
         <Pressable
@@ -823,11 +823,11 @@ export function OnboardingVoiceAnswerSheet({
           <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
           <Animated.View
             entering={reducedMotion
-              ? FadeIn.duration(Duration.fast).easing(Easing.bezier(0.19, 1, 0.22, 1))
-              : FadeInDown.duration(Duration.normal).easing(Easing.bezier(0.32, 0.72, 0, 1))}
+              ? FadeIn.duration(Duration.fast).easing(Ease.out)
+              : FadeInDown.duration(Duration.normal).easing(Ease.sheet)}
             exiting={reducedMotion
-              ? FadeOut.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))
-              : FadeOutDown.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))}
+              ? FadeOut.duration(Duration.fast).easing(Ease.out)
+              : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
             accessibilityViewIsModal
             style={[
               voiceSheetStyles.sheet,

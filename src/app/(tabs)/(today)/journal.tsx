@@ -43,7 +43,7 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE } from '@/constants/spacing';
-import { Duration, Ease, Spring, beat } from '@/constants/animations';
+import { Delay, Duration, Ease, Spring } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -1027,7 +1027,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   </Text>
                 </Animated.View>
 
-                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
+                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
                   <TextInput
                     ref={inputRef}
                     value={content}
@@ -1290,7 +1290,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
             {/* ===== PRAYER REQUESTS SECTION ===== */}
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
               style={{ marginTop: activeMode === 'soap' ? Spacing[8] : allQuestions.length > 0 ? 0 : Spacing[10] }}
             >
               {/* Existing prayer requests */}
@@ -1416,7 +1416,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
           {/* Bottom hint — crossfade between states */}
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
             style={[jStyles.bottomHint, clusterFrameStyle]}
           >
             <AnimatedText

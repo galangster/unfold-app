@@ -8,7 +8,7 @@ import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 
@@ -36,7 +36,7 @@ export function BentoGrid() {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       style={styles.container}
     >
       <View style={styles.row}>

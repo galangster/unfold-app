@@ -8,7 +8,6 @@ import Animated, {
   withSequence,
   withTiming,
   withDelay,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -17,6 +16,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import type { TextStyle, LayoutChangeEvent } from 'react-native';
 import { Fixed } from '@/constants/colors';
+import { Ease } from '@/constants/animations';
 
 interface ShimmerTextProps {
   text: string;
@@ -54,7 +54,7 @@ export function ShimmerText({
         withSequence(
           withTiming(textWidth, {
             duration: sweepDuration,
-            easing: Easing.inOut(Easing.ease),
+            easing: Ease.loop,
           }),
           withDelay(pauseDuration, withTiming(-shimmerWidth, { duration: 0 })),
         ),

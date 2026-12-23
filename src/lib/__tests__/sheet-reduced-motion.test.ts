@@ -17,7 +17,7 @@ describe('Sheet honors reduced motion', () => {
     expect(sheet).toContain('backdropOpacity.value = reducedMotion ? 0 : withTiming(0');
     expect(motion).toContain('if (reducedMotion || enterFrom === 0)');
     expect(motion).toContain('translateY.value = SHEET_OFFSCREEN;\n        after();');
-    expect(motion).toContain('reducedMotion ? 0 : withTiming(0, SHEET_SLIDE_IN)');
+    expect(motion).toContain('reducedMotion ? 0 : withSpring(0, { ...SHEET_RETURN');
   });
 
   it.each(['notebook/CreateFolderSheet.tsx', 'notebook/MoveFolderSheet.tsx', 'notebook/ScriptureSearchSheet.tsx'])(
