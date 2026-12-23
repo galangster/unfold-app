@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
+  AccessibilityInfo,
   View,
   TouchableOpacity,
   StyleSheet,
@@ -162,6 +163,12 @@ const REVIEWS = [
       'This is the first quiet time app where I actually WANT to come back every day. The journal prompts are so good and the companion actually asks good questions back',
   },
 ] as const;
+
+/** The one card on top, as VoiceOver reads it. The cards behind it stay silent. */
+function spokenReview(index: number): string {
+  const { name, location, quote } = REVIEWS[index];
+  return `${name}, ${location}. ${quote}`;
+}
 
 const STACK_CARD_HEIGHT = 140;
 const STACK_OFFSET_Y = -8;
@@ -751,12 +758,13 @@ function ScreenPricing({
 
   const handleCardTap = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    AccessibilityInfo.announceForAccessibility(spokenReview((activeReviewIndex + 1) % REVIEWS.length));
     dismissX.value = withTiming(-screenWidth, { duration: Duration.normal }, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
       dismissX.value = 0;
       runOnJS(advanceCard)();
     });
-  }, [activeIndex, dismissX, advanceCard, screenWidth]);
+  }, [activeIndex, activeReviewIndex, dismissX, advanceCard, screenWidth]);
 
   return (
     <ScrollView
@@ -806,6 +814,9 @@ function ScreenPricing({
         <GestureDetector gesture={swipeGesture}>
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel={spokenReview(activeReviewIndex)}
+            accessibilityValue={{ text: `${activeReviewIndex + 1} of ${REVIEWS.length}` }}
+            accessibilityHint="Shows the next reader"
             testID="paywall-review-stack"
             activeOpacity={PressOpacity.none}
             onPress={handleCardTap}
