@@ -1300,6 +1300,8 @@ function OnboardingFlow() {
   const isLastStep = currentStepIndex === STEPS.length - 1;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
+    (step?.type === 'multiSelect' && (data[step.id as keyof OnboardingData] as string[] | undefined ?? []).length === 0) ||
+    (step?.id === 'currentSituation' && !hasLifeContextAnswer(data.currentSituation)) ||
     (step?.type === 'keyPeople' && data.keyPeople.length === 0) ||
     (step?.type === 'upcomingEvent' && !data.upcomingEvent?.label?.trim() && !data.upcomingEvent?.date);
   const stepLayoutMode = getOnboardingStepLayoutMode({
@@ -1377,11 +1379,9 @@ function OnboardingFlow() {
       return !!data.selectedStudySubject;
     }
 
-    // For multiSelect inputs — at least 1 pill selected
-    if (step.type === 'multiSelect') {
-      const arr = data[step.id as keyof OnboardingData];
-      return Array.isArray(arr) && arr.length > 0;
-    }
+    // For multiSelect inputs — none of the pills may fit, so an empty answer
+    // is an answer too (its button says "Skip for now").
+    if (step.type === 'multiSelect') return true;
 
     // For text/multiline inputs
     if (step.type === 'text' || step.type === 'multiline') {
@@ -2023,6 +2023,12 @@ function OnboardingFlow() {
   };
 
   // Render input based on step type
+  /** The reader's own first-run choices, by the names they were shown. */
+  const sharedAnswers = ALL_STEPS.flatMap((s) => {
+    if (s.type !== 'multiSelect') return [];
+    const chosen = data[s.id as keyof OnboardingData] as string[] | undefined;
+    return (s.options as { value: string; label: string }[]).filter((o) => chosen?.includes(o.value)).map((o) => o.label);
+  });
   const renderInput = () => {
     if (!step) return null;
 
@@ -2829,15 +2835,18 @@ function OnboardingFlow() {
             }}
           />
           {/* Skipping leaves the answer blank: saving keeps the saved context,
-              and the follow-up questions never build on an old answer. */}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip life update" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
-            dataRef.current = { ...dataRef.current, currentSituation: '' };
-            setData((prev) => ({ ...prev, currentSituation: '' }));
-            useUnfoldStore.getState().setNewSeriesLifeDraft(null);
-            advanceToNextStep();
-          }}>
-            <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>Skip for now</Text>
-          </TouchableOpacity>
+              and the follow-up questions never build on an old answer.
+              With nothing written, the main button already says this. */}
+          {!isOptionalAndEmpty && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Skip life update" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
+              dataRef.current = { ...dataRef.current, currentSituation: '' };
+              setData((prev) => ({ ...prev, currentSituation: '' }));
+              useUnfoldStore.getState().setNewSeriesLifeDraft(null);
+              advanceToNextStep();
+            }}>
+              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
         </View>
       );
     }
@@ -3207,7 +3216,7 @@ function OnboardingFlow() {
                   <Text style={{
                     fontFamily: isActive ? FontFamily.uiMedium : FontFamily.ui,
                     fontSize: FontSize.sm,
-                    color: isActive ? colors.accent : colors.textMuted,
+                    color: isActive ? colors.accent : colors.text,
                   }}>
                     {keyPersonChipLabel(relationship, count)}
                   </Text>
@@ -3298,7 +3307,6 @@ function OnboardingFlow() {
       const setEventDate = (dateStr: string) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, date: dateStr } }));
-        setShowUpcomingDatePicker(false);
       };
 
       return (
@@ -3306,7 +3314,8 @@ function OnboardingFlow() {
           <TextInput
             value={event.label}
             onChangeText={(text) => setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, label: text } }))}
-            placeholder="A move, a due date, a court date..."
+            placeholder="What is it?"
+            accessibilityLabel="What is coming up?"
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
             cursorColor={colors.accent}
@@ -3326,7 +3335,10 @@ function OnboardingFlow() {
           />
           <CrisisHelp words={event.label} />
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['4'] }}>
+          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
+            When is it?
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['3'] }}>
             {QUICK_DATE_CHIPS.map((chip) => {
               const chipDate = resolveQuickDateChip(chip.id);
               const isSelected = event.date === chipDate;
@@ -3335,7 +3347,10 @@ function OnboardingFlow() {
                   key={chip.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
-                  onPress={() => setEventDate(chipDate)}
+                  onPress={() => {
+                    setEventDate(chipDate);
+                    setShowUpcomingDatePicker(false);
+                  }}
                   style={{
                     paddingHorizontal: Spacing['3.5'],
                     paddingVertical: Spacing['3'],
@@ -3348,7 +3363,7 @@ function OnboardingFlow() {
                   <Text style={{
                     fontFamily: isSelected ? FontFamily.uiMedium : FontFamily.ui,
                     fontSize: FontSize.sm,
-                    color: isSelected ? colors.accent : colors.textMuted,
+                    color: isSelected ? colors.accent : colors.text,
                   }}>
                     {chip.label}
                   </Text>
@@ -3393,11 +3408,21 @@ function OnboardingFlow() {
               minimumDate={new Date()}
               themeVariant="dark"
               onChange={(_, date) => {
+                // The wheel reports each turn. Closing on the first one would leave no
+                // time to choose the month and then the day.
+                if (Platform.OS !== 'ios') setShowUpcomingDatePicker(false);
                 if (date) setEventDate(formatDateOnly(date));
               }}
               style={{ marginTop: Spacing['2'] }}
             />
           )}
+
+          {/* Only a named event with a date is kept, so say what is missing. */}
+          {!!event.label.trim() !== !!event.date ? (
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted, marginTop: Spacing['4'] }}>
+              {event.date ? 'Name it too, so we know what to walk toward.' : 'Add a date too, so we can keep it in mind. An estimate is fine.'}
+            </Text>
+          ) : null}
         </View>
       );
     }
@@ -3548,6 +3573,15 @@ function OnboardingFlow() {
           />
 
           <View style={{ gap: Spacing['8'] }}>
+            {/* Their own answers come first, so there is something real to say yes to */}
+            {sharedAnswers.length > 0 ? (
+              <Animated.View entering={FadeIn.duration(Narrative.reveal)}>
+                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted }}>
+                  {`You shared: ${sharedAnswers.join(', ')}.`}
+                </Text>
+              </Animated.View>
+            ) : null}
+
             {/* Opening reflection */}
             <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(1))}>
               <Text style={{
@@ -3620,19 +3654,6 @@ function OnboardingFlow() {
               </Animated.View>
             )}
           </View>
-
-          {/* Confirmation prompt */}
-          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(8))}>
-            <Text style={{
-              fontFamily: FontFamily.bodyItalic,
-              fontSize: FontSize.sm,
-              color: colors.textMuted,
-              lineHeight: Leading[20],
-              marginTop: Spacing['8'],
-            }}>
-              Does this feel like where you are right now?
-            </Text>
-          </Animated.View>
 
           {/* CTA buttons. The confirm pair is pinned below the scroll
               (renderMirrorBackActions); this spacer lets the last line
@@ -3871,7 +3892,7 @@ function OnboardingFlow() {
     // Founder's note step: a personal letter from Nick
     if (step.type === 'founderNote') {
       return (
-        <View style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing['1'] }}>
+        <View>
           <View>
             {/* Gold accent line */}
             <Animated.View
@@ -3952,11 +3973,6 @@ function OnboardingFlow() {
               />
             </Animated.View>
           </View>
-
-          {/* Bottom Continue button */}
-          <Animated.View entering={FadeIn.delay(beat(9)).duration(Narrative.reveal)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
-            <Button size="lg" haptic={false} label="Continue" onPress={handleNext} />
-          </Animated.View>
         </View>
       );
     }
@@ -4133,57 +4149,22 @@ function OnboardingFlow() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
+        {/* The question sits with the two answers to it, not at the end of the text. */}
+        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
+          Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
+        </Text>
+        <Button
+          size="lg"
+          haptic="medium"
+          label="Yes, this feels right"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setData((prev) => ({ ...prev, mirrorBackCommitted: true }));
             // Advance immediately — the feature summary is a full-screen step
             // that replaces the entire view, so no need for input fade-out
             advanceToNextStep();
           }}
-        >
-          <View style={{
-            backgroundColor: colors.accent,
-            paddingVertical: Spacing[5],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-            shadowColor: colors.accent,
-            ...Glow.strong,
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.base,
-              color: colors.background,
-            }}>
-              Yes, this feels right
-            </Text>
-          </View>
-        </PressScale>
-
-        <PressScale activeOpacity={PressOpacity.none}
-          accessibilityRole="button"
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setShowMirrorCorrection(true);
-          }}
-        >
-          <View style={{
-            paddingVertical: Spacing['3.5'],
-            paddingHorizontal: Spacing['6'],
-            borderRadius: Radius.lg,
-            alignItems: 'center',
-          }}>
-            <Text style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.sm,
-              color: colors.textMuted,
-            }}>
-              Let me adjust something
-            </Text>
-          </View>
-        </PressScale>
+        />
+        <Button variant="ghost" size="lg" label="Let me adjust something" onPress={() => setShowMirrorCorrection(true)} />
       </View>
     </Animated.View>
   );
