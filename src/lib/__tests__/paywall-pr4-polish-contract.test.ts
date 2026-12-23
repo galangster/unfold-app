@@ -94,11 +94,10 @@ describe('#19 SAVE badge dim behavior is identical across both paywall surfaces'
   });
 });
 
-describe('#27 social proof is honest (no invented store rating on an unreleased app)', () => {
-  // App Review rejection 2026-08-28 (Guideline 2.3.1 exposure): the app has no
-  // App Store rating, so no aggregate rating, star fill, or "Trusted by
-  // thousands" claim may appear on any paywall surface. Testimonials are framed
-  // as early-reader quotes, without star rows.
+describe('#27 social proof is honest (real reviews, no hardcoded rating)', () => {
+  // App Review rejection 2026-08-28 (Guideline 2.3.1 exposure): no hardcoded
+  // aggregate rating, star fill, or "Trusted by thousands" claim may appear on
+  // any paywall surface. The quotes come from the app's own App Store page.
   it('renders no hardcoded aggregate rating or fabricated trust claims', () => {
     expect(threeStep).not.toContain('APP_STORE_RATING');
     expect(threeStep).not.toContain('Trusted by thousands');
@@ -109,8 +108,11 @@ describe('#27 social proof is honest (no invented store rating on an unreleased 
     expect(threeStep).not.toContain('rating=');
   });
 
-  it('frames the testimonial carousel as early-reader quotes', () => {
-    expect(threeStep).toContain('What early readers are saying');
+  it('quotes only App Store reviewers, and says where the quotes come from', () => {
+    expect(threeStep).toContain('What readers say on the App Store');
+    const reviews = threeStep.slice(threeStep.indexOf('const REVIEWS = ['), threeStep.indexOf('] as const;', threeStep.indexOf('const REVIEWS = [')));
+    expect([...reviews.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual(['slotplayer25..', 'AJ.22.B', 'beer.troupes']);
+    expect(reviews).not.toContain('location');
   });
 });
 
