@@ -406,13 +406,12 @@ function NoteStep({
     return () => clearTimeout(timer);
   }, []);
 
+  // The sheet gives the one vibration, and only once the check-in is saved.
   const handleSubmit = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onSubmit(note.trim());
   }, [note, onSubmit]);
 
   const handleSkip = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onSkip();
   }, [onSkip]);
 
