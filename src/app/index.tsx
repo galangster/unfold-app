@@ -73,7 +73,7 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
 
 /** Keeps drifting specks off the words in the middle and the note and buttons at the foot. */
 const WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0, y: 0.24, width: 1, height: 0.34 },
+  { x: 0, y: 0.24, width: 1, height: 0.42 },
   { x: 0, y: 0.76, width: 1, height: 0.24 },
 ];
 
