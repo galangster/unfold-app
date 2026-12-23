@@ -119,7 +119,7 @@ export default function StayScreen() {
 
   // Says what this is, for someone who comes back to a device left standing.
   const kind = day ? (
-    <Text testID="stay-kind" style={[styles.kind, { color: colors.text }]}>
+    <Text testID="stay-kind" style={[styles.kind, !panes && day.title ? styles.kindAboveTitle : null, { color: colors.text }]}>
       {`${focus === 'prayer' ? 'Prayer' : 'Passage'} for Day ${dayNumber}`}
     </Text>
   ) : null;
@@ -248,7 +248,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['10'],
   },
-  kind: { ...Typography.cardMeta, marginBottom: Spacing['1'] },
+  kind: { ...Typography.cardMeta, marginBottom: Spacing['6'] },
+  kindAboveTitle: { marginBottom: Spacing['1'] },
   label: {
     ...Typography.cardMeta,
     marginBottom: Spacing['6'],
