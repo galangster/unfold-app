@@ -235,7 +235,6 @@ export default function ShareCardScreen() {
   const handleSave = useCallback(async () => {
     if (isSaving) return;
     setIsSaving(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
