@@ -402,7 +402,7 @@ const ALL_STEPS = [
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
   { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
-  { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "If something could shift, what would you hope it would\u00A0be?", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
+  { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
   { id: 'vulnerabilityValidation', question: '', subtext: '', type: 'vulnerabilityValidation' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // MIRROR-BACK: Poetic reflection — like a book introduction
@@ -436,7 +436,7 @@ const ALL_STEPS = [
   // if generation fails or the user left currentSituation empty entirely.
   { id: 'diagnosticRound', question: '', subtext: '', type: 'diagnosticRound' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // DISCOVERY STEP 2: The longing - What would breakthrough look like?
-  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what's\u00A0different?", subtext: "If something could shift, what would you hope it\u00A0would\u00A0be?", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
+  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what's\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // UPCOMING EVENT: optional \u2014 reachable from both first-run and new-series flows
   { id: 'upcomingEvent', question: "Anything coming up that's weighing on you, or that you're counting down to?", subtext: "A move, a birth, an anniversary, a court date. We'll walk toward it with you.", type: 'upcomingEvent' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   { id: 'readingDuration', question: 'How long should each devotional be?', subtext: 'Each day is crafted to fit your rhythm.', type: 'choice' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false, hasDynamicOptions: true, options: [{ value: 5, label: '5 minutes', description: 'A quick breath' }, { value: 15, label: '15 minutes', description: 'A thoughtful pause' }, { value: 30, label: '30 minutes', description: 'A deep dive' }] },
@@ -2108,17 +2108,7 @@ function OnboardingFlow() {
       const confirmation = getPurchaseConfirmationCopy(autoTrialMode ? 'auto_trial' : 'setup');
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              advanceToNextStep();
-            }}
-            style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}
-          >
+          <View style={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
             <EmberSystem
               variant="ambient"
               direction="both"
@@ -2150,12 +2140,13 @@ function OnboardingFlow() {
                 <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.textMuted, textAlign: 'center' }}>
                   {confirmation.detail}
                 </Text>
-                <View style={{ marginTop: Spacing['6'] }}>
-                  <TapPrompt color={colors.text} />
-                </View>
               </View>
             </View>
-          </TouchableOpacity>
+            <Button size="lg" haptic={false} label="Continue" disabled={!screenReady} onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              advanceToNextStep();
+            }} />
+          </View>
         </ScrollView>
       );
     }
@@ -2731,11 +2722,6 @@ function OnboardingFlow() {
       return (
         <View style={{ flex: 1 }}>
           {/* Discovery chips — quick-select contextual answers */}
-          {isDiscoveryStep && (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.textMuted, marginBottom: Spacing['3'] }}>
-              Pick any that fit, or write your own.
-            </Text>
-          )}
           {isDiscoveryStep && (
             <View style={{
               flexDirection: 'row',
@@ -3955,10 +3941,14 @@ function OnboardingFlow() {
           />
         </Animated.View>
       )}
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+      {/* Above the gradient, which would dim the button at the foot of the page. */}
+      <SafeAreaView style={{ flex: 1, zIndex: 2 }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
-            {currentStepIndex > 0 ? (
+            {currentStepId === 'purchaseConfirmation' ? (
+              // Already paid: the page before this one is the offer.
+              <View style={{ width: 40, height: 40 }} />
+            ) : currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
