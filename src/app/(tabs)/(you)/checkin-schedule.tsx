@@ -312,8 +312,9 @@ export default function CheckInScheduleScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingVertical: Spacing['3.5'],
+                      gap: Spacing['4'],
+                      minHeight: 52,
+                      paddingVertical: Spacing['2'],
                       borderBottomWidth: i < DAYS.length - 1 ? 1 : 0,
                       borderBottomColor: colors.border,
                     }}
@@ -323,34 +324,24 @@ export default function CheckInScheduleScreen() {
                         fontFamily: FontFamily.uiMedium,
                         fontSize: FontSize.subhead,
                         color: isSkipped ? colors.textMuted : colors.text,
-                        width: 40,
+                        minWidth: 40,
                       }}
                     >
                       {day}
                     </Text>
 
                     {isSkipped ? (
-                      <TouchableOpacity
-                        activeOpacity={PressOpacity.default}
-                        onPress={() => handleToggleDaySkip(day)}
-                        // The button beside it does the same and says so.
-                        accessible={false}
+                      <Text
                         style={{
                           flex: 1,
-                          alignItems: 'center',
+                          textAlign: 'right',
+                          fontFamily: FontFamily.ui,
+                          fontSize: FontSize.subhead,
+                          color: colors.textMuted,
                         }}
                       >
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.sm,
-                            color: colors.textMuted,
-                            fontStyle: 'normal',
-                          }}
-                        >
-                          Skipped
-                        </Text>
-                      </TouchableOpacity>
+                        Off
+                      </Text>
                     ) : (
                       <TouchableOpacity
                         activeOpacity={PressOpacity.default}
@@ -365,14 +356,14 @@ export default function CheckInScheduleScreen() {
                         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                         style={{
                           flex: 1,
-                          alignItems: 'center',
+                          alignItems: 'flex-end',
                         }}
                       >
                         <Text
                           style={{
                             fontFamily: FontFamily.uiMedium,
                             fontSize: FontSize.subhead,
-                            color: activePicker === day ? colors.accent : colors.text,
+                            color: colors.accent,
                           }}
                         >
                           {formatReminderTime(dayTime)}
@@ -380,24 +371,17 @@ export default function CheckInScheduleScreen() {
                       </TouchableOpacity>
                     )}
 
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
-                      onPress={() => handleToggleDaySkip(day)}
-                      accessibilityRole="button"
-                      accessibilityLabel={isSkipped ? `${DAY_NAMES[day]}, skipped. Turn on` : `Skip ${DAY_NAMES[day]}`}
-                      hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-                      style={{ padding: Spacing[1] }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.xs,
-                          color: isSkipped ? colors.accent : colors.textMuted,
-                        }}
-                      >
-                        {isSkipped ? 'Enable' : 'Skip'}
-                      </Text>
-                    </TouchableOpacity>
+                    <Switch
+                      value={!isSkipped}
+                      onValueChange={() => handleToggleDaySkip(day)}
+                      trackColor={{ false: colors.border, true: colors.accent }}
+                      thumbColor={Fixed.white}
+                      // Web only: the ON thumb otherwise falls back to RN-web's teal.
+                      activeThumbColor={Fixed.white}
+                      accessibilityRole="switch"
+                      accessibilityLabel={DAY_NAMES[day]}
+                      accessibilityHint={isSkipped ? 'Turns this day back on' : 'Skips this day'}
+                    />
                   </View>
 
                   {activePicker === day && !isSkipped && (
