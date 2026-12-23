@@ -20,7 +20,7 @@ import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
-import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
+import { alpha, renderIcon } from './utils';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -195,8 +195,14 @@ export function Button({
     }
   };
 
-  const variantStyles = getVariantStyles();
-  const textColor = getTextColor();
+  // A button that cannot be used yet loses its color, not its words: fading the
+  // label would leave it too faint to read.
+  const unavailable = disabled && !loading;
+  const filled = variant === 'primary' || variant === 'soft' || (variant === 'destructive' && destructiveStyle === 'filled');
+  const variantStyles = unavailable && filled
+    ? { backgroundColor: colors.buttonBackground, borderWidth: 1, borderColor: colors.border }
+    : getVariantStyles();
+  const textColor = unavailable ? colors.textMuted : getTextColor();
 
   // --- Haptic feedback ---------------------------------------------------
 
@@ -218,7 +224,7 @@ export function Button({
 
   const iconElement = renderIcon(icon, {
     size: variant === 'soft' ? IconSize.sm : sizeConfig.iconSize,
-    color: variant === 'soft' ? colors.accent : textColor,
+    color: variant === 'soft' && !unavailable ? colors.accent : textColor,
   });
 
   // --- Render ------------------------------------------------------------
@@ -246,7 +252,6 @@ export function Button({
           ...variantStyles,
         },
         fullWidth && styles.fullWidth,
-        disabled && !loading && styles.disabled,
         style,
       ]}
       {...rest}
@@ -315,9 +320,6 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     alignSelf: 'stretch',
-  },
-  disabled: {
-    opacity: DISABLED_OPACITY,
   },
   iconLeft: {
     marginRight: Spacing[2], // 8px

@@ -40,6 +40,7 @@ import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -398,6 +399,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 smStyles.card,
                 sheetFrameStyle,
                 { backgroundColor: cardBg, maxHeight: sheetMaxHeight },
+                elevated('lg', isDark),
                 cardStyle,
               ]}
               accessibilityViewIsModal

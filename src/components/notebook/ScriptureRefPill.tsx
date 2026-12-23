@@ -3,14 +3,14 @@ import { Text, StyleSheet, ViewStyle } from 'react-native';
 import { BookOpenIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { FontFamily, Tracking } from '@/constants/fonts';
+import { FontSize, FontFamily, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 
 export type { ScriptureRef };
@@ -34,10 +34,10 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   const router = useRouter();
 
   const isRegular = size === 'regular';
-  const iconSize = isRegular ? 13 : 11;
-  const fontSize = isRegular ? 13 : 11;
-  const paddingH = isRegular ? 10 : 8;
-  const paddingV = isRegular ? 4 : 3;
+  const iconSize = isRegular ? IconSize.sm : IconSize.xs;
+  const fontSize = isRegular ? FontSize.footnote : FontSize.micro;
+  const paddingH = isRegular ? Spacing['2.5'] : Spacing['2'];
+  const paddingV = isRegular ? Spacing['1'] : Spacing['0.5'];
 
   const handlePress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginBottom: Spacing['2'],
   },
-  backLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.sm },
+  backLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20] },
   passage: {
     paddingTop: Spacing['4'],
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   },
   words: { fontSize: FontSize.lg, lineHeight: Leading[28] },
   referenceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  reference: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  reference: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
   remove: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   questions: { marginTop: Spacing['6'], gap: Spacing['2.5'] },
   question: {

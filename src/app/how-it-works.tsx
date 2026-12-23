@@ -103,15 +103,15 @@ function PencilWriting({ accent }: { accent: string }) {
   const TIP_OFFSET_Y = ICON_SIZE - 8;
 
   useEffect(() => {
-    fadeIn.value = withTiming(1, { duration: Narrative.settle });
+    fadeIn.value = withTiming(1, { duration: Narrative.settle, easing: Ease.out });
     progress.value = withRepeat(
       withSequence(
         withTiming(1, { duration: Narrative.hold, easing: Ease.drift }),      // write line 1
-        withTiming(1.15, { duration: Duration.normal }),                              // hop down
+        withTiming(1.15, { duration: Duration.normal, easing: Ease.loop }),                              // hop down
         withTiming(2.15, { duration: Narrative.sweep, easing: Ease.drift }),    // write line 2
-        withTiming(2.3, { duration: Duration.normal }),                               // hop down
+        withTiming(2.3, { duration: Duration.normal, easing: Ease.loop }),                               // hop down
         withTiming(3.3, { duration: Narrative.linger, easing: Ease.drift }),     // write line 3
-        withTiming(3.8, { duration: Narrative.linger }),                                        // pause before restart
+        withTiming(3.8, { duration: Narrative.linger, easing: Ease.loop }),                                        // pause before restart
       ),
       -1,
       false,
@@ -260,9 +260,9 @@ function OpenBook({ accent }: { accent: string }) {
     open.value = withRepeat(
       withSequence(
         withTiming(1, { duration: Narrative.sweep, easing: Ease.out }),
-        withTiming(1, { duration: Narrative.hold }), // hold open
+        withTiming(1, { duration: Narrative.hold, easing: Ease.loop }), // hold open
         withTiming(0, { duration: Narrative.linger, easing: Ease.drift }),
-        withTiming(0, { duration: Narrative.reveal }), // hold closed
+        withTiming(0, { duration: Narrative.reveal, easing: Ease.loop }), // hold closed
       ),
       -1,
       false,
@@ -552,7 +552,7 @@ function BeatingHeart({ accent }: { accent: string }) {
         withTiming(0.3, { duration: Duration.instant, easing: Ease.drift }),
         withTiming(0.8, { duration: Duration.fast, easing: Ease.drift }),
         withTiming(0, { duration: Duration.slow, easing: Ease.loop }),
-        withTiming(0, { duration: Narrative.reveal }), // rest
+        withTiming(0, { duration: Narrative.reveal, easing: Ease.loop }), // rest
       ),
       -1,
       false,
@@ -776,7 +776,7 @@ export function AnimatedBody({ text, color, pageKey, reducedMotion = false }: { 
   const translateY = useSharedValue(reducedMotion ? 0 : 10);
   const wordCount = text.split(' ').length;
   // Body fades in after all headline words have revealed
-  const bodyDelay = 300 + wordCount * 70 + 200;
+  const bodyDelay = beat(1) + wordCount * 70 + beat(1);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -931,8 +931,8 @@ export default function HowItWorksScreen() {
           <View style={{ flex: 1 }}>
             <Animated.View
               key={currentPage}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}
+              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
               style={StyleSheet.absoluteFill}
             >
               <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }]}>

@@ -280,7 +280,7 @@ export default function GiftsScreen() {
           {!signedIn && (
             <View style={getSettingsCardStyle(colors)}>
               <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-                <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>
+                <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22] }}>
                   Sign in with Apple to keep your gift on a new device.
                 </Text>
                 {Platform.OS === 'ios' ? (
@@ -305,7 +305,7 @@ export default function GiftsScreen() {
           {busy && (
             <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'], marginBottom: Spacing['4'] }}>
               <ActivityIndicator color={colors.accent} />
-              <Text style={{ flexShrink: 1, color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>{BUSY_COPY[busy]}</Text>
+              <Text style={{ flexShrink: 1, color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22] }}>{BUSY_COPY[busy]}</Text>
             </View>
           )}
 

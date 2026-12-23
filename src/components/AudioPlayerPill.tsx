@@ -87,15 +87,15 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     if (isPlaying) {
       dotOpacity.value = withRepeat(
         withSequence(
-          withTiming(0.4, { duration: Loop.breath }),
-          withTiming(1, { duration: Loop.breath }),
+          withTiming(0.4, { duration: Loop.breath, easing: Ease.loop }),
+          withTiming(1, { duration: Loop.breath, easing: Ease.loop }),
         ),
         -1, // infinite
         false,
       );
     } else {
       // Snap to solid when paused
-      dotOpacity.value = withTiming(1, { duration: Duration.fast });
+      dotOpacity.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
     }
   }, [isPlaying, dotOpacity]);
 
@@ -130,7 +130,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
       if (shouldSwipeAway(e.translationX, e.velocityX)) {
         runOnJS(handleDismiss)();
       } else {
-        translateX.value = withTiming(0, { duration: Duration.fast });
+        translateX.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
       }
     });
 
@@ -152,7 +152,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
   React.useEffect(() => {
     animatedBottom.value = withTiming(
       tabBarHidden ? bottomWithoutTabBar : bottomWithTabBar,
-      { duration: Duration.normal },
+      { duration: Duration.normal, easing: Ease.out },
     );
   }, [tabBarHidden, bottomWithTabBar, bottomWithoutTabBar, animatedBottom]);
 

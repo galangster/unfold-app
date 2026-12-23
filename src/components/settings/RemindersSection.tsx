@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -425,7 +425,7 @@ export function RemindersSection() {
             backgroundColor: colors.inputBackground,
           }}
         >
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.text }}>
+          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.text }}>
             You usually read around {suggestion.suggested}. Move your reminder there?
           </Text>
           <View style={{ flexDirection: 'row', columnGap: Spacing['4'], marginTop: Spacing['2'] }}>

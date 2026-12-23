@@ -10,6 +10,7 @@ import type { Bookmark } from '@/lib/store';
 const mockRouterPush = jest.fn();
 let mockBookmarks: Bookmark[] = [];
 
+jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (value: number) => value }) }));
 jest.mock('@/components/icons', () => ({
   BookmarkSimpleIcon: () => null,
   HighlighterIcon: () => null,

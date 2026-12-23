@@ -79,7 +79,7 @@ function Opening({ session }: { session: ShelfOpening }) {
     if (session.ready)
       visibility.value = withDelay(
         Delay.md,
-        withTiming(0, { duration: Duration.fast }, (done) => {
+        withTiming(0, { duration: Duration.fast, easing: Ease.out }, (done) => {
           if (done) runOnJS(finish)();
         }),
       );

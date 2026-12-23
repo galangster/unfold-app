@@ -17,7 +17,7 @@ import {
   type BookOpeningSession,
 } from '@/lib/book-opening';
 import { PAGE_CURL_SHADER } from './page-curl-shader';
-import { Delay, Duration } from '@/constants/animations';
+import { Ease, Delay, Duration } from '@/constants/animations';
 import { SERIES_BOOK_PAPER_FRACTION } from '@/lib/series-book-geometry';
 
 const effect = Skia.RuntimeEffect.Make(PAGE_CURL_SHADER);
@@ -78,13 +78,13 @@ function Opening({ session }: { session: BookOpeningSession }) {
   useEffect(() => {
     if (!hasCover || !session.readerImage) return;
     // The snapshot only ever lands while the cover is still held, so this fade hides under the board.
-    interiorFade.value = withTiming(1, { duration: reducedMotion ? 0 : BOOK_OPENING_INTERIOR_FADE_MS });
+    interiorFade.value = withTiming(1, { duration: reducedMotion ? 0 : BOOK_OPENING_INTERIOR_FADE_MS, easing: Ease.out });
     return () => cancelAnimation(interiorFade);
   }, [hasCover, interiorFade, reducedMotion, session.readerImage]);
 
   useEffect(() => {
     if (hasCover || !session.committed || !expanded) return;
-    reveal.value = withDelay(reducedMotion ? 0 : Delay.sm, withTiming(1, { duration: reducedMotion ? 0 : Duration.normal }, finished => {
+    reveal.value = withDelay(reducedMotion ? 0 : Delay.sm, withTiming(1, { duration: reducedMotion ? 0 : Duration.normal, easing: Ease.out }, finished => {
       if (finished) runOnJS(setCurlFinished)(true);
     }));
     return () => cancelAnimation(reveal);
@@ -98,7 +98,7 @@ function Opening({ session }: { session: BookOpeningSession }) {
       return;
     }
     // No snapshot arrived before the turn: fade onto the live reader instead of popping.
-    handoff.value = withTiming(0, { duration: BOOK_OPENING_HANDOFF_MS }, done => {
+    handoff.value = withTiming(0, { duration: BOOK_OPENING_HANDOFF_MS, easing: Ease.out }, done => {
       if (done) runOnJS(clearBookOpening)(id);
     });
     return () => cancelAnimation(handoff);
@@ -106,7 +106,7 @@ function Opening({ session }: { session: BookOpeningSession }) {
 
   useEffect(() => {
     if (hasCover || !curlFinished || !session.readerReady) return;
-    backgroundReveal.value = withTiming(1, { duration: reducedMotion ? 0 : Duration.fast }, done => {
+    backgroundReveal.value = withTiming(1, { duration: reducedMotion ? 0 : Duration.fast, easing: Ease.out }, done => {
       if (done) runOnJS(clearBookOpening)(id);
     });
     return () => cancelAnimation(backgroundReveal);

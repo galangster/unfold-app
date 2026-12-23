@@ -532,7 +532,7 @@ const sheetStyles = StyleSheet.create({
   },
   stateText: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.sm, lineHeight: Leading[20],
     flexShrink: 1,
   },
   previewCard: {
@@ -549,7 +549,7 @@ const sheetStyles = StyleSheet.create({
   },
   previewRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    fontSize: FontSize.footnote, lineHeight: Leading[18],
     marginTop: Spacing['2.5'],
     letterSpacing: Tracking.wide,
   },

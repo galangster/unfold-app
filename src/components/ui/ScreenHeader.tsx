@@ -18,10 +18,12 @@ type ScreenHeaderProps = {
   color?: string;
   backLabel?: string;
   backTestID?: string;
+  /** In place of a title, such as a search field. */
+  children?: React.ReactNode;
 };
 
 /** The back button and title at the top of every screen that opens from another one. */
-export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID, children }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const ink = color ?? colors.text;
   return (
@@ -36,7 +38,7 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
       >
         <CaretLeftIcon size={IconSize['2xl']} color={ink} weight="light" />
       </PressScale>
-      {title ? (
+      {children ? <View style={styles.space}>{children}</View> : title ? (
         <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
           {title}
         </Text>

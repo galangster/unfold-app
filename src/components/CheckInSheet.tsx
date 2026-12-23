@@ -65,6 +65,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -917,8 +918,8 @@ export function CheckInSheet({
                 backgroundColor: isDark
                   ? colors.backgroundElevated
                   : colors.backgroundPure,
-                borderColor: colors.border,
               },
+              elevated('sheet', isDark),
             ]}
           >
             <GestureDetector gesture={dragGesture}>
@@ -1027,8 +1028,6 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    borderWidth: 1,
-    borderBottomWidth: 0,
     overflow: 'hidden',
   },
   /* Header */

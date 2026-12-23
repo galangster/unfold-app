@@ -44,7 +44,7 @@ describe('VA-2 onboarding preference radio semantics', () => {
   it('announces an option card as a radio with its state and description', () => {
     const card = fs.readFileSync(path.join(__dirname, '../../components/ui/OptionCard.tsx'), 'utf8');
     expect(card).toContain('accessibilityRole="radio"');
-    expect(card).toContain('accessibilityState={{ checked: selected }}');
+    expect(card).toContain('accessibilityState={{ checked: selected, disabled }}');
     expect(card).toContain('`${label}, ${description}`');
     expect(card).toContain('accessibilityHint={example}');
   });

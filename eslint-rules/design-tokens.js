@@ -16,7 +16,7 @@ const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTex
 const ICON = /icon$|^(IconComponent|ActivityIndicator)$/i;
 const COLOR_VALUE = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\(.*|white|black|red|green|blue|gr[ae]y)$/i;
 
-const CSS_COLOR = /#[0-9a-f]{6}\b|\brgba?\(\s*\d/i;
+const CSS_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b|\brgba?\(\s*\d/i;
 /** Inside CSS text: a color by name or in short form, a typed space or corner, a typed time. */
 const CSS_VALUES = [
   /\b(?:color|background|border(?:-[a-z]+)*|fill|stroke):[^;$]*(?:#[0-9a-f]{3}\b|(?<![-\w])(?:white|black|gr[ae]y|red)\b)/i,
@@ -42,6 +42,7 @@ const TOKENS = {
   delay: "Delay or beat() in constants/animations",
   spring: "Spring or SpringConfig in constants/animations",
   untimed: "a duration from constants/animations: the library's own is not ours",
+  curve: "a curve from Ease in constants/animations: the library's own is not ours",
   weight: "a FontFamily: each weight is its own font",
   disabled: "DISABLED_OPACITY in components/ui/utils",
   tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
@@ -125,8 +126,19 @@ module.exports = {
       reported.add(node);
       context.report({ node, messageId: "token", data: { value: label, token: TOKENS[kind] } });
     };
+    /** `const PAD = 13` is the same number with a name on it. */
+    const named = (node) => {
+      if (node?.type !== "Identifier") return [];
+      for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+        const found = scope.set.get(node.name);
+        if (!found) continue;
+        const definition = found.defs[0];
+        return definition?.type === "Variable" && definition.parent.kind === "const" && definition.node.init?.type !== "BinaryExpression" ? literals(definition.node.init) : [];
+      }
+      return [];
+    };
     const checkKind = (kind, name, value) => {
-      for (const node of literals(value)) {
+      for (const node of [...literals(value), ...named(value)]) {
         if (isHandTyped(kind, node)) report(kind, `${name}: ${context.sourceCode.getText(node)}`, node);
       }
     };
@@ -142,6 +154,10 @@ module.exports = {
       // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
       if (name === "opacity" && value?.type === "ConditionalExpression" && DISABLED.test(context.sourceCode.getText(value.test))) {
         return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
+      }
+      if (name === "shadowOffset" && value?.type === "ObjectExpression") {
+        for (const side of value.properties) if (side.type === "Property") checkKind("shadow", name, side.value);
+        return;
       }
       const kind = kindOf(name);
       if (kind) checkKind(kind, name, value);
@@ -194,7 +210,18 @@ module.exports = {
       },
       // withTiming(1) runs for 300ms on a curve that is not ours.
       "CallExpression[callee.name='withTiming']"(node) {
-        if (!node.arguments[1]) report("untimed", context.sourceCode.getText(node), node);
+        const timing = node.arguments[1];
+        if (!timing) report("untimed", context.sourceCode.getText(node), node);
+        else if (timing.type === "ObjectExpression" && !timing.properties.some((p) => p.type !== "Property" || p.key.name === "easing")) {
+          report("curve", context.sourceCode.getText(node), node);
+        }
+      },
+      // FadeIn.duration(...) with no curve runs on the library's.
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='duration']:exit"(node) {
+        let chain = node;
+        while (chain.parent.type === "MemberExpression" && chain.parent.parent.type === "CallExpression") chain = chain.parent.parent;
+        const text = context.sourceCode.getText(chain);
+        if (/^(Fade|Slide|Zoom|LinearTransition)/.test(text) && !/\.(easing|springify)\(/.test(text)) report("curve", text, node);
       },
       // entering={FadeIn} and entering={FadeIn.easing(...)}
       "JSXAttribute[name.name=/^(entering|exiting|layout)$/]"(node) {

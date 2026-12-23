@@ -43,7 +43,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
-import { Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
+import { Hold, Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
@@ -169,7 +169,7 @@ import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { useSideRail } from '@/hooks/useSideRail';
 
 /** How long Undo stays on screen after a highlight. */
-const UNDO_TOAST_MS = 5000;
+const UNDO_TOAST_MS = Hold.undo;
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -1466,11 +1466,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             runOnJS(showBlockedForwardToast)();
           }
         }
-        translateX.value = withTiming(0, { duration: Duration.normal });
+        translateX.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
       })
       .onFinalize((_event, success) => {
         if (!success) {
-          translateX.value = withTiming(0, { duration: Duration.normal });
+          translateX.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
         }
       }),
     [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, showBlockedForwardToast]
@@ -2369,7 +2369,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'],
+                fontSize: FontSize['2xl'], lineHeight: Leading[30],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2596,7 +2596,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'],
+                fontSize: FontSize['2xl'], lineHeight: Leading[30],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2632,7 +2632,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
+                  fontSize: FontSize.xs, lineHeight: Leading[16],
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['2.5'],
@@ -3161,7 +3161,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                         <Text
                           style={{
                             fontFamily: FontFamily.ui,
-                            fontSize: FontSize.xs,
+                            fontSize: FontSize.xs, lineHeight: Leading[16],
                             color: colors.textMuted,
                             textAlign: 'center',
                             marginBottom: Spacing['4'],
@@ -3531,7 +3531,7 @@ const styles = StyleSheet.create({
   toastText: {
     color: Fixed.white,
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    fontSize: FontSize.footnote, lineHeight: Leading[18],
     textAlign: 'center',
   },
   bookmarkToastContainer: {

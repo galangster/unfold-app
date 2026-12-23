@@ -367,11 +367,11 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
     // Gold line expands
     lineWidth.value = withDelay(beat(6), withTiming(60, { duration: Narrative.linger, easing: Ease.out }));
     // Name appears
-    nameOpacity.value = withDelay(beat(8), withTiming(1, { duration: Narrative.linger }));
+    nameOpacity.value = withDelay(beat(8), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     // Date
-    dateOpacity.value = withDelay(beat(11), withTiming(1, { duration: Narrative.linger }));
+    dateOpacity.value = withDelay(beat(11), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     // Teaser
-    teaserOpacity.value = withDelay(beat(14), withTiming(1, { duration: Narrative.sweep }));
+    teaserOpacity.value = withDelay(beat(14), withTiming(1, { duration: Narrative.sweep, easing: Ease.out }));
   }, []);
 
   const titleStyle = useAnimatedStyle(() => ({
@@ -498,7 +498,7 @@ function ArchetypeCard({ data }: { data: RecapData }) {
   const revealOpacity = useSharedValue(0);
 
   useEffect(() => {
-    revealOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.linger }));
+    revealOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     revealScale.value = withDelay(
       beat(2),
       withTiming(1, { duration: Narrative.linger, easing: Ease.out }),

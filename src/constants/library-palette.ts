@@ -1,3 +1,5 @@
+import { LightColors } from '@/constants/colors';
+
 /**
  * The library's own room: a darker, warmer shelf than the rest of the app, so
  * covers read as objects on wood. Shared by the shelf, the open book and the
@@ -25,8 +27,8 @@ export const LIBRARY_PALETTE: { dark: LibraryPalette; light: LibraryPalette } = 
   },
   light: {
     ground: '#F5F0E7',
-    text: '#1C1710',
-    quiet: 'rgba(28, 23, 16, 0.68)',
+    text: LightColors.text,
+    quiet: LightColors.textMuted,
     paper: '#F5EEDF',
     ink: '#302C22',
     shelfGlow: ['#B18C483A', '#AE936431', '#F5F0E700'],

@@ -454,7 +454,7 @@ const ssStyles = StyleSheet.create({
   },
   progressLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    fontSize: FontSize.xs, lineHeight: Leading[16],
   },
   legendarySection: {
     marginTop: Spacing['4'],
@@ -466,7 +466,7 @@ const ssStyles = StyleSheet.create({
   },
   lastReadText: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    fontSize: FontSize.xs, lineHeight: Leading[16],
     marginTop: Spacing['3'],
   },
   startButton: {

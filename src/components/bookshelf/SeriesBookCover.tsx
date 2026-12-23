@@ -10,6 +10,7 @@ import { Fixed } from '@/constants/colors';
 import { Glow } from '@/constants/shadows';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { Devotional } from "@/lib/store";
+import { BOOK_SHADING } from '@/constants/palettes';
 
 export interface SeriesBookCoverProps {
   devotional: Pick<
@@ -519,19 +520,13 @@ export function SeriesBookCover({
           style={[StyleSheet.absoluteFill, { opacity: 0.19 }]}
         />
         <LinearGradient
-          colors={["#00000030", "#FFFFFF0A", "#00000008", "#00000040"]}
+          colors={BOOK_SHADING.cloth}
           locations={[0, 0.2, 0.8, 1]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.spine, { width: spineWidth }]}>
           <LinearGradient
-            colors={[
-              "#00000055",
-              "#FFFFFF42",
-              "#0000000A",
-              "#00000080",
-              "#FFFFFF0C",
-            ]}
+            colors={BOOK_SHADING.spine}
             locations={[0, 0.27, 0.65, 0.88, 1]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}

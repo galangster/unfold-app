@@ -60,7 +60,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
+import { Ease, Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -529,7 +529,7 @@ function DraggableFolderRow({
         .activateAfterLongPress(200)
         .onStart(() => {
           cumulativeSwap.current = 0;
-          rowScale.value = withTiming(1.02, { duration: Duration.instant });
+          rowScale.value = withTiming(1.02, { duration: Duration.instant, easing: Ease.out });
           runOnJS(onDragStart)();
           runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
         })
@@ -544,8 +544,8 @@ function DraggableFolderRow({
           }
         })
         .onEnd(() => {
-          dragOffsetY.value = withTiming(0, { duration: Duration.fast });
-          rowScale.value = withTiming(1, { duration: Duration.fast });
+          dragOffsetY.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
+          rowScale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
           runOnJS(onDragEnd)();
         }),
     [folder.id, onSwap, onDragStart, onDragEnd, dragOffsetY, rowScale],

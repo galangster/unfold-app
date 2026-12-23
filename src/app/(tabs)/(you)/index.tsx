@@ -17,7 +17,7 @@ import {
   CrownIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
@@ -317,7 +317,7 @@ export default function YouScreen() {
                         <Text
                           style={{
                             fontFamily: FontFamily.ui,
-                            fontSize: FontSize.footnote,
+                            fontSize: FontSize.footnote, lineHeight: Leading[18],
                             color: colors.textMuted,
                             marginTop: Spacing['0.5'],
                           }}

@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
+    fontSize: FontSize.hero, lineHeight: Leading[38],
     textAlign: 'center',
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.sm, lineHeight: Leading[20],
     textAlign: 'center',
     marginTop: Spacing['2'],
   },

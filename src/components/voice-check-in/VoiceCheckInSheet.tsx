@@ -67,7 +67,7 @@ import {
   type VoiceCheckInDraft,
 } from '@/lib/voice-check-ins';
 import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
-import { Duration } from '@/constants/animations';
+import { Ease, Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { SHEET_RETURN } from '@/components/ui/sheet-motion';
@@ -82,7 +82,7 @@ import {
   VoiceSheetHeader,
   voiceSheetStyles,
 } from '@/components/voice/VoiceSheetParts';
-import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'permission' | 'microphone' | 'recording' | 'send';
@@ -670,7 +670,7 @@ export function VoiceCheckInSheet({
   const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss, { verticalOnly: true });
 
   const renderIdle = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
       <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How’s your day going?</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
@@ -725,7 +725,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderRecording = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
       <VoiceRecordingPanel
         elapsedMs={activeDurationMs}
         waveform={waveform}
@@ -738,7 +738,7 @@ export function VoiceCheckInSheet({
 
   const renderReview = () => {
     return (
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
         <VoicePlayback
           isPlaying={isPlaying}
           playbackMs={playbackMs}
@@ -780,37 +780,26 @@ export function VoiceCheckInSheet({
 
         <View style={voiceSheetStyles.reviewActions}>
           <VoiceDiscardButton onPress={() => void discard()} colors={colors} />
-          <PressScale
-            activeOpacity={PressOpacity.default}
+          <Button
+            size="lg"
+            shape="pill"
+            label={isSending ? 'Saving…' : 'Send'}
+            icon={isSending ? <ProcessingBars active={visible && appForegrounded} color={colors.accent} /> : <CheckIcon weight="bold" />}
             disabled={isBusy}
-            accessibilityRole="button"
+            haptic={false}
             accessibilityLabel="Send voice check-in"
             accessibilityState={{ disabled: isBusy, busy: isSending }}
             accessibilityHint={demoMode ? 'Simulates a saved check-in' : 'Uploads the recording for transcription'}
             onPress={() => void sendCheckIn()}
-            style={[styles.sendButton, {
-              backgroundColor: isSending ? colors.backgroundElevated : colors.accent,
-              borderWidth: 1,
-              borderColor: isSending ? alpha(colors.accent, 0.25) : colors.accent,
-            }]}
-          >
-            {isSending ? (
-              <ProcessingBars
-                active={visible && appForegrounded}
-                color={colors.accent}
-              />
-            ) : (
-              <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />
-            )}
-            <Text style={[styles.sendButtonText, { color: isSending ? colors.text : colors.background }]}>{isSending ? 'Saving…' : 'Send'}</Text>
-          </PressScale>
+            style={styles.sendButton}
+          />
         </View>
       </Animated.View>
     );
   };
 
   const renderSaved = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
       <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.success, 0.12), borderColor: alpha(colors.success, 0.24) }]}>
         <DrawnCheck
           visible
@@ -882,7 +871,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderError = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
       <VoiceErrorPanel
         title={errorKind === 'permission'
           ? 'Microphone access is off'
@@ -915,7 +904,7 @@ export function VoiceCheckInSheet({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
+            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
             style={[
@@ -927,7 +916,7 @@ export function VoiceCheckInSheet({
                 alignSelf: 'center',
                 maxHeight: windowHeight * 0.84,
                 backgroundColor: colors.backgroundElevated,
-                borderColor: colors.borderStrong,
+                ...elevated('sheet', isDark),
                 paddingBottom: Math.max(insets.bottom, Spacing['3']),
               },
             ]}
@@ -982,14 +971,5 @@ const styles = StyleSheet.create({
   transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
   transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  sendButton: {
-    flex: 1,
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  sendButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  sendButton: { flex: 1 },
 });

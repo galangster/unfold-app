@@ -16,7 +16,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Delay, Narrative, beat } from '@/constants/animations';
+import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { submitGenerationJob, pollJobStatus, retryJob, recoverCompletedGenerationResult, buildInitialArcUserContext } from '@/lib/generation-api';
@@ -1240,7 +1240,7 @@ export default function GeneratingScreen() {
         {landedRevealId && <RevealBackdrop variant="prism" />}
         <SafeAreaView style={{ flex: 1, justifyContent: 'space-between' }} edges={['top', 'bottom']}>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: Spacing['8'] }}>
-            <Animated.View entering={entering(FadeIn.duration(Narrative.reveal).delay(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
+            <Animated.View entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
               <Text
                 style={{
                   ...Typography.cardMeta,
@@ -1252,7 +1252,7 @@ export default function GeneratingScreen() {
               </Text>
             </Animated.View>
 
-            <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).delay(beat(2)))}>
+            <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).easing(Ease.out).delay(beat(2)))}>
               <Text
                 accessibilityRole="header"
                 style={{
@@ -1270,7 +1270,7 @@ export default function GeneratingScreen() {
 
             {/* Decorative accent line */}
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(4)))}
+              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(4)))}
               style={{
                 width: 40,
                 height: 2,
@@ -1282,7 +1282,7 @@ export default function GeneratingScreen() {
             />
 
             <AnimatedText
-              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(5)))}
+              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(5)))}
               style={{
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.base,
@@ -1337,7 +1337,7 @@ export default function GeneratingScreen() {
             {isReconnecting ? (
               <AnimatedText
                 key="reconnecting"
-                entering={entering(FadeIn.duration(Narrative.reveal))}
+                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
@@ -1350,11 +1350,11 @@ export default function GeneratingScreen() {
             ) : showLongRunning ? (
               <AnimatedText
                 key="long-running"
-                entering={entering(FadeIn.duration(Narrative.reveal))}
+                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
                 accessibilityLiveRegion="polite"
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: FontSize.body,
+                  fontSize: FontSize.body, lineHeight: Leading[28],
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1364,11 +1364,11 @@ export default function GeneratingScreen() {
             ) : (
               <AnimatedText
                 key={messageIndex}
-                entering={entering(FadeIn.duration(Narrative.reveal))}
-                exiting={exiting(FadeOut.duration(Duration.slow))}
+                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out))}
+                exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
-                  fontSize: FontSize.body,
+                  fontSize: FontSize.body, lineHeight: Leading[28],
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1389,7 +1389,7 @@ export default function GeneratingScreen() {
               emitted as a bare text node inside this View. */}
           {currentSeriesTitle ? (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.linger))}
+              entering={entering(FadeIn.duration(Narrative.linger).easing(Ease.out))}
               style={{ width: '100%', maxWidth: 420, alignItems: 'center', marginBottom: Spacing['3'] }}
             >
               <Text
@@ -1411,7 +1411,7 @@ export default function GeneratingScreen() {
           {/* The exit stays above notification updates so its position is stable. */}
           {isGenerating && !isComplete && (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(6)))}
+              entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(6)))}
               style={genStyles.waitingActions}
             >
               <Button
@@ -1431,7 +1431,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'prompt' && (
                 <Animated.View
-                  entering={entering(FadeIn.duration(Duration.normal))}
+                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
                   style={genStyles.notificationPrompt}
                 >
                   {/* Keep the notification prompt unboxed. */}
@@ -1470,7 +1470,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'pending' && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)))}
+                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(2)))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.pending}
                   icon={<ActivityIndicator size="small" color={colors.textMuted} />}
@@ -1479,7 +1479,7 @@ export default function GeneratingScreen() {
 
               {notifyControl === 'denied' && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal))}
+                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.denied}
                   gap={Spacing['1']}
@@ -1500,7 +1500,7 @@ export default function GeneratingScreen() {
 
               {(notifyControl === 'registration-failed' || notifyControl === 'registration-unavailable') && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal))}
+                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY[notifyControl]}
                 />
@@ -1509,7 +1509,7 @@ export default function GeneratingScreen() {
               {/* An accepted job says the promise in its exit copy, a long series on the wait line. */}
               {notifyPromise === 'exit' && !pendingJobId && (
                 <NotifyNote
-                  entering={entering(FadeIn.duration(Duration.normal))}
+                  entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}
                   colors={colors}
                   text="We’ll notify you when your first devotional is ready."
                 />
@@ -1537,7 +1537,7 @@ export default function GeneratingScreen() {
           {/* Shows after a delay to give users a taste of the devotional format */}
           {showSamplePreview && !isComplete && isGenerating && (
             <Animated.View
-              entering={entering(FadeIn.duration(Narrative.linger))}
+              entering={entering(FadeIn.duration(Narrative.linger).easing(Ease.out))}
               style={{
                 marginTop: Spacing['10'],
                 width: '100%',
@@ -1666,7 +1666,7 @@ export default function GeneratingScreen() {
 
               {/* Reassurance note below card */}
               <AnimatedText
-                entering={entering(FadeIn.duration(Narrative.reveal).delay(beat(2)))}
+                entering={entering(FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(2)))}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.footnote,

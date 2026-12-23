@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
+import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
 
@@ -39,7 +39,7 @@ interface TypewriterTextProps {
 
 const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], letterSpacing: Tracking.snug };
 
-const COLOR_FADE_DELAY_MS = 50;
+const COLOR_FADE_DELAY_MS = Delay.xs;
 const COLOR_FADE_MS = Narrative.reveal;
 /** The entrance ends with its delayed color fade. */
 const ENTRANCE_SETTLE_MS = COLOR_FADE_DELAY_MS + COLOR_FADE_MS;

@@ -40,7 +40,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Narrative, beat } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -257,10 +257,10 @@ export function EveningCelebration({
       // Dismiss hint
       hintOpacity.value = withDelay(
         beat(18),
-        withTiming(1, { duration: Narrative.reveal })
+        withTiming(1, { duration: Narrative.reveal, easing: Ease.out })
       );
     } else {
-      overlayOpacity.value = withTiming(0, { duration: Duration.slow });
+      overlayOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
       textOpacity.value = 0;
       textTranslateY.value = 10;
       hintOpacity.value = 0;
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize['2xl'],
+    fontSize: FontSize['2xl'], lineHeight: Leading[32],
     textAlign: 'center',
     letterSpacing: Tracking.tight,
   },

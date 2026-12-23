@@ -4,6 +4,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { SavedSegment } from '../SavedSegment';
 
 const mockNavigate = jest.fn();
+jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (value: number) => value }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), navigate: mockNavigate }) }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },

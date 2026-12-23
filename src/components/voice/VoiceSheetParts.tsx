@@ -21,7 +21,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
-import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -148,18 +147,18 @@ export function VoiceRecordingPanel({
           />
         ))}
       </View>
-      <PressScale
-        activeOpacity={PressOpacity.default}
+      <Button
+        size="lg"
+        shape="pill"
+        label="Stop & review"
+        icon={<StopCircleIcon weight="fill" />}
         disabled={isBusy}
+        haptic={false}
         onPress={onStop}
-        accessibilityRole="button"
         accessibilityLabel="Stop and review recording"
         accessibilityHint="Stops recording and opens playback review"
-        style={[voiceSheetStyles.stopButton, { backgroundColor: colors.text, opacity: isBusy ? 0.55 : 1 }]}
-      >
-        <StopCircleIcon size={IconSize.xl} color={colors.background} weight="fill" />
-        <Text style={[voiceSheetStyles.stopButtonText, { color: colors.background }]}>Stop & review</Text>
-      </PressScale>
+        style={voiceSheetStyles.stopButton}
+      />
     </>
   );
 }
@@ -302,7 +301,6 @@ export const voiceSheetStyles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing['6'],
     overflow: 'hidden',
   },
@@ -356,16 +354,7 @@ export const voiceSheetStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   primaryButton: { marginTop: Spacing[1] },
-  stopButton: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  stopButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  stopButton: { width: '100%' },
   playbackCard: {
     width: '100%',
     minHeight: 68,

@@ -64,7 +64,7 @@ import {
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
 import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
-import { SpringConfig, Duration } from '@/constants/animations';
+import { Hold, SpringConfig, Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -78,7 +78,7 @@ const EDGE_WIDTH = 36;
 const ACTIVE_OFFSET_X = 5;
 const FAIL_OFFSET_Y = 15;
 /** As long as the journal's undo. */
-const UNDO_MS = 5000;
+const UNDO_MS = Hold.undo;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -1077,7 +1077,7 @@ const styles = StyleSheet.create({
   emptyAction: { marginTop: Spacing['3'] },
   emptyText: {
     fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.sm, lineHeight: Leading[20],
     textAlign: 'center',
   },
 });

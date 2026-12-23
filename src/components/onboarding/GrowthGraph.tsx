@@ -122,7 +122,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
     // Line reveals over 6000ms — slow, deliberate, let it breathe
     clipProgress.value = withDelay(animationDelay, withTiming(1, { duration: Narrative.trace, easing: Ease.loop }));
     // Gradient fill fades in after line completes
-    fillOpacity.value = withDelay(animationDelay + Narrative.trace, withTiming(0.15, { duration: Narrative.linger }));
+    fillOpacity.value = withDelay(animationDelay + Narrative.trace, withTiming(0.15, { duration: Narrative.linger, easing: Ease.out }));
     // Dot pulse — blink continuously
     if (!reducedMotion) {
       dotPulse.value = withDelay(animationDelay, withRepeat(

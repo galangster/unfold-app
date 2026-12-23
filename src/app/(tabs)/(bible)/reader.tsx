@@ -251,7 +251,7 @@ const VerseItem = React.memo(function VerseItem({
       if (reducedMotion) {
         // Skip the fade choreography — jump to the flash color, then clear after the hold.
         flashOpacity.value = 1;
-        flashOpacity.value = withDelay(ANIM.flashHold, withTiming(0, { duration: 0 }));
+        flashOpacity.value = withDelay(ANIM.flashHold, withTiming(0, { duration: 0, easing: Ease.out }));
         return;
       }
       // Fast fade in (200ms), then after holding, fade out over 600ms
@@ -282,7 +282,7 @@ const VerseItem = React.memo(function VerseItem({
       .maxDistance(VERSE_TAP_MAX_DISTANCE)
       .onBegin(() => {
         'worklet';
-        pressOpacity.value = withTiming(0.8, { duration: Duration.instant });
+        pressOpacity.value = withTiming(0.8, { duration: Duration.instant, easing: Ease.out });
       })
       .onEnd(() => {
         'worklet';
@@ -290,7 +290,7 @@ const VerseItem = React.memo(function VerseItem({
       })
       .onFinalize(() => {
         'worklet';
-        pressOpacity.value = withTiming(1, { duration: Duration.instant });
+        pressOpacity.value = withTiming(1, { duration: Duration.instant, easing: Ease.out });
       }),
     [onPress, pressOpacity, verseNum],
   );

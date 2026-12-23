@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { performFullLocalReset } from '@/lib/full-reset';
@@ -167,7 +167,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: FontSize.subhead,
+                  fontSize: FontSize.subhead, lineHeight: Leading[22],
                   color: colors.error,
                   marginLeft: Spacing['3'],
                   flex: 1,

@@ -438,7 +438,7 @@ function ScreenProductInAction({
     opacity: posterOpacity.value,
   }));
   const handleFirstFrame = useCallback(() => {
-    posterOpacity.value = withTiming(0, { duration: Duration.normal });
+    posterOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
   }, [posterOpacity]);
 
   // Deferred VideoView mount. VideoView is a heavy native view —
@@ -751,7 +751,7 @@ function ScreenPricing({
       if (Math.abs(e.translationX) > Math.abs(SWIPE_THRESHOLD)) {
         // Dismiss: animate card off in the direction of swipe
         const direction = e.translationX < 0 ? -1 : 1;
-        dismissX.value = withTiming(direction * screenWidth, { duration: Duration.normal }, () => {
+        dismissX.value = withTiming(direction * screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
           activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
           dismissX.value = 0;
           runOnJS(advanceCard)();
@@ -765,7 +765,7 @@ function ScreenPricing({
   const handleCardTap = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     AccessibilityInfo.announceForAccessibility(spokenReview((activeReviewIndex + 1) % REVIEWS.length));
-    dismissX.value = withTiming(-screenWidth, { duration: Duration.normal }, () => {
+    dismissX.value = withTiming(-screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
       dismissX.value = 0;
       runOnJS(advanceCard)();
@@ -1183,7 +1183,7 @@ function BottomCTA({
           <Text
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: FontSize.sm,
+              fontSize: FontSize.sm, lineHeight: Leading[20],
               color: colors.textMuted,
               textAlign: 'center',
             }}

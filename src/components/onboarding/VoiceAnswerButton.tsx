@@ -10,7 +10,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Narrative, beat } from '@/constants/animations';
+import { Ease, Narrative, beat } from '@/constants/animations';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 
 export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer' }: { colors: ColorTheme; onPress: () => void; label?: string }) {
@@ -25,7 +25,7 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
     // Two quiet sweeps draw attention to this optional input, then leave the reader alone.
     shine.value = withDelay(beat(3), withSequence(
       withTiming(1, { duration: Narrative.sweep, easing: Easing.linear }),
-      withDelay(beat(21), withTiming(0, { duration: 0 })),
+      withDelay(beat(21), withTiming(0, { duration: 0, easing: Ease.out })),
       withTiming(1, { duration: Narrative.sweep, easing: Easing.linear }),
     ));
     return () => cancelAnimation(shine);

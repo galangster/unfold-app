@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { Delay, Duration, Loop, Narrative } from '@/constants/animations';
+import { Delay, Duration, Hold, Loop, Narrative } from '@/constants/animations';
 import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -84,7 +84,7 @@ describe('DESIGN.md tells the truth about the tokens', () => {
   });
 
   it('lists every duration', () => {
-    for (const [name, scale] of Object.entries({ Duration, Narrative, Loop, Delay })) {
+    for (const [name, scale] of Object.entries({ Duration, Narrative, Hold, Loop, Delay })) {
       const steps = Object.entries(scale).map(([step, value]) => `${step} ${value}`).join(', ');
       expect(doc).toContain(`| \`${name}\` | ${steps} |`);
     }

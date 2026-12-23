@@ -217,7 +217,7 @@ describe('CompanionDrawer docked mode', () => {
     expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(1);
     act(() => {
       tree.root
-        .findAll((node: any) => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === 'Encouraging' && node.props.onPress)[0]
+        .findAll((node: any) => node.props.accessibilityRole === 'radio' && String(node.props.accessibilityLabel).startsWith('Encouraging,') && node.props.onPress)[0]
         .props.onPress();
     });
     expect(useUnfoldStore.getState().user?.companionPersonality).toBe('encouraging');

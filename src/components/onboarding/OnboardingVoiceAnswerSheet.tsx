@@ -29,7 +29,6 @@ import {
 } from 'expo-audio';
 
 import { CheckIcon, MicrophoneIcon } from '@/components/icons';
-import { alpha } from '@/components/ui';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -75,6 +74,7 @@ import {
   VoiceSheetHeader,
   voiceSheetStyles,
 } from '@/components/voice/VoiceSheetParts';
+import { elevated } from '@/constants/shadows';
 
 export type OnboardingVoiceAnswerPhase =
   | 'idle'
@@ -853,7 +853,7 @@ export function OnboardingVoiceAnswerSheet({
                 alignSelf: 'center',
                 maxHeight: windowHeight * 0.84,
                 backgroundColor: colors.backgroundElevated,
-                borderColor: colors.borderStrong,
+                ...elevated('sheet', isDark),
                 paddingBottom: Math.max(insets.bottom, Spacing['3']),
               },
             ]}

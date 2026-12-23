@@ -37,7 +37,7 @@ import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Spring } from '@/constants/animations';
+import { Ease, Duration, Spring } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { SHEET_HANDLE, sheetHandleIndicatorStyle } from '@/components/ui/SheetHandle';
@@ -136,7 +136,7 @@ const ScrubberSection = memo(function ScrubberSection() {
         },
       ],
       opacity: withTiming(isScrubbing.value ? 1 : 0, {
-        duration: Duration.fast,
+        duration: Duration.fast, easing: Ease.out,
       }),
     };
   });
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   seriesText: {
     flexShrink: 1,
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    fontSize: FontSize.xs, lineHeight: Leading[16],
   },
   preparingRow: {
     flexDirection: 'row',

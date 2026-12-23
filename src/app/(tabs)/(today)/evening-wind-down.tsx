@@ -448,7 +448,7 @@ export default function EveningWindDownScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.bodyItalic,
-                fontSize: FontSize.subhead,
+                fontSize: FontSize.subhead, lineHeight: Leading[22],
                 color: colors.textMuted,
                 textAlign: 'center',
               }}
@@ -535,7 +535,7 @@ export default function EveningWindDownScreen() {
                 <Text
                   style={{
                     fontFamily: FontFamily.bodyItalic,
-                    fontSize: FontSize.sm,
+                    fontSize: FontSize.sm, lineHeight: Leading[20],
                     color: colors.textMuted,
                     marginTop: Spacing['4'],
                   }}

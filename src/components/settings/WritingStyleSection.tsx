@@ -12,7 +12,7 @@ import {
   CaretDownIcon,
 } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { Leading, FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -24,7 +24,7 @@ import {
   LifeStage,
 } from '@/lib/store';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { PressScale } from '@/components/ui/PressScale';
+import { OptionCard } from '@/components/ui/OptionCard';
 
 const TONE_OPTIONS: { value: WritingTone; label: string; description: string }[] = [
   { value: 'warm', label: 'Like a friend', description: 'Gentle, encouraging, and personal' },
@@ -67,6 +67,7 @@ export function WritingStyleSection() {
         style={{
           fontFamily: FontFamily.ui,
           fontSize: FontSize.xs,
+          lineHeight: Leading[16],
           color: colors.textMuted,
           marginBottom: Spacing['3'],
         }}
@@ -108,7 +109,7 @@ export function WritingStyleSection() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Tone
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {TONE_OPTIONS.find((o) => o.value === user?.writingStyle?.tone)?.label ?? 'Like a friend'}
             </Text>
           </View>
@@ -121,17 +122,16 @@ export function WritingStyleSection() {
         </TouchableOpacity>
 
         {expandedPreference === 'tone' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ padding: Spacing['2'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
             {TONE_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.tone === option.value;
               return (
-                <PressScale activeOpacity={PressOpacity.default}
+                <OptionCard
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  accessibilityState={{ selected: isSelected }}
+                  label={option.label}
+                  description={option.description}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     updateUser({
                       writingStyle: {
                         ...user?.writingStyle,
@@ -141,38 +141,7 @@ export function WritingStyleSection() {
                       },
                     });
                   }}
-                  style={{
-                    backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
-                    paddingVertical: Spacing['3'],
-                    paddingHorizontal: Spacing['3'],
-                    borderRadius: Radius.chip,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: Spacing['1'],
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
-                      {option.label}
-                    </Text>
-                    <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-                      {option.description}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 20, height: 20, borderRadius: Radius.full,
-                      borderWidth: 2,
-                      borderColor: isSelected ? colors.text : colors.border,
-                      backgroundColor: isSelected ? colors.text : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}
-                  >
-                    {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
-                    )}
-                  </View>
-                </PressScale>
+                />
               );
             })}
           </Animated.View>
@@ -208,7 +177,7 @@ export function WritingStyleSection() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Depth
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {DEPTH_OPTIONS.find((o) => o.value === user?.writingStyle?.depth)?.label ?? 'A good balance'}
             </Text>
           </View>
@@ -221,17 +190,16 @@ export function WritingStyleSection() {
         </TouchableOpacity>
 
         {expandedPreference === 'depth' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ padding: Spacing['2'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
             {DEPTH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.depth === option.value;
               return (
-                <PressScale activeOpacity={PressOpacity.default}
+                <OptionCard
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  accessibilityState={{ selected: isSelected }}
+                  label={option.label}
+                  description={option.description}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     updateUser({
                       writingStyle: {
                         ...user?.writingStyle,
@@ -241,38 +209,7 @@ export function WritingStyleSection() {
                       },
                     });
                   }}
-                  style={{
-                    backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
-                    paddingVertical: Spacing['3'],
-                    paddingHorizontal: Spacing['3'],
-                    borderRadius: Radius.chip,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: Spacing['1'],
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
-                      {option.label}
-                    </Text>
-                    <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-                      {option.description}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 20, height: 20, borderRadius: Radius.full,
-                      borderWidth: 2,
-                      borderColor: isSelected ? colors.text : colors.border,
-                      backgroundColor: isSelected ? colors.text : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}
-                  >
-                    {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
-                    )}
-                  </View>
-                </PressScale>
+                />
               );
             })}
           </Animated.View>
@@ -308,7 +245,7 @@ export function WritingStyleSection() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Faith background
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {FAITH_OPTIONS.find((o) => o.value === user?.writingStyle?.faithBackground)?.label ?? "I'm growing"}
             </Text>
           </View>
@@ -321,17 +258,16 @@ export function WritingStyleSection() {
         </TouchableOpacity>
 
         {expandedPreference === 'faith' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ padding: Spacing['2'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
             {FAITH_OPTIONS.map((option) => {
               const isSelected = user?.writingStyle?.faithBackground === option.value;
               return (
-                <PressScale activeOpacity={PressOpacity.default}
+                <OptionCard
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  accessibilityState={{ selected: isSelected }}
+                  label={option.label}
+                  description={option.description}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     updateUser({
                       writingStyle: {
                         ...user?.writingStyle,
@@ -341,38 +277,7 @@ export function WritingStyleSection() {
                       },
                     });
                   }}
-                  style={{
-                    backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
-                    paddingVertical: Spacing['3'],
-                    paddingHorizontal: Spacing['3'],
-                    borderRadius: Radius.chip,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: Spacing['1'],
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
-                      {option.label}
-                    </Text>
-                    <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-                      {option.description}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 20, height: 20, borderRadius: Radius.full,
-                      borderWidth: 2,
-                      borderColor: isSelected ? colors.text : colors.border,
-                      backgroundColor: isSelected ? colors.text : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}
-                  >
-                    {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
-                    )}
-                  </View>
-                </PressScale>
+                />
               );
             })}
           </Animated.View>
@@ -406,7 +311,7 @@ export function WritingStyleSection() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Life stage
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {LIFE_STAGE_OPTIONS.find((o) => o.value === user?.writingStyle?.lifeStage)?.label ?? "I'm building my life"}
             </Text>
           </View>
@@ -419,17 +324,16 @@ export function WritingStyleSection() {
         </TouchableOpacity>
 
         {expandedPreference === 'lifeStage' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ padding: Spacing['2'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} accessibilityRole="radiogroup" style={{ padding: Spacing['3'], gap: Spacing['2'] }}>
             {LIFE_STAGE_OPTIONS.map((option) => {
               const isSelected = (user?.writingStyle?.lifeStage ?? 'building') === option.value;
               return (
-                <PressScale activeOpacity={PressOpacity.default}
+                <OptionCard
                   key={option.value}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  accessibilityState={{ selected: isSelected }}
+                  label={option.label}
+                  description={option.description}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     updateUser({
                       writingStyle: {
                         ...user?.writingStyle,
@@ -440,38 +344,7 @@ export function WritingStyleSection() {
                       },
                     });
                   }}
-                  style={{
-                    backgroundColor: isSelected ? colors.buttonBackgroundPressed : 'transparent',
-                    paddingVertical: Spacing['3'],
-                    paddingHorizontal: Spacing['3'],
-                    borderRadius: Radius.chip,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: Spacing['1'],
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.text }}>
-                      {option.label}
-                    </Text>
-                    <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-                      {option.description}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 20, height: 20, borderRadius: Radius.full,
-                      borderWidth: 2,
-                      borderColor: isSelected ? colors.text : colors.border,
-                      backgroundColor: isSelected ? colors.text : 'transparent',
-                      justifyContent: 'center', alignItems: 'center',
-                    }}
-                  >
-                    {isSelected && (
-                      <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: colors.background }} />
-                    )}
-                  </View>
-                </PressScale>
+                />
               );
             })}
           </Animated.View>

@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   },
   errorDetail: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    fontSize: FontSize.xs, lineHeight: Leading[16],
     textAlign: 'center',
     marginTop: Spacing['2'],
     paddingHorizontal: Spacing['4'],

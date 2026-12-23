@@ -56,7 +56,7 @@ export function ShimmerText({
             duration: sweepDuration,
             easing: Ease.loop,
           }),
-          withDelay(pauseDuration, withTiming(-shimmerWidth, { duration: 0 })),
+          withDelay(pauseDuration, withTiming(-shimmerWidth, { duration: 0, easing: Ease.loop })),
         ),
         -1,
         false,

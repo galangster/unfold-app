@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CompanionPersonalityOptions } from '@/components/companion/CompanionPersonalityOptions';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -24,5 +24,5 @@ export function CompanionPersonalitySection() {
 }
 
 const styles = StyleSheet.create({
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginBottom: Spacing['3'] },
+  description: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], marginBottom: Spacing['3'] },
 });

@@ -38,6 +38,7 @@ import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { elevated } from '@/constants/shadows';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -86,7 +87,7 @@ export function FeatureAnnouncement({
   onClose: () => void;
   onTry: (songId: typeof MUSIC_ANNOUNCEMENT.songId) => boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -315,6 +316,7 @@ export function FeatureAnnouncement({
               paddingBottom: Math.max(insets.bottom, 20),
               maxHeight: height - insets.top - 16,
             },
+            elevated('sheet', isDark),
           ]}
         >
           <GestureDetector gesture={dragGesture}>

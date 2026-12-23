@@ -344,8 +344,9 @@ export default function BibleHomeScreen() {
             onValueChange={handleViewChange}
             appearance={isDark ? 'dark' : 'light'}
             tintColor={colors.accent}
-            fontStyle={{ fontSize: segmentedMetrics.fontSize, color: colors.text }}
+            fontStyle={{ fontFamily: FontFamily.uiMedium, fontSize: segmentedMetrics.fontSize, color: colors.text }}
             activeFontStyle={{
+              fontFamily: FontFamily.uiSemiBold,
               fontSize: segmentedMetrics.fontSize,
               color: contrastInk(colors.accent),
             }}
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
   },
   continueRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
+    fontSize: FontSize.subhead, lineHeight: Leading[22],
   },
   sectionHeader: {
     ...Typography.sectionHeader,
