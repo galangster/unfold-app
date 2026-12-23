@@ -29,7 +29,8 @@ describe('PR4 onboarding de-slop', () => {
       // The shared Button's primary variant owns the fill, ink and role.
       expect(advanceControl).toContain('<Button');
       expect(advanceControl).toContain('size="lg"');
-      expect(advanceControl).toContain("variant={isOptionalAndEmpty ? 'secondary' : 'primary'}");
+      expect(advanceControl).toContain("variant={isOptionalAndEmpty ? 'ghost' : 'primary'}");
+      expect(advanceControl).toContain('quiet={isOptionalAndEmpty}');
       expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
       // It must still be one control that says Continue / Create.
       expect(advanceControl).toContain("isLastStep ? 'Create' : 'Continue'}");

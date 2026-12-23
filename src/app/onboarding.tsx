@@ -4436,7 +4436,8 @@ function OnboardingFlow() {
                   <Animated.View entering={FadeIn.duration(Duration.fast)}>
                     <Button
                       size="lg"
-                      variant={isOptionalAndEmpty ? 'secondary' : 'primary'}
+                      variant={isOptionalAndEmpty ? 'ghost' : 'primary'}
+                      quiet={isOptionalAndEmpty}
                       haptic={false}
                       label={isOptionalAndEmpty ? 'Skip for now' : isLastStep ? 'Create' : 'Continue'}
                       onPress={handleNext}
