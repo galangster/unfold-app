@@ -54,7 +54,7 @@ jest.mock('@/lib/theme', () => ({
 jest.mock('@/components/ui/Sheet', () => {
   const { View } = require('react-native');
   return {
-    Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? <View>{children}</View> : null),
+    Sheet: ({ visible, children, footer }: { visible: boolean; children: React.ReactNode; footer?: React.ReactNode }) => (visible ? <View>{children}{footer}</View> : null),
   };
 });
 
