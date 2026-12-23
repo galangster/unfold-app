@@ -299,7 +299,7 @@ describe('journal screens with a sync-restored entry', () => {
       const original = scroll.findAllByType(NativeText);
       const copy = original.map((node) => node.props.children);
       expect(copy).toEqual(expect.arrayContaining([
-        'Test Series', 'Day 1', expect.stringMatching(/^Day 1 ·/), SERVER_FREEWRITE_ROW.data.content,
+        'Day 1', 'Day 1 · Test Series · Psalm 23', SERVER_FREEWRITE_ROW.data.content,
         'What stood out?', 'A quiet moment.', 'Observation', 'A detail.', 'A prayer.', expect.stringMatching(/^Answered /),
       ]));
       let previous = original;
