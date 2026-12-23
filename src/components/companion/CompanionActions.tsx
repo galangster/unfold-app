@@ -1,5 +1,6 @@
 /**
- * CompanionActions — post-response action row.
+ * CompanionActions — the action row under a reply, or under the reader's own
+ * message once they hold it.
  * Copy and native iOS share only.
  * Staggered 80ms fade-in per Storyboard D.
  */
@@ -27,6 +28,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
+import { USER_BUBBLE_INSET } from './UserMessageBubble';
 
 const HIT = 44;
 const ICON = 18;
@@ -35,6 +37,8 @@ const ICON_SWAP_SPRING = SpringConfig.standard;
 
 interface Props {
   content: string;
+  /** The reader wrote it: the row sits under their bubble and says so. */
+  own?: boolean;
   motionActive?: boolean;
   reducedMotion?: boolean;
 }
@@ -185,6 +189,7 @@ function ActionButton({
 
 export function CompanionActions({
   content,
+  own = false,
   motionActive = true,
   reducedMotion = false,
 }: Props) {
@@ -202,11 +207,11 @@ export function CompanionActions({
   };
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, own && styles.ownRow]}>
       <ActionButton
         delay={0}
         onPress={handleCopy}
-        accessibilityLabel={copied ? 'Copied' : 'Copy response'}
+        accessibilityLabel={copied ? 'Copied' : own ? 'Copy your message' : 'Copy response'}
         motionActive={motionActive}
         reducedMotion={reducedMotion}
       >
@@ -220,7 +225,7 @@ export function CompanionActions({
       <ActionButton
         delay={Stagger.normal}
         onPress={handleShare}
-        accessibilityLabel="Share response"
+        accessibilityLabel={own ? 'Share your message' : 'Share response'}
         motionActive={motionActive}
         reducedMotion={reducedMotion}
       >
@@ -236,6 +241,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing['1'],
     // The first icon, not its larger tap area, lines up with the text.
     paddingLeft: COMPANION_TEXT_INDENT - (HIT - ICON) / 2,
+  },
+  ownRow: {
+    justifyContent: 'flex-end',
+    // The last icon lines up with the bubble's edge.
+    paddingRight: USER_BUBBLE_INSET - (HIT - ICON) / 2,
   },
   hit: {
     alignItems: 'center',

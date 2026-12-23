@@ -110,7 +110,7 @@ const MessageItem = React.memo(function MessageItem({
   isStreaming: boolean;
   isLookingUp: boolean;
   dayLabel: string | null;
-  /** An older reply the reader pressed and held shows its actions too. */
+  /** A message the reader pressed and held shows its actions too. */
   actionsOpen: boolean;
   onToggleActions: (messageId: string) => void;
   fontScale: number;
@@ -137,27 +137,36 @@ const MessageItem = React.memo(function MessageItem({
     </Text>
   ) : null;
 
-  // One child per row: an inverted list lays out a row's own children in
-  // reverse on some platforms, which would put the actions above the reply.
-  if (item.role === 'user') {
-    return (
-      <View>
-        {divider}
-        <View style={gapStyle}>
-          <UserMessageBubble message={item} fontScale={fontScale} onSendAgain={onRetry} />
-        </View>
-      </View>
-    );
-  }
-
-  // The newest reply always shows its actions. Holding an older one shows them
-  // there, so an answer from last week can still be copied or shared.
-  const canToggleActions = item.status === 'complete' && !isLastMessage;
-  const showActions = item.status === 'complete' && (isLastMessage || actionsOpen);
+  // The newest reply always shows its actions. Holding any other message shows
+  // them there, so a prayer or an answer from last week can still be copied.
+  const isReader = item.role === 'user';
+  const canToggleActions = isReader || (item.status === 'complete' && !isLastMessage);
+  const showActions = isReader ? actionsOpen : item.status === 'complete' && (isLastMessage || actionsOpen);
   const toggleActions = () => {
     Haptics.selectionAsync();
     onToggleActions(item.id);
   };
+
+  // One child per row: an inverted list lays out a row's own children in
+  // reverse on some platforms, which would put the actions above the reply.
+  if (isReader) {
+    return (
+      <View>
+        {divider}
+        <Pressable accessible={false} onLongPress={canToggleActions ? toggleActions : undefined} style={gapStyle}>
+          <UserMessageBubble message={item} fontScale={fontScale} onSendAgain={onRetry} />
+        </Pressable>
+        {showActions && (
+          <CompanionActions
+            content={item.content}
+            own
+            motionActive={motionActive}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      </View>
+    );
+  }
 
   return (
     <View>
