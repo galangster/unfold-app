@@ -58,7 +58,7 @@ export function passageOpening(reference: string): string {
 
 /** The explanation already says what the passage means. These go further. */
 export const PASSAGE_QUESTIONS = [
-  'What was happening when this was written?',
-  'How does this fit with the rest of the chapter?',
+  'What was happening at the time?',
+  'How does it fit the whole chapter?',
   'Help me turn this into a prayer',
 ] as const;
