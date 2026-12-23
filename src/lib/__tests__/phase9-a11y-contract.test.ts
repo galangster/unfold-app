@@ -34,8 +34,8 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(actionPanel).toContain('accessibilityLabel="Permanently delete conversation"');
     expect(source).not.toContain('ActionSheetIOS');
     expect(source).not.toContain('Alert.prompt');
-    expect(source).toContain('Search conversation titles');
-    expect(source).toContain('No conversations match that title');
+    expect(source).toContain('Search conversations');
+    expect(source).toContain('No conversations match your search');
     expect(source).toContain('accessibilityLabel="Close history"');
     expect(source).toContain('accessibilityLabel="Close options"');
     expect(source).toContain('accessibilityRole="header"');

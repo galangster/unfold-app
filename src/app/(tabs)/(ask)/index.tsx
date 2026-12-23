@@ -218,6 +218,10 @@ const MemoPremiumFeatureSheet = React.memo(PremiumFeatureSheet);
 
 /** How far up a reader scrolls before the way back to the newest turn shows. */
 const SCROLL_TO_LATEST_DISTANCE = 320;
+/** Tries at a searched-for row, and the wait for rows to lay out between them. */
+const SEEK_TRIES = 12;
+const SEEK_RETRY_MS = 100;
+const INITIAL_ROWS = 15;
 
 // Height of the custom absolutely-positioned tab bar (content + padding)
 const HEADER_COMPANION_SIZE = 64;
@@ -496,6 +500,45 @@ export default function CompanionScreen() {
     [messages]
   );
 
+  // A search result opens at the message that matched. Rows have no fixed
+  // height, so a row that is not laid out yet is approached by estimate and
+  // then asked for again, a few times at most.
+  const [soughtMessageId, setSoughtMessageId] = useState<string | null>(null);
+  // A list that opens on a match lays out its first rows down to that match,
+  // so it arrives in one step. Fixed for as long as the list is mounted.
+  const [listStart, setListStart] = useState({ conversationId: activeConversationId, rows: INITIAL_ROWS });
+  if (listStart.conversationId !== activeConversationId) {
+    const index = messages.length - 1 - messages.findIndex((message) => message.id === soughtMessageId);
+    setListStart({
+      conversationId: activeConversationId,
+      rows: index < messages.length ? Math.max(INITIAL_ROWS, index + 5) : INITIAL_ROWS,
+    });
+  }
+  const initialRows = listStart.rows;
+  const seekRef = useRef<{ index: number; triesLeft: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
+  const seek = useCallback(() => {
+    const sought = seekRef.current;
+    if (sought) listRef.current?.scrollToIndex({ index: sought.index, viewPosition: 0.5, animated: false });
+  }, []);
+  const handleSeekFailed = useCallback(({ index, averageItemLength }: { index: number; averageItemLength: number }) => {
+    const sought = seekRef.current;
+    if (!sought || sought.triesLeft === 0) return;
+    sought.triesLeft -= 1;
+    listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+    clearTimeout(sought.timer);
+    sought.timer = setTimeout(seek, SEEK_RETRY_MS);
+  }, [seek]);
+  useEffect(() => {
+    if (!soughtMessageId) return;
+    setSoughtMessageId(null);
+    const index = invertedMessagesRef.current.findIndex((message) => message.id === soughtMessageId);
+    if (index === -1) return;
+    clearTimeout(seekRef.current?.timer);
+    seekRef.current = { index, triesLeft: SEEK_TRIES };
+    seekRef.current.timer = setTimeout(seek, 0);
+  }, [soughtMessageId, seek]);
+  useEffect(() => () => clearTimeout(seekRef.current?.timer), []);
+
   // Stable ref so renderItem doesn't depend on invertedMessages identity
   const invertedMessagesRef = useRef(invertedMessages);
   invertedMessagesRef.current = invertedMessages;
@@ -690,14 +733,18 @@ export default function CompanionScreen() {
       ) : (
         <View style={{ flex: 1 }}>
           <FlatList
+            // Each conversation gets its own list, so one never opens at the
+            // place another was scrolled to.
+            key={activeConversationId}
             ref={listRef}
             data={invertedMessages}
+            onScrollToIndexFailed={handleSeekFailed}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             inverted
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="always"
-            initialNumToRender={15}
+            initialNumToRender={initialRows}
             maxToRenderPerBatch={10}
             windowSize={11}
             removeClippedSubviews
@@ -811,6 +858,7 @@ export default function CompanionScreen() {
                   onClose={handleDrawerClose}
                   onNewChat={handleNewChat}
                   onWillSwitchConversation={stopGeneration}
+                  onOpenMessage={setSoughtMessageId}
                   initialSearchQuery={historySearchRef.current}
                   onSearchQueryChange={rememberHistorySearch}
                   hideHeading={readingDay !== undefined}
@@ -843,6 +891,7 @@ export default function CompanionScreen() {
           onClose={handleDrawerClose}
           onNewChat={handleNewChat}
           onWillSwitchConversation={stopGeneration}
+          onOpenMessage={setSoughtMessageId}
           initialSearchQuery={historySearchRef.current}
           onSearchQueryChange={rememberHistorySearch}
         />

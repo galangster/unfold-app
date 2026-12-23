@@ -233,7 +233,7 @@ describe('CompanionDrawer docked mode', () => {
     const onSearchQueryChange = jest.fn();
     const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'psalm', onSearchQueryChange });
     const [field] = tree.root.findAll(
-      (node: any) => node.props.accessibilityLabel === 'Search conversation titles' && typeof node.type === 'string',
+      (node: any) => node.props.accessibilityLabel === 'Search conversations' && typeof node.type === 'string',
     );
 
     expect(field.props.value).toBe('psalm');
