@@ -41,12 +41,13 @@ import {
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
-import { FolderSimplePlusIcon } from '@/components/icons';
+import { CheckIcon, FolderSimplePlusIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
+import { DarkColors } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Button } from '@/components/ui';
@@ -109,6 +110,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
   const [containerHeight, setContainerHeight] = useState(0);
   const [chromeHeight, setChromeHeight] = useState(0);
 
+  const selectedColorName = FOLDER_COLORS.find(({ value }) => value === selectedColor)?.name;
   const isCreateEnabled = folderName.trim().length > 0;
   const sheetPaddingBottom = keyboardAdjustedSheetPaddingBottom(insets.bottom);
   const sheetMaxHeight = keyboardAdjustedSheetMaxHeight(
@@ -231,7 +233,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
               <View style={styles.headerRow}>
                   <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.title, { color: colors.text }]}>
+                    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                       {parentFolderName ? 'New subfolder' : 'New folder'}
                     </Text>
                     {parentFolderName && (
@@ -259,14 +261,14 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                   onSubmitEditing={handleCreate}
                   maxLength={40}
                   accessibilityLabel={parentFolderName ? 'New subfolder name' : 'New folder name'}
-                  accessibilityHint="Enter a folder name, then tap Create"
+                  accessibilityHint={`Enter a name, then tap ${parentFolderName ? 'Create subfolder' : 'Create folder'}`}
                   accessibilityValue={{ text: folderName }}
                 />
 
                 {/* Color selection */}
                 <View style={styles.colorSection}>
                   <Text style={[styles.colorLabel, { color: colors.textMuted }]}>
-                    Color (optional)
+                    {selectedColorName ? `Color: ${selectedColorName}` : 'Color (optional)'}
                   </Text>
                   <View style={styles.colorRow}>
                     {FOLDER_COLORS.map(({ value: color, name }) => {
@@ -291,7 +293,11 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                                 transform: [{ scale: isSelected ? 1.15 : 1 }],
                               },
                             ]}
-                          />
+                          >
+                            {isSelected && (
+                              <CheckIcon size={IconSize.sm} color={DarkColors.background} weight="bold" />
+                            )}
+                          </View>
                         </TouchableOpacity>
                       );
                     })}
@@ -302,7 +308,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                 <Button
                   variant="primary"
                   size="lg"
-                  label="Create"
+                  label={parentFolderName ? 'Create subfolder' : 'Create folder'}
                   fullWidth
                   disabled={!isCreateEnabled}
                   onPress={handleCreate}
@@ -346,8 +352,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.title,
     flexShrink: 1,
   },
   nameField: { marginBottom: Spacing[4] },
@@ -376,5 +382,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: Radius.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -269,7 +269,7 @@ export function MoveFolderSheet({
 
             <View style={styles.content}>
               {/* Header */}
-              <Text style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {title}
               </Text>
 
@@ -692,8 +692,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    fontFamily: FontFamily.display,
+    fontSize: FontSize.title,
     lineHeight: Leading[28],
     paddingHorizontal: Spacing['7'],
     marginBottom: Spacing['4'],
