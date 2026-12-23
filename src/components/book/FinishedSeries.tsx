@@ -34,7 +34,6 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
       {kept ? <Text style={[styles.kept, { color: colors.text }]}>{kept}</Text> : null}
       {current ? (
         <Button
-          variant="secondary"
           size="lg"
           label="Continue your current series"
           accessibilityHint={`Opens Today, with ${current.title}`}
@@ -44,6 +43,7 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
       ) : <StartSeriesAction variant="button" />}
       <Button
         variant="ghost"
+        quiet
         size="lg"
         label={`Read again from Day ${firstDay}`}
         onPress={() => onOpenDay(firstDay)}
