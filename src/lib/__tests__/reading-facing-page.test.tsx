@@ -269,7 +269,7 @@ jest.mock('react-native-purchases', () => ({
   },
 }));
 
-import type { Devotional, UserProfile } from '@/lib/store';
+import type { CheckIn, Devotional, UserProfile } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
 import { ACT_OUTCOME_NOTES, actOutcomeNote, completionCopy, completionVariation } from '@/constants/daily-copy';
 import { OnboardingCelebration } from '@/components/onboarding/OnboardingCelebration';
@@ -700,6 +700,24 @@ describe('reader next step after a finished day', () => {
       store.updateQuestionResponse(store.getJournalEntry(DEVOTIONAL_ID, 1)!.id, QUESTION, '');
     });
     expect(responseInputs(tree.root)).toHaveLength(1);
+    act(() => tree.unmount());
+  });
+
+  it('keeps crisis help on a hard day, before and after Amen, beside an answer too', async () => {
+    seedReader();
+    act(() => useUnfoldStore.setState({ checkIns: [{ id: 'c', moodLabel: 'Struggling', mood: 1, createdAt: new Date().toISOString() }] as unknown as CheckIn[] }));
+    const help = (tree: ReaderTree) => tree.root.findAllByProps({ testID: 'reading-help-now' }).length > 0;
+    const tree = await renderAt(PHONE);
+    expect(help(tree)).toBe(true);
+    act(() => {
+      const store = useUnfoldStore.getState();
+      store.updateQuestionResponse(store.addJournalEntry({ devotionalId: DEVOTIONAL_ID, dayNumber: 1, content: '' })!, QUESTION, 'Tired.');
+    });
+    const [complete] = tree.root.findAllByProps({ testID: 'reading-complete-day' })
+      .filter((node) => typeof node.props.onPress === 'function');
+    await act(async () => { (complete.props.onPress as () => void)(); });
+    expect(responseInputs(tree.root)).toHaveLength(1);
+    expect(help(tree)).toBe(true);
     act(() => tree.unmount());
   });
 

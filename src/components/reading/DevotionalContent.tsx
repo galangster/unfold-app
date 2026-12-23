@@ -31,6 +31,7 @@ import { ScripturePracticeEntry } from './ScripturePracticeEntry';
 import { DevotionalWebView } from './DevotionalWebView';
 import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './DevotionalWebView';
 import { InlineReflectionJournal } from './InlineReflectionJournal';
+import { HelpNow } from './HelpNow';
 import { EndingPrayer, OneThingAct, OneThingLabel, RestToday } from './ReadingEnding';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { withoutAmen, type OneThing } from '@/lib/reading-ending';
@@ -112,6 +113,8 @@ interface DevotionalContentProps {
   actComesBack?: string | null;
   /** The reader's answer to the one question, shown above the prayer. */
   ownWords?: string;
+  /** The last check-in was a hard one: help stays above the prayer, before and after Amen. */
+  hardDay?: boolean;
   /** Moves the page to the prayer. */
   onGoToPrayer?: () => void;
   /** How far down the page the reader is, 0 to 1. Brings up the light behind the prayer. */
@@ -194,6 +197,7 @@ export function DevotionalContent({
   oneThing,
   actComesBack,
   ownWords,
+  hardDay,
   onGoToPrayer,
   readingProgress,
 }: DevotionalContentProps) {
@@ -742,6 +746,8 @@ export function DevotionalContent({
           )}
         </View>
       )}
+
+      {hardDay ? <HelpNow /> : null}
 
       {/* Closing Prayer Section */}
       {day.closingPrayer && (

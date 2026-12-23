@@ -515,7 +515,6 @@ describe('generating screen lines', () => {
   });
 });
 
-/** Noon on the first test day, for a step whose next day is not on the device. */
 
 /**
  * When a synthetic reader finished each reading: on day i, `perDay[i]`

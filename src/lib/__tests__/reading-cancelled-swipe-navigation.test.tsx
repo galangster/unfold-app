@@ -1318,7 +1318,7 @@ describe('reader swipe cancellation', () => {
     expect(resumed.days).toEqual(original.days);
     expect(resumed.currentDay).toBe(original.currentDay);
     expect(resumed.seriesStartDate).toBe(original.seriesStartDate);
-    expect(routeParams).toEqual({ devotionalId: DEVOTIONAL_ID, dayNumber: '2', readOnly: '' });
+    expect(routeParams).toEqual({ devotionalId: DEVOTIONAL_ID, dayNumber: '2', readOnly: '', focus: '' });
     act(() => tree!.unmount());
   });
 

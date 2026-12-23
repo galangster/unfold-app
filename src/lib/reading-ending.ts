@@ -92,8 +92,8 @@ export function chooseOneThing({
 
 /**
  * What this visit to the reading ends with. A finished day asks for nothing
- * new. An answer already given stays where the reader can change it, and a
- * hard day keeps help on the page after Amen too.
+ * new, and an answer already given stays where the reader can change it. Help
+ * on a hard day is shown apart from this choice (HelpNow).
  */
 export function chooseEnding({ openedForAct, answered, questionsBeside, ...input }: OneThingInput & {
   /** The act's reminder brought the reader to this very day. */

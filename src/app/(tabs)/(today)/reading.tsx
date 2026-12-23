@@ -174,9 +174,9 @@ import { useSideRail } from '@/hooks/useSideRail';
 import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
 
 /** How long Undo stays on screen after a highlight. */
+const UNDO_TOAST_MS = Hold.undo;
 /** How often an open page checks when the act would come back. */
 const ACT_LINE_REFRESH_MS = 30_000;
-const UNDO_TOAST_MS = Hold.undo;
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -806,6 +806,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       questionsBeside: reflectionPlacement === 'facing',
     });
   }, [currentDayData, effectiveDevotionalId, params.focus, requestedDayNumber, viewingDay, answeredHere, devotionals, journalEntries, checkIns, premiumPolicy, calendarNow, reflectionPlacement]);
+
+  const hardDay = useMemo(() => hadHardDay(checkIns, calendarNow), [checkIns, calendarNow]);
 
   // Promise the act's return only when this phone will really show it.
   const [notificationsAllowed, setNotificationsAllowed] = useState(false);
@@ -2284,7 +2286,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       setCurrentDevotional(target.id);
       if (useUnfoldStore.getState().currentDevotionalId !== target.id) throw new Error('Active selection refused');
       acknowledgeDailyGenerationResume(session, target.id);
-      router.setParams({ devotionalId: target.id, dayNumber: String(day), readOnly: '' });
+      router.setParams({ devotionalId: target.id, dayNumber: String(day), readOnly: '', focus: '' });
       setViewingDay(day);
     } catch {
       if (stillHere()) {
@@ -2343,7 +2345,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               if (continuationPendingRef.current !== pending || !isViewCurrent()) return;
               // Only activation enables the existing watcher. It retains ownership
               // of entitlement, job discovery, submission and stale delivery guards.
-              router.setParams({ devotionalId, dayNumber: String(continuationDay), readOnly: '' });
+              router.setParams({ devotionalId, dayNumber: String(continuationDay), readOnly: '', focus: '' });
               setViewingDay(continuationDay);
             } catch {
               if (continuationPendingRef.current === pending && isViewCurrent()) {
@@ -3132,6 +3134,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 onStayWithPassage={handleStayWithPassage}
                 oneThing={oneThing}
                 actComesBack={actComesBack}
+                hardDay={hardDay}
                 ownWords={ownWords}
                 onGoToPrayer={handleGoToPrayer}
                 readingProgress={scrollProgress}
@@ -3388,7 +3391,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           devotionalId={effectiveDevotionalId ?? ''}
           companionLabel={companionLabel}
           nextDay={nextReadableDay}
-          hardDay={hadHardDay(checkIns, calendarNow)}
+          hardDay={hardDay}
           onWrite={() => handleOpenJournal()}
           onScripture={(reference) => setScriptureSheetRef({ reference })}
           onActOutcome={handleActOutcome}

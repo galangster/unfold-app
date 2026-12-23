@@ -2,12 +2,10 @@
  * The end of a reading: one thing for this reader (lib/reading-ending), then
  * the day's prayer. Everything else waits in MoreFromThisDaySheet.
  */
-import { useState, type ReactNode, type Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
-import { Button } from '@/components/ui/Button';
 import { ACCENT_THEMES } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
@@ -56,11 +54,10 @@ export function OneThingAct({ act, comesBack, fontSize, children }: {
   );
 }
 
-/** A hard day: nothing asked, and help one tap away. */
+/** A hard day: nothing asked. */
 export function RestToday({ fontSize }: { fontSize: ReaderFontSize }) {
   const { colors } = useTheme();
   const readingFont = useReadingFont();
-  const [showHelp, setShowHelp] = useState(false);
   const { body } = FONT_SIZE_VALUES[fontSize];
   return (
     <View testID="reading-rest-section" style={styles.section}>
@@ -70,18 +67,6 @@ export function RestToday({ fontSize }: { fontSize: ReaderFontSize }) {
       <Text style={[styles.restLine, { fontFamily: readingFont.body, fontSize: body, lineHeight: body * 1.6, color: colors.textMuted }]}>
         Your last check-in was a hard one. Let this be enough.
       </Text>
-      {showHelp ? (
-        <CrisisResourcesCard crisis={{ selfHarm: true, abuse: false, assault: false }} />
-      ) : (
-        <Button
-          variant="ghost"
-          quiet
-          label="I need help right now"
-          accessibilityHint="Shows crisis lines you can call or text"
-          onPress={() => setShowHelp(true)}
-          style={styles.edge}
-        />
-      )}
     </View>
   );
 }
@@ -170,7 +155,6 @@ const styles = StyleSheet.create({
   label: { ...Typography.uiMd, marginBottom: Spacing['3'] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], marginTop: Spacing['4'] },
   restLine: { marginTop: Spacing['3'] },
-  edge: { alignSelf: 'flex-start', marginTop: Spacing['4'], marginLeft: -Spacing['4'] },
   prayer: { paddingTop: Spacing['20'], paddingHorizontal: Spacing['6'], alignItems: 'center' },
   light: { position: 'absolute', top: -Spacing['16'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },
   heading: { alignSelf: 'stretch', height: 1 },
