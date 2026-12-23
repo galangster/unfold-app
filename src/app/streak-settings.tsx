@@ -15,7 +15,7 @@ import {
   SparkleIcon,
   StarIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -233,35 +233,23 @@ export default function StreakSettingsScreen() {
               entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
               style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
             >
-              {/* Top section: tier icon + name + streak count */}
+              {/* The day count leads; the level sits under it. */}
               <View style={ssStyles.tierTopRow}>
-                <View style={ssStyles.tierLeftGroup}>
-                  <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
-                    <TierIcon
-                      tier={currentTier}
-                      size={IconSize['2xl']}
-                      color={tierColor}
-                      weight={streak >= 7 ? 'fill' : 'light'}
-                    />
-                  </View>
-                  <View>
-                    <Text style={[ssStyles.tierSocietyLabel, { color: colors.textMuted }]}>
-                      Streak Society
-                    </Text>
-                    <Text style={[ssStyles.tierName, { color: tierColor }]}>
-                      {currentTier.name}
-                    </Text>
-                  </View>
+                <View
+                  accessible
+                  accessibilityLabel={`${days(streak)} in a row. ${currentTier.name}`}
+                  style={ssStyles.flex1}
+                >
+                  <Text style={[ssStyles.streakCount, { color: colors.text }]}>{days(streak)}</Text>
+                  <Text style={[ssStyles.streakLevel, { color: tierColor }]}>{currentTier.name}</Text>
                 </View>
-
-                {/* Streak count */}
-                <View style={ssStyles.streakCountRight}>
-                  <Text style={[ssStyles.streakCountNumber, { color: colors.text }]}>
-                    {streak}
-                  </Text>
-                  <Text style={[ssStyles.streakCountUnit, { color: colors.textMuted }]}>
-                    {streak === 1 ? 'day' : 'days'}
-                  </Text>
+                <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
+                  <TierIcon
+                    tier={currentTier}
+                    size={IconSize['2xl']}
+                    color={tierColor}
+                    weight={streak >= 7 ? 'fill' : 'light'}
+                  />
                 </View>
               </View>
 
@@ -277,6 +265,11 @@ export default function StreakSettingsScreen() {
                     <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
                       {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
                     </Text>
+                    {lastReadDate ? (
+                      <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
+                        {`Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
               ) : (
@@ -286,13 +279,6 @@ export default function StreakSettingsScreen() {
                   </Text>
                 </View>
               )}
-
-              {/* Last read info */}
-              <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
-                {lastReadDate
-                  ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
-                  : null}
-              </Text>
             </Animated.View>
 
             {/* Tier roadmap - all 4 tiers shown as a row */}
@@ -418,11 +404,6 @@ const ssStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  tierLeftGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['3'],
-  },
   tierIconCircle: {
     width: 48,
     height: 48,
@@ -430,28 +411,13 @@ const ssStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  tierSocietyLabel: {
-    ...Typography.cardMeta,
-  },
-  tierName: {
+  streakCount: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
-    marginTop: Spacing.px,
-  },
-  streakCountRight: {
-    alignItems: 'flex-end',
-  },
-  streakCountNumber: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.hero,
-    letterSpacing: Tracking.display,
+    fontSize: FontSize.display,
+    lineHeight: Leading[48],
     fontVariant: ['tabular-nums'],
   },
-  streakCountUnit: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    marginTop: -Spacing['0.5'],
-  },
+  streakLevel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead },
   progressSection: {
     marginTop: Spacing['5'],
   },
@@ -466,8 +432,10 @@ const ssStyles = StyleSheet.create({
   },
   progressLabelsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginTop: Spacing['1.5'],
+    columnGap: Spacing['3'],
+    marginTop: Spacing['2'],
   },
   progressLabel: {
     fontFamily: FontFamily.ui,
@@ -480,11 +448,6 @@ const ssStyles = StyleSheet.create({
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.footnote,
     textAlign: 'center',
-  },
-  lastReadText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    marginTop: Spacing['3'],
   },
   startButton: {
     marginTop: Spacing['4'],
