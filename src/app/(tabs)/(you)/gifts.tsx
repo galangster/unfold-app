@@ -34,6 +34,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
+/** Gifts are sold through the App Store only; Android readers can still claim one. */
+const canBuyGifts = Platform.OS === 'ios';
 
 function message(error: unknown): string {
   if (error instanceof Error && /AppleAuthentication|RequestUnknownException/.test(error.message)) {
@@ -63,6 +65,18 @@ async function giftAccessNotice(gift: GiftClaim, action: 'claim' | 'restore'): P
     : `Gift restored through ${date}.`;
 }
 
+async function loadGiftPackage(): Promise<PurchasesPackage | null> {
+  try {
+    const result = await getOfferings();
+    if (!result.ok) return null;
+    return result.data.all.gifts?.availablePackages.find(
+      (item) => item.product.identifier === GIFT_PRODUCT_ID,
+    ) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default function GiftsScreen() {
   const goBack = useGuardedBack();
   const { colors } = useTheme();
@@ -72,6 +86,7 @@ export default function GiftsScreen() {
   const [signedIn, setSignedIn] = useState(false);
   const [gifts, setGifts] = useState<GiftPurchase[]>([]);
   const [giftPackage, setGiftPackage] = useState<PurchasesPackage | null>(null);
+  const [giftLoading, setGiftLoading] = useState(true);
   const [pendingPurchase, setPendingPurchase] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,12 +106,10 @@ export default function GiftsScreen() {
 
   useEffect(() => {
     let active = true;
-    void getOfferings().then((result) => {
-      if (!active || !result.ok) return;
-      const available = result.data.all.gifts?.availablePackages.find(
-        (item) => item.product.identifier === GIFT_PRODUCT_ID,
-      ) ?? null;
+    void loadGiftPackage().then((available) => {
+      if (!active) return;
       setGiftPackage(available);
+      setGiftLoading(false);
     });
     void hasGiftSession().then((present) => {
       if (!active) return;
@@ -138,6 +151,12 @@ export default function GiftsScreen() {
       setNotice('Your pending purchase request expired. You can try again.');
     }
   });
+
+  const retryGiftPackage = async () => {
+    setGiftLoading(true);
+    setGiftPackage(await loadGiftPackage());
+    setGiftLoading(false);
+  };
 
   const buy = () => run('buy', async () => {
     if (!giftPackage) return;
@@ -278,16 +297,45 @@ export default function GiftsScreen() {
           {notice && <Text accessibilityRole="text" style={{ color: colors.text, marginBottom: Spacing['4'] }}>{notice}</Text>}
           {busy && <ActivityIndicator color={colors.accent} style={{ marginBottom: Spacing['4'] }} />}
 
-          <SettingsSectionHeader label="Buy a gift" />
-          <View style={getSettingsCardStyle(colors)}>
-            <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-              <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>One year of Premium</Text>
-              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
-                You receive a code to share after the App Store confirms your purchase.
-              </Text>
-              {button(giftPackage ? `Buy gift · ${giftPackage.product.priceString}` : 'Gift purchase unavailable', buy, !signedIn || !giftPackage || pendingPurchase)}
-            </View>
-          </View>
+          {canBuyGifts && (
+            <>
+              <SettingsSectionHeader label="Buy a gift" />
+              <View style={getSettingsCardStyle(colors)}>
+                <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
+                  <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>One year of Premium</Text>
+                  <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
+                    You receive a code to share after the App Store confirms your purchase.
+                  </Text>
+                  {giftPackage ? (
+                    <>
+                      {button(`Buy gift · ${giftPackage.product.priceString}`, buy, !signedIn || pendingPurchase)}
+                      {!signedIn && (
+                        <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
+                          Sign in with Apple above to buy.
+                        </Text>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {!giftLoading && (
+                        <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
+                          Gifts can’t be bought right now. Try again in a moment.
+                        </Text>
+                      )}
+                      <Button
+                        size="lg"
+                        variant="secondary"
+                        label="Try again"
+                        loading={giftLoading}
+                        loadingLabel="Getting the price"
+                        onPress={retryGiftPackage}
+                      />
+                    </>
+                  )}
+                </View>
+              </View>
+            </>
+          )}
 
           {signedIn && (
             <>
