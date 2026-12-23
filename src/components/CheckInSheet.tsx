@@ -909,6 +909,8 @@ export function CheckInSheet({
         {/* Backdrop. A stray tap must not drop words that exist only in this sheet. */}
         <TouchableOpacity
           testID="check-in-backdrop"
+          // The sheet has its own Close button.
+          accessible={false}
           activeOpacity={PressOpacity.none}
           style={StyleSheet.absoluteFill}
           onPress={notSaved?.words ? undefined : handleClose}

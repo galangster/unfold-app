@@ -93,7 +93,7 @@ export function QaToolsSection() {
           can be exercised on a build with no RevenueCat keys. Session-only —
           `qaPremiumOverride` is not persisted, and the policy ignores it unless
           QA tools are enabled (src/lib/premium-access-policy.ts). */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           const next = !qaPremiumOverride;
@@ -117,7 +117,7 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           const seeded = buildDevotionalSeed();
@@ -148,7 +148,7 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={async () => {
           const seeded = buildDevotionalSeed();
@@ -186,7 +186,7 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           // With no current series this used to do nothing at all, which
@@ -223,7 +223,7 @@ export function QaToolsSection() {
       </TouchableOpacity>
 
       {/* Toggle light ↔ dark mode for testing the theme-aware fixes. */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           const current = useUnfoldStore.getState().user?.themeMode ?? 'dark';
@@ -252,7 +252,7 @@ export function QaToolsSection() {
           Combined with the key={hasSeenHomeTooltips} on
           <HomeOnboardingTooltips />, the flag-flip forces a clean
           remount + re-measure once the tab is already visible. */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -275,7 +275,7 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           setDebugForceTrialExpired(!debugForceTrialExpired);
@@ -332,7 +332,7 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
           mmkvStorage.removeItem('@unfold_exclusive_offer_seen');
@@ -357,7 +357,7 @@ export function QaToolsSection() {
           can see what it looks like without waiting for an actual
           trial to expire. Uses a distinct identifier so it does not
           clobber any real schedule. */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={async () => {
           const id = await debugFireTrialEndingNotification(5, 3);

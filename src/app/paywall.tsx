@@ -1282,6 +1282,7 @@ export default function PaywallScreen() {
               {subscribeError}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={PressOpacity.default}
               onPress={() => {
                 setSubscribeError('');
@@ -1316,6 +1317,7 @@ export default function PaywallScreen() {
           {isFromOnboarding && (
             <>
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 disabled={exitDisabled}

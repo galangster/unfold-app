@@ -294,6 +294,7 @@ export function ScriptureSearchSheet({
           >
           {/* Transparent dismiss area */}
           <TouchableOpacity
+            accessible={false}
             style={sheetStyles.dismissArea}
             activeOpacity={PressOpacity.none}
             onPress={dismissSheet}

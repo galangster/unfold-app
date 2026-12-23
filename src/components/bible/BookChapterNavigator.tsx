@@ -97,6 +97,8 @@ const StepTabs = React.memo(function StepTabs({
         const isActive = i === activeIndex;
         return (
           <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             key={label}
             onPress={() => onTabPress(i)}
             activeOpacity={PressOpacity.default}
@@ -369,6 +371,7 @@ export function BookChapterNavigator({
       <View style={styles.suggestionsContainer}>
         {parsedRef && (
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={handleGoToRef}
             style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
             testID="bible-navigator-goto"
@@ -385,6 +388,7 @@ export function BookChapterNavigator({
         {!parsedRef &&
           bookMatches.map((book) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={book.id}
               onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
               style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
@@ -398,6 +402,7 @@ export function BookChapterNavigator({
         {hasSearchResults &&
           searchResults.map((result) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={result.id}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -494,6 +499,8 @@ export function BookChapterNavigator({
             const isCurrent = currentBookId === selectedBook.id && currentChapter === ch;
             return (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: isCurrent }}
                 key={ch}
                 onPress={() => handleChapterSelect(ch)}
                 style={[
@@ -540,6 +547,7 @@ export function BookChapterNavigator({
         <View style={styles.chipGrid}>
           {verseNumbers.map((v) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={v}
               onPress={() => handleVerseSelect(v)}
               style={[styles.numberChip, { backgroundColor: chipBg }]}
@@ -573,6 +581,7 @@ export function BookChapterNavigator({
         <View style={styles.headerLeft}>
           {mode !== 'books' && (
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={handleBack}
               accessibilityLabel="Back"
               hitSlop={8}
@@ -583,6 +592,7 @@ export function BookChapterNavigator({
           )}
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={onClose}
           accessibilityLabel="Close navigator"
           style={[styles.closeButton, { backgroundColor: colors.inputBackgroundFocused }]}

@@ -3317,6 +3317,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           </View>
                         ) : isPremium ? (
                           <TouchableOpacity activeOpacity={PressOpacity.default}
+                            accessibilityRole="button"
                             onPress={handleGenerateMore}
                             disabled={readBudgetBlocked}
                             accessibilityState={{ disabled: readBudgetBlocked }}
@@ -3348,6 +3349,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           </TouchableOpacity>
                         ) : (
                           <TouchableOpacity activeOpacity={PressOpacity.default}
+                            accessibilityRole="button"
                             onPress={() => {
                               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                               setPremiumFeature('series');

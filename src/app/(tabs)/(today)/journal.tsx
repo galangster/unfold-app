@@ -959,6 +959,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               { mode: 'soap' as JournalMode, label: 'SOAP' },
             ]).map(({ mode, label }) => (
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeMode === mode }}
                 key={mode}
                 onPress={() => handleModeSwitch(mode)}
                 activeOpacity={PressOpacity.default}
@@ -1084,7 +1086,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 {/* Error state */}
                 {deeperError && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.errorWrapper}>
-                    <TouchableOpacity onPress={handleGoDeeper} activeOpacity={PressOpacity.default}>
+                    <TouchableOpacity accessibilityRole="button" onPress={handleGoDeeper} activeOpacity={PressOpacity.default}>
                       <Text style={[jStyles.errorText, { color: colors.textMuted }]}>
                         Couldn't generate prompts. Tap to try again.
                       </Text>
@@ -1365,6 +1367,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   {/* Action buttons below input */}
                   <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing[4], marginTop: Spacing['2.5'] }}>
                     <TouchableOpacity
+                      accessibilityRole="button"
                       onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
                       activeOpacity={PressOpacity.default}
                       hitSlop={8}
@@ -1397,6 +1400,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 </Animated.View>
               ) : (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => {
                     if (!gate()) return;
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
