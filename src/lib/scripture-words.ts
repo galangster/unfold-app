@@ -26,6 +26,7 @@ async function localPassage(reference: string, translation: BibleTranslation): P
   let parts: (string[] | null)[];
   if (across) {
     const [, book, chapter, verse, endChapter, endVerse] = across;
+    if (endChapter === chapter) return localPassage(`${book} ${chapter}:${verse}-${endVerse}`, translation);
     if (Number(endChapter) !== Number(chapter) + 1) return null;
     parts = await Promise.all([
       localPart(`${book} ${chapter}`, translation, Number(verse)),

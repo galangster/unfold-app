@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { logger } from '@/lib/logger';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { MAX_RELATED_VERSES, scriptureWords } from '@/lib/scripture-words';
+import { unwrapQuotes } from '@/lib/selection-share';
 import type { Devotional } from './store';
 import { pdfCoverSubtitle } from './series-length-copy';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from './display-font-base64';
@@ -94,11 +95,12 @@ function generateLinedSpace(lineCount: number, accent: string): string {
 
 /**
  * The series with each passage in the Bible's own words, as the reader shows
- * it. A passage the local Bible does not have keeps the reading's own text.
+ * it. A passage the local Bible does not have keeps the reading's own text,
+ * without quote marks: the page adds them.
  */
 async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<Devotional> {
   const words = async (reference: string | undefined, fallback: string, maxVerses: number) =>
-    (reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null) ?? fallback;
+    (reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null) ?? unwrapQuotes(fallback);
   const days = await Promise.all(devotional.days.map(async (day) => ({
     ...day,
     scriptureText: await words(day.scriptureReference, day.scriptureText, Infinity),

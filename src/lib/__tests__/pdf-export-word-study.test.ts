@@ -79,7 +79,7 @@ describe('PDF passage words', () => {
     const devotional = makeDevotional('A word.');
     devotional.days[0].crossReferences = [
       { reference: 'Matthew 11:28', text: 'MISQUOTED' },
-      { reference: 'Tobit 1:1', text: 'Only here.' },
+      { reference: 'Tobit 1:1', text: '“Only here.”' },
     ];
 
     await exportDevotionalToPDF(devotional, { translation: 'KJV' });
@@ -87,6 +87,7 @@ describe('PDF passage words', () => {
     const html = print.mock.calls[0][0].html as string;
     expect(html).toContain('real');
     expect(html).toContain('Only');
+    expect(html).not.toContain('““');
     expect(html).not.toContain('MISQUOTED');
     expect(html).not.toContain('all who are weary');
     expect(mockScriptureWords).toHaveBeenCalledWith('Matthew 11:28', 'KJV', { localOnly: true, maxVerses: Infinity });
