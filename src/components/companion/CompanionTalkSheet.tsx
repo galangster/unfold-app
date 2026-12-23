@@ -42,7 +42,7 @@ export function CompanionTalkSheet({ visible, onClose }: CompanionTalkSheetProps
           {title}
         </Text>
         <Text style={[styles.note, { color: colors.textMuted }]}>
-          Starts with the next reply. Your devotional writing stays the same.
+          Starts with the next reply.
         </Text>
         <CompanionPersonalityOptions />
       </View>

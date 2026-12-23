@@ -91,9 +91,9 @@ function LifeUpdateForm() {
           </PressScale>
         </View>
         <KeyboardAwareScrollView style={styles.screen} bottomOffset={footerHeight + Spacing[3]} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{saved ? 'Your update is saved.' : LIFE_CONTEXT_QUESTION}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{saved ? 'Saved' : LIFE_CONTEXT_QUESTION}</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>
-            {saved ? 'Unfold will use it to shape your upcoming devotionals.' : LIFE_CONTEXT_INVITATION}
+            {saved ? 'It shapes days not yet written.' : LIFE_CONTEXT_INVITATION}
           </Text>
           {!saved && (
             <>
@@ -104,7 +104,7 @@ function LifeUpdateForm() {
               }} />
               {readDraft() !== null && (
                 <Button variant="ghost" quiet label="Discard unfinished edits" onPress={() => {
-                  Alert.alert('Discard these edits?', 'Your saved life context will stay unchanged.', [
+                  Alert.alert('Discard changes?', 'Your saved life context will stay unchanged.', [
                     { text: 'Keep editing', style: 'cancel' },
                     { text: 'Discard', style: 'destructive', onPress: () => {
                       writeDraft(null);
@@ -123,9 +123,9 @@ function LifeUpdateForm() {
               <Button size="lg" label="Done" onPress={close} />
             ) : (
               <>
-                <Button size="lg" label={newSeries ? 'Save and create series' : 'Save update'} disabled={!canSaveLifeContext(text)} onPress={() => finish(true)} />
+                <Button size="lg" label={newSeries ? 'Save and continue' : 'Save'} disabled={!canSaveLifeContext(text)} onPress={() => finish(true)} />
                 {/* Without a series to start, skipping is the same as Close. */}
-                {newSeries && <Button variant="ghost" quiet label="Skip for now" accessibilityHint="Keeps your saved context and creates the series" onPress={() => finish(false)} />}
+                {newSeries && <Button variant="ghost" quiet label="Skip" accessibilityHint="Keeps your saved context and creates the series" onPress={() => finish(false)} />}
               </>
             )}
           </View>

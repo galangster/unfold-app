@@ -258,7 +258,7 @@ describe('journal crisis resources card in the other fields', () => {
   it('appears for a prayer request being written', () => {
     act(() => { tree = renderer.create(<JournalScreen />); });
     const label = tree.root.findAll(
-      (node: any) => typeof node.type === 'string' && node.props.children === 'Add a prayer request',
+      (node: any) => typeof node.type === 'string' && node.props.children === 'Add a prayer',
     )[0];
     let add = label.parent;
     while (add && !add.props.onPress) add = add.parent;

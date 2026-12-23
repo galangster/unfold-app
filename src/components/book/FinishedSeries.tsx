@@ -35,7 +35,7 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
       {current ? (
         <Button
           size="lg"
-          label="Continue your current series"
+          label="Today’s reading"
           accessibilityHint={`Opens Today, with ${current.title}`}
           onPress={() => router.navigate('/(tabs)/(today)')}
           style={styles.next}

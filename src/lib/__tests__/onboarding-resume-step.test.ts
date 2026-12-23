@@ -188,13 +188,13 @@ describe('resolveOnboardingResumeStep', () => {
 
 describe('welcome-back reassurance copy', () => {
   it('promises the devotional only when the next screen is not the paywall', () => {
-    expect(getReassurance(true, false)).toContain('ready and waiting');
+    expect(getReassurance(true, false)).toContain('Day 1 is ready');
   });
 
   it('never promises the devotional opens next when resuming onto the paywall', () => {
     const copy = getReassurance(true, true);
-    expect(copy).not.toContain('ready and waiting');
-    expect(copy).toContain('one thing left to decide');
+    expect(copy).not.toContain('Day 1 is ready');
+    expect(copy).toContain('One question left');
   });
 
   it('says nothing about a devotional when there is none', () => {

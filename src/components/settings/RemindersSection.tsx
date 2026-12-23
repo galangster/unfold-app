@@ -232,8 +232,8 @@ export function RemindersSection() {
       <View style={getSettingsCardStyle(colors)}>
         <View style={styles.row}>
           <SettingsIcon icon={BellIcon} />
-          <Text style={[styles.label, { flex: 1, color: colors.text }]}>Daily reminders</Text>
-          <ReminderSwitch label="Daily reminders" value={notificationsEnabled} onChange={handleToggleNotifications} />
+          <Text style={[styles.label, { flex: 1, color: colors.text }]}>Daily reminder</Text>
+          <ReminderSwitch label="Daily reminder" value={notificationsEnabled} onChange={handleToggleNotifications} />
         </View>
 
         {notificationsEnabled && isPremium && (
@@ -254,7 +254,7 @@ export function RemindersSection() {
 
         <ScheduleRow
           icon={SunIcon}
-          label="Midday check-in"
+          label="Midday"
           time={formatReminderTime(middayCheckInTime)}
           granted={checkInGranted}
           enabled={middayCheckInEnabled}
@@ -263,7 +263,7 @@ export function RemindersSection() {
         />
         <ScheduleRow
           icon={MoonIcon}
-          label="Evening wind-down"
+          label="Evening"
           time={formatReminderTime(eveningWindDownTime)}
           granted={checkInGranted}
           enabled={eveningWindDownEnabled}
@@ -285,14 +285,14 @@ export function RemindersSection() {
           }}
         >
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.text }}>
-            You usually read around {suggestion.suggested}. Move your reminder there?
+            You usually read around {suggestion.suggested}. Move the reminder?
           </Text>
           <View style={{ flexDirection: 'row', columnGap: Spacing['4'], marginTop: Spacing['2'] }}>
             <Button
               variant="ghost"
               size="md"
               haptic={false}
-              label="Move it"
+              label="Move"
               onPress={handleAcceptSuggestion}
               accessibilityLabel={`Move reminder to ${suggestion.suggested}`}
             />
@@ -301,7 +301,7 @@ export function RemindersSection() {
               quiet
               size="md"
               haptic={false}
-              label="Keep it"
+              label="Keep"
               onPress={handleDismissSuggestion}
               accessibilityLabel="Keep current reminder time"
             />

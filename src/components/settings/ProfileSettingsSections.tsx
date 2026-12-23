@@ -25,9 +25,9 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { Touch } from '@/lib/haptics';
 
-const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Server data not confirmed deleted';
+const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Not fully erased';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
-  "Your data was deleted from this device, but we couldn't confirm that your synced data was deleted from Unfold's servers. This device is no longer linked to it. If you'd like it removed, contact us from the Support section in Settings.";
+  "This phone is clear, but the copy on Unfold’s servers may remain. Contact support to have it removed.";
 
 export type { SettingsSection } from '@/components/settings/settings-section-scroll';
 export { useSettingsSectionScroll } from '@/components/settings/settings-section-scroll';
@@ -54,20 +54,20 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
     if (isDeletingAccount) return;
     Touch.warning();
     Alert.alert(
-      'Reset app data?',
-      'This will permanently delete all your devotionals, journal entries, and settings.',
+      'Erase everything?',
+      'Readings, journal and settings, on this phone and on Unfold’s servers.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Continue',
           onPress: () => {
             Alert.alert(
-              'Are you absolutely sure?',
-              "This deletes app data and asks Unfold to erase synced content. Gift records remain unless you first use Gift a year of Unfold > Delete gift account. This cannot be undone.",
+              'This can’t be undone',
+              "Gift records stay unless you delete your gift account first. Your subscription isn’t cancelled.",
               [
-                { text: 'Go back', style: 'cancel' },
+                { text: 'Cancel', style: 'cancel' },
                 {
-                  text: 'Reset app data',
+                  text: 'Erase everything',
                   style: 'destructive',
                   onPress: async () => {
                     setIsDeletingAccount(true);
@@ -132,8 +132,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
             {canGift && (
               <SettingsRow
                 icon={GiftIcon}
-                label="Gift a year of Unfold"
-                detail="Give one, or claim one you were sent"
+                label="Gifts"
                 last
                 onPress={() => router.push('/(tabs)/(you)/gifts')}
               />
@@ -160,7 +159,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
             disabled={isDeletingAccount}
             accessibilityState={{ disabled: isDeletingAccount }}
             accessibilityRole="button"
-            accessibilityLabel="Reset app data"
+            accessibilityLabel="Erase everything"
           >
             <View
               style={{
@@ -185,7 +184,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
                   flexShrink: 1,
                 }}
               >
-                {isDeletingAccount ? 'Resetting...' : 'Reset app data'}
+                {isDeletingAccount ? 'Resetting...' : 'Erase everything'}
               </Text>
             </View>
           </TouchableOpacity>

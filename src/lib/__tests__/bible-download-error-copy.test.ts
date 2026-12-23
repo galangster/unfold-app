@@ -23,7 +23,7 @@ jest.mock('react-native-reanimated', () => ({
 
 describe('mapBibleDownloadError', () => {
   it('returns the generic fallback for null (no error)', () => {
-    expect(mapBibleDownloadError(null)).toBe("The download didn't finish. Please try again.");
+    expect(mapBibleDownloadError(null)).toBe("The download didn’t finish. Try again.");
   });
 
   it.each([
@@ -31,7 +31,7 @@ describe('mapBibleDownloadError', () => {
     'fetch failed',
     'The request timed out',
   ])('maps network-ish errors to offline copy: %s', (raw) => {
-    expect(mapBibleDownloadError(raw)).toBe("You're offline. Check your connection and try again.");
+    expect(mapBibleDownloadError(raw)).toBe("You’re offline");
   });
 
   it.each([
@@ -39,7 +39,7 @@ describe('mapBibleDownloadError', () => {
     'Download failed with status 503',
     'Download failed with status 404',
   ])('maps server status errors to server copy: %s', (raw) => {
-    expect(mapBibleDownloadError(raw)).toBe('Our server had a problem. Please try again in a moment.');
+    expect(mapBibleDownloadError(raw)).toBe('That didn’t work');
   });
 
   it.each([
@@ -47,12 +47,12 @@ describe('mapBibleDownloadError', () => {
     'File not found after download',
     'Database verification failed — tables or data missing',
   ])('maps storage/corruption errors to storage copy: %s', (raw) => {
-    expect(mapBibleDownloadError(raw)).toBe("Couldn't save the download. Free up storage and try again.");
+    expect(mapBibleDownloadError(raw)).toBe("Not saved. Free up space and try again.");
   });
 
   it('falls back to the generic message for an unrecognized error', () => {
     expect(mapBibleDownloadError('Something bizarre happened')).toBe(
-      "The download didn't finish. Please try again.",
+      "The download didn’t finish. Try again.",
     );
   });
 });

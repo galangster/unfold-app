@@ -326,7 +326,7 @@ describe('regression: Jordan item 6 — Go home from /generating', () => {
     await press(tree, 'Notify me when ready');
 
     expect(JSON.stringify(tree.toJSON())).toContain('Notifications aren’t available here.');
-    expect(JSON.stringify(tree.toJSON())).not.toContain('We’ll notify you when your first devotional is ready.');
+    expect(JSON.stringify(tree.toJSON())).not.toContain('You’ll get a notification.');
   });
 
   it('automatically retries the exact Expo connection loss with the same request id', async () => {
@@ -515,7 +515,7 @@ describe('regression: Jordan item 6 — Go home from /generating', () => {
     mounted.push(tree);
     expect(readInitialGenerationRequestId()).not.toBeNull();
 
-    await press(tree, 'Start over with new answers');
+    await press(tree, 'Change my answers');
 
     expect(readInitialGenerationRequestId()).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith('/onboarding');
@@ -696,7 +696,7 @@ describe('Go home after the server ruled on the first series', () => {
 
   function showsError(tree: Tree): boolean {
     const json = JSON.stringify(tree.toJSON());
-    return json.includes('Your series isn’t ready') || json.includes('Lost connection');
+    return json.includes('isn’t written yet') || json.includes('No connection');
   }
 
   // Polls run on timers; walk them until the screen shows its error state.
@@ -712,7 +712,7 @@ describe('Go home after the server ruled on the first series', () => {
     expect(showsError(tree)).toBe(true);
   }
 
-  // The question Today's "Start a new series" asks before it opens
+  // The question Today's "New series" asks before it opens
   // new-series setup, built as Today's handleCreateNew builds it. The reader
   // has no series yet.
   function todayCreateNewAction() {
@@ -740,8 +740,8 @@ describe('Go home after the server ruled on the first series', () => {
     const tree = await renderSubmittedJob();
 
     expect(hasPressable(tree, 'Try again')).toBe(false);
-    expect(hasPressable(tree, 'Start over with new answers')).toBe(true);
-    expect(JSON.stringify(tree.toJSON())).not.toContain('Lost connection');
+    expect(hasPressable(tree, 'Change my answers')).toBe(true);
+    expect(JSON.stringify(tree.toJSON())).not.toContain('No connection');
   });
 
   it('retires the request id so Today opens new-series setup instead of the failed job', async () => {
@@ -807,7 +807,7 @@ describe('Go home after the server ruled on the first series', () => {
 
     expect(showsError(tree)).toBe(true);
     expect(hasPressable(tree, 'Try again')).toBe(false);
-    expect(hasPressable(tree, 'Start over with new answers')).toBe(true);
+    expect(hasPressable(tree, 'Change my answers')).toBe(true);
   });
 
   it('binds a waiting "Start a new series" choice to the series its job generates', async () => {
@@ -860,7 +860,7 @@ describe('Go home after the server ruled on the first series', () => {
     const tree = await renderSubmittedJob();
     expect(readReplacementSeries()).toBe('devo-1');
 
-    await press(tree, 'Start over with new answers');
+    await press(tree, 'Change my answers');
 
     expect(readReplacedSeries()).toBe('old-series');
     expect(readReplacementSeries()).toBeNull();
@@ -947,7 +947,7 @@ describe('Go home after the server ruled on the first series', () => {
     });
     await flush();
     expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(2);
-    expect(hasPressable(tree, 'Start over with new answers')).toBe(false);
+    expect(hasPressable(tree, 'Change my answers')).toBe(false);
 
     await press(tree, 'Go home');
 
@@ -1036,7 +1036,7 @@ describe('H10 generating auto-trial handoff', () => {
       params: { startAt: 'themeType', flow: 'newSeries' },
     });
     expect(tree.root.findAll((n) => (
-      typeof n.props?.children === 'string' && n.props.children.includes('Your series isn’t ready')
+      typeof n.props?.children === 'string' && n.props.children.includes('isn’t written yet')
     ))).toHaveLength(0);
   });
 
@@ -1272,11 +1272,11 @@ async function renderPolling(devotionalLength: number): Promise<Tree> {
 }
 
 describe('honest wait line on /generating', () => {
-  const TWO_MINUTES = 'This usually takes about two minutes.';
-  const THREE_MINUTES = 'This usually takes about three minutes.';
-  const THIRTY_DAYS = 'A 30-day series usually takes four to six minutes.';
-  const LONGER = 'A longer series usually takes four to six minutes.';
-  const LEAVE_NOTE = 'You can leave this screen. We\u2019ll let you know when Day 1 is ready.';
+  const TWO_MINUTES = 'About 2 minutes.';
+  const THREE_MINUTES = 'About 3 minutes.';
+  const THIRTY_DAYS = 'About 5 minutes.';
+  const LONGER = 'About 5 minutes.';
+  const LEAVE_NOTE = 'You’ll get a notification. You can leave.';
 
   async function renderWaiting(devotionalLength: number): Promise<Tree> {
     useUnfoldStore.setState({ user: { ...user, devotionalLength } as UserProfile });
@@ -1439,7 +1439,7 @@ describe('honest wait line on /generating', () => {
     function notificationPromises(tree: Tree): string[] {
       return tree.root.findAllByType(Text)
         .map((node) => joined(node.props.children))
-        .filter((text) => /We\u2019ll (notify you|let you know)/.test(text));
+        .filter((text) => /We\u2019ll notify you|You\u2019ll get a notification/.test(text));
     }
 
     async function renderAccepted(devotionalLength: number): Promise<Tree> {
@@ -1478,7 +1478,7 @@ describe('honest wait line on /generating', () => {
 });
 
 describe('long-running copy on /generating follows the series length', () => {
-  const LONG_RUNNING = 'Still writing \u2014 taking a little longer';
+  const LONG_RUNNING = 'Still writing';
 
   async function advancePolling(ms: number) {
     for (let elapsed = 0; elapsed < ms; elapsed += 5000) {
@@ -1519,7 +1519,7 @@ describe('long-running copy on /generating follows the series length', () => {
 
     await advancePolling(SHORT_SERIES_LONG_RUNNING_AFTER_MS - 30_000);
     expect(readAutoTrialIntent()?.status).toBe('submitted');
-    expect(JSON.stringify(tree.toJSON())).toContain('This usually takes about two minutes.');
+    expect(JSON.stringify(tree.toJSON())).toContain('About 2 minutes.');
     expect(JSON.stringify(tree.toJSON())).not.toContain(LONG_RUNNING);
 
     await advancePolling(60_000);

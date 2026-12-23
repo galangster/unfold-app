@@ -80,7 +80,7 @@ const VerseWidget = (props: VerseWidgetProps, environment: WidgetEnvironment) =>
       ? readyLine
       : hasSeries
         ? "Open Unfold for today's reading"
-        : 'Open Unfold to start a series';
+        : 'New series';
   // No second stop when the line already ends a sentence, a quotation or a bracket.
   const verseStop = '.!?…”’")'.includes(verse.slice(-1)) ? '' : '.';
   const label = hasVerse

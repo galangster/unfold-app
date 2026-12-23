@@ -80,12 +80,12 @@ export function useMiddayNotificationOpen({
     if (!gate()) return;
 
     if (!currentDevotionalId) {
-      Alert.alert('No series found', 'Start a series to check in.');
+      Alert.alert('No series yet', 'Start a series to check in.');
       return;
     }
 
     if (hasCompletedMiddayCheckIn) {
-      Alert.alert('Checked in', 'Your midday reflection is already saved.');
+      Alert.alert('Checked in', 'Already saved today');
       return;
     }
 

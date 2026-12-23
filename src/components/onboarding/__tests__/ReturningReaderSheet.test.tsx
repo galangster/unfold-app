@@ -42,7 +42,7 @@ it('waits for the next question when the series arrives in the middle of one', a
   expect(screen.queryByTestId('sheet')).toBeNull();
   rerender(at('aboutMe'));
   expect(screen.getByTestId('sheet')).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Continue your series' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   expect(mockCarryOn).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
 });
@@ -51,7 +51,7 @@ it('asks once: a reader who keeps answering is left alone', () => {
   mockReturning = returning;
   const { rerender } = render(at('name'));
   rerender(at('aboutMe'));
-  fireEvent.press(screen.getByRole('button', { name: 'Keep answering' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Start again' }));
   expect(screen.queryByTestId('sheet')).toBeNull();
   rerender(at('growthGoals'));
   expect(screen.queryByTestId('sheet')).toBeNull();

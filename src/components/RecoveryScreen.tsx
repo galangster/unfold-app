@@ -54,16 +54,16 @@ export function RecoveryScreen({ colors, variant = 'locked', onRetry }: Recovery
           <Text style={[styles.icon, { color: colors.textMuted }]}>✦</Text>
         </View>
         <Text style={[styles.title, { color: colors.text }]}>
-          {isReady ? 'Your phone is unlocked' : 'Your reading is safe'}
+          {isReady ? 'Try again now' : 'Your reading is safe'}
         </Text>
         <Text style={[styles.message, { color: colors.textMuted }]}>
           {isReady
-            ? 'Close Unfold completely and open it again. Everything will be where you left it.'
-            : 'Everything you have read, written and saved is still on this device. Unfold could not open it just now, because your phone was locked when the app started.'}
+            ? 'Close Unfold and open it again.'
+            : 'Your phone was locked when Unfold opened. Everything is still here.'}
         </Text>
         {!isReady && (
           <Text style={[styles.message, { color: colors.textMuted }]}>
-            Unlock your phone, then open Unfold again.
+            Unlock it and open Unfold again.
           </Text>
         )}
         {!isReady && (

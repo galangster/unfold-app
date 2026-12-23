@@ -66,6 +66,6 @@ it('leaves for the tab root when the day list has nothing under it', () => {
 
 it('takes a reader from a missing entry to the journal', () => {
   const view = render(<JournalDetailScreen />);
-  fireEvent.press(view.getByText('Open your journal'));
+  fireEvent.press(view.getByText('Journal'));
   expect(mockReplace).toHaveBeenCalledWith('/(tabs)/(journal)');
 });

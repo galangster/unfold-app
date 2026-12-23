@@ -181,16 +181,15 @@ describe('InlineReflectionJournal', () => {
 
     const labels = tree!.root.findAllByType(Text).map((node: any) => node.props.children).join(' ');
     expect(labels).toContain('Reflection');
-    expect(labels).toContain('Optional');
     expect(labels).not.toContain('Optional reflection');
     expect(labels).not.toContain('reflected on');
     expect(labels).not.toContain('Saving...');
-    expect(labels).not.toContain('Saved to Journal');
+    expect(labels).not.toContain('Saved');
     expect(mockAddJournalEntry).not.toHaveBeenCalled();
     expect(tree!.root.findByProps({ testID: 'reflection-save-slot-0' })).toBeTruthy();
     expect(tree!.root.findByProps({ testID: 'reflection-journal-link-target' }).props.style.minHeight).toBe(44);
     expect(tree!.root.findByProps({ testID: 'reflection-journal-link' }).findByType(Text).props.children)
-      .toBe('Continue in Journal →');
+      .toBe('Open in Journal');
 
     act(() => tree!.unmount());
   });
@@ -232,7 +231,7 @@ describe('InlineReflectionJournal', () => {
       resolvePersist?.(true);
       await Promise.resolve();
     });
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
 
     act(() => tree!.unmount());
   });
@@ -261,7 +260,7 @@ describe('InlineReflectionJournal', () => {
       await Promise.resolve();
     });
 
-    const retry = tree!.root.findByProps({ accessibilityLabel: 'Save failed. Tap to retry.' });
+    const retry = tree!.root.findByProps({ accessibilityLabel: 'Not saved. Try again' });
     expect(retry).toBeTruthy();
     expect(mockEntries.find((entry) => entry.dayNumber === 2)?.questionResponses).toEqual([
       { question: 'What stood out?', response: 'Keep this exact response.' },
@@ -277,7 +276,7 @@ describe('InlineReflectionJournal', () => {
       'What stood out?',
       'Keep this exact response.'
     );
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
 
     act(() => tree!.unmount());
   });
@@ -351,7 +350,7 @@ describe('InlineReflectionJournal', () => {
         .props.onPress();
     });
 
-    expect(tree!.root.findByProps({ accessibilityLabel: 'Save failed. Tap to retry.' })).toBeTruthy();
+    expect(tree!.root.findByProps({ accessibilityLabel: 'Not saved. Try again' })).toBeTruthy();
 
     act(() => tree!.unmount());
   });
@@ -453,7 +452,7 @@ describe('InlineReflectionJournal', () => {
     expect(tree!.root.findByType(TextInput).props.value).toBe('');
   });
 
-  it('uses a left-aligned serif heading, quiet optional label, and journal text link', () => {
+  it('uses a left-aligned serif heading, and journal text link', () => {
     const onOpenFullJournal = jest.fn();
     let tree: any;
 
@@ -469,12 +468,9 @@ describe('InlineReflectionJournal', () => {
     });
 
     const heading = tree!.root.findByProps({ testID: 'reflection-heading' });
-    const optional = tree!.root.findByProps({ testID: 'reflection-optional-label' });
     expect(heading.props.children).toBe('Reflection');
-    expect(optional.props.children).toBe('Optional');
     expect(StyleSheet.flatten(heading.props.style).fontFamily).toBe(FontFamily.display);
     expect(StyleSheet.flatten(heading.props.style).textAlign).toBe('left');
-    expect(StyleSheet.flatten(optional.props.style).fontFamily).toBe(FontFamily.ui);
 
     act(() => {
       tree!.root.findByProps({ testID: 'reflection-journal-link' }).props.onPress();
@@ -842,7 +838,7 @@ describe('InlineReflectionJournal', () => {
 
     expect(tree!.root.findByProps({ testID: 'reflection-save-check-0-static' })).toBeTruthy();
     expect(tree!.root.findAllByProps({ testID: 'reflection-save-check-0-draw' })).toHaveLength(0);
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
 
     act(() => tree!.unmount());
   });
@@ -872,7 +868,7 @@ describe('InlineReflectionJournal', () => {
       await Promise.resolve();
     });
 
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
     expect(tree!.root.findAllByProps({ testID: 'reflection-save-check-0-draw' })).toHaveLength(0);
     expect(tree!.root.findAllByProps({ testID: 'reflection-save-check-0-static' })).toHaveLength(0);
 
@@ -907,7 +903,7 @@ describe('InlineReflectionJournal', () => {
       await Promise.resolve();
     });
 
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
     expect(tree!.root.findByProps({ testID: 'reflection-save-check-0-draw' })).toBeTruthy();
 
     act(() => tree!.unmount());
@@ -940,7 +936,7 @@ describe('InlineReflectionJournal', () => {
     });
 
     expect(tree!.root.findAllByProps({ testID: 'reflection-save-check-0-draw' })).toHaveLength(0);
-    const retry = tree!.root.findByProps({ accessibilityLabel: 'Save failed. Tap to retry.' });
+    const retry = tree!.root.findByProps({ accessibilityLabel: 'Not saved. Try again' });
     expect(input.props.value).toBe('Keep this exact response.');
 
     await act(async () => {
@@ -948,7 +944,7 @@ describe('InlineReflectionJournal', () => {
       await Promise.resolve();
     });
 
-    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved to Journal');
+    expect(tree!.root.findByProps({ testID: 'reflection-save-status-0' }).props.children).toBe('Saved');
     expect(tree!.root.findByProps({ testID: 'reflection-save-check-0-draw' })).toBeTruthy();
     expect(input.props.value).toBe('Keep this exact response.');
 
@@ -1058,7 +1054,7 @@ describe('InlineReflectionJournal', () => {
     act(() => toolbar().onNext()); acknowledge('Second?');
     act(() => toolbar().onPrevious());
     expect(acknowledge('First?').props.value).toBe('Failed draft.');
-    expect(tree.root.findByProps({ accessibilityLabel: 'Save failed. Tap to retry.' })).toBeTruthy();
+    expect(tree.root.findByProps({ accessibilityLabel: 'Not saved. Try again' })).toBeTruthy();
     act(() => tree.unmount());
   });
 

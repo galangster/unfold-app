@@ -396,7 +396,7 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 
       {/* The BIG title */}
       <Animated.View style={titleStyle}>
-        <Text maxFontSizeMultiplier={1} style={s.hookTitle}>Unfolded</Text>
+        <Text maxFontSizeMultiplier={1} style={s.hookTitle}>Your story</Text>
       </Animated.View>
 
       {/* Expanding gold line */}
@@ -440,7 +440,7 @@ function DaysCard({ data }: { data: RecapData }) {
         <SunIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Days with God</Text>
+        <Text style={[s.label, { color: accent }]}>Days</Text>
       </Reveal>
 
       <ScaleReveal delay={beat(1)}>
@@ -482,7 +482,7 @@ function DaysCard({ data }: { data: RecapData }) {
       {data.mostActiveWeekday && (
         <Reveal delay={beat(5)}>
           <Text style={s.insight}>
-            You showed up most on {data.mostActiveWeekday}s.
+            Mostly on {data.mostActiveWeekday}s.
           </Text>
         </Reveal>
       )}
@@ -565,7 +565,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
         <BookOpenIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Scripture map</Text>
+        <Text style={[s.label, { color: accent }]}>Books</Text>
       </Reveal>
 
       <ScaleReveal delay={beat(1)}>
@@ -584,7 +584,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
       {data.topBook && (
         <Reveal delay={beat(4)}>
           <View style={s.featureBlock}>
-            <Text style={s.featureLabel}>You kept returning to</Text>
+            <Text style={s.featureLabel}>Most of all</Text>
             <Text style={[s.featureName, { color: accent }]}>{data.topBook}</Text>
             <Text style={s.featureCount}>
               {data.topBookCount} {data.topBookCount === 1 ? 'time' : 'times'}
@@ -656,7 +656,7 @@ function HeartCard({ data }: { data: RecapData }) {
         <HeartIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Heart check</Text>
+        <Text style={[s.label, { color: accent }]}>How you were</Text>
       </Reveal>
 
       <ScaleReveal delay={beat(1)}>
@@ -714,7 +714,7 @@ function JournalCard({ data }: { data: RecapData }) {
         <PencilLineIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
       </Reveal>
       <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Journal depth</Text>
+        <Text style={[s.label, { color: accent }]}>Words</Text>
       </Reveal>
 
       <ScaleReveal delay={beat(1)}>
@@ -753,7 +753,7 @@ function JournalCard({ data }: { data: RecapData }) {
       {data.mostReflectiveMonth && (
         <Reveal delay={beat(5)}>
           <Text style={s.insight}>
-            Your most reflective month was {data.mostReflectiveMonth}.
+            Most in {data.mostReflectiveMonth}.
           </Text>
         </Reveal>
       )}
@@ -795,7 +795,7 @@ function StreakCard({ data }: { data: RecapData }) {
 
       <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
-          days without missing
+          days in a row
         </Text>
       </Reveal>
 
@@ -804,7 +804,7 @@ function StreakCard({ data }: { data: RecapData }) {
           <View style={[s.streakBadge, { backgroundColor: alpha(accent, Tint.firm) }]}>
             <FireIcon size={IconSize.sm} color={accent} weight={IconWeight.on} />
             <Text style={[s.streakBadgeText, { color: accent }]}>
-              {data.currentStreak} day streak right now
+              {data.currentStreak} days now
             </Text>
           </View>
         </Reveal>
@@ -860,14 +860,14 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
 
       await Sharing.shareAsync(uri, {
         mimeType: 'image/png',
-        dialogTitle: 'Share your Unfolded story',
+        dialogTitle: 'Share',
         UTI: 'public.png',
       });
     } catch (err) {
       logger.error('[UNFOLDED] share error:', err);
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('cancel') && !msg.includes('dismiss')) {
-        Alert.alert('Error', 'Could not share the image. Please try again.');
+        Alert.alert('Error', 'That didn’t share. Try again.');
       }
     } finally {
       setIsSharing(false);
@@ -908,7 +908,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
           size="lg"
           shape="pill"
           haptic={false}
-          label="Share your story"
+          label="Share"
           loading={isSharing}
           loadingLabel="Preparing…"
           icon={<ShareNetworkIcon weight={IconWeight.small} />}
@@ -925,7 +925,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
             style={StyleSheet.absoluteFill}
           />
           <Text style={s.shareCardLabel}>My Unfold journey</Text>
-          <Text style={s.shareCardTitle}>Unfolded</Text>
+          <Text style={s.shareCardTitle}>Your story</Text>
           <View style={s.shareCardDivider} />
           <Text style={s.shareCardName}>{userName}</Text>
 

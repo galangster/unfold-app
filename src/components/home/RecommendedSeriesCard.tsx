@@ -272,7 +272,7 @@ export function RecommendedSeriesCard({
   const isCompletion = variant === 'completion';
   // After a finished series, this link is the only other next step on Today,
   // so the completion card shows it while the recommendation loads too.
-  const otherLabel = isCompletion ? 'Create your own series' : 'Choose another direction';
+  const otherLabel = isCompletion ? 'Choose my own' : 'Something else';
   const otherAction = (
     <TouchableOpacity
       activeOpacity={PressOpacity.default}
@@ -299,7 +299,6 @@ export function RecommendedSeriesCard({
         >
           <View accessible accessibilityRole="progressbar" accessibilityLabel="Finding a recommended devotional series">
             <Text accessibilityRole="header" style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
-            <Text style={[styles.loadingCopy, { color: colors.textMuted }]}>Unfold is matching a devotional to your story and rhythm.</Text>
 
             <View style={styles.loadingMetaRow}>
               {[0, 1].map((index) => (
@@ -338,8 +337,8 @@ export function RecommendedSeriesCard({
   // Only on `denied`: a paying reader must not see it while policy is `unknown`.
   const opensPremium = premiumPolicy === 'denied';
   const actionLabel = isCompletion
-    ? (opensPremium ? 'Unlock the Next Study' : 'Begin the Next Study')
-    : (opensPremium ? 'Unlock This Study' : 'Start This Study');
+    ? (opensPremium ? 'Start with Premium' : 'Start')
+    : (opensPremium ? 'Start with Premium' : 'Start');
   const themeName = displayThemeName(recommendation!.themeName);
 
   return (
@@ -412,13 +411,6 @@ const styles = StyleSheet.create({
     lineHeight: Leading[30],
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['2'],
-  },
-  loadingCopy: {
-    width: '100%',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    marginBottom: Spacing['5'],
   },
   loadingMetaRow: {
     flexDirection: 'row',

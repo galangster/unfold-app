@@ -54,9 +54,9 @@ const ACTION_SECTION: Record<GiftAction, GiftSection> = {
 
 function message(error: unknown): string {
   if (error instanceof Error && /AppleAuthentication|RequestUnknownException/.test(error.message)) {
-    return 'Sign in with Apple could not finish. Check your Apple Account in Settings and try again.';
+    return 'Sign-in didn’t finish. Check your Apple Account in Settings.';
   }
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  return error instanceof Error ? error.message : 'That didn’t work. Try again.';
 }
 
 function giftSessionExpired(error: unknown): boolean {
@@ -71,8 +71,8 @@ async function giftAccessNotice(gift: GiftClaim, action: 'claim' | 'restore'): P
   }
   if (!await confirmGiftPremiumAccess()) {
     return action === 'claim'
-      ? 'Gift claimed. Premium is still activating. Tap Restore a claimed gift in a moment.'
-      : 'Gift found. Premium is still activating. Tap Restore a claimed gift in a moment.';
+      ? 'Claimed. If Premium isn’t on in a minute, tap Restore a gift.'
+      : 'Found. If Premium isn’t on in a minute, tap Restore a gift.';
   }
   const date = new Date(gift.expiresAt).toLocaleDateString();
   return action === 'claim'
@@ -95,7 +95,7 @@ async function loadGiftPackage(): Promise<PurchasesPackage | null> {
 /** What VoiceOver says when a wait begins. The button that was pressed shows it. */
 const BUSY_COPY: Record<GiftAction, string> = {
   signin: 'Signing in…',
-  buy: 'Buying your gift. Keep Unfold open.',
+  buy: 'Buying. Keep Unfold open.',
   claim: 'Claiming your gift…',
   restore: 'Looking for your gift…',
   refresh: 'Checking your gifts…',
@@ -141,8 +141,8 @@ export default function GiftsScreen() {
       if (!active) return;
       setSignedIn(present);
       if (present) void refreshGifts().then((pending) => {
-        if (active && pending === 'pending') setNotice('Your purchase is still being confirmed. Do not buy again.');
-        if (active && pending === 'expired') setNotice('Your pending purchase request expired. You can try again.');
+        if (active && pending === 'pending') setNotice('Still confirming. Don’t buy again.');
+        if (active && pending === 'expired') setNotice('That purchase expired. You can try again.');
       }).catch((caught) => {
         if (giftSessionExpired(caught)) setSignedIn(false);
         setError(message(caught));
@@ -174,9 +174,9 @@ export default function GiftsScreen() {
     if (restored) {
       setNotice(await giftAccessNotice(restored, 'restore'));
     } else if (pending === 'pending') {
-      setNotice('Your purchase is still being confirmed. Do not buy again.');
+      setNotice('Still confirming. Don’t buy again.');
     } else if (pending === 'expired') {
-      setNotice('Your pending purchase request expired. You can try again.');
+      setNotice('That purchase expired. You can try again.');
     }
   });
 
@@ -201,7 +201,7 @@ export default function GiftsScreen() {
         }
         return;
       }
-      setNotice('We could not confirm this purchase. Refresh your gifts before you buy again.');
+      setNotice('Not confirmed yet. Refresh before you buy again.');
       return;
     }
     try {
@@ -211,16 +211,16 @@ export default function GiftsScreen() {
       const pending = await refreshGifts();
       if (pending === null) setPendingPurchase(true);
       setNotice(pending === 'ready'
-        ? 'Purchase received. Your gift code is ready to share.'
+        ? 'Your code is ready.'
         : pending === 'refunded'
-          ? 'This purchase was refunded. Check your App Store purchase history before buying again.'
+          ? 'Refunded. Check your App Store purchases before you buy again.'
           : pending === 'expired'
-            ? 'The pending purchase request expired. Check your App Store purchase history before trying again.'
-        : 'Purchase received. Refresh your gifts after confirmation. Do not buy again.');
+            ? 'That purchase expired. Check your App Store purchases first.'
+        : 'Paid. Refresh to see it. Don’t buy again.');
     } catch (caught) {
       setPendingPurchase(true);
       if (giftSessionExpired(caught)) setSignedIn(false);
-      setNotice('App Store purchase received. Sign in and refresh your gifts before you buy again.');
+      setNotice('Paid. Sign in and refresh. Don’t buy again.');
     }
   });
 
@@ -233,7 +233,7 @@ export default function GiftsScreen() {
   const restore = () => run('restore', async () => {
     const restored = await restoreMyGift();
     if (!restored) {
-      setNotice('No active claimed gift was found for this Apple account.');
+      setNotice('No gift found on this Apple Account.');
       return;
     }
     setNotice(await giftAccessNotice(restored, 'restore'));
@@ -242,10 +242,10 @@ export default function GiftsScreen() {
   const refresh = () => run('refresh', async () => {
     const pending = await refreshGifts();
     setNotice(pending === 'pending'
-      ? 'Your purchase is still being confirmed. Do not buy again.'
+      ? 'Still confirming. Don’t buy again.'
       : pending === 'refunded' ? 'This purchase was refunded.'
-        : pending === 'expired' ? 'Your pending purchase request expired. You can try again.'
-          : 'Your gifts are up to date.');
+        : pending === 'expired' ? 'That purchase expired. You can try again.'
+          : 'Up to date');
   });
 
   const share = (gift: GiftPurchase) => {
@@ -253,13 +253,13 @@ export default function GiftsScreen() {
       message: gift.environment === 'SANDBOX'
         ? `Test gift code ${gift.code}. Open Unfold to try claiming it. Sandbox gifts do not unlock Premium.`
         : `A year of Unfold is yours. Open Unfold and enter gift code ${gift.code}. Your year begins when you claim it.`,
-    }).catch(() => Alert.alert('Could not share gift', 'Please try again.'));
+    }).catch(() => Alert.alert('That didn’t share', 'Try again.'));
   };
 
   const confirmDeleteAccount = () => {
     Alert.alert(
       'Delete gift account?',
-      'You will lose gift purchase history, any unshared codes, and any claimed gift access. Codes you shared remain usable, and gifts already claimed by others stay active. This cannot be undone.',
+      'You lose your gift history, any code you haven’t shared, and any gift you claimed. Gifts others claimed keep working. This can’t be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete gift account', style: 'destructive', onPress: () => {
@@ -269,7 +269,7 @@ export default function GiftsScreen() {
             setGifts([]);
             setPendingPurchase(false);
             setCode('');
-            setNotice('Gift account deleted. To remove Apple authorization, open Settings > your name > Sign in with Apple > Unfold > Delete.');
+            setNotice('Deleted. To remove the Apple sign-in too, open Settings, your name, Sign in with Apple, Unfold.');
           });
         } },
       ],
@@ -335,7 +335,7 @@ export default function GiftsScreen() {
           {showCode ? (
             <>
               <Text style={[smallText, { color: colors.textMuted }]}>
-                {linkCode ? '' : 'Enter the code you received. '}If you have Premium access, claim it after that access ends.
+                {linkCode ? '' : 'Enter the code you received. '}Already Premium? Claim it when that ends.
               </Text>
               <Input
                 accessibilityLabel="Gift code"
@@ -349,16 +349,16 @@ export default function GiftsScreen() {
             </>
           ) : null}
           {signedIn ? null : Platform.OS !== 'ios' ? (
-            <Text style={[smallText, { color: colors.textMuted }]}>Gifts can be claimed on iPhone.</Text>
+            <Text style={[smallText, { color: colors.textMuted }]}>Claim it on an iPhone.</Text>
           ) : linkCode ? (
-            signInStep('Sign in with Apple to claim it. That keeps your gift on a new device.')
+            signInStep('Sign in to keep it if you change phones.')
           ) : (
             <Text style={[smallText, { color: colors.textMuted }]}>
               {showCode ? 'Sign in with Apple above to claim.' : 'Have a code? Sign in with Apple above, then enter it here.'}
             </Text>
           )}
           {feedback('claim')}
-          {signedIn && button('Restore a claimed gift', 'restore', restore, { variant: 'ghost' })}
+          {signedIn && button('Restore a gift', 'restore', restore, { variant: 'ghost' })}
         </View>
       </View>
     </>
@@ -368,7 +368,7 @@ export default function GiftsScreen() {
     <>
       {!giftLoading && (
         <Text style={[smallText, { color: colors.text }]}>
-          Gifts can’t be bought right now. Try again in a moment.
+          Gifts can’t be bought right now.
         </Text>
       )}
       <Button
@@ -397,10 +397,10 @@ export default function GiftsScreen() {
             {signedIn || !giftPackage ? 'One year of Premium' : `One year of Premium · ${giftPackage.product.priceString}`}
           </Text>
           <Text style={[smallText, { color: colors.textMuted }]}>
-            You receive a code to share after the App Store confirms your purchase.
+            You get a code to share.
           </Text>
           {buyStep}
-          {signedIn ? null : signInStep('Sign in with Apple first. That keeps your gift on a new device.')}
+          {signedIn ? null : signInStep('Sign in to keep it if you change phones.')}
           {feedback('buy')}
         </View>
       </View>
@@ -414,7 +414,7 @@ export default function GiftsScreen() {
       <SettingsSectionHeader label="Your gifts" />
       <View style={getSettingsCardStyle(colors)}>
         <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-          {gifts.length === 0 && <Text style={[smallText, { color: colors.textMuted }]}>No confirmed gifts yet.</Text>}
+          {gifts.length === 0 && <Text style={[smallText, { color: colors.textMuted }]}>None yet</Text>}
           {gifts.map((gift) => (
             <View key={gift.transactionId} style={{ gap: Spacing['3'], paddingBottom: Spacing['4'], borderBottomWidth: Stroke.line, borderBottomColor: colors.border }}>
               <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>
@@ -425,10 +425,10 @@ export default function GiftsScreen() {
                     : 'Gift refunded'}
               </Text>
               {gift.expiresAt && gift.environment === 'PRODUCTION' && <Text style={[smallText, { color: colors.textMuted }]}>Access ends {new Date(gift.expiresAt).toLocaleDateString()}</Text>}
-              {gift.status === 'available' && button('Share gift code', null, () => share(gift))}
+              {gift.status === 'available' && button('Share code', null, () => share(gift))}
             </View>
           ))}
-          {button('Refresh gifts', 'refresh', refresh, { variant: 'ghost' })}
+          {button('Refresh', 'refresh', refresh, { variant: 'ghost' })}
           {giftsFeedback}
         </View>
       </View>
@@ -445,19 +445,19 @@ export default function GiftsScreen() {
             accessibilityRole={linkCode ? 'header' : 'text'}
             style={{ color: colors.text, fontFamily: linkCode ? FontFamily.display : FontFamily.uiMedium, fontSize: linkCode ? FontSize.headline : FontSize.lg, marginTop: Spacing['5'] }}
           >
-            {linkCode ? 'A year of Unfold is yours.' : 'Give them a year to unfold.'}
+            {linkCode ? 'A year of Premium is yours.' : 'Give a year of Premium'}
           </Text>
           <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
             {linkCode
-              ? 'Twelve months of Premium from the day you claim it. No renewal and no payment details.'
-              : 'One purchase. Twelve months of Premium from the day they claim it. No renewal and no payment details for them.'}
+              ? '12 months from the day you claim it. Never renews.'
+              : '12 months from the day they claim it. Never renews.'}
           </Text>
 
           {/* A gift link brings its reader here to claim, so that comes first, and buying waits until they have signed in. */}
           {linkCode ? claimSection : null}
           {giftsSection}
           {canBuyGifts ? (signedIn || !linkCode ? buySection : null) : (
-            <Text style={[smallText, { color: colors.textMuted }]}>Annual gifts are available on iPhone.</Text>
+            <Text style={[smallText, { color: colors.textMuted }]}>Buy one on an iPhone.</Text>
           )}
           {linkCode ? null : claimSection}
 

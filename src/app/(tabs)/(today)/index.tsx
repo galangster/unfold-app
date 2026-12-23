@@ -1388,9 +1388,9 @@ export default function HomeScreen() {
     );
     if (pulseDevotional) {
       const pulse = {
-        love: { mood: 4 as const, moodLabel: 'This helped me' },
-        okay: { mood: 3 as const, moodLabel: 'Still settling' },
-        'not-for-me': { mood: 2 as const, moodLabel: 'Not for me' },
+        love: { mood: 4 as const, moodLabel: 'Yes' },
+        okay: { mood: 3 as const, moodLabel: 'Not sure' },
+        'not-for-me': { mood: 2 as const, moodLabel: 'No' },
       }[option];
       addCheckIn({
         devotionalId: pulseDevotional.id,
@@ -1669,8 +1669,8 @@ export default function HomeScreen() {
       label: resumeContext.route === 'journal'
         ? (resumeDevotional.days.find(d => d.dayNumber === resumeContext.dayNumber)?.isRead
           ? `Add to Day ${resumeContext.dayNumber}`
-          : 'Resume your reflection')
-        : 'Resume where you left off',
+          : 'Finish your reflection')
+        : 'Continue',
       title: `${resumeDevotional.title} · Day ${resumeContext.dayNumber}${resumeContext.dayTitle ? `: ${resumeContext.dayTitle}` : ''}`,
       timeAgo: formatResumeRelativeTime(resumeContext.touchedAt),
     };
@@ -1704,7 +1704,7 @@ export default function HomeScreen() {
         eyebrow: resumeProps.label,
         title: resumeProps.title,
         body: resumeProps.timeAgo,
-        actionLabel: isJournalResume ? 'Open reflection' : 'Continue reading',
+        actionLabel: isJournalResume ? 'Continue' : 'Continue reading',
         onPress: resumeProps.onPress,
         onDismiss: handleDismissResumeCard,
         accessibilityLabel: `${resumeProps.label}. ${resumeProps.title}. ${resumeProps.timeAgo}.`,
@@ -1720,8 +1720,7 @@ export default function HomeScreen() {
         id: 'today-stack-voice-check-in-prototype',
         kind: 'voice-check-in',
         priority: 450,
-        title: 'How’s your day going?',
-        body: 'Record, review, and choose when to send a voice check-in for transcription.',
+        title: 'How are you?',
         actions: [
           {
             label: 'Record',
@@ -1730,7 +1729,7 @@ export default function HomeScreen() {
             accessibilityHint: 'Starts recording after microphone permission',
           },
           {
-            label: 'Saved check-ins',
+            label: 'Earlier',
             onPress: handleVoiceCheckInHistory,
             accessibilityLabel: 'Review saved voice check-ins',
             accessibilityHint: 'Opens saved transcripts without starting the microphone',
@@ -1752,7 +1751,7 @@ export default function HomeScreen() {
         body: eveningMessage,
         actions: [
           { label: 'Share an update', onPress: handleLifeUpdate, accessibilityLabel: 'Share a life update', accessibilityHint: 'Record or write what is happening in your life' },
-          { label: 'Wind down', onPress: handleEveningWindDown, accessibilityLabel: 'Wind down with today’s reading', accessibilityHint: 'Opens the evening reflection', tone: 'secondary' },
+          { label: 'Evening', onPress: handleEveningWindDown, accessibilityLabel: 'Wind down with today’s reading', accessibilityHint: 'Opens the evening reflection', tone: 'secondary' },
         ],
         onDismiss: handleDismissEveningCard,
         accessibilityLabel: `${cardCopy.evening} ${eveningMessage}`,
@@ -1844,12 +1843,11 @@ export default function HomeScreen() {
         id: 'today-app-feedback',
         kind: 'app-feedback',
         priority: 65,
-        title: 'Help shape Unfold',
-        body: 'What’s been helpful? What could be better?',
-        actionLabel: 'Share feedback',
+        title: 'How is Unfold for you?',
+        actionLabel: 'Tell us',
         onPress: openAppFeedback,
         onDismiss: dismissAppFeedbackCard,
-        accessibilityLabel: 'Help shape Unfold. Share feedback with the team.',
+        accessibilityLabel: 'How is Unfold for you? Tell us.',
         dismissAccessibilityLabel: 'Dismiss feedback invitation',
         dismissAccessibilityHint: 'Waits at least 30 days before another invitation',
         testID: 'today-stack-card-app-feedback',
@@ -1861,25 +1859,24 @@ export default function HomeScreen() {
         id: 'today-stack-day1-review',
         kind: 'day1-review',
         priority: 70,
-        title: 'Did today’s reading feel personal?',
-        body: 'One response helps shape the next few days.',
+        title: 'Was this for you?',
         actions: [
           {
-            label: 'This helped me',
+            label: 'Yes',
             onPress: () => { void handleDay1ReviewOption('love'); },
             accessibilityLabel: 'This reading helped me',
             accessibilityHint: 'Records what helped and shapes future readings',
             tone: 'primary',
           },
           {
-            label: 'Still settling',
+            label: 'Not sure',
             onPress: () => { void handleDay1ReviewOption('okay'); },
             accessibilityLabel: 'This reading was still settling',
             accessibilityHint: 'Records neutral feedback and dismisses this prompt',
             tone: 'secondary',
           },
           {
-            label: 'Not for me',
+            label: 'No',
             onPress: () => { void handleDay1ReviewOption('not-for-me'); },
             accessibilityLabel: 'This reading was not for me',
             accessibilityHint: 'Records that this devotional did not fit and dismisses this prompt',

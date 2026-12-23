@@ -203,11 +203,11 @@ const FILTER_EDGE_FADE = (
 
 function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: boolean): { title: string; body: string } {
   if (searching) return { title: 'No matches', body: 'Try a different word or clear the search.' };
-  if (type === 'bookmarks') return { title: 'No bookmarks yet.', body: 'Tap the bookmark icon while reading to save a passage here.' };
-  if (type === 'notes') return { title: 'No notes yet.', body: 'Add a note to a Bible verse to save it here.' };
-  if (source === 'bible') return { title: 'Nothing saved from the Bible yet.', body: 'Tap a verse in the Bible reader to highlight it.' };
-  if (source === 'devotional') return { title: 'Nothing saved from devotionals yet.', body: 'Select text while reading to highlight it.' };
-  return { title: 'Nothing saved yet.', body: 'Highlights, notes and bookmarks from your reading all land here.' };
+  if (type === 'bookmarks') return { title: 'No bookmarks yet.', body: 'Tap the bookmark while reading.' };
+  if (type === 'notes') return { title: 'No notes yet.', body: 'Tap a verse in the Bible to add one.' };
+  if (source === 'bible') return { title: 'Nothing saved yet', body: 'Tap a verse to highlight it.' };
+  if (source === 'devotional') return { title: 'Nothing saved yet', body: 'Hold a line to highlight it.' };
+  return { title: 'Nothing saved yet', body: 'Hold a line while reading to save it.' };
 }
 
 /** What is saved, filtered: one source for Journal › Saved and the Saved page. */
@@ -268,7 +268,7 @@ export function SavedEmpty({ list, searching }: { list: SavedList; searching: bo
       icon={searching ? MagnifyingGlassIcon : HighlighterIcon}
       title={empty.title}
       message={empty.body}
-      actionLabel={nothingSaved ? 'Go to Today' : undefined}
+      actionLabel={nothingSaved ? 'Today' : undefined}
       onAction={() => router.navigate('/(tabs)/(today)')}
       style={styles.empty}
     />

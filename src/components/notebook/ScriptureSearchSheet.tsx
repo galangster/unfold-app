@@ -314,7 +314,7 @@ export function ScriptureSearchSheet({
           ref={inputRef}
           value={query}
           onChangeText={handleQueryChange}
-          placeholder='e.g. John 3:16, Psalm 23:1-6'
+          placeholder='John 3:16'
           autoCorrect={false}
           autoCapitalize="words"
           returnKeyType="search"
@@ -328,7 +328,7 @@ export function ScriptureSearchSheet({
         {existingRefs.length > 0 && searchState === 'idle' && (
           <View style={sheetStyles.pillSection}>
             <Text style={[sheetStyles.pillLabel, { color: colors.textMuted }]}>
-              Recent references
+              Recent
             </Text>
             <ScrollView
               horizontal
@@ -354,9 +354,6 @@ export function ScriptureSearchSheet({
         {searchState === 'searching' && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <ActivityIndicator size="small" color={colors.accent} />
-            <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-              Searching...
-            </Text>
           </Animated.View>
         )}
 
@@ -364,7 +361,7 @@ export function ScriptureSearchSheet({
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-              Verse not found. Try a reference like "John 3:16"
+              Not found. Try John 3:16
             </Text>
           </Animated.View>
         )}
@@ -373,7 +370,7 @@ export function ScriptureSearchSheet({
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-              Something went wrong. Please try again.
+              That didn’t work. Try again.
             </Text>
           </Animated.View>
         )}

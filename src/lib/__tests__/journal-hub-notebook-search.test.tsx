@@ -192,7 +192,7 @@ function searchNotebook(tree: any, query: string) {
   act(() => { searchToggle.props.onPress(); });
 
   const input = tree.root.findAll(
-    (node: any) => node.type === TextInput && node.props.placeholder === 'Search entries...',
+    (node: any) => node.type === TextInput && node.props.placeholder === 'Search',
   )[0];
   act(() => { input.props.onChangeText(query); });
 }
@@ -232,7 +232,7 @@ describe('notebook search', () => {
     expect(listedNoteIds(tree)).toEqual(['sermon']);
 
     const input = tree.root.findAll(
-      (node: any) => node.type === TextInput && node.props.placeholder === 'Search entries...',
+      (node: any) => node.type === TextInput && node.props.placeholder === 'Search',
     )[0];
     act(() => { input.props.onChangeText('greek'); });
     expect(listedNoteIds(tree)).toEqual(['study']);

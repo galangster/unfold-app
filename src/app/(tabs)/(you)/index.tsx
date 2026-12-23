@@ -107,7 +107,7 @@ export default function YouScreen() {
   const menuItems: MenuItem[] = [
     {
       icon: BookOpenIcon,
-      label: 'Past devotionals',
+      label: 'Your devotionals',
       subtitle: devotionals.length === 0
         ? 'None yet'
         : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
@@ -273,7 +273,7 @@ export default function YouScreen() {
                             flexShrink: 1,
                           }}
                         >
-                          Upgrade to Premium
+                          Premium
                         </Text>
                       </View>
                       <SparkleIcon size={IconSize.md} color={alpha(colors.background, Veil.muted)} weight={IconWeight.on} />

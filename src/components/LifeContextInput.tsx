@@ -42,7 +42,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
         onFocus={() => setEditing(true)}
         onBlur={() => setEditing(false)}
         accessibilityLabel="Your life update"
-        placeholder="Start anywhere…"
+        placeholder="What’s new?"
         multiline
         scrollEnabled
         invalid={overLimit}
@@ -51,7 +51,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
       />
       <Button
         variant="soft"
-        label={value.trim() ? 'Add by voice' : 'Say it instead'}
+        label={value.trim() ? 'Add by voice' : 'Speak'}
         icon={<MicrophoneIcon />}
         accessibilityHint="Record up to 2 minutes, then review the text before using it."
         onPress={() => { Keyboard.dismiss(); setRecording(true); }}

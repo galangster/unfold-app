@@ -46,7 +46,7 @@ import { PressScale } from '@/components/ui/PressScale';
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
 const UNAVAILABLE_COPY =
-  'This passage isn’t available in the app Bible. Read it in a physical Bible instead.';
+  'This passage isn’t in the app. Use your own Bible.';
 const DEVICE_NOTE = 'Notes stay on this device.';
 
 const EMPTY_SESSION: PracticeSession = {
@@ -404,14 +404,11 @@ export function ScripturePracticeSheet({
                     size="lg"
                     shape="pill"
                     haptic={false}
-                    label="Explore sample readings"
+                    label="See examples"
                     accessibilityLabel="Explore sample readings. Does not change this day."
                     onPress={onOpenSamples}
                     testID="scripture-practice-qa-method-readings"
                   />
-                  <Text style={[styles.pickerHint, { color: colors.textMuted }]}>
-                    Does not change this day.
-                  </Text>
                 </View>
               ) : null}
               <TouchableOpacity
@@ -423,10 +420,7 @@ export function ScripturePracticeSheet({
                 style={[styles.pickerToggle, { borderColor: colors.border }]}
               >
                 <Text style={[styles.pickerLabel, { color: colors.textMuted }]}>
-                  Preview another method
-                </Text>
-                <Text style={[styles.pickerHint, { color: colors.textMuted }]}>
-                  Uses this passage. Does not change the assigned day.
+                  Try another way
                 </Text>
               </TouchableOpacity>
               {pickerOpen ? PRACTICE_CATALOG.map((item) => {
@@ -480,8 +474,8 @@ export function ScripturePracticeSheet({
             size="lg"
             shape="pill"
             haptic={false}
-            label={!onIntro && stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
-            accessibilityLabel={onIntro ? 'Continue to the practice' : stepIndex >= steps.length - 1 ? 'Return to reading' : 'Continue'}
+            label={!onIntro && stepIndex >= steps.length - 1 ? 'Done' : 'Continue'}
+            accessibilityLabel={onIntro ? 'Continue to the practice' : stepIndex >= steps.length - 1 ? 'Done' : 'Continue'}
             onPress={onIntro && session.readingMode == null ? () => chooseReading('physical') : goNext}
             testID="scripture-practice-continue"
             style={styles.footerPrimary}
@@ -542,7 +536,7 @@ function IntroBody({
         size="lg"
         shape="pill"
         haptic={false}
-        label="I have my Bible"
+        label="I’ve read it"
         onPress={onPhysicalBible}
         testID="scripture-practice-physical"
       />
@@ -660,12 +654,6 @@ function StepBody({
         />
       ) : null}
 
-      {kind === 'pause' ? (
-        <Text style={[styles.prompt, { color: colors.textMuted }]}>
-          Take your time. Continue when you are ready.
-        </Text>
-      ) : null}
-
       {shouldShowBreathGuide(methodId, step.id) ? (
         <BreathPrayerGuide
           phrase={(answers.copy ?? '').trim()}
@@ -732,8 +720,8 @@ function StepBody({
         <AnswerField
           colors={colors}
           label={step.inputLabel ?? (kind === 'notice' || kind === 'trace' || kind === 'memory'
-            ? 'Optional notes'
-            : 'Your response')}
+            ? 'Notes'
+            : 'Write a line')}
           value={answers[notesKey] ?? ''}
           onChange={(value) => setAnswer(notesKey, value)}
         />
@@ -977,9 +965,6 @@ const styles = StyleSheet.create({
   },
   pickerLabel: {
     ...Typography.uiMd,
-  },
-  pickerHint: {
-    ...Typography.caption,
   },
   pickerRow: {
     minHeight: Size.touch,

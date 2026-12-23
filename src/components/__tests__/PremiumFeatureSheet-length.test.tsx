@@ -53,8 +53,8 @@ describe('premium length sheet (row 3)', () => {
       .getByText('Go deeper with 14-day and 4-week series. Free users can create up to 7-day series.')).toBeTruthy();
   });
 
-  it('keeps a fixed description on every other sheet', () => {
+  it('says the free limit nowhere else, only what Premium gives', () => {
     expect(render(<PremiumFeatureSheet visible onClose={jest.fn()} feature="readingDuration" />)
-      .getByText('Unlock 30-minute devotionals for a deeper daily experience. Free users get up to 15 minutes.')).toBeTruthy();
+      .getByText('Up to 30 minutes a day')).toBeTruthy();
   });
 });

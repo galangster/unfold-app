@@ -228,14 +228,14 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             onSubmitEditing={handleCreate}
             maxLength={40}
             accessibilityLabel={parentFolderName ? 'New subfolder name' : 'New folder name'}
-            accessibilityHint={`Enter a name, then tap ${parentFolderName ? 'Create subfolder' : 'Create folder'}`}
+            accessibilityHint={`Enter a name, then tap ${parentFolderName ? 'Create' : 'Create'}`}
             accessibilityValue={{ text: folderName }}
           />
 
           {/* Color selection */}
           <View style={styles.colorSection}>
             <Text style={[styles.colorLabel, { color: colors.textMuted }]}>
-              {selectedColorName ? `Color: ${selectedColorName}` : 'Color (optional)'}
+              {selectedColorName ? `Color: ${selectedColorName}` : 'Color'}
             </Text>
             <View style={styles.colorRow}>
               {FOLDER_COLORS.map(({ value: color, name }) => {
@@ -275,7 +275,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           <Button
             variant="primary"
             size="lg"
-            label={parentFolderName ? 'Create subfolder' : 'Create folder'}
+            label={parentFolderName ? 'Create' : 'Create'}
             fullWidth
             disabled={!isCreateEnabled}
             onPress={handleCreate}

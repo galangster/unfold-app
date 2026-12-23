@@ -13,7 +13,7 @@ const { act } = renderer;
 import { InlineReflectionJournal } from '../InlineReflectionJournal';
 
 const QUESTIONS = ['What stood out?', 'Where will you carry it?'];
-const RETRY_LABEL = 'Save failed. Tap to retry.';
+const RETRY_LABEL = 'Not saved. Try again';
 
 const mockEntries: Array<{
   id: string;

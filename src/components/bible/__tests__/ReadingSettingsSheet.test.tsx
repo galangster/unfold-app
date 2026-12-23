@@ -188,7 +188,7 @@ describe('ReadingSettingsSheet', () => {
     expect(content).toContain('Bible');
     expect(content).toContain('Line height');
     expect(content).toContain('Translation');
-    expect(content).toContain('Saved Bible highlights');
+    expect(content).toContain('Highlights');
     expect(content).toContain('5');
   });
 

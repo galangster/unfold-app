@@ -90,7 +90,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
         entering={reducedMotion ? undefined : Arrive.page(beat(4))}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
-        <Button size="lg" label="Pick up where I left off" onPress={onContinue} />
+        <Button size="lg" label="Continue" onPress={onContinue} />
       </Animated.View>
     </View>
   );

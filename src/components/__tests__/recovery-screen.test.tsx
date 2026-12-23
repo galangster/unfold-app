@@ -39,9 +39,9 @@ describe('RecoveryScreen', () => {
     const lower = text.toLowerCase();
 
     expect(lower).toContain('safe');
-    expect(lower).toContain('still on this device');
+    expect(lower).toContain('everything is still here');
     expect(lower).toContain('locked');
-    expect(lower).toContain('unlock your phone');
+    expect(lower).toContain('unlock it');
   });
 
   it('never names the storage internals and never implies the data is gone', () => {

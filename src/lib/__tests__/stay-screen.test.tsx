@@ -194,7 +194,7 @@ describe('StayScreen', () => {
     const tree = render();
     const missing = tree.root.findByProps({ testID: 'stay-missing' }).props;
     expect(missing.title).toBe('This passage isn’t here');
-    expect(missing.actionLabel).toBe('Back to the reading');
+    expect(missing.actionLabel).toBe('Back');
     act(() => missing.onAction());
     expect(mockDismiss).toHaveBeenCalled();
   });

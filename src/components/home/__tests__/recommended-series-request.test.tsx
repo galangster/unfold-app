@@ -177,7 +177,7 @@ describe('RecommendedSeriesCard initial generation identity', () => {
     });
 
     const start = tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     });
     act(() => start.props.onPress());
 
@@ -219,7 +219,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
 
   function pressStart(tree: ReturnType<typeof renderer.create>) {
     const start = tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     });
     act(() => start.props.onPress());
     return start;
@@ -264,7 +264,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     const gateCreation = jest.fn(() => true);
     const tree = await mount({ gateCreation });
     const start = tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     });
 
     act(() => {
@@ -283,7 +283,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
       .mockReturnValueOnce(true);
     const tree = await mount({ gateCreation });
     const start = tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     });
 
     act(() => start.props.onPress());
@@ -297,7 +297,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     const gateCreation = jest.fn(() => true);
     const tree = await mount({ gateCreation });
     const start = tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     });
 
     act(() => start.props.onPress());
@@ -311,28 +311,28 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(2);
   });
 
-  it('offers one link beside Begin the Next Study after a finished series', async () => {
+  it('offers one link beside Start after a finished series', async () => {
     const onChooseOther = jest.fn();
     const tree = await mount({ variant: 'completion', onChooseOther });
     const { Text } = require('react-native');
     const labels = tree.root.findAllByType(Text).map((node: { props: { children: unknown } }) => node.props.children);
 
-    expect(labels).toContain('Begin the Next Study');
-    expect(labels).toContain('Create your own series');
-    expect(labels).not.toContain('Choose another direction');
-    const link = tree.root.findByProps({ accessibilityLabel: 'Create your own series' });
+    expect(labels).toContain('Start');
+    expect(labels).toContain('Choose my own');
+    expect(labels).not.toContain('Something else');
+    const link = tree.root.findByProps({ accessibilityLabel: 'Choose my own' });
     act(() => link.props.onPress());
     expect(onChooseOther).toHaveBeenCalledTimes(1);
   });
 
-  it('says Unlock the Next Study to a free reader, and still sends the tap to the gate', async () => {
+  it('says Start with Premium to a free reader, and still sends the tap to the gate', async () => {
     mockPremiumPolicy = 'denied';
     const gateCreation = jest.fn(() => false);
     const tree = await mount({ variant: 'completion', gateCreation });
 
-    expect(renderedTexts(tree)).toContain('Unlock the Next Study');
-    expect(renderedTexts(tree)).not.toContain('Begin the Next Study');
-    const action = tree.root.findByProps({ accessibilityLabel: 'Unlock the Next Study: A Quiet Strength' });
+    expect(renderedTexts(tree)).toContain('Start with Premium');
+    expect(renderedTexts(tree)).not.toContain('Start');
+    const action = tree.root.findByProps({ accessibilityLabel: 'Start with Premium: A Quiet Strength' });
     expect(action.props.accessibilityHint).toBe('Shows Premium options for this recommended devotional series');
 
     act(() => action.props.onPress());
@@ -340,14 +340,14 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('says Unlock This Study to a free reader on the empty card, and still sends the tap to the gate', async () => {
+  it('says Start with Premium to a free reader on the empty card, and still sends the tap to the gate', async () => {
     mockPremiumPolicy = 'denied';
     const gateCreation = jest.fn(() => false);
     const tree = await mount({ variant: 'empty', gateCreation });
 
-    expect(renderedTexts(tree)).toContain('Unlock This Study');
-    expect(renderedTexts(tree)).not.toContain('Start This Study');
-    const action = tree.root.findByProps({ accessibilityLabel: 'Unlock This Study: A Quiet Strength' });
+    expect(renderedTexts(tree)).toContain('Start with Premium');
+    expect(renderedTexts(tree)).not.toContain('Start');
+    const action = tree.root.findByProps({ accessibilityLabel: 'Start with Premium: A Quiet Strength' });
     expect(action.props.accessibilityHint).toBe('Shows Premium options for this recommended devotional series');
 
     act(() => action.props.onPress());
@@ -355,23 +355,23 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it.each(['granted', 'unknown'])('keeps Start This Study on the empty card while premium is %s', async (policy) => {
+  it.each(['granted', 'unknown'])('keeps Start on the empty card while premium is %s', async (policy) => {
     mockPremiumPolicy = policy;
     const tree = await mount({ variant: 'empty' });
 
-    expect(renderedTexts(tree)).toContain('Start This Study');
-    expect(renderedTexts(tree)).not.toContain('Unlock This Study');
-    expect(tree.root.findByProps({ accessibilityLabel: 'Start This Study: A Quiet Strength' }).props.accessibilityHint)
+    expect(renderedTexts(tree)).toContain('Start');
+    expect(renderedTexts(tree)).not.toContain('Start with Premium');
+    expect(tree.root.findByProps({ accessibilityLabel: 'Start: A Quiet Strength' }).props.accessibilityHint)
       .toBe('Starts generation for this recommended devotional series');
   });
 
-  it.each(['granted', 'unknown'])('keeps Begin the Next Study while premium is %s', async (policy) => {
+  it.each(['granted', 'unknown'])('keeps Start while premium is %s', async (policy) => {
     mockPremiumPolicy = policy;
     const tree = await mount({ variant: 'completion' });
 
-    expect(renderedTexts(tree)).toContain('Begin the Next Study');
-    expect(renderedTexts(tree)).not.toContain('Unlock the Next Study');
-    expect(tree.root.findByProps({ accessibilityLabel: 'Begin the Next Study: A Quiet Strength' }).props.accessibilityHint)
+    expect(renderedTexts(tree)).toContain('Start');
+    expect(renderedTexts(tree)).not.toContain('Start with Premium');
+    expect(tree.root.findByProps({ accessibilityLabel: 'Start: A Quiet Strength' }).props.accessibilityHint)
       .toBe('Starts generation for this recommended devotional series');
   });
 
@@ -379,7 +379,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     mockPremiumPolicy = 'denied';
     const tree = await mount({ storedPick, gateCreation: () => false });
 
-    const action = tree.root.findByProps({ accessibilityLabel: 'Unlock This Study: A Quiet Strength' });
+    const action = tree.root.findByProps({ accessibilityLabel: 'Start with Premium: A Quiet Strength' });
     act(() => action.props.onPress());
 
     expect(mockTrackPickStart).toHaveBeenCalledWith(expect.objectContaining({ gate_action: 'paywall' }));
@@ -392,7 +392,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     const tree = await mount({ variant: 'completion', onChooseOther });
 
     expect(tree.root.findByProps({ accessibilityLabel: 'Finding a recommended devotional series' })).toBeTruthy();
-    act(() => tree.root.findByProps({ accessibilityLabel: 'Create your own series' }).props.onPress());
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Choose my own' }).props.onPress());
     expect(onChooseOther).toHaveBeenCalledTimes(1);
   });
 
@@ -418,7 +418,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
 
     const texts = renderedTexts(tree);
     expect(texts.filter((text) => text === 'Create series')).toHaveLength(1);
-    expect(texts).not.toContain('Create your own series');
+    expect(texts).not.toContain('Choose my own');
     expect(texts).not.toContain('Finding your next thread.');
     act(() => tree.root.findByProps({ accessibilityLabel: 'Create a new devotional series' }).props.onPress());
     expect(onCreateNew).toHaveBeenCalledTimes(1);
@@ -473,7 +473,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(tree.root.findByProps({
-      accessibilityLabel: 'Start This Study: A Quiet Strength',
+      accessibilityLabel: 'Start: A Quiet Strength',
     })).toBeTruthy();
   });
 

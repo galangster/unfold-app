@@ -22,10 +22,10 @@ export function getGreeting(name?: string): string {
  */
 export function getReassurance(hasDevotional: boolean, resumesOnDecision = false): string {
   if (hasDevotional && resumesOnDecision) {
-    return 'Everything you told us is still here, and so is your devotional. Just one thing left to decide.';
+    return 'Your answers are saved. One question left.';
   }
   if (hasDevotional) {
-    return 'Everything you told us is still here, and your first devotional is ready and waiting.';
+    return 'Day 1 is ready.';
   }
-  return 'Everything you told us is still here. Nothing to do over.';
+  return 'Your answers are saved.';
 }

@@ -117,9 +117,9 @@ export function ambientStatusText(
   >,
 ): string {
   if (state.status === 'loading') return 'Starting…';
-  if (state.status === 'error') return 'Could not play · tap to retry';
+  if (state.status === 'error') return 'Didn’t play. Try again';
   if (state.status === 'paused') return state.pauseReason || 'Paused';
-  if (state.status !== 'playing') return 'Sound is off';
+  if (state.status !== 'playing') return 'Off';
   if (state.volume === 0) return 'Muted';
   return 'Playing softly';
 }
@@ -250,7 +250,7 @@ function SheetEndedNote() {
   if (!ended) return null;
   return (
     <AmbientText accessibilityRole="text" style={[styles.note, { color: colors.text }]}>
-      Your time is up. Stay as long as you like.
+      Your time is up.
     </AmbientText>
   );
 }
@@ -453,7 +453,7 @@ function SheetTimerPanel({
           variant="ghost"
           quiet
           haptic={false}
-          label="Cancel timer"
+          label="Stop"
           onPress={() => {
             setAmbientTimer(0);
             close();
@@ -699,7 +699,7 @@ export function AmbientSoundSheet({
                 variant="ghost"
                 quiet
                 haptic={false}
-                label="Turn sound off"
+                label="Stop"
                 onPress={() => {
                   stopAmbientSound();
                   close();

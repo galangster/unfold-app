@@ -15,7 +15,6 @@ export default function NotFoundScreen() {
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} testID="not-found-screen">
       <MissingContent
         title="This page isn’t here"
-        message="The link may be old, or the page may have moved."
         actionLabel="Go home"
         onAction={() => router.replace('/')}
       />

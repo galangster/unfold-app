@@ -173,7 +173,7 @@ describe('useMiddayNotificationOpen', () => {
 
     expect(openCheckIn).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
-      'No series found',
+      'No series yet',
       'Start a series to check in.',
     );
   });
@@ -188,7 +188,7 @@ describe('useMiddayNotificationOpen', () => {
     expect(openCheckIn).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
       'Checked in',
-      'Your midday reflection is already saved.',
+      'Already saved today',
     );
   });
 

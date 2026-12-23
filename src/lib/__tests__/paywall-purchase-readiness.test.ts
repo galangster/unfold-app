@@ -16,7 +16,7 @@ describe('resolvePurchaseReadiness', () => {
     const result = resolvePurchaseReadiness({ pkg: null, refetchedPkg: null });
     expect(result).toEqual({
       action: 'error',
-      message: "Couldn't load subscription plans. Check your connection and try again.",
+      message: "Prices didn’t load",
     });
   });
 });

@@ -284,7 +284,7 @@ export function FeatureAnnouncement({
           : 'Play music preview';
   const statusText =
     status === 'error'
-      ? 'Could not play. Try again.'
+      ? 'Didn’t play. Try again'
       : status === 'loading'
         ? 'Starting…'
         : status === 'playing'

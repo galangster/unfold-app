@@ -23,7 +23,7 @@ function dayStatusLabel({ isRead, ready, canOpen, presentation }: {
   presentation: DayMenuPresentation;
 }): string {
   if (presentation.kind === 'not-prepared' || presentation.kind === 'restore') return presentation.title;
-  if (!ready && canOpen) return 'Being prepared';
+  if (!ready && canOpen) return 'Not written yet';
   if (isRead) return 'Read';
   if (canOpen) return 'Ready to read';
   return presentation.unlockLabel ?? 'Still to come';

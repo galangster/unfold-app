@@ -160,7 +160,6 @@ export function EveningCelebration({
   const overlayBg = DarkColors.background;
   const starColor = DarkColors.text;
   const messageColor = DarkColors.text;
-  const hintColor = DarkColors.textMuted;
 
   // Generate stars fresh each time celebration shows. Positions are fractions
   // of the window, so a resize moves the sky without reshuffling it.
@@ -224,7 +223,6 @@ export function EveningCelebration({
   const overlayOpacity = useSharedValue(0);
   const textOpacity = useSharedValue(0);
   const textTranslateY = useSharedValue(10);
-  const hintOpacity = useSharedValue(0);
 
   useEffect(() => {
     if (visible) {
@@ -234,7 +232,6 @@ export function EveningCelebration({
         overlayOpacity.value = 1;
         textOpacity.value = 1;
         textTranslateY.value = 0;
-        hintOpacity.value = 1;
         return;
       }
 
@@ -254,18 +251,12 @@ export function EveningCelebration({
         withTiming(0, { duration: Narrative.linger, easing: Ease.drift })
       );
 
-      // Dismiss hint
-      hintOpacity.value = withDelay(
-        beat(18),
-        withTiming(1, { duration: Narrative.reveal, easing: Ease.out })
-      );
     } else {
       overlayOpacity.value = withTiming(0, Move.settle);
       textOpacity.value = 0;
       textTranslateY.value = 10;
-      hintOpacity.value = 0;
     }
-  }, [visible, overlayOpacity, textOpacity, textTranslateY, hintOpacity, reducedMotion]);
+  }, [visible, overlayOpacity, textOpacity, textTranslateY, reducedMotion]);
 
   const overlayStyle = useAnimatedStyle(() => ({
     opacity: overlayOpacity.value,
@@ -274,10 +265,6 @@ export function EveningCelebration({
   const textStyle = useAnimatedStyle(() => ({
     opacity: textOpacity.value,
     transform: [{ translateY: textTranslateY.value }],
-  }));
-
-  const hintStyle = useAnimatedStyle(() => ({
-    opacity: hintOpacity.value,
   }));
 
   if (!visible) return null;
@@ -333,12 +320,6 @@ export function EveningCelebration({
             </Animated.View>
           </View>
 
-          {/* Dismiss hint */}
-          <Animated.View style={[styles.hintContainer, sideInsets, hintStyle]}>
-            <Text style={[styles.hintText, { color: hintColor }]}>
-              Tap anywhere to continue
-            </Text>
-          </Animated.View>
         </Animated.View>
       </TouchableOpacity>
     </Modal>
@@ -357,14 +338,5 @@ const styles = StyleSheet.create({
     fontSize: FontSize['2xl'], lineHeight: Leading[32],
     textAlign: 'center',
     letterSpacing: Tracking.tight,
-  },
-  hintContainer: {
-    position: 'absolute',
-    bottom: 80,
-    alignItems: 'center',
-  },
-  hintText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
   },
 });

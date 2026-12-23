@@ -92,25 +92,25 @@ const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; 
     key: 'scripture',
     letter: 'S',
     label: 'Scripture',
-    placeholder: 'Write or paste the verse that stood out to you...',
+    placeholder: 'A verse that stood out',
   },
   {
     key: 'observation',
     letter: 'O',
     label: 'Observation',
-    placeholder: 'What does this passage say? What details do you notice?',
+    placeholder: 'What does it say?',
   },
   {
     key: 'application',
     letter: 'A',
     label: 'Application',
-    placeholder: 'How does this apply to your life right now?',
+    placeholder: 'What does it change?',
   },
   {
     key: 'prayer',
     letter: 'P',
     label: 'Prayer',
-    placeholder: 'Write a prayer response to what you\'ve read...',
+    placeholder: 'Pray it back',
   },
 ];
 
@@ -1054,13 +1054,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       <Animated.View entering={reducedMotion ? undefined : Arrive.page()}>
                         <Button
                           variant="soft"
-                          label="Go deeper"
+                          label="Ask me more"
                           loading={loadingDeeper}
                           loadingLabel="Reflecting…"
                           icon={isPremium ? <SparkleIcon /> : <LockIcon />}
                           onPress={handleGoDeeper}
                           haptic={false}
-                          accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
+                          accessibilityLabel={isPremium ? 'Ask me more' : 'Go deeper, premium feature'}
                         />
                       </Animated.View>
                     )}
@@ -1073,7 +1073,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     <Button
                       variant="ghost"
                       haptic={false}
-                      label="Couldn’t load the questions. Try again."
+                      label="No questions loaded. Try again."
                       onPress={handleGoDeeper}
                     />
                   </Animated.View>
@@ -1133,7 +1133,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                                   }}
                                   value={responseText}
                                   onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
-                                  placeholder="Write your response..."
+                                  placeholder="Write a line"
                                   placeholderTextColor={colors.textMuted}
                                   selectionColor={colors.accent}
                                   cursorColor={colors.accent}
@@ -1334,7 +1334,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       ref={prayerInputRef}
                       value={newPrayerText}
                       onChangeText={handlePrayerTextChange}
-                      placeholder="What would you like to pray for?"
+                      placeholder="Pray for"
                       placeholderTextColor={colors.textMuted}
                       selectionColor={colors.accent}
                       cursorColor={colors.accent}
@@ -1358,7 +1358,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       label="Cancel"
                       onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
                     />
-                    <Button label="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
+                    <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                   </View>
                 </Animated.View>
               ) : (
@@ -1374,7 +1374,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 >
                   <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
                   <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
-                    Add a prayer request
+                    Add a prayer
                   </Text>
                 </TouchableOpacity>
               )}

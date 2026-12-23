@@ -57,7 +57,7 @@ it('shows the next day of the current series as being prepared and opens it', ()
   const open = jest.fn();
   const view = renderList(false, open);
 
-  const nextDay = view.getByRole('button', { name: 'Day 2, Day 2, Being prepared' });
+  const nextDay = view.getByRole('button', { name: 'Day 2, Day 2, Not written yet' });
   expect(nextDay).toBeEnabled();
   fireEvent.press(nextDay);
   expect(open).toHaveBeenCalledWith(2);
@@ -67,7 +67,7 @@ it('shows the next day of a paused series as not prepared and lets the reader ch
   const open = jest.fn();
   const view = renderList(true, open);
 
-  expect(view.queryByText('Being prepared')).toBeNull();
+  expect(view.queryByText('Not written yet')).toBeNull();
   const nextDay = view.getByRole('button', { name: 'Day 2, Day 2, Not prepared' });
   expect(nextDay).toBeEnabled();
   fireEvent.press(nextDay);

@@ -138,7 +138,7 @@ describe('ScriptureExplainSheet', () => {
     });
     expect(ask(tree).props.label).toBe('Ask Theo about this');
     await act(async () => { fail(new Error('offline')); });
-    expect(textContent(tree)).toContain("This didn't load.");
+    expect(textContent(tree)).toContain('This didn’t load.');
     act(() => ask(tree).props.onPress());
     expect(onAsk).toHaveBeenCalledWith({ reference: 'Romans 8:28-30', text: baseProps.passageText, translation: expect.any(String) });
   });
@@ -188,7 +188,7 @@ describe('ScriptureExplainSheet', () => {
       translation: 'BSB',
       source: 'bible-reader',
     }));
-    expect(textContent(tree)).toContain('Reading the passage...');
+    expect(tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Loading').length).toBeGreaterThan(0);
     expect(mockLogEvent).toHaveBeenCalledWith(AnalyticsEvents.SCRIPTURE_EXPLAIN_OPENED, expect.not.objectContaining({
       passageText: expect.any(String),
       text: expect.any(String),
@@ -217,7 +217,7 @@ describe('ScriptureExplainSheet', () => {
       await Promise.resolve();
     });
     expect(textContent(tree)).not.toContain('STALE ROMANS');
-    expect(textContent(tree)).toContain('Reading the passage...');
+    expect(tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Loading').length).toBeGreaterThan(0);
 
     await act(async () => {
       deferred[1]({ ...successResponse, reference: 'John 3:16', explanation: { ...successResponse.explanation, plainMeaning: 'FRESH JOHN' } });
@@ -275,7 +275,7 @@ describe('ScriptureExplainSheet', () => {
       await Promise.resolve();
     });
 
-    expect(textContent(tree)).toContain("This didn't load. Try again in a moment.");
+    expect(textContent(tree)).toContain("This didn’t load.");
     expect(mockLogEvent).toHaveBeenCalledWith(AnalyticsEvents.SCRIPTURE_EXPLAIN_ERROR, expect.objectContaining({
       source: 'bible-reader',
       translation: 'BSB',

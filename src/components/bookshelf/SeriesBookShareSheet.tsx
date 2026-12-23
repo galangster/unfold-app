@@ -108,7 +108,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
       if (result === 'unavailable') Alert.alert('Sharing is unavailable', 'This device cannot open the share sheet.');
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      if (!/cancel|dismiss/i.test(message)) Alert.alert('Could not share this cover', 'Please try again.');
+      if (!/cancel|dismiss/i.test(message)) Alert.alert('That didn’t share', 'Try again.');
     } finally {
       busy.current = false;
       setSharing(false);
@@ -150,7 +150,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
           size="hero"
           haptic={false}
           icon={<ExportIcon />}
-          label="Share image"
+          label="Share"
           accessibilityLabel={!ready || sharing ? 'Preparing cover' : 'Share image'}
           loading={!ready || sharing}
           loadingLabel="Preparing cover…"

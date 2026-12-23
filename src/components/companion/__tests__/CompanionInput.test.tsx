@@ -348,8 +348,8 @@ describe('CompanionInput after a recording that added nothing', () => {
     .map((node: any) => node.props.children);
 
   it.each([
-    ['empty', 'I didn’t hear anything. Tap the mic to try again.'],
-    ['failed', 'Voice input stopped. Tap the mic to try again, or type instead.'],
+    ['empty', 'Nothing heard. Try again.'],
+    ['failed', 'It stopped. Try again, or type.'],
   ] as const)('says why it was %s and lets the mic record again', (outcome, line) => {
     const tree = renderInput(jest.fn(() => true));
     startRecording(tree);
@@ -363,8 +363,8 @@ describe('CompanionInput after a recording that added nothing', () => {
   });
 
   it.each([
-    ['stopped', 'Recording stopped. Your words are saved.'],
-    ['limit', 'Recording stops after one minute. Your words are saved.'],
+    ['stopped', 'Stopped. Your words are here.'],
+    ['limit', 'One minute is the limit. Your words are here.'],
   ] as const)('says the words were kept when it %s on its own', (outcome, line) => {
     const tree = renderInput(jest.fn(() => true));
     startRecording(tree);

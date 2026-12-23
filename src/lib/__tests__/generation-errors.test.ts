@@ -42,13 +42,13 @@ describe('generation error helpers', () => {
       ['timed out while writing'],
     ])('keeps onboarding connection copy for %s', (message) => {
       expect(toFriendlyOnboardingGenerationError(message)).toBe(
-        'We couldn’t reach the writing service. Check your connection and try again.',
+        'No connection. Your answers are saved.',
       );
     });
 
     it('keeps onboarding content filter copy', () => {
       expect(toFriendlyOnboardingGenerationError('blocked by content filter')).toBe(
-        'We hit a temporary writing limit. Try again with the same answers.',
+        'It’s busy right now. Your answers are saved.',
       );
     });
 
@@ -56,13 +56,13 @@ describe('generation error helpers', () => {
       'keeps onboarding truncation copy for %s',
       (message) => {
         expect(toFriendlyOnboardingGenerationError(message)).toBe(
-          'The devotional was too long to generate in one go. Tap retry — we’ll break it into smaller pieces.',
+          'This one was too long. Trying again splits it up.',
         );
       },
     );
 
     it('names the shaping problem for the server JSON-parse failure (prod job 7e8b59bc, 2026-09-04)', () => {
-      const shaping = 'We couldn’t finish shaping your series. Try again, or start over with a shorter plan.';
+      const shaping = 'This series didn’t finish. Try fewer days.';
       expect(
         toFriendlyOnboardingGenerationError(
           "Arc generation: JSON parse failed -- Expected ',' or ']' after array element in JSON at position 5011",
@@ -72,7 +72,7 @@ describe('generation error helpers', () => {
     });
 
     it('maps every arc-generation failure to the shaping copy, never the smaller-pieces promise', () => {
-      const shaping = 'We couldn’t finish shaping your series. Try again, or start over with a shorter plan.';
+      const shaping = 'This series didn’t finish. Try fewer days.';
       // The backend message after two max_tokens stops (arc-generator requestArcText).
       expect(
         toFriendlyOnboardingGenerationError(
@@ -99,7 +99,7 @@ describe('generation error helpers', () => {
 
     it('keeps onboarding generic fallback copy', () => {
       expect(toFriendlyOnboardingGenerationError('Generation failed on server')).toBe(
-        'We couldn’t finish creating this devotional right now. Please try again.',
+        'This reading didn’t finish. Your answers are saved.',
       );
     });
   });
@@ -107,19 +107,19 @@ describe('generation error helpers', () => {
   describe('toFriendlyRemainingDaysGenerationError', () => {
     it('keeps remaining-days transient copy', () => {
       expect(toFriendlyRemainingDaysGenerationError('fetch failed')).toBe(
-        'Connection was interrupted while writing. Please try again in a moment.',
+        'The connection dropped. Your answers are saved.',
       );
     });
 
     it('keeps remaining-days content filter copy', () => {
       expect(toFriendlyRemainingDaysGenerationError('content filter')).toBe(
-        'We hit a temporary writing limitation. Please try generating again.',
+        'It’s busy right now. Your answers are saved.',
       );
     });
 
     it('keeps remaining-days fallback copy', () => {
       expect(toFriendlyRemainingDaysGenerationError('Generation failed on server')).toBe(
-        'Could not finish writing the remaining days right now. Please try again.',
+        'The rest didn’t finish. The days you have are safe.',
       );
     });
 

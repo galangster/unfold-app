@@ -17,7 +17,9 @@
 export const SPEND_CAP_REACHED_CODE = 'SPEND_CAP_REACHED';
 
 /** Lead sentence of every daily-budget message; keyword mappers key on it. */
-const DAILY_AI_BUDGET_LEAD = "You've used up your daily AI budget.";
+const DAILY_AI_BUDGET_LEAD = 'That’s today’s limit.';
+/** The lead older versions stored with a failed reply. */
+const EARLIER_DAILY_AI_BUDGET_LEAD = "You've used up your daily AI budget.";
 
 export interface AiRateLimitInfo {
   /** `error.code` from the JSON body (SPEND_CAP_REACHED, RATE_LIMITED, …). */
@@ -84,14 +86,14 @@ export function formatRetryAfter(seconds: number): string {
 
 export function dailyAiBudgetMessage(retryAfterSeconds: number | null): string {
   if (retryAfterSeconds === null) {
-    return `${DAILY_AI_BUDGET_LEAD} Please try again later.`;
+    return `${DAILY_AI_BUDGET_LEAD} Try again later.`;
   }
   return `${DAILY_AI_BUDGET_LEAD} It resets in ${formatRetryAfter(retryAfterSeconds)}.`;
 }
 
 /** True for a message built by dailyAiBudgetMessage — mappers pass it through. */
 export function isDailyAiBudgetMessage(message: string): boolean {
-  return message.startsWith(DAILY_AI_BUDGET_LEAD);
+  return message.startsWith(DAILY_AI_BUDGET_LEAD) || message.startsWith(EARLIER_DAILY_AI_BUDGET_LEAD);
 }
 
 export class AiBudgetError extends Error {

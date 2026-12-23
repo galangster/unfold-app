@@ -11,7 +11,7 @@ import { Corner, Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { Button } from '@/components/ui/Button';
 
-const GENERIC_DOWNLOAD_ERROR = "The download didn't finish. Please try again.";
+const GENERIC_DOWNLOAD_ERROR = 'The download didn’t finish. Try again.';
 
 /**
  * Map a raw download error (a thrown Error's message, straight from the
@@ -31,11 +31,11 @@ export function mapBibleDownloadError(rawError: string | null): string {
     message.includes('timed out') ||
     message.includes('timeout')
   ) {
-    return "You're offline. Check your connection and try again.";
+    return "You’re offline";
   }
 
   if (message.includes('status 5') || message.includes('status 4')) {
-    return "Our server had a problem. Please try again in a moment.";
+    return "That didn’t work";
   }
 
   if (
@@ -46,7 +46,7 @@ export function mapBibleDownloadError(rawError: string | null): string {
     message.includes('not found after download') ||
     message.includes('verification failed')
   ) {
-    return "Couldn't save the download. Free up storage and try again.";
+    return "Not saved. Free up space and try again.";
   }
 
   return GENERIC_DOWNLOAD_ERROR;
@@ -82,12 +82,12 @@ export function DownloadBibleSheet({
       <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={styles.content}>
         <EmptyState
           icon={failed ? WarningCircleIcon : BookBookmarkIcon}
-          title={failed ? 'Your Bible isn’t ready yet' : 'Set up your Bible'}
-          message={failed ? mapBibleDownloadError(error) : 'Download it once, then read anywhere, even without a connection.'}
+          title={failed ? 'The download didn’t finish' : 'Download the Bible'}
+          message={failed ? mapBibleDownloadError(error) : 'Works offline. 14 MB.'}
         />
 
         <Text style={[styles.sizeText, { color: colors.textMuted }]}>
-          About 14 MB. Includes the Berean Standard Bible and the King James Version.
+          Berean Standard and King James
         </Text>
 
         {isDownloading ? (

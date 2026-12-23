@@ -307,7 +307,7 @@ export function BookChapterNavigator({
   const renderSearchBar = () => (
     <Input
       testID="bible-navigator-search"
-      placeholder="Search books or verses..."
+      placeholder="Search"
       value={searchQuery}
       onChangeText={setSearchQuery}
       onSubmitEditing={handleGoToRef}

@@ -164,7 +164,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
             testID="bible-note-input"
             value={draft}
             onChangeText={setDraft}
-            placeholder="Write a note..."
+            placeholder="Write"
             multiline
             scrollEnabled={false}
             autoFocus

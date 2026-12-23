@@ -214,7 +214,7 @@ export default function ShareCardScreen() {
     try {
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('Could not make the image', 'Please try again.');
+        Alert.alert('That didn’t work', 'Try again.');
         setIsSharing(false);
         return;
       }
@@ -232,7 +232,7 @@ export default function ShareCardScreen() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('cancel') && !msg.includes('dismiss')) {
-        Alert.alert('Could not share the image', 'Please try again.');
+        Alert.alert('That didn’t share', 'Try again.');
       }
     } finally {
       setIsSharing(false);
@@ -249,7 +249,7 @@ export default function ShareCardScreen() {
     try {
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Photos access is off', 'Turn on Photos for Unfold in Settings to save this card.', [
+        Alert.alert('Photos access is off', 'Turn it on in Settings to save.', [
           { text: 'Not now', style: 'cancel' },
           { text: 'Open Settings', onPress: () => void Linking.openSettings() },
         ]);
@@ -258,7 +258,7 @@ export default function ShareCardScreen() {
       }
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('Could not make the image', 'Please try again.');
+        Alert.alert('That didn’t work', 'Try again.');
         setIsSaving(false);
         return;
       }
@@ -268,7 +268,7 @@ export default function ShareCardScreen() {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
-      Alert.alert('Could not save the image', 'Please try again.');
+      Alert.alert('That didn’t save', 'Try again.');
       Touch.error();
     } finally {
       setIsSaving(false);
@@ -457,7 +457,7 @@ export default function ShareCardScreen() {
             shape="pill"
             haptic={false}
             icon={saved ? <CheckIcon /> : <DownloadSimpleIcon weight={IconWeight.base} />}
-            label={saved ? 'Saved' : 'Save image'}
+            label={saved ? 'Saved' : 'Save'}
             loading={isSaving}
             disabled={isBusy}
             onPress={handleSave}
@@ -469,7 +469,7 @@ export default function ShareCardScreen() {
             shape="pill"
             haptic={false}
             icon={<UploadSimpleIcon weight={IconWeight.base} />}
-            label="Share image"
+            label="Share"
             loading={isSharing}
             disabled={isBusy}
             onPress={handleShare}

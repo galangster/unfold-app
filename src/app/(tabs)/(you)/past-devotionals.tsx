@@ -213,7 +213,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
         journalEntries: state.journalEntries.filter(j => j.devotionalId === book.id).map(j => ({ dayNumber: j.dayNumber, content: j.content, questionResponses: j.questionResponses })),
         checkIns: state.checkIns.filter(c => c.devotionalId === book.id).map(c => ({ dayNumber: c.dayNumber, mood: c.mood, moodLabel: c.moodLabel })),
       });
-    } catch { Alert.alert('Could not export this book', 'Please try again.'); }
+    } catch { Alert.alert('That didn’t export', 'Try again.'); }
     finally { exporting.current = false; setExportingId(null); }
   }, [colors.accent, premiumPolicy, router]);
   const deleteBook = useCallback((book: Devotional) => {
@@ -244,7 +244,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     if (!selectedCover.current) { openBook(selected); return; }
     selectedCover.current.measureInWindow((x, y) => openBook(selected, { x: x + shelfStart, y: y + 14, width: coverWidth, height: coverHeight }));
   };
-  const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series in progress.';
+  const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series yet';
   // A few books are all in view, so searching and filtering wait for a fuller shelf.
   const manyBooks = devotionals.length >= SHELF_TOOLS_FROM;
   const showFilter = manyBooks || filter !== 'all';

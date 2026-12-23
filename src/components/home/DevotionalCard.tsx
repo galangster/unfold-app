@@ -402,7 +402,7 @@ function FirstSeriesFailedState({
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>We couldn’t finish your devotional.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Day 1 didn’t finish.</Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>{state.message}</Text>
       </HeroGround>
 
@@ -583,7 +583,6 @@ function PreparingState({
   width: number;
 }) {
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
   const textCap = heroCopyCap(ambienceVisible);
   const isActivityActive = state.activity === 'active';
 
@@ -615,34 +614,26 @@ function PreparingState({
     ? `${notice.title}.`
     : isFailed
       ? recovery.failureKind === 'job'
-        ? `We couldn’t prepare Day ${state.dayNumber}.`
-        : `We couldn’t match Day ${state.dayNumber}.`
+        ? `Day ${state.dayNumber} didn’t finish.`
+        : `Day ${state.dayNumber} didn’t open.`
       : recovery?.status === 'slow'
-        ? `Day ${state.dayNumber} is still being prepared.`
+        ? `Still writing Day ${state.dayNumber}.`
         : recovery?.status === 'checking'
-          ? `Looking for Day ${state.dayNumber}.`
+          ? `Checking for Day ${state.dayNumber}.`
           : recovery?.status === 'running'
-            ? `Preparing Day ${state.dayNumber}.`
+            ? `Writing Day ${state.dayNumber}.`
             : isActivityActive
-              ? state.dayNumber === 1
-                ? 'Writing your first devotional.'
-                : `Writing Day ${state.dayNumber}.`
-              : state.dayNumber === 1
-                ? 'Your first devotional isn’t available yet.'
-                : `Day ${state.dayNumber} isn’t available yet.`;
+              ? `Writing Day ${state.dayNumber}.`
+              : `Day ${state.dayNumber} isn’t written yet.`;
   const subtitle = notice
-    ? isReadOnly ? `Look for a saved copy of Day ${state.dayNumber} or find your active reading.` : notice.body
+    ? isReadOnly ? `Check for a saved Day ${state.dayNumber}, or open your current series.` : notice.body
     : isFailed
-      ? recovery.failureKind === 'job'
-        ? canRetry
-          ? 'Your series is safe. Try this reading again when you’re ready.'
-          : 'Your series is safe. Check again for the latest reading status.'
-        : 'Check again so we can find the right reading for your series.'
+      ? 'Your series is safe.'
       : recovery?.status === 'slow'
-        ? `This is taking longer than usual. You can leave ${state.seriesTitle} here and come back later.`
+        ? 'You can leave. It keeps going.'
         : isActivityActive
-          ? 'It’ll appear here when it’s ready.\nYou can explore Unfold while we write.'
-          : 'Check back in a moment.';
+          ? 'It appears here when it’s ready.'
+          : 'Check back soon.';
 
   return (
     <View

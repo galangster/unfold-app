@@ -180,15 +180,7 @@ function MoodStep({
           { color: colors.text, fontFamily: FontFamily.display },
         ]}
       >
-        How are you today?
-      </CheckInText>
-      <CheckInText
-        style={[
-          styles.stepSubtitle,
-          { color: colors.textMuted, fontFamily: FontFamily.body },
-        ]}
-      >
-        Tap the one that fits
+        How are you?
       </CheckInText>
       <View
         style={styles.moodRow}
@@ -374,7 +366,7 @@ function QuestionStep({
               { color: colors.textMuted, fontFamily: FontFamily.ui },
             ]}
           >
-            Type my own
+            Write my own
           </CheckInText>
         </TouchableOpacity>
       )}
@@ -432,22 +424,14 @@ function NoteStep({
           { color: colors.text, fontFamily: FontFamily.display },
         ]}
       >
-        Anything on your heart?
-      </CheckInText>
-      <CheckInText
-        style={[
-          styles.stepSubtitle,
-          { color: colors.textMuted, fontFamily: FontFamily.body },
-        ]}
-      >
-        Optional, just for you
+        Anything to add?
       </CheckInText>
 
       <Input
         ref={inputRef}
         value={note}
         onChangeText={onNoteChange}
-        placeholder="Write or speak a thought, prayer or feeling"
+        placeholder="Write or speak"
         multiline
         maxLength={500}
         autoCorrect
@@ -560,16 +544,6 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
           ))
         )}
       </View>
-      <CheckInText
-        style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSize.xs,
-          color: colors.textMuted,
-          marginTop: Spacing[7],
-        }}
-      >
-        Tap anywhere to continue
-      </CheckInText>
     </TouchableOpacity>
   );
 }
@@ -1124,10 +1098,6 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: FontSize.xl,
     marginBottom: Spacing[1],
-  },
-  stepSubtitle: {
-    fontSize: FontSize.sm,
-    marginBottom: Spacing['6'],
   },
 
   /* Mood row — wraps into 2 rows of 4 */

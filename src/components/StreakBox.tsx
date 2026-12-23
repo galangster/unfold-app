@@ -183,12 +183,7 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
           </View>
 
           {!fromRealReads && streakCount > 0 && (
-            <Text
-              style={[styles.calendarCaption, { color: colors.textMuted }]}
-              maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
-            >
-              Shows your streak, not which days you read
-            </Text>
+            null
           )}
         </GlassSurface>
       </TouchableOpacity>
@@ -265,11 +260,5 @@ const styles = StyleSheet.create({
   dayLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-  },
-  calendarCaption: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    textAlign: 'center',
-    marginTop: Spacing['2'],
   },
 });

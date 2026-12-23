@@ -30,7 +30,7 @@ describe('Bible search empty state (#24)', () => {
     // Before typing, the field names the page, so only the examples show.
     expect(source).not.toContain("Search the Scriptures");
     expect(source).toContain("Try a word or a theme");
-    expect(source).toContain('Nothing turned up');
+    expect(source).toContain('No verses found');
   });
 
   it('uses a soft accent icon treatment, never a hardcoded gold hex', () => {

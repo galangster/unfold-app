@@ -8,7 +8,7 @@ import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
+import { BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
@@ -107,7 +107,7 @@ import { Tint } from '@/constants/tint';
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
 // failure: the server decides, and polling continues at the slow tier.
-const LONG_RUNNING_MESSAGE = 'Still writing — taking a little longer';
+const LONG_RUNNING_MESSAGE = 'Still writing';
 // Grace period to wait for the persisted user to hydrate before erroring out
 // instead of sitting on an infinite spinner.
 const NO_USER_GRACE_MS = 5000;
@@ -809,7 +809,7 @@ export default function GeneratingScreen() {
         logger.warn('[generating] No user after grace period — showing error state');
         setIsGenerating(false);
         setIsReconnecting(false);
-        setError('We couldn’t load your details. Please try again.');
+        setError('Your answers didn’t load.');
         setErrorIsServerVerdict(false);
         setCanRetry(true);
       }, NO_USER_GRACE_MS);
@@ -1195,14 +1195,18 @@ export default function GeneratingScreen() {
     // home as the only way out once the retries were spent.
     const isConnectionError = !errorIsServerVerdict
       && displayError.toLowerCase().includes('connection');
+    // The title already says "No connection"; under a server verdict that would be wrong.
+    const errorMessage = isConnectionError
+      ? 'Your answers are saved.'
+      : displayError.startsWith('No connection') ? 'This reading didn’t finish. Your answers are saved.' : displayError;
     return (
       <View style={genStyles.transparentFlex}>
         <SafeAreaView style={genStyles.transparentFlex}>
           <ScrollView contentContainerStyle={genStyles.errorContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
           <EmptyState
             icon={WarningCircleIcon}
-            title={isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
-            message={displayError}
+            title={isConnectionError ? 'No connection' : 'Day 1 isn’t written yet'}
+            message={errorMessage}
             actionLabel={canRetry ? 'Try again' : undefined}
             onAction={handleRetry}
             actionDisabled={isGenerating}
@@ -1210,7 +1214,7 @@ export default function GeneratingScreen() {
             {!isConnectionError && (
               <Button
                 variant="ghost"
-                label="Start over with new answers"
+                label="Change my answers"
                 onPress={handleRetryFromOnboarding}
                 disabled={isGenerating}
                 style={genStyles.errorSecondary}
@@ -1434,18 +1438,12 @@ export default function GeneratingScreen() {
                   style={genStyles.notificationPrompt}
                 >
                   {/* Keep the notification prompt unboxed. */}
-                  <View style={genStyles.notificationHeading}>
-                    <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                    <Text style={[genStyles.notificationPromptText, { color: colors.textMuted }]}>
-                      Want a nudge when it’s ready?
-                    </Text>
-                  </View>
                   <View style={genStyles.notificationChoices}>
                     <Button
                       variant="secondary"
                       shape="pill"
                       haptic={false}
-                      label="Notify me"
+                      label="Tell me when it’s ready"
                       accessibilityLabel="Notify me when ready"
                       onPress={handleRequestNotifications}
                     />
@@ -1500,7 +1498,7 @@ export default function GeneratingScreen() {
                 <NotifyNote
                   entering={entering(Arrive.soft())}
                   colors={colors}
-                  text="We’ll notify you when your first devotional is ready."
+                  text="You’ll get a notification."
                 />
               )}
 
@@ -1511,7 +1509,7 @@ export default function GeneratingScreen() {
                   variant="ghost"
                   quiet
                   haptic={false}
-                  label={notifyControl === 'link' ? 'Notify me when it’s ready' : 'Try notifications again'}
+                  label={notifyControl === 'link' ? 'Tell me when it’s ready' : 'Try again'}
                   accessibilityLabel="Notify me when ready"
                   onPress={handleRequestNotifications}
                 />
@@ -1712,19 +1710,6 @@ const genStyles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     marginTop: Spacing['6'],
-  },
-  notificationHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-  },
-  notificationPromptText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    flexShrink: 1,
-    textAlign: 'center',
   },
   notificationChoices: {
     flexDirection: 'row',

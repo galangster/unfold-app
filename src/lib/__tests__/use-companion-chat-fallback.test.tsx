@@ -302,7 +302,7 @@ describe('sendMessage outcome', () => {
     expect(JSON.parse(mockFetch.mock.calls[0][1].body).context.companionPersonality).toBe('gentle');
     mockUnfoldState.user = { ...mockUnfoldState.user!, companionPersonality: 'encouraging' };
     await act(async () => { tree.update(<HookHarness onReady={onReady} />); });
-    await act(async () => { await hook.sendMessage('Next question'); });
+    await act(async () => { await hook.sendMessage('Next'); });
     const lastRequest = mockFetch.mock.calls.at(-1);
     expect(JSON.parse(lastRequest[1].body).context.companionPersonality).toBe('encouraging');
   });
@@ -1905,8 +1905,8 @@ describe('daily AI budget (429 SPEND_CAP_REACHED)', () => {
     expect(outcome).toBe('error');
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(reply?.status).toBe('error');
-    expect(reply?.content).toBe("You've used up your daily AI budget. It resets in about 2 hours.");
-    expect(hook.error).toBe("You've used up your daily AI budget. It resets in about 2 hours.");
+    expect(reply?.content).toBe("That’s today’s limit. It resets in about 2 hours.");
+    expect(hook.error).toBe("That’s today’s limit. It resets in about 2 hours.");
   });
 
   it('keeps the existing non-streaming fallback for an ordinary 429', async () => {
@@ -1932,8 +1932,8 @@ describe('daily AI budget (429 SPEND_CAP_REACHED)', () => {
     expect(outcome).toBe('error');
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(reply?.status).toBe('error');
-    expect(reply?.content).toBe("You've used up your daily AI budget. It resets in about 10 minutes.");
-    expect(hook.error).toBe("You've used up your daily AI budget. It resets in about 10 minutes.");
+    expect(reply?.content).toBe("That’s today’s limit. It resets in about 10 minutes.");
+    expect(hook.error).toBe("That’s today’s limit. It resets in about 10 minutes.");
   });
 });
 

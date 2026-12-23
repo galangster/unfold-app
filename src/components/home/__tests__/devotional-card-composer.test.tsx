@@ -378,7 +378,7 @@ describe('DevotionalCard composer integration', () => {
     expect(tree.root.findByProps({ testID: 'home-reflect-composer' })).toBeTruthy();
     expect(
       tree.root.findAll(
-        (node: any) => node.type === 'Text' && textContent(node).includes('Finish your reflection'),
+        (node: any) => node.type === 'Text' && textContent(node).includes('Continue'),
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -453,7 +453,7 @@ describe('DevotionalCard composer integration', () => {
     expect(onSaveFreeWrite).toHaveBeenCalledWith(1, 'Day one stayed with me.');
 
     act(() => {
-      findByLabel(tree, 'Open full reflection')[0].props.onPress();
+      findByLabel(tree, 'Open in Journal')[0].props.onPress();
     });
     expect(onReflect).toHaveBeenCalledWith(1);
 
@@ -488,14 +488,14 @@ describe('DevotionalCard composer integration', () => {
     act(() => field().props.onChangeText('Be still.'));
     expect(line()).toBe('Saves to your Journal as you write');
     act(() => { jest.advanceTimersByTime(900); });
-    expect(line()).toBe('Saved to Journal');
+    expect(line()).toBe('Saved');
 
     act(() => field().props.onChangeText('Be still. I needed'));
     mockFlushStore.mockClear();
     act(() => listeners.forEach((fn) => fn('background')));
     expect(onSaveFreeWrite).toHaveBeenLastCalledWith(expect.anything(), 'Be still. I needed');
     expect(mockFlushStore).toHaveBeenCalledTimes(1);
-    expect(line()).toBe('Saved to Journal');
+    expect(line()).toBe('Saved');
 
     act(() => tree.unmount());
     AppState.addEventListener = originalListen;
@@ -516,7 +516,7 @@ describe('DevotionalCard composer integration', () => {
 
     const composer = tree.root.findByProps({ testID: 'home-reflect-composer' });
     expect(composer.props.value).toBe('Written after day one.');
-    expect(findByLabel(tree, 'Finish your reflection').length).toBeGreaterThan(0);
+    expect(findByLabel(tree, 'Continue').length).toBeGreaterThan(0);
   });
 
   it("hides the tomorrow-locked composer once the completed day's reflection is complete", () => {
@@ -645,7 +645,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
     expect(onSaveFreeWrite).toHaveBeenCalledWith(3, 'Day 3 still with me. More to say.');
 
     act(() => {
-      findByLabel(tree, 'Open full reflection')[0].props.onPress();
+      findByLabel(tree, 'Open in Journal')[0].props.onPress();
     });
     expect(onReflect).toHaveBeenCalledWith(3);
 
@@ -743,7 +743,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
     );
     expect(
       tree.root.findAll(
-        (node: any) => node.type === 'Text' && textContent(node).includes('Finish your reflection'),
+        (node: any) => node.type === 'Text' && textContent(node).includes('Continue'),
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -1147,7 +1147,7 @@ describe('DevotionalCard preparing activity', () => {
     const tree = renderInAct(<DevotionalCard state={state} />);
     expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
     expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props.testID === 'generation-pulse')).toHaveLength(1);
-    expect(textContent(tree.root)).toContain('Writing your first devotional.');
+    expect(textContent(tree.root)).toContain('Writing Day 1.');
     expect(textContent(tree.root)).not.toContain('almost ready');
     expect(textContent(tree.root)).not.toContain('· Preparing');
   });
@@ -1159,7 +1159,7 @@ describe('DevotionalCard preparing activity', () => {
     withRepeat.mockClear();
     const tree = renderInAct(<DevotionalCard state={state} screenFocused={condition !== 'hidden'} />);
     expect(withRepeat).not.toHaveBeenCalled();
-    expect(textContent(tree.root)).toContain('Writing your first devotional.');
+    expect(textContent(tree.root)).toContain('Writing Day 1.');
   });
 
   it('cancels the active pulse when Today loses focus', () => {
@@ -1196,7 +1196,7 @@ describe('DevotionalCard daily recovery', () => {
       } : undefined }} />,
     );
 
-    expect(textContent(tree.root)).toContain('Day 2 isn’t available yet.');
+    expect(textContent(tree.root)).toContain('Day 2 isn’t written yet.');
     expect(textContent(tree.root)).not.toContain('Writing Day 2.');
     expect(withRepeat).not.toHaveBeenCalled();
     expect(tree.root.findByProps({ testID: 'home-preparing-state' }).props.accessibilityState).toEqual({ busy: false });
@@ -1235,7 +1235,7 @@ describe('DevotionalCard daily recovery', () => {
       } }} />,
     );
     expect(textContent(tree.root)).toContain('Day 3');
-    expect(textContent(tree.root)).not.toContain('Open Today');
+    expect(textContent(tree.root)).not.toContain('Today');
     expect(findByLabel(tree, 'Check again')).toHaveLength(0);
     expect(findByLabel(tree, 'Try again')).toHaveLength(0);
     const button = findByLabel(tree, 'Open reading options')[0];
@@ -1286,8 +1286,8 @@ describe('DevotionalCard daily recovery', () => {
       />,
     );
 
-    expect(tree.root.findAll((node: any) => textContent(node).includes('We couldn’t prepare Day 2.')).length).toBeGreaterThan(0);
-    expect(tree.root.findAll((node: any) => textContent(node).includes('We’ll try this reading again tomorrow.')).length)
+    expect(tree.root.findAll((node: any) => textContent(node).includes('Day 2 didn’t finish.')).length).toBeGreaterThan(0);
+    expect(tree.root.findAll((node: any) => textContent(node).includes('It tries again tomorrow.')).length)
       .toBeGreaterThan(0);
     act(() => findByLabel(tree, 'Check again')[0].props.onPress());
     expect(onCheckAgain).toHaveBeenCalledTimes(1);
@@ -1312,7 +1312,7 @@ describe('DevotionalCard daily recovery', () => {
     expect(button.props.disabled).toBe(true);
     expect(button.props.accessibilityState).toEqual({ disabled: true, busy: true });
     expect(tree.root.findAllByType(require('react-native').ActivityIndicator)).toHaveLength(1);
-    expect(tree.root.findAll((node: any) => textContent(node).includes('Looking for Day 2.')).length).toBeGreaterThan(0);
+    expect(tree.root.findAll((node: any) => textContent(node).includes('Checking for Day 2.')).length).toBeGreaterThan(0);
   });
 
   it('labels an active job as preparing without claiming it is almost ready', () => {
@@ -1330,14 +1330,14 @@ describe('DevotionalCard daily recovery', () => {
       />,
     );
 
-    expect(tree.root.findAll((node: any) => textContent(node).includes('Preparing Day 2.')).length).toBeGreaterThan(0);
+    expect(tree.root.findAll((node: any) => textContent(node).includes('Writing Day 2.')).length).toBeGreaterThan(0);
     expect(tree.root.findAll((node: any) => textContent(node).includes('almost ready')).length).toBe(0);
   });
 
   it.each([
     {
       recovery: { status: 'blocked' as const, reason: 'day-not-ready' as const },
-      title: 'Day 2 isn’t available yet.',
+      title: 'Day 2 isn’t open yet.',
     },
     {
       recovery: { status: 'blocked' as const, reason: 'read-sync-pending' as const },
@@ -1345,7 +1345,7 @@ describe('DevotionalCard daily recovery', () => {
     },
     {
       recovery: { status: 'service-error' as const },
-      title: 'We couldn’t check Day 2.',
+      title: 'Day 2 didn’t load.',
     },
   ])('shows $title as a server response with a check-again action', ({ recovery, title }) => {
     const tree = renderInAct(

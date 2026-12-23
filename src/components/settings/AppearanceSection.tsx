@@ -73,7 +73,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
 
   return (
     <>
-      <SettingsSectionHeader label="Preferences" />
+      <SettingsSectionHeader label="Look and sound" />
 
       {/* Theme + Accent Colors + Reading Font card */}
       <View
@@ -117,7 +117,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
 
         <SettingsRow
           icon={PaletteIcon}
-          label="Accent colors"
+          label="Accent"
           detail={ACCENT_THEMES.find((theme) => theme.id === (user?.accentTheme ?? 'gold'))?.name}
           locked={!isPremium}
           expanded={expandedPremium === 'colors'}

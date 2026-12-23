@@ -22,7 +22,7 @@ describe('notebook accessibility source contract', () => {
     expect(source).toContain('testID="note-more-menu-backdrop"');
     expect(source).not.toContain('headerAnchor: {\n    position: \'relative\',\n    zIndex: 200,');
     expect(source).toContain('testID="note-more-toggle-favorite"');
-    expect(source).toContain("accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}");
+    expect(source).toContain("accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add to favorites'}");
     expect(source).toContain('testID="note-more-move-to-folder"');
     expect(source).toContain("accessibilityLabel={currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'}");
     expect(source).toContain('testID="note-more-delete"');

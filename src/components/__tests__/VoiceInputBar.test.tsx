@@ -174,7 +174,7 @@ describe('VoiceInputBar', () => {
     });
     expect(findPressablesByLabel(tree.root, 'Tap to speak')).toHaveLength(0);
     await act(async () => {
-      await findPressablesByLabel(tree.root, 'Say it instead')[0].props.onPress();
+      await findPressablesByLabel(tree.root, 'Speak')[0].props.onPress();
     });
     expect(mockStart).toHaveBeenCalled();
     await act(async () => tree.unmount());

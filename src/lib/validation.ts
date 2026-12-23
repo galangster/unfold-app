@@ -21,7 +21,7 @@ export function validateName(name: string): ValidationResult {
   const trimmed = name.trim();
   
   if (trimmed.length === 0) {
-    return { isValid: false, error: 'Please enter your name' };
+    return { isValid: false, error: 'Add your name' };
   }
   
   if (trimmed.length > INPUT_LIMITS.NAME.max) {
@@ -31,7 +31,7 @@ export function validateName(name: string): ValidationResult {
   // Allow letters, spaces, hyphens, apostrophes
   const validPattern = /^[\p{L}\s'-]+$/u;
   if (!validPattern.test(trimmed)) {
-    return { isValid: false, error: 'Name contains invalid characters' };
+    return { isValid: false, error: 'Try letters only' };
   }
   
   return { isValid: true };
@@ -44,7 +44,7 @@ export function validateShortText(text: string): ValidationResult {
   const trimmed = text.trim();
   
   if (trimmed.length === 0) {
-    return { isValid: false, error: 'Please provide a response' };
+    return { isValid: false, error: 'Write a line' };
   }
   
   if (trimmed.length > INPUT_LIMITS.SHORT_TEXT.max) {
@@ -78,7 +78,7 @@ export function validateStudySubject(subject: string): ValidationResult {
   const trimmed = subject.trim();
   
   if (trimmed.length === 0) {
-    return { isValid: false, error: 'Please enter a subject' };
+    return { isValid: false, error: 'Choose a subject' };
   }
   
   if (trimmed.length > INPUT_LIMITS.STUDY_SUBJECT.max) {

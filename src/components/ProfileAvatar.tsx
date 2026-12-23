@@ -133,7 +133,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
       setResolvedProfilePicture(destPath);
       Touch.success();
     } catch {
-      Alert.alert('Error', 'Could not save photo. Please try again.');
+      Alert.alert('That didn’t work', 'Try another photo.');
     }
   }, [profilePicture, updateUser]);
 
@@ -149,7 +149,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
         await savePhoto(result.assets[0].uri);
       }
     } catch {
-      Alert.alert('Error', 'Could not pick photo.');
+      Alert.alert('That didn’t work', 'Try another photo.');
     }
   }, [savePhoto]);
 

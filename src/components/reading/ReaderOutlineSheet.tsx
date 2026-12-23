@@ -140,8 +140,8 @@ export function ReaderOutlineSheet({
           <EmptyState
             compact
             icon={HighlighterIcon}
-            title="No highlights in this reading yet."
-            message="Select a line you want to keep and choose Highlight."
+            title="No highlights yet"
+            message="Hold a line to highlight it."
             style={styles.empty}
           />
         ) : (
@@ -174,8 +174,7 @@ export function ReaderOutlineSheet({
             <EmptyState
               compact
               icon={PencilLineIcon}
-              title="No reflections for this day yet."
-              message="Your journal entries for this reading will gather here."
+              title="Nothing written yet"
               style={styles.empty}
             />
           ) : (
@@ -204,7 +203,7 @@ export function ReaderOutlineSheet({
             size="lg"
             haptic={false}
             icon={<BookOpenIcon weight={IconWeight.firm} />}
-            label="Write a reflection"
+            label="Write"
             accessibilityHint="Opens the journal for this reading"
             onPress={onWriteReflection}
             style={styles.cta}

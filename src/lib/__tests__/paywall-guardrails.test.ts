@@ -153,7 +153,7 @@ describe('paywall guardrails', () => {
       ).toEqual({
         kind: 'error',
         message:
-          'Premium was not activated because Apple did not return an active subscription. Please tap Restore purchases or contact support.',
+          'Apple shows no active subscription. Try Restore.',
       });
     });
 
@@ -300,7 +300,7 @@ describe('paywall guardrails', () => {
         }),
       ).toEqual({
         kind: 'error',
-        message: 'No active subscription found.',
+        message: 'No subscription found',
       });
     });
 
@@ -392,9 +392,9 @@ describe('paywall guardrails', () => {
         },
         setLoading: jest.fn(),
         setError,
-        errorMessage: 'Could not restore purchases. Please try again.',
+        errorMessage: 'Restore didn’t work. Try again.',
       });
-      expect(setError).toHaveBeenCalledWith('Could not restore purchases. Please try again.');
+      expect(setError).toHaveBeenCalledWith('Restore didn’t work. Try again.');
     });
 
     it('leaves the success path alone but still clears loading', async () => {

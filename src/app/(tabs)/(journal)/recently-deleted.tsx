@@ -78,8 +78,7 @@ export default function RecentlyDeletedScreen() {
           {orderedDeletedNotes.length === 0 ? (
             <EmptyState
               icon={TrashIcon}
-              title="Nothing here."
-              message="If you delete a note, you can bring it back from here."
+              title="Nothing here"
               style={styles.empty}
             />
           ) : (

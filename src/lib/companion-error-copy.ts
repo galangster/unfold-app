@@ -2,22 +2,22 @@ import { isDailyAiBudgetMessage } from '@/lib/ai-budget-error';
 import type { NetworkErrorType } from '@/lib/network-error-handler';
 
 export const COMPANION_ERROR_CONNECTION =
-  'Unable to reply. Check your connection and try again.';
+  'No reply. Check your connection.';
 
 export const COMPANION_ERROR_CAPACITY =
-  'Unable to reply right now. Try again in a moment.';
+  'No reply. Try again.';
 
 /** For a reply that had begun: "unable to reply" would be wrong. */
 export const COMPANION_CUT_OFF_CONNECTION =
-  'The reply was cut off. Check your connection and try again.';
+  'Cut off. Check your connection.';
 
 export const COMPANION_CUT_OFF_CAPACITY =
-  'The reply was cut off. Try again in a moment.';
+  'Cut off. Try again.';
 
-// A stored cause is read back through this: the line above, and the one older
-// versions stored ("Companion is over capacity").
+// A stored cause is read back through this: the lines above, and the ones older
+// versions stored ("Unable to reply right now", "Companion is over capacity").
 const CAPACITY_HINT =
-  /unable to reply right now|over capacity|overloaded|experiencing issues|\b50[234]\b|internal server error/;
+  /no reply\. try again|unfold isn’t answering|unable to reply right now|over capacity|overloaded|experiencing issues|\b50[234]\b|internal server error/;
 
 export function companionFacingError(
   raw?: string | null,

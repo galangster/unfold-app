@@ -66,7 +66,7 @@ describe('life update before a new series', () => {
     expect(view.root.findAllByProps({ label: 'Discard unfinished edits' })).toHaveLength(0);
   });
 
-  it.each(['Skip for now', 'Save and create series'])('keeps the saved context and unfinished writing on "%s" with a blank field', (label) => {
+  it.each(['Skip', 'Save and continue'])('keeps the saved context and unfinished writing on "%s" with a blank field', (label) => {
     mockState.lifeContextDraft = 'I also want to learn about forgiveness.';
     render();
     press(label);
@@ -92,7 +92,7 @@ describe('life update before a new series', () => {
   it('opens the next new series blank once this one is submitted', () => {
     render();
     act(() => view.root.findByType(TextInput).props.onChangeText('Starting a new job'));
-    press('Save and create series');
+    press('Save and continue');
     act(() => view.unmount());
     render();
     expect(view.root.findByType(TextInput).props.value).toBe('');
@@ -115,8 +115,8 @@ describe('life update before a new series', () => {
     act(() => view.root.findByType(TextInput).props.onChangeText(update));
     // A new series answer is not written as a Share an update draft.
     expect(mockDraft).not.toHaveBeenCalled();
-    press('Save and create series');
-    press('Save and create series');
+    press('Save and continue');
+    press('Save and continue');
     expect(situationWrites()).toEqual([[{ currentSituation: update }]]);
     expect(mockDraft).not.toHaveBeenCalled();
     expect(mockSeriesDraft).toHaveBeenLastCalledWith(null);
@@ -127,8 +127,8 @@ describe('life update before a new series', () => {
     render();
     const update = 'a'.repeat(6001);
     act(() => view.root.findByType(TextInput).props.onChangeText(update));
-    expect(view.root.findByProps({ label: 'Save and create series' }).props.disabled).toBe(true);
-    press('Save and create series');
+    expect(view.root.findByProps({ label: 'Save and continue' }).props.disabled).toBe(true);
+    press('Save and continue');
     expect(view.root.findByType(TextInput).props.value).toBe(update);
     expect(mockSeriesDraft).toHaveBeenLastCalledWith(update);
     expect(mockUpdateUser).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('life update before a new series', () => {
   it('does not generate while the subscription gate is unresolved', () => {
     mockGate.mockReturnValue(false);
     render();
-    press('Skip for now');
+    press('Skip');
     expect(mockReplace).not.toHaveBeenCalled();
     expect(situationWrites()).toEqual([]);
   });
@@ -145,7 +145,7 @@ describe('life update before a new series', () => {
   it('starts the new series without the last intake\'s deeper answers and read', () => {
     render();
     act(() => view.root.findByType(TextInput).props.onChangeText('Starting a new job next month.'));
-    press('Save and create series');
+    press('Save and continue');
     expect(mockUpdateUser).toHaveBeenCalledWith({ currentSituation: 'Starting a new job next month.' });
     expect(mockUpdateUser).toHaveBeenCalledWith(RETIRED_INTAKE);
     expect(mockReplace).toHaveBeenCalledWith('/generating');
@@ -154,7 +154,7 @@ describe('life update before a new series', () => {
   it('retires the last intake before the creation gate, whose paywall routes can start the series', () => {
     mockGate.mockReturnValue(false);
     render();
-    press('Skip for now');
+    press('Skip');
     expect(mockUpdateUser).toHaveBeenCalledWith(RETIRED_INTAKE);
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -163,7 +163,7 @@ describe('life update before a new series', () => {
     render();
     const reset = beginLocalResetSession();
     endLocalResetSession(reset);
-    press('Save and create series');
+    press('Save and continue');
     expect(mockUpdateUser).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -171,7 +171,7 @@ describe('life update before a new series', () => {
   it('leaves Close as the one way out when no series follows', () => {
     mockNext = undefined;
     render();
-    expect(view.root.findAllByProps({ label: 'Skip for now' })).toHaveLength(0);
+    expect(view.root.findAllByProps({ label: 'Skip' })).toHaveLength(0);
     act(() => view.root.findByProps({ accessibilityLabel: 'Close life update' }).props.onPress());
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockUpdateUser).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('life update before a new series', () => {
   it('saves a reminder update without starting a series', () => {
     mockNext = undefined;
     render();
-    press('Save update');
+    press('Save');
     expect(mockUpdateUser).toHaveBeenCalledWith({ currentSituation: 'Caring for my father.' });
     expect(mockReplace).not.toHaveBeenCalled();
     press('Done');

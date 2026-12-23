@@ -363,7 +363,7 @@ describe('Book of Seasons tab root', () => {
     const cover = tree.root.findAllByProps({ testID: 'active-series-cover' })[0] as { props: { accessibilityLabel: string } };
     expect(cover.props.accessibilityLabel).toContain('Ordinary Hours');
     expect(text).toContain('Be still');
-    expect(text).toContain('Continue reading');
+    expect(text).toContain('Continue');
     expect(text).toContain('Wilderness');
     expect(text).toContain('A Quiet Place');
     expect(text).toContain('Still to come');
@@ -416,9 +416,9 @@ describe('Book of Seasons tab root', () => {
     mockCurrentDevotionalId = null;
     const emptyTree = renderTab();
     const empty = allRenderedText(emptyTree);
-    expect(empty).toContain('No series in progress.');
+    expect(empty).toContain('No series yet');
     // Starts right here. It used to send the reader to Today to look for the same button.
-    expect(empty).toContain('Start a new series');
+    expect(empty).toContain('New series');
     const startFirst = emptyTree.root.findAllByProps({ testID: 'book-start-first-series' })[0] as { props: { onPress: () => void } };
     act(() => startFirst.props.onPress());
     expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
@@ -441,7 +441,7 @@ describe('Book of Seasons tab root', () => {
     ];
     const tree = renderTab();
     const text = allRenderedText(tree);
-    expect(text).not.toContain('Being prepared');
+    expect(text).not.toContain('Not written yet');
     expect(text).not.toContain('Be still');
     expect(text).not.toContain('Tomorrow');
 
@@ -484,7 +484,7 @@ describe('Book of Seasons tab root', () => {
 
     it('offers a new series, and says nothing about saves when there are none', () => {
       const text = allRenderedText(open());
-      expect(text).toContain('Start a new series');
+      expect(text).toContain('New series');
       expect(text).not.toContain('You kept');
     });
 
@@ -494,8 +494,8 @@ describe('Book of Seasons tab root', () => {
       mockParams = { id: 'devo-1' };
       let tree!: ReactTestRenderer;
       act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
-      expect(allRenderedText(tree)).toContain('Continue your current series');
-      expect(allRenderedText(tree)).not.toContain('Start a new series');
+      expect(allRenderedText(tree)).toContain('Today’s reading');
+      expect(allRenderedText(tree)).not.toContain('New series');
     });
   });
 
@@ -557,7 +557,7 @@ it('labels a paused series day not prepared and leaves the check to the reader',
   act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
 
   const text = allRenderedText(tree);
-  expect(text).toContain('This page wasn’t prepared.');
+  expect(text).toContain('This day wasn’t written');
   expect(text).toContain('Not prepared');
   expect(text).not.toMatch(/being prepared/i);
 
@@ -571,7 +571,7 @@ it('takes a reader from a missing series to the library in the same tab', () => 
   mockDevotionals = [];
   let tree!: ReactTestRenderer;
   act(() => { tree = renderer.create(<SeriesArcScreen hostTab="(today)" />); });
-  const action = tree.root.findAll((n) => n.props.label === 'Open your library')[0];
+  const action = tree.root.findAll((n) => n.props.label === 'Your devotionals')[0];
   act(() => action.props.onPress());
   expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/(today)/past-devotionals' });
 });

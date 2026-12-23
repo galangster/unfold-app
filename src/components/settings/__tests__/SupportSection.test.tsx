@@ -217,8 +217,8 @@ describe('SupportSection Support ID', () => {
 
     expect(mockSupport.copy).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
-      'Support ID unavailable',
-      'Unlock your device, restart Unfold, and try again.',
+      'No Support ID yet',
+      'Restart Unfold and try again.',
     );
   });
 
@@ -230,7 +230,7 @@ describe('SupportSection Support ID', () => {
       await tree.root.findByProps({ accessibilityLabel: 'Copy Support ID' }).props.onPress();
     });
 
-    expect(alertSpy).toHaveBeenCalledWith("Couldn't copy Support ID", 'Please try again.');
+    expect(alertSpy).toHaveBeenCalledWith('That didn’t copy', 'Try again.');
     expect(tree.root.findAllByProps({ testID: 'support-id-copied-toast' })).toHaveLength(0);
   });
 });
@@ -313,7 +313,7 @@ describe('SupportSection sharing and rating', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.dismissedAction });
     const tree = createSection();
     await act(async () => tree.root.findByProps({ accessibilityLabel: 'Share Unfold' }).props.onPress());
-    expect(share).toHaveBeenCalledWith({ title: 'Unfold', message: 'A little space for Scripture, every day. Try Unfold: https://unfoldapp.co' });
+    expect(share).toHaveBeenCalledWith({ title: 'Unfold', message: 'A daily reading, written for you: https://unfoldapp.co' });
     act(() => tree.unmount());
     share.mockRestore();
   });

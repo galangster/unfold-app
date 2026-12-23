@@ -284,7 +284,7 @@ function MissingNote() {
     <MissingContent
       testID="note-missing"
       title="This note isn’t here"
-      message="If you deleted it, look in Recently deleted. Notes stay there for 30 days."
+      message="It may be in Recently deleted."
       actionLabel="Open Recently deleted"
       onAction={() => router.replace('/(tabs)/(journal)/recently-deleted')}
     />
@@ -456,7 +456,7 @@ export default function NoteDetailScreen() {
       ListItemBridge,
       BlockquoteBridge,
       PlaceholderBridge.configureExtension({
-        placeholder: 'Start writing\u2026',
+        placeholder: 'Write',
       }),
     ],
     onChange: () => {
@@ -1553,7 +1553,7 @@ export default function NoteDetailScreen() {
                     : next,
                 );
               }}
-              placeholder={'Start writing\u2026'}
+              placeholder={'Write'}
               editable={isPremium}
               autoFocus={shouldAutoFocus && !isNewNote}
               keyboardAppearance={isDark ? 'dark' : 'light'}
@@ -1780,7 +1780,7 @@ export default function NoteDetailScreen() {
               accessible
               testID="note-more-toggle-favorite"
               accessibilityRole="button"
-              accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add to favorites'}
               accessibilityHint={isFavorite ? 'Removes this note from favorites' : 'Marks this note as a favorite'}
               accessibilityState={{ selected: isFavorite }}
             >
@@ -1790,7 +1790,7 @@ export default function NoteDetailScreen() {
                 weight={isFavorite ? IconWeight.on : IconWeight.base}
               />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
-                {isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                {isFavorite ? 'Remove favorite' : 'Favorite'}
               </Text>
             </TouchableOpacity>
 
@@ -1808,7 +1808,7 @@ export default function NoteDetailScreen() {
             >
               <FolderSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
               <Text style={[styles.menuItemText, { color: colors.text }]}>
-                {currentFolder ? `Folder: ${currentFolder.name}` : 'Move to folder'}
+                {currentFolder ? `Folder: ${currentFolder.name}` : 'Move'}
               </Text>
             </TouchableOpacity>
 

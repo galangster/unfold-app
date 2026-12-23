@@ -28,8 +28,8 @@ import {
 } from './generation-poll-outcome';
 
 /** Terminal-error copy for a completed-but-unopenable / unrecognized job. */
-export const INITIAL_ARC_INVALID_RESULT_MESSAGE = 'Your devotional finished, but we couldn’t open it. Please try again.';
-export const INITIAL_ARC_UNKNOWN_STATUS_MESSAGE = 'We hit an unexpected problem finishing your devotional. Please try again.';
+export const INITIAL_ARC_INVALID_RESULT_MESSAGE = 'It’s written, but didn’t open.';
+export const INITIAL_ARC_UNKNOWN_STATUS_MESSAGE = 'This reading didn’t finish. Your answers are saved.';
 /**
  * Copy for the client-side give-up (MAX_CONSECUTIVE_POLL_NETWORK_ERRORS failed
  * status requests in a row). Not a verdict on the job — it may still be
@@ -43,7 +43,7 @@ export const INITIAL_ARC_UNREACHABLE_MESSAGE = 'Unable to connect to the writing
  * it takes the generic branch of toFriendlyOnboardingGenerationError, the
  * inflight record is dropped, and Try again submits a fresh series.
  */
-export const INITIAL_ARC_JOB_NOT_FOUND_MESSAGE = 'We couldn’t find your devotional job on the writing service. Please try again.';
+export const INITIAL_ARC_JOB_NOT_FOUND_MESSAGE = 'This reading didn’t finish. Your answers are saved.';
 
 export type InitialArcJobStatus = {
   status: string;

@@ -51,10 +51,10 @@ export function SupportSection() {
     try {
       await Share.share({
         title: 'Unfold',
-        message: 'A little space for Scripture, every day. Try Unfold: https://unfoldapp.co',
+        message: 'A daily reading, written for you: https://unfoldapp.co',
       });
     } catch {
-      Alert.alert('Couldn’t open sharing', 'Please try again.');
+      Alert.alert('That didn’t open', 'Try again.');
     }
   };
 
@@ -64,14 +64,14 @@ export function SupportSection() {
       try {
         await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
       } catch {
-        Alert.alert('Couldn’t open the store', 'Please try again.');
+        Alert.alert('That didn’t open', 'Try again.');
       }
     } else if (Platform.OS === 'android') {
       const bundleId = Constants.expoConfig?.android?.package ?? 'com.unfold.app';
       try {
         await Linking.openURL(`https://play.google.com/store/apps/details?id=${bundleId}`);
       } catch {
-        Alert.alert('Couldn’t open the store', 'Please try again.');
+        Alert.alert('That didn’t open', 'Try again.');
       }
     }
   };
@@ -81,7 +81,7 @@ export function SupportSection() {
 
     if (!supportId) {
       Touch.error();
-      Alert.alert('Support ID unavailable', 'Unlock your device, restart Unfold, and try again.');
+      Alert.alert('No Support ID yet', 'Restart Unfold and try again.');
       return;
     }
 
@@ -91,13 +91,13 @@ export function SupportSection() {
       return;
     }
     Touch.error();
-    Alert.alert("Couldn't copy Support ID", 'Please try again.');
+    Alert.alert('That didn’t copy', 'Try again.');
   };
 
   const promptForBugReportNote = (): Promise<string | undefined | null> =>
     new Promise((resolve) => {
       if (Platform.OS !== 'ios') {
-        Alert.alert('Send bug report?', 'Send diagnostics from this device to Unfold support.', [
+        Alert.alert('Send a report?', 'It includes details about this phone and the app.', [
           { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
           { text: 'Send', onPress: () => resolve(undefined) },
         ], { cancelable: true, onDismiss: () => resolve(null) });
@@ -105,7 +105,7 @@ export function SupportSection() {
       }
       Alert.prompt(
         'Report a bug',
-        'Send diagnostics to Unfold support. You can add a note about what happened.',
+        'It includes details about this phone and the app. Add a note if you like.',
         [
           { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
           { text: 'Send', onPress: (value?: string) => resolve(value?.trim() || undefined) },
@@ -162,7 +162,7 @@ export function SupportSection() {
           triageHeadline: triageSummary.headline,
           hasNote: !!note,
         });
-        Alert.alert('Bug report sent', 'Thanks — your report was sent automatically.');
+        Alert.alert('Sent', 'Thanks — your report was sent automatically.');
         return;
       } catch (emailError) {
         void logBugEvent('profile', 'bug-report-email-failed', {
@@ -170,24 +170,24 @@ export function SupportSection() {
         }, 'error');
         const analyzed = analyzeNetworkError(emailError);
         if (analyzed.type !== 'unknown') {
-          Alert.alert('Unable to Send Report', analyzed.userFriendlyMessage);
+          Alert.alert('Not sent', analyzed.userFriendlyMessage);
         }
       }
       const sharingAvailable = await Sharing.isAvailableAsync();
       if (sharingAvailable) {
         await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: 'Share Unfold bug report' });
-        Alert.alert("Couldn't auto-send", 'We opened the share sheet so you can send this report manually.');
+        Alert.alert("Not sent yet", 'Send it from the share sheet.');
       } else {
         const text = JSON.stringify(reportPayload, null, 2);
         await Clipboard.setStringAsync(text);
-        Alert.alert('Bug report copied', 'Auto-send and sharing are unavailable. The bug report JSON has been copied to your clipboard.');
+        Alert.alert('Bug report copied', 'It’s on your clipboard. Paste it in an email to us.');
       }
       void logBugEvent('profile', 'bug-report-fallback-used', { hasNote: !!note }, 'warn');
     } catch (error) {
       void logBugEvent('profile', 'bug-report-export-failed', {
         error: error instanceof Error ? error.message : String(error),
       }, 'error');
-      Alert.alert("Couldn't create bug report", 'Please try again in a moment. If this keeps happening, restart the app and retry.');
+      Alert.alert("No report made", 'Restart Unfold and try again.');
     } finally {
       setIsExportingData(false);
     }
@@ -204,8 +204,8 @@ export function SupportSection() {
       <SettingsSectionHeader label="Support" />
 
       <View style={getSettingsCardStyle(colors)}>
-        <SettingsRow icon={ChatDotsIcon} label="Share feedback" detail="Help shape what comes next" onPress={() => setShowFeedback(true)} />
-        <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" detail="Invite someone to read with you" onPress={() => { void handleShareApp(); }} />
+        <SettingsRow icon={ChatDotsIcon} label="Send feedback" onPress={() => setShowFeedback(true)} />
+        <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" onPress={() => { void handleShareApp(); }} />
         <View
           testID="support-id-row"
           style={{
@@ -280,7 +280,7 @@ export function SupportSection() {
           testID="report-a-bug"
           onPress={() => { void handleReportBug(); }}
         />
-        <SettingsRow icon={StarIcon} label="Rate Unfold" detail="Leave a review" opensLink last onPress={handleRateApp} />
+        <SettingsRow icon={StarIcon} label="Rate Unfold" opensLink last onPress={handleRateApp} />
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
     </>

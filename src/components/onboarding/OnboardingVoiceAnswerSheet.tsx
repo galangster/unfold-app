@@ -143,7 +143,7 @@ export function OnboardingVoiceAnswerSheet({
       ? composeOnboardingVoiceDraft(existingText, demoTranscript)
       : ''
   ));
-  const [errorMessage, setErrorMessage] = useState('Your recording is still on this device. Try again.');
+  const [errorMessage, setErrorMessage] = useState('Not sent. Your recording is safe.');
   const [errorKind, setErrorKind] = useState<OnboardingVoiceErrorKind>('transcribe');
   const [isBusy, setIsBusy] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
@@ -251,7 +251,7 @@ export function OnboardingVoiceAnswerSheet({
       if (!mountedRef.current || capture !== recordingCaptureRef.current) return;
       recordingCaptureRef.current = null;
       setErrorKind('recording');
-      setErrorMessage('Recording was interrupted, but its local file could not be prepared.');
+      setErrorMessage('The recording didn’t save. Record again.');
       setPhase('error');
     }
   }, [player, recorder, releaseCapturedRecordingLease]);
@@ -295,7 +295,7 @@ export function OnboardingVoiceAnswerSheet({
       setDemoPlaybackMs(0);
       setDemoPlaying(false);
       setErrorKind('transcribe');
-      setErrorMessage('Your recording is still on this device. Try again.');
+      setErrorMessage('Not sent. Your recording is safe.');
       return;
     }
     setPhase('idle');
@@ -409,7 +409,7 @@ export function OnboardingVoiceAnswerSheet({
       if (!permission.granted) {
         if (!mountedRef.current || generation !== generationRef.current || !visibleRef.current) return;
         setErrorKind('permission');
-        setErrorMessage('Turn on the microphone for Unfold in Settings, or close this and type your answer.');
+        setErrorMessage('Turn it on in Settings, or type.');
         setPhase('error');
         return;
       }
@@ -441,7 +441,7 @@ export function OnboardingVoiceAnswerSheet({
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
       setErrorKind('microphone');
-      setErrorMessage('The microphone could not start. You can still type your answer.');
+      setErrorMessage('It didn’t start. You can type.');
       setPhase('error');
     } finally {
       if (mountedRef.current && generation === generationRef.current) {
@@ -489,7 +489,7 @@ export function OnboardingVoiceAnswerSheet({
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
       setErrorKind('recording');
-      setErrorMessage('The recording stopped, but its local file could not be prepared. Try recording again.');
+      setErrorMessage('The recording didn’t save. Record again.');
       setPhase('error');
     } finally {
       if (mountedRef.current && generation === generationRef.current) {
@@ -538,7 +538,7 @@ export function OnboardingVoiceAnswerSheet({
         lease.release();
         if (reviewLeaseRef.current === lease) reviewLeaseRef.current = null;
         setErrorKind('recording');
-        setErrorMessage('The recording could not be played. Your recording is still on this device.');
+        setErrorMessage('It didn’t play. Your recording is safe.');
         setPhase('error');
         return;
       }
@@ -576,7 +576,7 @@ export function OnboardingVoiceAnswerSheet({
     }
     if (!audioUri) {
       setErrorKind('transcribe');
-      setErrorMessage('The local recording file is missing. Record another answer to continue.');
+      setErrorMessage('The recording is gone. Record again.');
       setPhase('error');
       return;
     }
@@ -600,7 +600,7 @@ export function OnboardingVoiceAnswerSheet({
       setErrorKind('transcribe');
       setErrorMessage(error instanceof VoiceInputApiError
         ? error.message
-        : 'The recording could not be transcribed. Your recording is still on this device.');
+        : 'Not turned into text. Your recording is safe.');
       setPhase('error');
       void Touch.error();
     } finally {
@@ -667,7 +667,7 @@ export function OnboardingVoiceAnswerSheet({
   const renderIdle = () => (
     <View style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
-      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>Record your answer</Text>
+      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>Speak</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         {prompt}
       </Text>
@@ -677,7 +677,7 @@ export function OnboardingVoiceAnswerSheet({
         haptic={false}
         fullWidth
         icon={<MicrophoneIcon weight={IconWeight.on} />}
-        label="Start recording"
+        label="Record"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start recording your answer'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
         disabled={isBusy}
@@ -712,7 +712,7 @@ export function OnboardingVoiceAnswerSheet({
         />
 
         <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>
-          Tap Transcribe to send this recording to OpenAI for transcription. You can edit the text before using it.
+          OpenAI turns this into text. You can edit it first.
         </Text>
 
         <View style={[voiceSheetStyles.reviewActions, fontScale > 1.3 && styles.stackedActions]}>
@@ -722,11 +722,11 @@ export function OnboardingVoiceAnswerSheet({
             shape="pill"
             haptic={false}
             icon={<CheckIcon weight={IconWeight.small} />}
-            label="Transcribe"
+            label="Turn into text"
             accessibilityLabel="Transcribe recording"
             accessibilityHint={demoMode ? 'Shows a preview transcript' : 'Sends the recording to turn it into text'}
             loading={isBusy}
-            loadingLabel="Transcribe"
+            loadingLabel="Turn into text"
             onPress={() => void transcribe()}
             style={styles.sendButton}
           />
@@ -740,17 +740,14 @@ export function OnboardingVoiceAnswerSheet({
       <ActivityIndicator size="large" color={colors.accent} />
       <Text style={[voiceSheetStyles.title, { color: colors.text }]}>Transcribing</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
-        Turning your recording into text. This usually takes a few seconds.
+        A few seconds
       </Text>
     </View>
   );
 
   const renderTranscript = () => (
     <View style={voiceSheetStyles.stateContent}>
-      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Review the text</Text>
-      <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
-        Edit anything that needs a correction. This is not added until you use it.
-      </Text>
+      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Is this right?</Text>
       <View ref={fieldRef} style={voiceSheetStyles.transcriptBlock}>
         <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Answer</Text>
         <Input
@@ -775,7 +772,7 @@ export function OnboardingVoiceAnswerSheet({
         ) : null}
         {acceptance.overLimit ? (
           <Text accessibilityRole="alert" style={[styles.limitNote, { color: colors.error }]}>
-            This answer is over the {maxLength}-character limit. Shorten it to use it.
+            Too long. {maxLength}-character limit. Shorten it to use it.
           </Text>
         ) : null}
         <CrisisHelp words={draft} />
@@ -787,7 +784,7 @@ export function OnboardingVoiceAnswerSheet({
           shape="pill"
           haptic={false}
           icon={<CheckIcon weight={IconWeight.small} />}
-          label="Use this answer"
+          label="Use this"
           accessibilityHint={acceptHint}
           disabled={!acceptance.canAccept}
           onPress={acceptAnswer}
@@ -809,7 +806,7 @@ export function OnboardingVoiceAnswerSheet({
             : 'Couldn’t transcribe'}
         message={errorMessage}
         canReview={recordedDurationMs > 0 || Boolean(audioUri)}
-        retryAccessibilityLabel={recordedDurationMs > 0 || audioUri ? 'Review recording and retry' : 'Return to voice answer'}
+        retryAccessibilityLabel={recordedDurationMs > 0 || audioUri ? 'Try again' : 'Back'}
         onRetry={retryAfterError}
         onOpenSettings={errorKind === 'permission' ? () => void Linking.openSettings() : undefined}
         onDiscard={() => void discard()}
@@ -904,7 +901,7 @@ export function OnboardingVoiceAnswerSheet({
               <Text style={[voiceSheetStyles.privacyLine, { color: colors.textMuted }]}>
                 {demoMode
                   ? 'Demo · microphone and network off'
-                  : 'Audio is removed after you use or discard this answer'}
+                  : 'Audio is deleted when you’re done.'}
               </Text>
             </ScrollView>
           </Animated.View>

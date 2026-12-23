@@ -22,20 +22,20 @@ const unfinished = (totalDays: number) => ({ totalDays, days: readDays(totalDays
 
 describe('wait line (row 5, Ruled 5)', () => {
   it('reads the first-week estimate for 28 days', () => {
-    expect(resolveGeneratingWaitCopy(28, 'exit')).toBe('Your first week usually takes about two minutes.');
+    expect(resolveGeneratingWaitCopy(28, 'exit')).toBe('About 2 minutes.');
   });
 
   it('adds the leave sentence for 28 days when notifications are confirmed', () => {
     expect(resolveNotifyPromisePlacement('confirmed', 28)).toBe('wait-line');
     expect(resolveGeneratingWaitCopy(28, 'wait-line')).toBe(
-      'Your first week usually takes about two minutes. You can leave this screen. We’ll let you know when Day 1 is ready.',
+      'About 2 minutes. You’ll get a notification. You can leave.',
     );
   });
 
   it('keeps every other length unchanged', () => {
-    expect(resolveGeneratingWaitCopy(7, 'exit')).toBe('This usually takes about two minutes.');
-    expect(resolveGeneratingWaitCopy(14, 'exit')).toBe('This usually takes about three minutes.');
-    expect(resolveGeneratingWaitCopy(30, 'exit')).toBe('A 30-day series usually takes four to six minutes.');
+    expect(resolveGeneratingWaitCopy(7, 'exit')).toBe('About 2 minutes.');
+    expect(resolveGeneratingWaitCopy(14, 'exit')).toBe('About 3 minutes.');
+    expect(resolveGeneratingWaitCopy(30, 'exit')).toBe('About 5 minutes.');
   });
 });
 

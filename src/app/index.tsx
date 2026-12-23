@@ -17,7 +17,6 @@ import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onb
 import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
 import { Move } from '@/constants/animations';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Size, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -117,7 +116,7 @@ export default function WelcomeScreen() {
     offerSince.current = Date.now();
     // Said aloud only when it replaces a welcome that may already be read.
     if (Date.now() - mountedAt.current > SWAP_GUARD_MS) {
-      AccessibilityInfo.announceForAccessibility('Welcome back. Your series is still here.');
+      AccessibilityInfo.announceForAccessibility('Welcome back.');
     }
   }, [returningId]);
 
@@ -233,18 +232,15 @@ export default function WelcomeScreen() {
         <View style={[styles.footer, welcomeFrameStyle]}>
           {returning ? (
             <>
-              <ReaderText style={[styles.freshNote, { color: colors.textMuted }]}>
-                This series stays in your library either way.
-              </ReaderText>
               <ReturningReaderActions
-                freshLabel="Start something new"
+                freshLabel="New series"
                 busy={carryingOn}
                 onContinue={continueSeries}
                 onFresh={startFresh}
               />
             </>
           ) : (
-            <Button size="hero" fullWidth label="Let's get started." onPress={() => router.replace('/onboarding')} />
+            <Button size="hero" fullWidth label="Begin" onPress={() => router.replace('/onboarding')} />
           )}
         </View>
       </SafeAreaView>
@@ -273,7 +269,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[5],
   },
   welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
-  freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginBottom: Spacing[4] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
   footer: { paddingHorizontal: Page.gutter, paddingBottom: Spacing[4] },
 });

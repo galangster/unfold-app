@@ -66,7 +66,7 @@ export function CompanionPassageStart({ passage, onSend }: Props) {
         >
           <CaretLeftIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
           <Text style={[styles.backLabel, { color: colors.textMuted }]}>
-            {from === '(bible)' ? 'Back to the Bible' : 'Back to your reading'}
+            {from === '(bible)' ? 'Back to the Bible' : 'Back to the reading'}
           </Text>
         </PressScale>
 

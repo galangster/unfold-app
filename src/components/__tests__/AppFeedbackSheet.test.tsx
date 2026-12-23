@@ -40,11 +40,11 @@ it('retains a failed note, then clears it only after a successful retry', async 
   (sendAppFeedback as jest.Mock).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
   const screen = render(<AppFeedbackSheet visible onClose={jest.fn()} source="reading-milestone" />);
   fireEvent.changeText(screen.getByLabelText('Your feedback'), 'The completion choices help.');
-  fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
   expect(useUnfoldStore.getState().appFeedbackDraft).toBe('The completion choices help.');
-  fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
-  await waitFor(() => expect(screen.getByText('Your feedback has been sent to the Unfold team.')).toBeTruthy());
+  fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(screen.getByText('Sent. Thank you.')).toBeTruthy());
   expect(useUnfoldStore.getState().appFeedbackDraft).toBe('');
   expect(sendAppFeedback).toHaveBeenLastCalledWith('The completion choices help.', 'reading-milestone');
 });
@@ -53,7 +53,7 @@ it('prevents duplicate submissions while a request is pending', async () => {
   (sendAppFeedback as jest.Mock).mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
   const screen = render(<AppFeedbackSheet visible onClose={jest.fn()} source="profile" />);
   fireEvent.changeText(screen.getByLabelText('Your feedback'), 'A note.');
-  fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   fireEvent.press(screen.getByRole('button', { name: 'Sending…' }));
   expect(sendAppFeedback).toHaveBeenCalledTimes(1);
   finish();

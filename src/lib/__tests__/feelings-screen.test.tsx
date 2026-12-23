@@ -62,7 +62,7 @@ jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
 cssInterop(ReactNative.ScrollView, { className: 'style' });
 
 const pressButton = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
-const expectList = () => expect(screen.getByRole('header', { name: 'How are you, really?' })).toBeTruthy();
+const expectList = () => expect(screen.getByRole('header', { name: 'How are you?' })).toBeTruthy();
 
 describe('feelings screen', () => {
   beforeEach(() => {
@@ -72,9 +72,8 @@ describe('feelings screen', () => {
 
   it('asks how you are and offers all twelve words as buttons', () => {
     render(<FeelingsScreen />);
-    expect(screen.getByText('Check in')).toBeTruthy();
     expectList();
-    expect(screen.getByText('Pick a word. Unfold finds you a passage for it.')).toBeTruthy();
+    expect(screen.getByText('How are you?')).toBeTruthy();
     for (const feeling of FEELINGS) expect(screen.getByRole('button', { name: feeling.word })).toBeTruthy();
   });
 
@@ -85,7 +84,7 @@ describe('feelings screen', () => {
     expect(screen.getByRole('header', { name: 'Weary' })).toBeTruthy();
     expect(screen.getByText(/^28 Come to Me, all you who are weary and burdened, and I will give you rest\.$/)).toBeTruthy();
     expect(screen.getByText('Matthew 11:28 · Berean Standard Bible')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Begin a series for this' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start a series on this' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anxious' })).toBeNull();
   });
 
@@ -155,7 +154,7 @@ describe('feelings screen', () => {
   it('starts a new series from the primary button', () => {
     render(<FeelingsScreen />);
     pressButton('Anxious');
-    pressButton('Begin a series for this');
+    pressButton('Start a series on this');
     expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
   });
 
@@ -191,7 +190,7 @@ describe('feelings screen', () => {
       pressButton('All feelings');
       act(() => jest.runOnlyPendingTimers());
       expect(focus).toHaveBeenCalledTimes(2);
-      expect(focusedText(1)).toBe('How are you, really?');
+      expect(focusedText(1)).toBe('How are you?');
     });
   });
 });

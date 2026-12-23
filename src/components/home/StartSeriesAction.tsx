@@ -23,7 +23,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
       {variant === 'button' ? (
         <Button
           size="lg"
-          label="Start a new series"
+          label="New series"
           testID="book-start-first-series"
           onPress={start}
           style={styles.lead}
@@ -39,7 +39,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
           style={styles.button}
         >
           <PlusIcon size={IconSize.md} color={colors.accent} />
-          <AppText style={[styles.label, { color: colors.text }]}>Start a new series</AppText>
+          <AppText style={[styles.label, { color: colors.text }]}>New series</AppText>
         </TouchableOpacity>
       )}
       {showExclusiveOffer && (

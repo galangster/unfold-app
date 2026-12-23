@@ -269,7 +269,7 @@ describe('VoiceCheckInSheet save motion', () => {
     expect(tree!.root.findAllByProps({ testID: 'voice-save-check-draw' })).toHaveLength(0);
     expect(tree!.root.findAllByProps({ testID: 'voice-save-check-static' })).toHaveLength(0);
     expect(tree!.root.findAll(
-      (node) => node.type === TouchableOpacity && node.props.accessibilityLabel === 'Try sending again',
+      (node) => node.type === TouchableOpacity && node.props.accessibilityLabel === 'Send again',
     ).length).toBeGreaterThan(0);
   });
 });
