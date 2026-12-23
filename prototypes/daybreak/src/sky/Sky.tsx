@@ -1,0 +1,132 @@
+import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
+import { useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
+import { SKY as TIME } from '../motion';
+import { SKY } from './shader';
+
+/**
+ * One sky under everything. It never cuts: a place asks it to move, and it springs there from the speed it already has.
+ * x and y are the sun in points. `lift` is the hinge: 0 before dawn, 1 flat or no hinge.
+ */
+export type SkyValues = { x: number; y: number; rise: number; bloom: number; night: number; hr: number; veil: number; lift: number };
+type Key = keyof SkyValues;
+type Store = { s: SkyValues; v: SkyValues; to: SkyValues; om: SkyValues; t: number; skipped: number };
+const KEYS: Key[] = ['x', 'y', 'rise', 'bloom', 'night', 'hr', 'veil', 'lift'];
+const all = (n: number): SkyValues => ({ x: n, y: n, rise: n, bloom: n, night: n, hr: n, veil: n, lift: n });
+/** The canvas is drawn at this share of its size and scaled up. The sky is soft, so the eye can't tell and the phone stays cool. */
+const SHARE = 0.5;
+
+export type SkyHandle = {
+  store: SharedValue<Store>;
+  drawn: SharedValue<SkyValues & { t: number }>;
+  /** From React. */
+  to: (o: Partial<SkyValues>, seconds?: number) => void;
+  set: (o: Partial<SkyValues>) => void;
+  /** From a worklet. */
+  toUI: (o: Partial<SkyValues>, seconds?: number) => void;
+};
+
+export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
+  const start: SkyValues = { x: 196, y: 372, rise: 1, bloom: 0, night: 0, hr: 0, veil: 1, lift: 1, ...first };
+  const store = useSharedValue<Store>({ s: { ...start }, v: all(0), to: { ...start }, om: all(TIME.rate), t: 40, skipped: 0 });
+  const drawn = useSharedValue<SkyValues & { t: number }>({ ...start, t: 40 });
+  const quiet = useSharedValue(still);
+  useEffect(() => { quiet.set(still); }, [still, quiet]);
+
+  useFrameCallback((frame) => {
+    'worklet';
+    const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
+    let moving = false;
+    const now = store.value;
+    const s = { ...now.s };
+    const v = { ...now.v };
+    for (const k of KEYS) {
+      const x = s[k] - now.to[k];
+      if (quiet.value) { s[k] = now.to[k]; v[k] = 0; if (x !== 0) moving = true; continue; }
+      const w = now.om[k];
+      const e = Math.exp(-w * dt);
+      const b = v[k] + w * x;
+      s[k] = now.to[k] + (x + b * dt) * e;
+      v[k] = (v[k] - w * b * dt) * e;
+      const near = k === 'x' || k === 'y' ? 0.05 : 0.0005;
+      if (Math.abs(x) > near || Math.abs(v[k]) > near) moving = true;
+    }
+    // At rest only the clouds drift, which 20 frames a second is plenty for.
+    const t = quiet.value ? 40 : now.t + dt;
+    const skipped = moving ? 0 : now.skipped + dt;
+    const draw = moving || (!quiet.value && skipped > 0.048);
+    store.value = { ...now, s, v, t, skipped: draw ? 0 : skipped };
+    if (draw) drawn.value = { ...s, t };
+  });
+
+  return useMemo(() => {
+    const toUI = (o: Partial<SkyValues>, seconds: number = TIME.rest) => {
+      'worklet';
+      const now = store.value;
+      const to = { ...now.to, ...o };
+      const om = { ...now.om };
+      for (const k of KEYS) if (o[k] !== undefined) om[k] = TIME.rate / seconds;
+      store.value = { ...now, to, om };
+    };
+    const setUI = (o: Partial<SkyValues>) => {
+      'worklet';
+      const now = store.value;
+      const v = { ...now.v };
+      for (const k of KEYS) if (o[k] !== undefined) v[k] = 0;
+      const s = { ...now.s, ...o };
+      store.value = { ...now, s, v, to: { ...now.to, ...o } };
+      drawn.value = { ...s, t: now.t };
+    };
+    return { store, drawn, toUI, to: (o, sec) => scheduleOnUI(toUI, o, sec), set: (o) => scheduleOnUI(setUI, o) };
+  }, [store, drawn]);
+}
+
+const program = Skia.RuntimeEffect.Make(SKY);
+if (!program) throw new Error('The sky program did not compile.');
+
+const smooth = (a: number, b: number, x: number) => {
+  'worklet';
+  const p = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return p * p * (3 - 2 * p);
+};
+
+type Props = {
+  sky: SkyHandle;
+  width: number;
+  height: number;
+  /** Draw only this much from the top, fading out between the two heights. It covers what scrolls under the sun. */
+  band?: { from: number; to: number; amount: SharedValue<number> };
+};
+
+export function Sky({ sky, width, height, band }: Props) {
+  const drawn = sky.drawn;
+  const from = band?.from ?? 0;
+  const to = band?.to ?? 1;
+  const amount = band?.amount;
+  const uniforms = useDerivedValue(() => {
+    const s = drawn.value;
+    // While the phone unfolds the sun is held lower and the day is held back, so the hands raise it.
+    const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - smooth(0, 1, s.lift));
+    return {
+      R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, smooth(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
+      hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
+    };
+  }, [width, height, from, to, band]);
+  const h = band ? Math.min(height, to) : height;
+  const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
+  return (
+    <View pointerEvents="none" accessible={false} style={[styles.clip, { width, height: h }]}>
+      <View style={{ width: width * SHARE, height: h * SHARE, transform: [{ scale: 1 / SHARE }], transformOrigin: 'top left' }}>
+        <Canvas style={styles.fill}>
+          <Fill opacity={opacity}>
+            <Shader source={program!} uniforms={uniforms} />
+          </Fill>
+        </Canvas>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ fill: { flex: 1 }, clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' } });

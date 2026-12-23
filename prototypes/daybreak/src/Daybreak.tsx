@@ -1,0 +1,383 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { cancelAnimation, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { BESIDE, BODY, DAY, PSALM } from './content';
+import { feel } from './feel';
+import { useHingeAngle } from './hinge';
+import { rest, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, OPEN, OUT, READ, REDUCED, SKY as TIME } from './motion';
+import { Meter } from './parts/Meter';
+import { Beads, type BeadsHandle } from './parts/Beads';
+import { Button } from './parts/Button';
+import { scripture } from './parts/Scripture';
+import { Verse } from './parts/Verse';
+import { Words, type WordsHandle } from './parts/Words';
+import { Sky, useSky } from './sky/Sky';
+import { F, useTheme, type Theme } from './theme';
+
+function useStill(): boolean {
+  const [still, set] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (on) set(v); });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', set);
+    return () => { on = false; sub.remove(); };
+  }, []);
+  return still;
+}
+
+type Place = 'day' | 'fin';
+const ramp = (a: number, b: number, x: number) => { 'worklet'; const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
+
+export function Daybreak() {
+  const theme = useTheme();
+  const still = useStill();
+  const f = useFrame();
+  const duo = f.kind !== 'phone';
+  const at = rest(f, 'day');
+  const sky = useSky({ x: at.x, y: f.H * 1.09, rise: 0, night: theme.dark ? 1 : 0 }, still);
+
+  const [place, setPlace] = useState<Place>('day');
+  const placeUI = useSharedValue<Place>('day');
+  const [dim, setDim] = useState(true);
+  const [answer, setAnswer] = useState('');
+  const [verse, setVerse] = useState(0);
+  const run = useRef(0);
+  const later = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const after = useCallback((ms: number, go: () => void) => {
+    const id = run.current;
+    later.current.push(setTimeout(() => { if (run.current === id) go(); }, ms));
+  }, []);
+  const stop = useCallback(() => { run.current++; later.current.forEach(clearTimeout); later.current = []; }, []);
+  useEffect(() => stop, [stop]);
+
+  const title = useRef<WordsHandle>(null);
+  const passage = useRef<WordsHandle>(null);
+  const line = useRef<WordsHandle>(null);
+  const question = useRef<WordsHandle>(null);
+  const prayer = useRef<WordsHandle>(null);
+  const done = useRef<WordsHandle>(null);
+  const carry = useRef<WordsHandle>(null);
+  const beads = useRef<BeadsHandle>(null);
+
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const y = useSharedValue(0);
+  const glide = useSharedValue(-1);
+  const extras = [useSharedValue(0), useSharedValue(0)] as const;
+  const dayOn = useSharedValue(1);
+  const finOn = useSharedValue(0);
+  const backOn = useSharedValue(0);
+  const amen = useSharedValue(0);
+  const marks = useSharedValue<Marks>({ psalm: f.H, gap: f.H * 3, body: f.H * 4, ask: f.H * 5, prayer: f.H * 6, end: f.H * 7, gapH: 0, askH: 0 });
+  const mark = (k: keyof Marks, v: number) => { marks.modify((m) => { 'worklet'; m[k] = v; return m; }); };
+  const spots = useSharedValue<number[]>([]);
+
+  // ---- the sun follows the reading
+  const hinge = useHingeAngle();
+  useAnimatedReaction(() => hinge.value?.angle ?? null, (angle) => {
+    const lift = f.kind !== 'open' || angle === null ? 1 : Math.max(0, Math.min(1, (angle - 14) / 152));
+    sky.toUI({ lift }, TIME.hinge);
+  }, [f.kind, sky]);
+  useAnimatedReaction(() => [y.value, marks.value.prayer, placeUI.value] as const, ([now, , where], was) => {
+    if (where !== 'day' || !was) return;
+    if (now === was[0] && where === was[2] && now === 0) return;
+    sky.toUI(sunAt(f, marks.value, now), TIME.follow);
+  }, [f, sky]);
+  useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...rest(f, 'fin'), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky]); // eslint-disable-line
+  useEffect(() => { if (place === 'day' && !firstRun.current) scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, y.value), 0.8); }); }, [f.kind, f.W, f.H]); // eslint-disable-line
+
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => { y.value = e.contentOffset.y; },
+    onBeginDrag: () => { cancelAnimation(glide); glide.value = -1; },
+  });
+  useAnimatedReaction(() => glide.value, (to) => { if (to >= 0) scrollTo(scroller, 0, to, false); }, [scroller]);
+
+  // ---- words light when they come into view, once
+  const seen = useRef(new Set<string>());
+  const reach = useCallback((k: 'line' | 'question' | 'prayer') => {
+    if (seen.current.has(k)) return;
+    seen.current.add(k);
+    ({ line, question, prayer })[k].current?.light(READ.word);
+  }, []);
+  useAnimatedReaction(() => { const v = y.value + f.H * 0.62; const m = marks.value; return (v > m.gap + m.gapH * 0.4 ? 1 : 0) + (v > m.ask + m.askH * 0.35 ? 1 : 0) + (v > m.prayer + f.H * 0.5 ? 1 : 0); }, (n, was) => {
+    if (n === was || y.value <= 0) return;
+    if (n > 0) scheduleOnRN(reach, 'line');
+    if (n > 1) scheduleOnRN(reach, 'question');
+    if (n > 2) scheduleOnRN(reach, 'prayer');
+  }, [f.H, reach]);
+  useAnimatedReaction(() => { const mid = y.value + f.H * 0.39 - marks.value.psalm; let c = 0; spots.value.forEach((s, i) => { if (s <= mid) c = i; }); return c; }, (c, was) => { if (c !== was) scheduleOnRN(setVerse, c); }, [f.H]);
+
+  // ---- opening
+  const firstRun = useRef(true);
+  const show = useCallback((delay: number, per: number) => {
+    title.current?.light({ delay, per, sun: at });
+    passage.current?.light({ delay: delay + OPEN.between, per, sun: at });
+    extras.forEach((e, i) => { e.value = 0; e.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(delay + OPEN.extrasAfter[i]!, withTiming(1, { duration: 700, easing: OUT })); });
+  }, [at.x, at.y, still]); // eslint-disable-line
+  const open = useCallback(() => {
+    stop();
+    setDim(true);
+    sky.set({ ...at, y: f.H * 1.09, rise: 0, bloom: 0 });
+    after(still ? 0 : OPEN.wait, () => { sky.to({ y: at.y, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
+    after(still ? 0 : OPEN.dayAt, () => { setDim(false); sky.to({ bloom: 0 }, OPEN.bloomOut); });
+    after(OPEN.settles, feel.soft);
+    show(still ? 0 : OPEN.wait + OPEN.wordsAt, OPEN.per);
+  }, [after, at.x, at.y, f.H, show, sky, still, stop]); // eslint-disable-line
+  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; open(); }, 60); return () => clearTimeout(t); }, [open]);
+
+  // ---- reading on
+  const go = (to: () => number, ms: number, then?: () => void) => {
+    const start = (reduced: boolean) => {
+      'worklet';
+      const end = Math.max(0, to());
+      cancelAnimation(glide);
+      if (reduced) { glide.value = -1; scrollTo(scroller, 0, end, false); return; }
+      glide.value = y.value;
+      glide.value = withTiming(end, { duration: ms, easing: GLIDE }, (ok) => { 'worklet'; if (ok) { glide.value = -1; if (then) scheduleOnRN(then); } });
+    };
+    scheduleOnUI(start, still);
+  };
+  const band = duo ? -30 : 26;
+  const begin = () => go(() => { 'worklet'; return marks.value.psalm - band; }, READ.begin, feel.light);
+  const skip = () => go(() => { 'worklet'; return marks.value.gap - 40; }, READ.skip);
+  const pray = () => go(() => { 'worklet'; return marks.value.prayer; }, READ.pray);
+
+  // ---- Amen: the button gives its light to the sky
+  const button = useRef<View>(null);
+  const sayAmen = () => {
+    stop();
+    glide.value = -1;
+    setPlace('fin');
+    placeUI.value = 'fin';
+    feel.soft();
+    prayer.current?.leave();
+    const dawn = rest(f, 'fin');
+    button.current?.measureInWindow((_x, top) => {
+      if (!still && !duo) sky.set({ x: f.W / 2, y: Math.min(f.H * 1.05, top + 27) });
+      sky.to({ bloom: still ? 0 : AMEN.bloom }, AMEN.bloomIn);
+    });
+    amen.value = withTiming(1, { duration: still ? REDUCED : AMEN.button, easing: OUT });
+    after(still ? 0 : AMEN.sunAt, () => sky.to(dawn, AMEN.sun));
+    after(still ? 0 : AMEN.dayAt, () => {
+      feel.soft();
+      dayOn.value = withTiming(0, { duration: REDUCED });
+      finOn.value = 1;
+      sky.to({ bloom: still ? 0 : AMEN.rest, hr: AMEN.hour }, AMEN.settle);
+      done.current?.light({ ...AMEN.title, sun: dawn });
+      carry.current?.light({ ...AMEN.line, sun: dawn });
+      beads.current?.arrive();
+      backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: 500, easing: OUT }));
+      AccessibilityInfo.announceForAccessibility(DAY.done);
+    });
+  };
+  const finishNow = () => {
+    if (place !== 'fin' || backOn.value === 1) return;
+    stop();
+    dayOn.value = 0;
+    finOn.value = 1;
+    sky.to({ ...rest(f, 'fin'), bloom: AMEN.rest, hr: AMEN.hour }, 0.3);
+    done.current?.finish();
+    carry.current?.finish();
+    beads.current?.finish();
+    backOn.value = 1;
+  };
+  const home = () => {
+    stop();
+    finOn.value = withTiming(0, { duration: still ? REDUCED : HOME.leave, easing: IN_OUT });
+    after(still ? REDUCED : HOME.leave, () => {
+      setPlace('day');
+      done.current?.hide(); carry.current?.hide(); beads.current?.hide();
+      backOn.value = 0; amen.value = 0;
+      seen.current.clear();
+      line.current?.hide(); question.current?.hide(); prayer.current?.hide();
+      title.current?.hide(); passage.current?.hide();
+      scheduleOnUI(() => { 'worklet'; scrollTo(scroller, 0, 0, false); y.value = 0; placeUI.value = 'day'; });
+      dayOn.value = 1;
+      sky.to({ ...rest(f, 'day'), bloom: 0, hr: 0 }, 0.9);
+      show(0, 2.6);
+    });
+  };
+
+  // ---- what moves with the scroll
+  const lifted = useDerivedValue(() => (f.kind === 'open' ? ramp(0.22, 0.58, sky.drawn.value.lift) : 1), [f.kind]);
+  const liftedLeft = useDerivedValue(() => (f.kind === 'open' ? ramp(0.4, 0.7, sky.drawn.value.lift) * ramp(0.55, 0.95, sky.drawn.value.rise) : 0), [f.kind]);
+  const dayS = useAnimatedStyle(() => ({ opacity: dayOn.value * lifted.value }));
+  const finS = useAnimatedStyle(() => ({ opacity: finOn.value * lifted.value }));
+  const foot = useAnimatedStyle(() => {
+    const low = y.value + f.H - 10;
+    const m = marks.value;
+    const inside = (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
+    return { opacity: withTiming(inside ? 1 : 0, { duration: 250 }) };
+  });
+  const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
+  const [meter, setMeter] = useState(false);
+  const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 116, to: 152, amount: cover }), [cover, duo]);
+  const amenS = useAnimatedStyle(() => ({ opacity: 1 - amen.value, transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
+  const backS = useAnimatedStyle(() => ({ opacity: backOn.value }));
+  const weekday = useAnimatedStyle(() => ({ opacity: extras[0].value, transform: [{ translateY: still ? 0 : (1 - extras[0].value) * 10 }] }));
+  const beginS = useAnimatedStyle(() => ({ opacity: extras[1].value, transform: [{ translateY: still ? 0 : (1 - extras[1].value) * 10 }] }));
+
+  const big = duo ? 62 : 70;
+  const dark = theme.dark || (dim && !still);
+  const pad = duo ? { paddingLeft: 46, paddingRight: 28 } : { paddingLeft: 44, paddingRight: 24 };
+  const paper = [theme.paper0, theme.paper] as const;
+  const W = f.page.w;
+  const share = { theme, sky, still };
+
+  return (
+    <View style={[styles.fill, { backgroundColor: dark ? '#1D1D39' : '#F8D5C4' }]}>
+      <StatusBar style={dark ? 'light' : 'dark'} animated />
+      <Sky sky={sky} width={f.W} height={f.H} />
+      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} theme={theme} still={still} /> : null}
+
+      <Animated.View style={[styles.page, { left: f.page.x, width: W }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
+        <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} showsVerticalScrollIndicator={false} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
+          <View style={[styles.hero, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
+            <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={() => setMeter((m) => !m)} suppressHighlighting maxFontSizeMultiplier={1.4} style={[styles.title, { fontSize: 26, color: dim && !still ? '#F5F0EB' : theme.ink }, weekday]}>{DAY.weekday}</Animated.Text></Leaves>
+            <View style={styles.fill} />
+            <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={big} font={F.title} color={theme.ink} heading {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} text={DAY.passage} size={20} font={F.read} color={theme.ink} leading={1.4} style={{ marginTop: 10, marginBottom: 28 }} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.button}><Animated.View style={beginS}><Button gold label={DAY.begin} onPress={begin} theme={theme} /></Animated.View></Leaves>
+          </View>
+
+          <View onLayout={(e) => mark('psalm', e.nativeEvent.layout.y)}>
+            <LinearGradient colors={paper} style={{ height: duo ? 84 : 124 }} />
+            <View style={[pad, { paddingTop: 8, backgroundColor: theme.paper }]}>
+              <View style={styles.ref}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { fontSize: 34, color: theme.ink }]}>{DAY.passage}</Text>
+                <Button label={DAY.skip} name="Skip to the reading" onPress={skip} theme={theme} style={{ marginRight: -16 }} />
+              </View>
+              {PSALM.map((t, i) => (
+                <View key={i} onLayout={(e) => { const top = e.nativeEvent.layout.y; spots.modify((s) => { 'worklet'; s[i] = top + (duo ? 84 : 124); return s; }); }}>
+                  <Verse n={i + 1} text={t} here={i === verse} theme={theme} still={still} />
+                </View>
+              ))}
+            </View>
+            <LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: 190 }} />
+          </View>
+
+          <View onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, { minHeight: f.H * 0.94 }]}>
+            <Words ref={line} text={DAY.line} size={duo ? 44 : 50} font={F.title} color={theme.ink} {...share} />
+          </View>
+
+          <View onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
+            <LinearGradient colors={paper} style={{ height: 96 }} />
+            <View style={{ backgroundColor: theme.paper, paddingHorizontal: duo ? 28 : 24, paddingTop: 8 }}>
+              {BODY.map((b, i) => ('text' in b
+                ? <Text key={i} style={[styles.read, { color: theme.ink }]}>{b.text}</Text>
+                : <View key={i} style={styles.inside}><Text style={[styles.insideText, { color: theme.ink }]}>{scripture(b.verse, 25)}</Text><Text style={[styles.from, { color: theme.accent }]}>{b.from}</Text></View>))}
+            </View>
+            <LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: 190 }} />
+          </View>
+
+          <View onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, { minHeight: f.H * 0.94, paddingTop: duo ? 60 : 150 }]}>
+            <Words ref={question} text={DAY.question} size={duo ? 38 : 44} font={F.title} color={theme.ink} heading {...share} />
+            <TextInput multiline value={answer} onChangeText={setAnswer} accessibilityLabel={DAY.question} placeholder={DAY.placeholder} placeholderTextColor={theme.soft} selectionColor={theme.fill}
+              style={[styles.field, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.line }]} />
+            <Button label={DAY.on} onPress={pray} theme={theme} style={{ marginTop: 16 }} />
+          </View>
+
+          <View onLayout={(e) => mark('prayer', e.nativeEvent.layout.y)} style={[styles.gap, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: duo ? 48 : 64 }]}>
+            <Words ref={prayer} text={DAY.prayer} size={duo ? 40 : 44} font={F.title} color={theme.ink} style={{ marginBottom: duo ? 96 : 150 }} {...share} />
+            <Animated.View ref={button} collapsable={false} style={amenS}><Button gold label={DAY.amen} name="Amen. Finishes Day 3" onPress={sayAmen} theme={theme} /></Animated.View>
+          </View>
+        </Animated.ScrollView>
+        <Animated.View pointerEvents="none" style={[styles.foot, foot]}><LinearGradient colors={paper} locations={[0, 0.6]} style={styles.fill} /></Animated.View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
+          <Clip x={f.page.x} w={W} h={duo ? 44 : 172}><Sky sky={sky} width={f.W} height={f.H} band={topBand} /></Clip>
+        </View>
+      </Animated.View>
+
+      {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
+      {f.kind === 'closed' ? <Strip f={f} y={y} marks={marks} on={dayOn} theme={theme} /> : null}
+
+      <Animated.View style={[styles.page, { left: f.page.x, width: W }, finS]} pointerEvents={place === 'fin' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'fin'} importantForAccessibility={place === 'fin' ? 'auto' : 'no-hide-descendants'}>
+        <Pressable accessible={false} style={[styles.fin, { paddingTop: f.H * (f.kind === 'phone' ? 466 / 852 : f.kind === 'closed' ? 0.525 : 0.37) }]} onPress={finishNow}>
+          <Words ref={done} text={DAY.done} size={duo ? 52 : 56} font={F.title} color={theme.ink} heading {...share} />
+          <Words ref={carry} text={DAY.keep} size={20} font={F.read} color={theme.ink} leading={1.4} style={{ marginTop: 12, marginBottom: 36 }} {...share} />
+          <Beads ref={beads} count={DAY.of} today={DAY.number} {...share} />
+          <Animated.View style={[styles.back, { bottom: duo ? 28 : 52 }, backS]}><Button label={DAY.back} onPress={home} theme={theme} /></Animated.View>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Today's lines step aside at their own pace as the page comes up. */
+function Leaves({ y, by, children }: { y: SharedValue<number>; by: readonly [number, number]; children: React.ReactNode }) {
+  const s = useAnimatedStyle(() => ({ opacity: y.value < 2 ? 1 : Math.max(0, 1 - y.value / by[0]), transform: [{ translateY: y.value < 2 ? 0 : -y.value * by[1] }] }));
+  return <Animated.View style={s}>{children}</Animated.View>;
+}
+
+/** Shows a slice of a full-width layer. */
+function Clip({ x, w, h, children }: { x: number; w: number; h: number; children: React.ReactNode }) {
+  return <View style={{ position: 'absolute', left: x, top: 0, width: w, height: h, overflow: 'hidden' }}><View style={{ position: 'absolute', left: -x, top: 0 }}>{children}</View></View>;
+}
+
+/** Closed Duo: the sun travels down the strip while the reader reads. */
+function Strip({ f, y, marks, on, theme }: { f: Frame; y: SharedValue<number>; marks: SharedValue<Marks>; on: SharedValue<number>; theme: Theme }) {
+  const s = useAnimatedStyle(() => ({ opacity: on.value * ramp(0.55, 1, y.value / Math.max(1, marks.value.psalm)) }));
+  const top = f.H * (248 / 678);
+  const h = f.H * (186 / 678);
+  const dot = (t: number) => <View style={[styles.dot, { backgroundColor: theme.soft, top: t - 3 }]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: f.strip / 2 - 3, top, width: 6, height: h }, s]}>{dot(-34)}{dot(h + 34)}</Animated.View>;
+}
+
+/** Open Duo: the page of sky beside the words. It holds the week, then the verse you are on. */
+function Beside({ f, on, y, marks, verse, place, theme, still }: { f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; theme: Theme; still: boolean }) {
+  const now = useMemo(() => [...BESIDE].reverse().find((b) => verse >= b.at) ?? BESIDE[0]!, [verse]);
+  const [held, setHeld] = useState(now);
+  const turn = useSharedValue(1);
+  useEffect(() => {
+    if (held === now) return;
+    turn.value = withTiming(0, { duration: still ? 60 : 320 });
+    const t = setTimeout(() => { setHeld(now); turn.value = withTiming(1, { duration: still ? 60 : 380 }); }, still ? 60 : 330);
+    return () => clearTimeout(t);
+  }, [now]); // eslint-disable-line
+  const here = useSharedValue(1);
+  useEffect(() => { here.value = withTiming(place === 'day' ? 1 : 0, { duration: 300 }); }, [here, place]);
+  const week = useAnimatedStyle(() => ({ opacity: on.value * here.value * (1 - ramp(0.1, 0.5, y.value / Math.max(1, marks.value.psalm))) }));
+  const text = useAnimatedStyle(() => ({ opacity: on.value * here.value * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - 200, marks.value.gap, y.value)) }));
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
+      <Animated.View style={[styles.low, { bottom: 48 }, week]}>
+        <Text style={[styles.title, { fontSize: 30, color: theme.ink, marginBottom: 16 }]}>{DAY.book}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessible accessibilityLabel={`Day ${DAY.number} of ${DAY.of}`}>
+          {DAY.week.map((d, i) => (
+            <View key={d} style={{ alignItems: 'center', gap: 8 }}>
+              <View style={[styles.day, i < DAY.number - 1 ? { backgroundColor: theme.bead } : { borderWidth: i === DAY.number - 1 ? 2.5 : 1.5, borderColor: i === DAY.number - 1 ? theme.accent : theme.ring }]} />
+              <Text style={{ fontFamily: i === DAY.number - 1 ? F.uiBold : F.ui, fontSize: 15, color: theme.ink }}>{d}</Text>
+            </View>
+          ))}
+        </View>
+      </Animated.View>
+      <Animated.View style={[styles.low, { bottom: 54 }, text]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.title, { fontSize: 35, lineHeight: 41, color: theme.ink }]}>{scripture(held.text, 35)}</Text>
+        <Text style={[styles.from, { color: theme.accent }]}>{held.from}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  page: { position: 'absolute', top: 0, bottom: 0 },
+  hero: { alignItems: 'center', paddingHorizontal: 24 },
+  title: { fontFamily: F.title, letterSpacing: -0.4 },
+  ref: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: 18 },
+  gap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingTop: 150, paddingBottom: 70 },
+  read: { fontFamily: F.read, fontSize: 20, lineHeight: 32.4, marginBottom: 20 },
+  inside: { marginVertical: 40 },
+  insideText: { fontFamily: F.read, fontSize: 25, lineHeight: 35.5 },
+  from: { fontFamily: F.uiMedium, fontSize: 15, marginTop: 12 },
+  field: { alignSelf: 'stretch', height: 112, marginTop: 26, borderWidth: 1, borderRadius: 26, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18, fontFamily: F.read, fontSize: 19, lineHeight: 27.5, textAlignVertical: 'top' },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 74 },
+  fin: { flex: 1, alignItems: 'center', paddingHorizontal: 24 },
+  back: { position: 'absolute' },
+  dot: { position: 'absolute', left: 0, width: 6, height: 6, borderRadius: 3, opacity: 0.7 },
+  low: { position: 'absolute', left: 48, right: 48 },
+  day: { width: 20, height: 20, borderRadius: 10 },
+});

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Daybreak",
+    "slug": "unfold-app",
+    "owner": "0xgala",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "daybreak",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#1D1D39",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.unfoldapp.ios.daybreak",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "CADisableMinimumFrameDurationOnPhone": true }
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      ["expo-splash-screen", { "backgroundColor": "#1D1D39", "image": "./assets/icon.png", "imageWidth": 1 }],
+      ["expo-font", { "fonts": ["./assets/fonts/PPEditorialNew-Light.otf", "./assets/fonts/SourceSerifPro_400Regular.ttf", "./assets/fonts/Inter_400Regular.ttf", "./assets/fonts/Inter_500Medium.ttf", "./assets/fonts/Inter_600SemiBold.ttf"] }]
+    ],
+    "extra": { "eas": { "projectId": "7f3bd89f-5b75-421d-81d3-3097787c984b" } }
+  }
+}

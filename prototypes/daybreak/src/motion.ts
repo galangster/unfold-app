@@ -1,0 +1,63 @@
+import { Easing } from 'react-native-reanimated';
+
+/** Every time and curve in the prototype. Seconds for the sky (a critically damped spring), milliseconds for the rest. */
+export const OUT = Easing.bezier(0.23, 1, 0.32, 1);
+export const IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
+export const GLIDE = Easing.inOut(Easing.cubic);
+
+export const SKY = {
+  /** The spring's rate is this divided by the seconds asked for. */
+  rate: 6.6,
+  rest: 0.9,
+  follow: 0.22,
+  hinge: 0.16,
+};
+
+export const OPEN = {
+  wait: 120,
+  rise: 2.1,
+  bloom: 0.22,
+  bloomIn: 1,
+  dayAt: 700,
+  bloomOut: 1.4,
+  wordsAt: 900,
+  between: 160,
+  per: 2.6,
+  extrasAfter: [80, 620],
+  settles: 1500,
+};
+
+/** Light reaches the words: the nearest to the sun first. `per` is ms for each point of distance. */
+export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26 };
+
+/** Today steps out of the way before the page and the sun come through: gone after so many points, moving at this share of the scroll. */
+export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.22], button: [150, 0.12] } as const;
+
+export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { per: 1.9 } };
+export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320 };
+export const PRESS = { in: 90, out: 260, scale: 0.965 };
+
+export const AMEN = {
+  bloom: 0.62,
+  bloomIn: 0.5,
+  button: 420,
+  buttonScale: 1.5,
+  sunAt: 180,
+  sun: 1.5,
+  dayAt: 480,
+  rest: 0.1,
+  /** The day has moved on a little. */
+  hour: 0.35,
+  settle: 1.7,
+  title: { delay: 120, per: 2 },
+  line: { delay: 520, per: 1.2 },
+  beadsAt: 620,
+  beadEach: 40,
+  backAt: 1700,
+  sparkAt: 1580,
+  spark: 680,
+  kindle: 760,
+};
+
+export const HOME = { leave: 240 };
+export const REDUCED = 120;

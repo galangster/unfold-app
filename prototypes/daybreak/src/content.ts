@@ -1,0 +1,52 @@
+/** One day of sample data. Nothing here is a reader's. Scripture: the Berean Standard Bible, as on the design page. */
+export const PSALM: readonly string[] = [
+  "The LORD is my light and my salvation— whom shall I fear? The LORD is the stronghold of my life— whom shall I dread?",
+  "When the wicked came upon me to devour my flesh, my enemies and foes stumbled and fell.",
+  "Though an army encamps around me, my heart will not fear; though a war breaks out against me, I will keep my trust.",
+  "One thing I have asked of the LORD; this is what I desire: to dwell in the house of the LORD all the days of my life, to gaze on the beauty of the LORD and seek Him in His temple.",
+  "For in the day of trouble He will hide me in His shelter; He will conceal me under the cover of His tent; He will set me high upon a rock.",
+  "Then my head will be held high above my enemies around me. At His tabernacle I will offer sacrifices with shouts of joy; I will sing and make music to the LORD.",
+  "Hear, O LORD, my voice when I call; be merciful and answer me.",
+  "My heart said, “Seek His face.” Your face, O LORD, I will seek.",
+  "Hide not Your face from me, nor turn away Your servant in anger. You have been my helper; do not leave me or forsake me, O God of my salvation.",
+  "Though my father and mother forsake me, the LORD will receive me.",
+  "Teach me Your way, O LORD, and lead me on a level path, because of my oppressors.",
+  "Do not hand me over to the will of my foes, for false witnesses rise up against me, breathing out violence.",
+  "Still I am certain to see the goodness of the LORD in the land of the living.",
+  "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!"
+];
+
+export type Block = { text: string } | { verse: string; from: string };
+export const BODY: readonly Block[] = [
+  {
+    "text": "Picture a watchman on the city wall in the last hour before morning. He is cold, and he has counted the same rooftops all night. He can’t make the sun come up. He can only stay awake and face the right way."
+  },
+  {
+    "verse": "“My soul waits for the Lord more than watchmen wait for the morning— more than watchmen wait for the morning.”",
+    "from": "Psalm 130:6"
+  },
+  {
+    "text": "The word David uses for waiting is closer to twisting a cord than to sitting still. Each strand makes the next one stronger."
+  },
+  {
+    "verse": "“The LORD is good to those who wait for Him, to the soul who seeks Him.”",
+    "from": "Lamentations 3:25"
+  },
+  {
+    "text": "Today, notice one place where you have been asked to wait."
+  }
+];
+
+export const DAY = {
+  weekday: 'Wednesday', title: 'A Quiet Yes', passage: 'Psalm 27', begin: 'Read Day 3', skip: 'Skip',
+  line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer',
+  prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 'Wait patiently for the LORD.', back: 'Back to Today',
+  number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+};
+/** What the open Duo's sky page shows while the reader is at a verse. */
+export const BESIDE: readonly { at: number; text: string; from: string }[] = [
+  { at: 0, text: 'The LORD is my light and my salvation.', from: 'Psalm 27:1' },
+  { at: 3, text: 'One thing I have asked of the LORD.', from: 'Psalm 27:4' },
+  { at: 7, text: 'Your face, O LORD, I will seek.', from: 'Psalm 27:8' },
+  { at: 13, text: 'Wait patiently for the LORD; be strong and courageous.', from: 'Psalm 27:14' },
+];

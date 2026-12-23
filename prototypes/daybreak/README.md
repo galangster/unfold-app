@@ -1,0 +1,11 @@
+# Daybreak prototype
+
+One stretch of the new design as real app code: opening the app, Today, the psalm, the reading, the question, the prayer, Amen and back. Sample data only. It has no sign-in, purchases, server or storage. This branch never merges.
+
+- `src/motion.ts`: every time and curve.
+- `src/sky/shader.ts` is made from the design page's sky: `node scripts/sync-sky.mjs path/to/sky.js`.
+- `src/layout.ts`: phone, closed Duo and open Duo, chosen by window shape and safe areas. The page of words stays mounted through a fold.
+- `src/hinge.ts`: the hinge angle moves light only, never layout.
+- Hold "Wednesday" on Today to see frames a second.
+
+In a browser: `npx expo start --web`, with `?right=84` at 466 x 678 or 951 x 669 for the Duo, and `setHinge(90)` in the console.
