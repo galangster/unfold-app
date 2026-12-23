@@ -371,6 +371,8 @@ const HOOK_HEADLINE = 'Ever open your Bible and not know where to start?';
 
 /** Bottom padding of the standard scrolling step layout. */
 const STANDARD_STEP_BOTTOM_PADDING = 120;
+/** One line of writing with the microphone beside it. */
+const DISCOVERY_FIELD_HEIGHT = 52;
 /** Height of the Continue bar under a step, before the home indicator's inset. */
 const CONTINUE_BAR_HEIGHT = 68;
 /** Height of the fade above the pinned mirror-back actions. */
@@ -2812,6 +2814,15 @@ function OnboardingFlow() {
       const chips = adapted?.chips ?? DISCOVERY_CHIPS[step.id];
       const isDiscoveryStep = !!chips;
       const currentChips = selectedChips[step.id] ?? [];
+      const charsLeftLabel = remainingCharsLabel(
+        ((data[step.id as keyof OnboardingData] as string) ?? '').length,
+        INPUT_LIMITS.LONG_TEXT.max,
+      );
+      const charsLeft = charsLeftLabel ? (
+        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
+          {charsLeftLabel}
+        </Text>
+      ) : null;
 
       return (
         <View style={{ flex: 1 }}>
@@ -2840,7 +2851,7 @@ function OnboardingFlow() {
                     }}
                     accessibilityRole="checkbox"
                     accessibilityLabel={chip}
-                    accessibilityState={{ selected: isChipSelected }}
+                    accessibilityState={{ checked: isChipSelected }}
                     style={{
                       paddingHorizontal: Spacing['3.5'],
                       paddingVertical: Spacing['3'],
@@ -2863,64 +2874,50 @@ function OnboardingFlow() {
             </View>
           )}
 
-          {/* Text input — primary for aboutMe, optional elaboration for discovery */}
-          <Input
-            value={data[step.id as keyof OnboardingData] as string}
-            onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
-            placeholder={isDiscoveryStep && currentChips.length > 0
-              ? 'Want to share more? (optional)'
-              : step.placeholder}
-            wrapperStyle={isDiscoveryStep ? undefined : { flex: 1 }}
-            containerStyle={{
-              flex: isDiscoveryStep ? undefined : 1,
-              alignItems: 'stretch',
-              minHeight: isDiscoveryStep ? 100 : 200,
-              borderRadius: Radius.xl,
-              padding: Spacing['5'],
-            }}
-            style={{ fontSize: FontSize.body }}
-            multiline
-            autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
-            maxLength={INPUT_LIMITS.LONG_TEXT.max}
-            scrollEnabled
-          />
-          {(() => {
-            const label = remainingCharsLabel(
-              ((data[step.id as keyof OnboardingData] as string) ?? '').length,
-              INPUT_LIMITS.LONG_TEXT.max,
-            );
-            return label ? (
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
-                {label}
-              </Text>
-            ) : null;
-          })()}
-          {step.id === 'aboutMe' && aboutMeVoiceEnabled ? (
-            <VoiceAnswerButton
-              colors={colors}
-              onPress={() => {
-                Keyboard.dismiss();
-                setAboutMeVoiceVisible(true);
-              }}
-            />
-          ) : (
-            <VoiceInputBar
+          {/* Text input: the whole answer for aboutMe. On discovery steps the choices come
+              first, so this starts as one line with the microphone inside and grows. */}
+          <View style={isDiscoveryStep ? undefined : { flex: 1 }}>
+            <Input
               value={data[step.id as keyof OnboardingData] as string}
               onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
+              placeholder={isDiscoveryStep && currentChips.length > 0
+                ? 'Want to share more? (optional)'
+                : step.placeholder}
+              wrapperStyle={isDiscoveryStep ? undefined : { flex: 1 }}
+              containerStyle={{
+                flex: isDiscoveryStep ? undefined : 1,
+                alignItems: 'stretch',
+                minHeight: isDiscoveryStep ? DISCOVERY_FIELD_HEIGHT : 200,
+                borderRadius: Radius.xl,
+                ...(isDiscoveryStep
+                  ? { paddingLeft: Spacing['5'], paddingRight: DISCOVERY_FIELD_HEIGHT }
+                  : { padding: Spacing['5'] }),
+              }}
+              style={{ fontSize: FontSize.body }}
+              multiline
+              accessibilityLabel={isDiscoveryStep ? 'In your own words' : getStepQuestion()}
+              autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
+              maxLength={INPUT_LIMITS.LONG_TEXT.max}
+              scrollEnabled
             />
-          )}
-          {/* Encouragement to share more */}
-          {isDiscoveryStep && (
-            <Text style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.footnote,
-              color: colors.textMuted,
-              marginTop: Spacing['2.5'],
-              opacity: 0.7,
-            }}>
-              The more you share, the more personal your devotional becomes.
-            </Text>
-          )}
+            {isDiscoveryStep ? null : charsLeft}
+            {step.id === 'aboutMe' && aboutMeVoiceEnabled ? (
+              <VoiceAnswerButton
+                colors={colors}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setAboutMeVoiceVisible(true);
+                }}
+              />
+            ) : (
+              <VoiceInputBar
+                inline={isDiscoveryStep}
+                value={data[step.id as keyof OnboardingData] as string}
+                onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
+              />
+            )}
+          </View>
+          {isDiscoveryStep ? charsLeft : null}
         </View>
       );
     }
