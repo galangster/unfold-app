@@ -28,6 +28,7 @@ import Animated, {
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Gesture, GestureDetector, Directions } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   PencilSimpleIcon,
   BookOpenIcon,
@@ -40,6 +41,7 @@ import {
   CaretRightIcon,
   FolderSimplePlusIcon,
   TrashIcon,
+  PencilLineIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
@@ -76,7 +78,6 @@ import {
   sortJournalItemsByDateDescending,
   type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
-import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
@@ -286,22 +287,16 @@ function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
 }
 
 function JournalNoResults({ message, onClear }: { message: string; onClear: () => void }) {
-  const { colors } = useTheme();
   return (
-    <View style={mainStyles.noResultsContainer}>
-      <MagnifyingGlassIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
-      <Text accessibilityRole="header" style={[archiveStyles.emptyTitle, { color: colors.text }]}>No matches</Text>
-      <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>{message}</Text>
-      <TouchableOpacity
-        accessibilityRole="button"
+    <EmptyState icon={MagnifyingGlassIcon} title="No matches" message={message} style={mainStyles.empty}>
+      <Button
+        variant="secondary"
+        label="Clear search"
         accessibilityLabel="Clear journal search"
-        activeOpacity={PressOpacity.default}
         onPress={onClear}
-        style={[archiveStyles.clearSearchAction, { borderColor: colors.border }]}
-      >
-        <Text style={[archiveStyles.clearSearchText, { color: colors.accent }]}>Clear search</Text>
-      </TouchableOpacity>
-    </View>
+        style={mainStyles.clearSearch}
+      />
+    </EmptyState>
   );
 }
 
@@ -314,106 +309,23 @@ interface NotebookEmptyStateProps {
 }
 
 function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
-  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   return (
     <Animated.View
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
-      style={emptyStyles.container}
     >
-      <NotepadIcon
-        size={IconSize['5xl']}
-        color={colors.accent}
-        weight="light"
-        style={{ opacity: 0.5 }}
-      />
-
-      <Text accessibilityRole="header" style={[emptyStyles.headline, { color: colors.text }]}>
-        Your notebook awaits.
-      </Text>
-
-      <Text style={[emptyStyles.description, { color: colors.textMuted }]}>
-        Sermon notes, study reflections, quiet time thoughts — capture it all in one place.
-      </Text>
-
-      {/* Ghost skeleton card */}
-      <View
-        style={[
-          emptyStyles.ghostCard,
-          {
-            backgroundColor: colors.backgroundElevated,
-            borderColor: colors.border,
-            shadowColor: Fixed.black,
-          },
-        ]}
-      >
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '70%' },
-          ]}
-        />
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '90%' },
-          ]}
-        />
-        <View
-          style={[
-            emptyStyles.ghostLine,
-            { backgroundColor: colors.border, width: '50%' },
-          ]}
-        />
-      </View>
-
-      <Button
-        size="lg"
-        haptic="medium"
-        label="Write your first note"
-        onPress={onCreateNote}
-        style={emptyStyles.ctaButton}
+      <EmptyState
+        icon={NotepadIcon}
+        title="Your notebook awaits."
+        message="Sermon notes, study reflections, quiet time thoughts — capture it all in one place."
+        actionLabel="Write your first note"
+        onAction={onCreateNote}
+        style={mainStyles.empty}
       />
     </Animated.View>
   );
 }
-
-const emptyStyles = StyleSheet.create({
-  container: {
-    borderRadius: Radius.lg,
-    padding: Spacing['8'],
-    alignItems: 'center',
-  },
-  headline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
-    textAlign: 'center',
-    marginTop: Spacing['4'],
-    marginBottom: Spacing['2'],
-  },
-  description: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    textAlign: 'center',
-    lineHeight: Leading[22],
-    marginBottom: Spacing['6'],
-  },
-  ghostCard: {
-    width: '100%',
-    borderRadius: Radius.card,
-    padding: Spacing[5],
-    opacity: 0.4,
-    borderWidth: 1,
-    ...Shadow.sm,
-  },
-  ghostLine: {
-    height: 10,
-    borderRadius: Radius.full,
-    marginBottom: Spacing['2.5'],
-  },
-  ctaButton: { alignSelf: 'center', marginTop: Spacing[6] },
-});
 
 // ============================================================================
 // Verse Note Search Result (read-only bridge row)
@@ -1949,11 +1861,14 @@ export default function JournalHubScreen() {
                 </Animated.View>
               )}
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
-                <View style={mainStyles.noResultsContainer}>
-                  <Text accessibilityRole="header" style={[archiveStyles.emptyTitle, { color: colors.text }]}>No written reflections yet</Text>
-                  <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>Write one after a reading and it gathers here by month.</Text>
-                  <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={mainStyles.emptyAction} />
-                </View>
+                <EmptyState
+                  icon={PencilLineIcon}
+                  title="No written reflections yet"
+                  message="Write one after a reading and it gathers here by month."
+                  actionLabel="Go to Today"
+                  onAction={() => router.navigate('/(tabs)/(today)')}
+                  style={mainStyles.empty}
+                />
               )}
               </Animated.View>
           )}
@@ -2029,13 +1944,13 @@ export default function JournalHubScreen() {
                         onClear={() => setSearchQuery('')}
                       />
                     ) : (
-                      <View style={mainStyles.noResultsContainer}>
-                        <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>
-                          {activeFolderId !== null
-                            ? 'No notes in this folder yet.\nLong-press a folder to add subfolders.'
-                            : 'No notes here yet.'}
-                        </Text>
-                      </View>
+                      <EmptyState
+                        compact
+                        icon={NotepadIcon}
+                        title="No notes here yet."
+                        message={activeFolderId !== null ? 'Long-press a folder to add folders inside it.' : undefined}
+                        style={mainStyles.empty}
+                      />
                     )
                   )}
               </Animated.View>
@@ -2219,21 +2134,10 @@ const mainStyles = StyleSheet.create({
   filterRow: {
     marginBottom: Spacing['4'],
   },
+  empty: { paddingVertical: Spacing['8'] },
+  clearSearch: { marginTop: Spacing['5'] },
   notesListContainer: {
     paddingHorizontal: Spacing['6'],
-  },
-  noResultsContainer: {
-    borderRadius: Radius.lg,
-    padding: Spacing['6'],
-    alignItems: 'center',
-    marginHorizontal: Spacing['6'],
-    gap: Spacing['2'],
-  },
-  emptyAction: { marginTop: Spacing['5'] },
-  noResultsText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    textAlign: 'center',
   },
 });
 
@@ -2314,25 +2218,5 @@ const archiveStyles = StyleSheet.create({
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     lineHeight: Leading[18],
-  },
-  emptyTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
-    lineHeight: Leading[28],
-    marginBottom: Spacing['2'],
-  },
-  clearSearchAction: {
-    minHeight: 44,
-    minWidth: 116,
-    marginTop: Spacing['3'],
-    paddingHorizontal: Spacing['4'],
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearSearchText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
   },
 });

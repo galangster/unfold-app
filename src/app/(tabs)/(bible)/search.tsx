@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { CaretLeftIcon, MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -49,36 +50,26 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
       style={styles.emptyContainer}
     >
-      <View style={[styles.emptyIconWrap, { backgroundColor: alpha(colors.accent, 0.15) }]}>
-        <BookOpenTextIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
-      </View>
-
-      <Text accessibilityRole="header" style={[styles.emptyHeadline, { color: colors.text }]}>
-        {headline}
-      </Text>
-
-      <Text style={[styles.emptyDescription, { color: colors.textMuted }]}>
-        {description}
-      </Text>
-
-      <View style={styles.suggestionRow} accessibilityRole="menu">
-        {SUGGESTED_SEARCHES.map((term) => (
-          <TouchableOpacity
-            key={term}
-            onPress={() => onSuggest(term)}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
-            accessibilityLabel={`Search for ${term}`}
-            style={[
-              styles.suggestionChip,
-              { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
-            ]}
-          >
-            <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <EmptyState icon={isNoResults ? MagnifyingGlassIcon : BookOpenTextIcon} title={headline} message={description}>
+        <View style={styles.suggestionRow} accessibilityRole="menu">
+          {SUGGESTED_SEARCHES.map((term) => (
+            <TouchableOpacity
+              key={term}
+              onPress={() => onSuggest(term)}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              activeOpacity={PressOpacity.default}
+              accessibilityRole="button"
+              accessibilityLabel={`Search for ${term}`}
+              style={[
+                styles.suggestionChip,
+                { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
+              ]}
+            >
+              <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </EmptyState>
     </Animated.View>
   );
 }
@@ -201,38 +192,15 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing['8'],
     paddingBottom: Spacing[24],
-  },
-  emptyIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: Radius['2xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing['4'],
-  },
-  emptyHeadline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
-    textAlign: 'center',
-    marginBottom: Spacing['2'],
-  },
-  emptyDescription: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
-    textAlign: 'center',
-    maxWidth: 300,
-    marginBottom: Spacing['6'],
   },
   suggestionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: Spacing[2],
+    marginTop: Spacing['6'],
   },
   suggestionChip: {
     paddingHorizontal: Spacing['3.5'],

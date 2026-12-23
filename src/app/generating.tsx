@@ -10,6 +10,7 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
@@ -1199,60 +1200,31 @@ export default function GeneratingScreen() {
       <View style={genStyles.transparentFlex}>
         <SafeAreaView style={genStyles.transparentFlex}>
           <ScrollView contentContainerStyle={genStyles.errorContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-          {/* Error icon */}
-          <View style={genStyles.errorIcon}>
-            <WarningCircleIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
-          </View>
-
-          <Text accessibilityRole="header" style={[genStyles.errorTitle, { color: colors.text }]}>
-            {isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
-          </Text>
-          <Text style={[genStyles.errorMessage, { color: colors.textMuted }]}>
-            {displayError}
-          </Text>
-
-          {canRetry && (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={handleRetry}
-              disabled={isGenerating}
-              accessibilityState={{ disabled: isGenerating }}
-              accessibilityLabel="Try again"
-              accessibilityRole="button"
-              style={[genStyles.retryButton, { backgroundColor: colors.buttonBackground, opacity: isGenerating ? 0.6 : 1 }]}
-            >
-              <Text style={[genStyles.retryButtonText, { color: colors.contrastText }]}>
-                Try again
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {!isConnectionError && (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={handleRetryFromOnboarding}
-              disabled={isGenerating}
-              accessibilityState={{ disabled: isGenerating }}
-              accessibilityLabel="Start over with new answers"
-              accessibilityRole="button"
-              style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1 }]}
-            >
-              <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
-                Start over with new answers
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity activeOpacity={PressOpacity.default}
-            onPress={handleGoHome}
-            disabled={isGenerating}
-            accessibilityState={{ disabled: isGenerating }}
-            accessibilityLabel="Go home"
-            accessibilityRole="button"
-            style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
+          <EmptyState
+            icon={WarningCircleIcon}
+            title={isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
+            message={displayError}
+            actionLabel={canRetry ? 'Try again' : undefined}
+            onAction={handleRetry}
+            actionDisabled={isGenerating}
           >
-            <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
-              Go home
-            </Text>
-          </TouchableOpacity>
+            {!isConnectionError && (
+              <Button
+                variant="ghost"
+                label="Start over with new answers"
+                onPress={handleRetryFromOnboarding}
+                disabled={isGenerating}
+                style={genStyles.errorSecondary}
+              />
+            )}
+            <Button
+              variant="ghost"
+              label="Go home"
+              onPress={handleGoHome}
+              disabled={isGenerating}
+              style={genStyles.errorSecondary}
+            />
+          </EmptyState>
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -1728,56 +1700,13 @@ const genStyles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   // Centered while it fits, scrolling when large text makes it taller than the screen.
+  errorSecondary: { marginTop: Spacing['2'] },
   errorContent: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['4'],
-  },
-  errorIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(DarkColors.accent, 0.08),
-    borderWidth: 1,
-    borderColor: alpha(DarkColors.accent, 0.15),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Spacing['7'],
-  },
-  errorTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    letterSpacing: Tracking.snug,
-    textAlign: 'center',
-    marginBottom: Spacing['3'],
-  },
-  errorMessage: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    textAlign: 'center',
-    marginBottom: Spacing['10'],
-    lineHeight: Leading[24],
-    paddingHorizontal: Spacing['2'],
-  },
-  retryButton: {
-    paddingVertical: Spacing[5],
-    paddingHorizontal: Spacing['12'],
-    borderRadius: Radius.full,
-  },
-  retryButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-  },
-  startOverButton: {
-    paddingVertical: Spacing['4'],
-    marginTop: Spacing['2'],
-  },
-  startOverText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    textAlign: 'center',
   },
   waitingActions: {
     width: '100%',

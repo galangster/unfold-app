@@ -10,7 +10,7 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   selectionAsync: jest.fn(),
 }));
-jest.mock('@/components/icons', () => ({ HighlighterIcon: () => null }));
+jest.mock('@/components/icons', () => ({ HighlighterIcon: () => null, MagnifyingGlassIcon: () => null }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }),
 }));

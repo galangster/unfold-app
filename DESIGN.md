@@ -248,6 +248,7 @@ Source: `src/components/ui`.
 | `ScreenHeader` | Back button and serif title on every screen opened from another one |
 | `Chip` | Filters, suggestions, references. `count` shows a trailing number |
 | `OptionCard` | One choice in a single-select list |
+| `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
 | `Sheet` | A bottom sheet with standard layout |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |

@@ -6,7 +6,7 @@ import { Sheet } from '@/components/ui';
 import { BookOpenIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { HIGHLIGHT_COLOR_LABELS, type DevotionalDay, type Highlight, type JournalEntry } from '@/lib/store';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -15,6 +15,7 @@ import { formatRelativeDate } from '@/lib/format-relative-date';
 import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
 import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 
 type OutlineTab = 'contents' | 'highlights' | 'notes';
 
@@ -154,11 +155,12 @@ export function ReaderOutlineSheet({
 
       {tab === 'highlights' &&
         (sortedHighlights.length === 0 ? (
-          <EmptyRow
-            icon={<HighlighterIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
+          <EmptyState
+            compact
+            icon={HighlighterIcon}
             title="No highlights in this reading yet."
-            body="Select a line you want to keep and choose Highlight."
-            colors={colors}
+            message="Select a line you want to keep and choose Highlight."
+            style={styles.empty}
           />
         ) : (
           sortedHighlights.map((h) => {
@@ -187,11 +189,12 @@ export function ReaderOutlineSheet({
       {tab === 'notes' && (
         <>
           {sortedEntries.length === 0 ? (
-            <EmptyRow
-              icon={<PencilLineIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
+            <EmptyState
+              compact
+              icon={PencilLineIcon}
               title="No reflections for this day yet."
-              body="Your journal entries for this reading will gather here."
-              colors={colors}
+              message="Your journal entries for this reading will gather here."
+              style={styles.empty}
             />
           ) : (
             sortedEntries.map((entry) => {
@@ -230,26 +233,6 @@ export function ReaderOutlineSheet({
   );
 }
 
-function EmptyRow({
-  icon,
-  title,
-  body,
-  colors,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-  colors: ReturnType<typeof useTheme>['colors'];
-}) {
-  return (
-    <View style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>{icon}</View>
-      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
-      <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{body}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   title: { fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
@@ -278,8 +261,5 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: Radius.full, marginTop: Spacing[2] },
   highlightText: { flex: 1, fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, lineHeight: Leading[24] },
   cta: { marginTop: Spacing[4] },
-  empty: { alignItems: 'center', paddingVertical: Spacing['8'], paddingHorizontal: Spacing['4'] },
-  emptyIcon: { width: 52, height: 52, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['3'] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing['1'] },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
+  empty: { paddingVertical: Spacing['8'] },
 });

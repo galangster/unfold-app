@@ -187,6 +187,8 @@ const mockStartNewSeries = jest.fn();
 jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => mockStartNewSeries }));
 jest.mock('@/components/icons', () => ({
   PlusIcon: () => null,
+  BookOpenIcon: 'BookOpenIcon',
+  MagnifyingGlassIcon: 'MagnifyingGlassIcon',
   CaretLeftIcon: 'CaretLeftIcon',
   CaretRightIcon: 'CaretRightIcon',
   CheckCircleIcon: 'CheckCircleIcon',
