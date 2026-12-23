@@ -33,7 +33,7 @@ import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './Devoti
 import { InlineReflectionJournal } from './InlineReflectionJournal';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import type { SavedScripturePassage } from '@/components/ScriptureTapSheet';
-import { getReflectionTypography } from '@/lib/reflection-typography';
+import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflection-typography';
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
@@ -118,10 +118,16 @@ function SectionDivider({ color, style }: { color: string; style?: object }) {
 /**
  * Section header for reader content blocks.
  */
-function ReaderSectionHeader({ label, textColor }: { label: string; textColor: string }) {
+function ReaderSectionHeader({ label, textColor, typography }: { label: string; textColor: string; typography: ReflectionTypography }) {
   return (
     <View style={dcStyles.ornamentalRow}>
-      <Text style={[dcStyles.ornamentalLabel, { color: textColor }]}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          dcStyles.ornamentalLabel,
+          { color: textColor, fontSize: typography.headingFontSize, lineHeight: typography.headingLineHeight },
+        ]}
+      >
         {label}
       </Text>
     </View>
@@ -617,7 +623,7 @@ export function DevotionalContent({
             />
           ) : (
             <View>
-              <ReaderSectionHeader label="For Reflection" textColor={colors.text} />
+              <ReaderSectionHeader typography={reflectionTypography} label="For Reflection" textColor={colors.text} />
               {day.reflectionQuestions.map((question, index) => (
                 <View key={question} style={dcStyles.reflectionItem}>
                   <View style={dcStyles.reflectionRow}>
@@ -655,7 +661,7 @@ export function DevotionalContent({
       {day.act && (
         <View ref={actSectionRef} testID="reading-act-section" collapsable={false} onLayout={handleActLayout}>
           <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
-          <ReaderSectionHeader label="Today" textColor={colors.text} />
+          <ReaderSectionHeader typography={reflectionTypography} label="Today" textColor={colors.text} />
           <Text
             style={{
               fontFamily: FontFamily.body,
@@ -709,7 +715,7 @@ export function DevotionalContent({
           onLayout={(event) => onSectionLayout?.('prayer', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
           <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: Spacing[8] }} />
-          <ReaderSectionHeader label="A Prayer" textColor={colors.text} />
+          <ReaderSectionHeader typography={reflectionTypography} label="A Prayer" textColor={colors.text} />
           <Text
             style={{
               fontFamily: readingFont.body,
@@ -804,8 +810,6 @@ const dcStyles = StyleSheet.create({
   },
   ornamentalLabel: {
     fontFamily: FontFamily.display,
-    fontSize: FontSizeTokens['2xl'],
-    lineHeight: Leading[30],
     textAlign: 'left',
   },
   dayTitle: {

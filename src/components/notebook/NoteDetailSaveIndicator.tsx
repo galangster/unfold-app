@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
   },
 });

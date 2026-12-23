@@ -1017,11 +1017,11 @@ export default function PaywallScreen() {
                   <View style={{ width: 32, height: 32, borderRadius: Radius.lg, backgroundColor: alpha(colors.accent, 0.13), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                   </View>
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
                 </View>
                 {/* Connector */}
-                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
+                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
                   <View style={{ height: 1, backgroundColor: colors.border }} />
                 </View>
                 {/* Reminder */}
@@ -1030,12 +1030,12 @@ export default function PaywallScreen() {
                     <BellIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.reminderDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
                 </View>
                 {/* Connector */}
-                <View style={{ flex: 0.5, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
+                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
                   <View style={{ height: 1, backgroundColor: colors.border }} />
                 </View>
                 {/* Charge */}
@@ -1044,9 +1044,9 @@ export default function PaywallScreen() {
                     <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                   </View>
                   {trialTimeline.chargeDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
                 </View>
               </View>
             </Animated.View>

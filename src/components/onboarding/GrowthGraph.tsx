@@ -195,7 +195,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
           {LABELS.map((label, i) => (
             <Text key={label} style={{
               fontFamily: FontFamily.ui,
-              fontSize: FontSize.micro,
+              fontSize: FontSize.xs,
               color: colors.textMuted,
               width: graphWidth / 3,
               textAlign: i === 0 ? 'left' : i === 2 ? 'right' : 'center',

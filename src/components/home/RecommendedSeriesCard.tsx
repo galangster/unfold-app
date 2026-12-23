@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     lineHeight: Leading[16],
     letterSpacing: Tracking.wider,
   },
