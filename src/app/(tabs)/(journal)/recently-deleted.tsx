@@ -11,7 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { ArrowCounterClockwiseIcon } from '@/components/icons';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -69,15 +70,19 @@ export default function RecentlyDeletedScreen() {
           contentContainerStyle={[PAGE_FRAME, styles.content]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={[styles.retention, { color: colors.textMuted }]}>
-            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
-          </Text>
+          {orderedDeletedNotes.length > 0 ? (
+            <Text style={[styles.retention, { color: colors.textMuted }]}>
+              {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+            </Text>
+          ) : null}
 
           {orderedDeletedNotes.length === 0 ? (
-            <View style={styles.empty}>
-              <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>Nothing here.</Text>
-              <Text style={[styles.emptyBody, { color: colors.textMuted }]}>If you delete a note, you can bring it back from here.</Text>
-            </View>
+            <EmptyState
+              icon={TrashIcon}
+              title="Nothing here."
+              message={`Deleted notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+              style={styles.empty}
+            />
           ) : (
             orderedDeletedNotes.map(({ note, deletedAt }, index) => {
               const preview = isHtmlContent(note.content) ? stripHtml(note.content) : note.content;
@@ -128,9 +133,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['12'] },
   retention: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], marginTop: Spacing['2'], marginBottom: Spacing['3'] },
-  empty: { alignItems: 'center', paddingTop: Spacing['12'], paddingHorizontal: Spacing['6'] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], marginBottom: Spacing['2'] },
-  emptyBody: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
+  empty: { paddingTop: Spacing['12'] },
   monthHeader: { minHeight: 48, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
   monthCount: { ...Typography.cardMeta },

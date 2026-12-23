@@ -14,15 +14,17 @@ import { Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
+import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
+import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
-import { PressScale } from '@/components/ui/PressScale';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -69,7 +71,7 @@ function SoapSectionDisplay({
   );
 }
 
-export default function JournalDetailScreen() {
+export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const { colors } = useTheme();
@@ -128,6 +130,17 @@ export default function JournalDetailScreen() {
   const entryDate = format(new Date(entry.createdAt), 'MMMM d, yyyy');
   const dayTitle = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title ?? '';
   const soapResponses = normalizeSoapResponses(entry.soapResponses);
+  // The editor opens by series and day, so offer it only when that leads back
+  // to this same entry.
+  const canEdit = devotional != null
+    && journalEntries.find((e) => e.devotionalId === entry.devotionalId && e.dayNumber === entry.dayNumber)?.id === entry.id;
+  const handleEdit = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({
+      pathname: resolveStackRoute(hostTab, 'journal'),
+      params: { devotionalId: entry.devotionalId, dayNumber: String(entry.dayNumber) },
+    });
+  };
   const hasSoapContent = soapResponses && (
     soapResponses.scripture.trim() ||
     soapResponses.observation.trim() ||
@@ -139,7 +152,7 @@ export default function JournalDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         <View style={clusterFrameStyle}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
           <PressScale
             onPress={handleBack}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -150,6 +163,18 @@ export default function JournalDetailScreen() {
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </PressScale>
+          {canEdit ? (
+            <PressScale
+              onPress={handleEdit}
+              activeOpacity={PressOpacity.default}
+              style={{ minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' }}
+              accessibilityRole="button"
+              accessibilityLabel="Edit this reflection"
+              testID="journal-detail-edit"
+            >
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.accent }}>Edit</Text>
+            </PressScale>
+          ) : null}
         </View>
         </View>
 
