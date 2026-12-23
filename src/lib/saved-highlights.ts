@@ -55,7 +55,7 @@ export function toDevotionalSavedItem(h: Highlight): SavedItem {
     createdAt: h.createdAt,
     updatedAt: h.updatedAt,
     contextLabel: h.devotionalTitle
-      ? `${h.devotionalTitle} — Day ${h.dayNumber}`
+      ? `${h.devotionalTitle} · Day ${h.dayNumber}`
       : `Day ${h.dayNumber}`,
     raw: h,
   };
