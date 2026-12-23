@@ -2,8 +2,8 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, Stroke } from '@/constants/spacing';
 
 interface RecoveryButtonProps {
   label: string;
@@ -61,8 +61,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderRadius: Corner.button,
+    borderWidth: Stroke.line,
     marginTop: Spacing['3'],
   },
   buttonSubtle: {

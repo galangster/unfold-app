@@ -9,16 +9,16 @@
  *
  * ANIMATION: Fade in on mount (200ms, ease-out).
  */
+import { Arrive } from '@/lib/arrive';
 import { useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { ArrowClockwiseIcon } from '@/components/icons';
 import type { TextStyle, ViewStyle } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconWeight } from '@/constants/spacing';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
@@ -56,8 +56,8 @@ interface Props {
  *         first response text fades in once, without delaying its layout
  * ───────────────────────────────────────────────────────── */
 
-const ENTERING = FadeIn.duration(Duration.normal).easing(Ease.out);
-const TEXT_ENTERING = FadeIn.duration(Duration.fast).easing(Ease.out);
+const ENTERING = Arrive.soft();
+const TEXT_ENTERING = Arrive.quick();
 
 /** Replies, their actions and the suggestions below them share this left edge. */
 export const COMPANION_TEXT_INDENT = Spacing['5'];
@@ -168,7 +168,7 @@ export function CompanionMessageContent({
               shape="pill"
               label="Try again"
               accessibilityHint="Asks for this reply again"
-              icon={<ArrowClockwiseIcon weight="regular" />}
+              icon={<ArrowClockwiseIcon weight={IconWeight.firm} />}
               onPress={onRetry}
               disabled={retryDisabled}
               style={retryButtonStyle}

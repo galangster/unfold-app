@@ -89,6 +89,9 @@ and signing checks. Step 8 also binds the reviewed native source to the build.
    `SENTRY_AUTH_TOKEN="$(cat <token file>)" scripts/verify-release-ipa.sh <ipa> <build number>`.
    On Nick's Mac, the token file is `~/.config/unfold/sentry-build-token-*.txt`.
    Local release builds use the same file.
+   It fails an app built with an SDK older than iOS 27.1, because iOS shows
+   that app as a narrow column on an open iPhone Duo. `eas build --local` uses
+   the Mac's own Xcode, so select Xcode 27.1 or later there first.
    Done when the check ends on `PASS IPA artifact checks`. This establishes
    the checks listed above, not the source provenance in step 8.
 8. **Report.** Write the report into the release receipt. Compare

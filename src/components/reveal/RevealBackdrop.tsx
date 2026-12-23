@@ -5,6 +5,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui/utils/alpha';
 import { RevealGradient, type RevealGradientProps, type RevealGradientVariant } from './RevealGradient';
+import { Tint, Veil } from '@/constants/tint';
 
 export function RevealGradientSurface(props: RevealGradientProps) {
   return (
@@ -12,7 +13,7 @@ export function RevealGradientSurface(props: RevealGradientProps) {
       importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
       <RevealGradient {...props} />
       <LinearGradient style={StyleSheet.absoluteFill}
-        colors={[alpha(props.background, 0.08), alpha(props.background, 0.5), alpha(props.background, 0.5), alpha(props.background, 0.12)]}
+        colors={[alpha(props.background, Tint.soft), alpha(props.background, Veil.half), alpha(props.background, Veil.half), alpha(props.background, Tint.firm)]}
         locations={[0, 0.3, 0.66, 1]} />
     </View>
   );

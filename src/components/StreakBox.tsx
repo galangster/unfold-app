@@ -1,13 +1,14 @@
+import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CheckIcon, SunIcon } from '@/components/icons';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Delay } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -16,6 +17,7 @@ import { rhythmLine } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Tint } from '@/constants/tint';
 
 interface DayData {
   day: string;
@@ -123,21 +125,21 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
     : hasReadToday ? 'Today is complete.' : 'Today is not complete yet.';
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${streakCount} ${streakLabel} devotional rhythm. ${todayStatus} Open streak settings`}
       >
-        <GlassSurface radius={Radius.lg} style={styles.card}>
+        <GlassSurface radius={Corner.cardPanel} style={styles.card}>
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
-              <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? 0.16 : 0.08) }]}>
+              <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? Tint.wash : Tint.soft) }]}>
                 <SunIcon
                   size={IconSize.lg}
                   color={streakCount > 0 ? colors.accent : colors.textMuted}
-                  weight={streakCount >= 7 ? 'fill' : 'light'}
+                  weight={streakCount >= 7 ? IconWeight.on : IconWeight.base}
                 />
               </View>
               <View style={styles.copyColumn}>
@@ -164,13 +166,13 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                     style={[
                       styles.dayDot,
                       {
-                        backgroundColor: filled ? colors.accent : alpha(colors.text, 0.08),
-                        borderColor: day.isToday ? alpha(colors.accent, 0.55) : 'transparent',
+                        backgroundColor: filled ? colors.accent : alpha(colors.text, Tint.soft),
+                        borderColor: day.isToday ? alpha(colors.accent, Tint.heavy) : 'transparent',
                       },
                     ]}
                   >
                     {/* A check means a finished reading, so not when the row only counts the streak. */}
-                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight="bold" /> : null}
+                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight={IconWeight.small} /> : null}
                   </View>
                   <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     {day.day}
@@ -212,8 +214,8 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   iconShell: {
-    width: 36,
-    height: 36,
+    width: Size.compact,
+    height: Size.compact,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -256,7 +258,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },

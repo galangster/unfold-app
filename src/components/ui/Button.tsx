@@ -11,16 +11,17 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { logger } from '@/lib/logger';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { Typography } from '@/constants/typography';
 import { alpha, renderIcon } from './utils';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,35 +55,35 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
 
 const SIZE_CONFIG = {
   hero: {
-    height: Spacing[14],
+    height: Size.action,
     paddingHorizontal: Spacing[4],
     paddingVertical: Spacing[4],
     iconSize: Spacing[6],
-    radius: Radius.full,
+    radius: Corner.buttonMain,
     typography: Typography.uiHero,
   },
   lg: {
-    height: 52,
+    height: Size.field,
     paddingHorizontal: Spacing[6], // 24
     paddingVertical: Spacing[3], // 12
     iconSize: IconSize.xl,
-    radius: Radius.lg, // 16
+    radius: Corner.button, // 16
     typography: Typography.uiLg,
   },
   md: {
-    height: 44,
+    height: Size.touch,
     paddingHorizontal: Spacing[4], // 16
     paddingVertical: Spacing[2], // 8
     iconSize: IconSize.lg,
-    radius: Radius.md, // 12
+    radius: Corner.buttonCompact, // 12
     typography: Typography.uiMd,
   },
   sm: {
-    height: 32,
+    height: Size.small,
     paddingHorizontal: Spacing[3], // 12
     paddingVertical: Spacing[1], // 4
     iconSize: IconSize.sm,
-    radius: Radius.sm, // 8
+    radius: Corner.buttonSmall, // 8
     typography: Typography.uiSm,
   },
 } as const;
@@ -132,14 +133,14 @@ export function Button({
       case 'soft':
         // The quiet main action on a page that is mostly words, such as Today.
         return {
-          backgroundColor: alpha(colors.accent, 0.1),
-          borderWidth: 1,
-          borderColor: alpha(colors.accent, 0.28),
+          backgroundColor: alpha(colors.accent, Tint.fill),
+          borderWidth: Stroke.line,
+          borderColor: alpha(colors.accent, Tint.ring),
         };
       case 'secondary':
         return {
           backgroundColor: colors.buttonBackground,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
         };
       case 'ghost':
@@ -152,7 +153,7 @@ export function Button({
         if (destructiveStyle !== 'filled') {
           return {
             backgroundColor: 'transparent',
-            borderWidth: destructiveStyle === 'outline' ? 1 : 0,
+            borderWidth: destructiveStyle === 'outline' ? Stroke.line : 0,
             borderColor: destructiveStyle === 'outline' ? colors.border : 'transparent',
           };
         }
@@ -200,7 +201,7 @@ export function Button({
   const unavailable = disabled && !loading;
   const filled = variant === 'primary' || variant === 'soft' || (variant === 'destructive' && destructiveStyle === 'filled');
   const variantStyles = unavailable && filled
-    ? { backgroundColor: colors.buttonBackground, borderWidth: 1, borderColor: colors.border }
+    ? { backgroundColor: colors.buttonBackground, borderWidth: Stroke.line, borderColor: colors.border }
     : getVariantStyles();
   const textColor = unavailable ? colors.textMuted : getTextColor();
 
@@ -209,11 +210,8 @@ export function Button({
   const handlePress = useCallback(
     (e: any) => {
       if (haptic) {
-        Haptics.impactAsync(
-          haptic === 'medium'
-            ? Haptics.ImpactFeedbackStyle.Medium
-            : Haptics.ImpactFeedbackStyle.Light,
-        );
+        if (haptic === 'medium') Touch.press();
+        else Touch.tap();
       }
       onPress?.(e);
     },

@@ -1,3 +1,4 @@
+import { Stroke } from '@/constants/spacing';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import type { AdaptivePanes } from '@/lib/adaptive-layout';
@@ -91,6 +92,6 @@ export function FacingPanes({ panes, first, second, unpaired = 'hide', divider =
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   gutter: { alignItems: 'center', justifyContent: 'center' },
-  verticalRule: { width: StyleSheet.hairlineWidth, height: '100%' },
-  horizontalRule: { height: StyleSheet.hairlineWidth, width: '100%' },
+  verticalRule: { width: Stroke.hair, height: '100%' },
+  horizontalRule: { height: Stroke.hair, width: '100%' },
 });

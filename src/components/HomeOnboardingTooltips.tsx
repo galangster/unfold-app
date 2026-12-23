@@ -1,19 +1,17 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Modal, View, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
-  FadeOut,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import { Delay, Move } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
@@ -23,7 +21,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 
 import { buildBubblePath } from '@/lib/bubble-path';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
@@ -36,6 +34,8 @@ import {
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { alpha } from '@/components/ui/utils/alpha';
+import { Touch } from '@/lib/haptics';
+import { Tint, Veil } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -280,13 +280,13 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       finish();
       return;
     }
-    overlayOpacity.value = withTiming(0, { duration: Duration.fast, easing: Ease.out }, (done) => {
+    overlayOpacity.value = withTiming(0, Move.leave, (done) => {
       if (done) runOnJS(finish)();
     });
   }, [finish, onFinish, overlayOpacity, reducedMotion]);
 
   const handleNext = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (currentStep < availableSteps.length - 1) {
       setTooltipHeight(TOOLTIP_ESTIMATED_HEIGHT);
       setCurrentStep((prev) => prev + 1);
@@ -330,8 +330,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const tooltipBg = colors.backgroundElevated;
   const tooltipBodyColor = colors.textMuted;
   const tooltipBorder = colors.border;
-  const spotlightStroke = alpha(colors.accent, isDark ? 0.62 : 0.34);
-  const spotlightHalo = alpha(colors.accent, isDark ? 0.14 : 0.1);
+  const spotlightStroke = alpha(colors.accent, isDark ? Veil.muted : Tint.ring);
+  const spotlightHalo = alpha(colors.accent, isDark ? Tint.wash : Tint.fill);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
 
   // Calculate tooltip position
@@ -371,16 +371,16 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
     ),
   );
   const arrowCenterX = Math.max(
-    Radius.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
+    Corner.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
     Math.min(
       targetRect.x + targetRect.width / 2 - tooltipLeft,
-      tooltipWidth - Radius.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
+      tooltipWidth - Corner.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
     ),
   );
   const tooltipBubblePath = buildBubblePath({
     width: tooltipWidth,
     height: activeHeight,
-    radius: Radius.card,
+    radius: Corner.card,
     tail: {
       edge: arrowDirection === 'up' ? 'top' : 'bottom',
       centerX: arrowCenterX,
@@ -399,7 +399,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
   const overlay = (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
       style={styles.overlay}
       pointerEvents="box-none"
     >
@@ -485,8 +485,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       <Animated.View
         testID="home-tooltip-card"
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
-        exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.soft(currentStep === 0 ? Delay.sm : 0)}
+        exiting={reducedMotion ? undefined : Leave.quick()}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
           if (h > 0 && Math.abs(h - tooltipHeight) > 2) setTooltipHeight(h);

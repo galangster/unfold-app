@@ -22,10 +22,9 @@ import {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
@@ -34,6 +33,7 @@ import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { Input } from '@/components/ui/Input';
+import { Touch } from '@/lib/haptics';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -81,7 +81,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
   // Swipe-down dismiss: always a light haptic (drag feedback), commit first.
   const dismiss = useCallback(() => {
     commitDraft();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     Keyboard.dismiss();
     slideOut(onClose);
   }, [commitDraft, onClose, slideOut]);
@@ -90,7 +90,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
   // save only (matches the Notebook components' save haptic).
   const handleDismiss = useCallback(() => {
     if (commitDraft()) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
     }
     Keyboard.dismiss();
     slideOut(onClose);
@@ -107,7 +107,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       setIsEditing(false);
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     onSave(active.id, trimmed);
     setIsEditing(false);
     Keyboard.dismiss();
@@ -124,7 +124,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Touch.warning();
             onDelete(active.id);
             slideOut(onClose);
           },
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing[9],
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   reference: {
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
   input: { minHeight: 110, marginBottom: Spacing[4] },
   actionRow: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['3'],
     flexDirection: 'row',
     alignItems: 'center',

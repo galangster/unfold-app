@@ -19,7 +19,7 @@ jest.mock('react-native-reanimated', () => {
     cancelAnimation: jest.fn(),
   };
 });
-jest.mock('@/constants/animations', () => ({ Duration: { fast: 120, normal: 250 }, Ease: { out: 'out' } }));
+jest.mock('@/constants/animations', () => ({ Duration: { fast: 120, normal: 250 }, Ease: { out: 'out' }, Move: { leave: { duration: 120 }, arrive: { duration: 250 } } }));
 
 describe('StoryProgressBar timers (Greptile A13)', () => {
   beforeEach(() => {

@@ -3,8 +3,8 @@ import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -12,13 +12,14 @@ import { highlightSwatch } from '@/lib/highlight-palette';
 import type { SavedItem } from '@/lib/saved-highlights';
 import type { SavedBookmarkItem } from '@/lib/saved-items';
 import { stripOuterQuotes } from '@/lib/cn';
+import { Tint } from '@/constants/tint';
 
 type ThemeColors = ReturnType<typeof useTheme>['colors'];
 
 export { type HighlightKey } from '@/lib/highlight-palette';
 
 /** Card radius shared with the swipe-action tray so the tray clips to the card. */
-export const SAVED_CARD_RADIUS = Radius.lg;
+export const SAVED_CARD_RADIUS = Corner.cardPanel;
 export const SAVED_CARD_GAP = Spacing['3'];
 
 export function savedItemAccessibilityLabel(item: SavedItem): string {
@@ -38,8 +39,8 @@ function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: s
   return (
     <View
       style={tint ? {
-        backgroundColor: alpha(tint, 0.08),
-        borderRadius: Radius.tag,
+        backgroundColor: alpha(tint, Tint.soft),
+        borderRadius: Corner.badge,
         paddingHorizontal: Spacing['2.5'],
         paddingVertical: Spacing[2],
       } : undefined}
@@ -109,12 +110,12 @@ export const SavedRow = memo(function SavedRow({
             {item.note}
           </Text>
           <Passage text={stripOuterQuotes(item.text)} tint={item.color === null ? undefined : accent} colors={colors} numberOfLines={2} />
-          <Origin icon={<PencilLineIcon size={IconSize.sm} color={colors.accent} weight="light" />} label={`Note · ${item.contextLabel}`} colors={colors} />
+          <Origin icon={<PencilLineIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />} label={`Note · ${item.contextLabel}`} colors={colors} />
         </>
       ) : (
         <>
           <Passage text={stripOuterQuotes(item.text)} tint={accent} colors={colors} />
-          <Origin icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight="fill" />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
+          <Origin icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
         </>
       )}
     </TouchableOpacity>
@@ -150,7 +151,7 @@ export const BookmarkRow = memo(function BookmarkRow({
     >
       <Passage text={quote} colors={colors} numberOfLines={4} />
       <Origin
-        icon={<BookmarkSimpleIcon size={IconSize.sm} color={colors.accent} weight="fill" />}
+        icon={<BookmarkSimpleIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />}
         label={`Bookmark · ${label} · ${reference}`}
         colors={colors}
       />

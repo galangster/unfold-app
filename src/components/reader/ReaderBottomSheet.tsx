@@ -9,7 +9,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '@/constants/typography';
-import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -99,7 +99,7 @@ export function ReaderBottomSheet({
             accessibilityLabel="Close"
             style={styles.closeButton}
           >
-            <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+            <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
           </PressScale>
         </View>
       ) : null}
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   dragRegion: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   header: {
     flexDirection: 'row',
@@ -137,19 +137,19 @@ const styles = StyleSheet.create({
   title: { ...Typography.sheetTitle, flexShrink: 1 },
   // The icon lines up with the edge of the content below it.
   closeButton: {
-    width: Spacing[11],
-    height: Spacing[11],
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -Spacing['3'],
   },
   content: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['5'],
   },
   footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['6'],
+    borderTopWidth: Stroke.hair,
+    paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['4'],
   },
 });

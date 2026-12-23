@@ -1,11 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
-  FadeInDown,
   useSharedValue,
   useAnimatedStyle,
   useAnimatedScrollHandler,
@@ -16,17 +15,16 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { MoonIcon, ArrowClockwiseIcon } from '@/components/icons';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
+import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -54,6 +52,7 @@ import { localDayKey } from '@/lib/home-devotional-state';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Touch } from '@/lib/haptics';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -102,7 +101,7 @@ function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
       width: 120,
       height: 120,
       borderRadius: Radius.full,
-      borderWidth: 1.5,
+      borderWidth: Stroke.strong,
       borderColor: color,
       opacity,
       transform: [{ scale }],
@@ -129,7 +128,7 @@ function MovementCard({
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(1) + stagger(index, Delay.sm)).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.rise(beat(1) + stagger(index, Delay.sm))}
       style={{
         marginBottom: Spacing['8'],
       }}
@@ -383,7 +382,7 @@ export default function EveningWindDownScreen() {
   // Goodnight closes the prayer page, or sits at the foot of the lower pane
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3) + stagger(examen?.movements.length ?? 5, Delay.sm)).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(3) + stagger(examen?.movements.length ?? 5, Delay.sm))} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
       <Button size="lg" fullWidth haptic={false} label="Goodnight" onPress={handleShowCelebration} />
     </Animated.View>
   ) : null;
@@ -398,7 +397,7 @@ export default function EveningWindDownScreen() {
         <ScreenHeader
           spansPages={spread !== null}
           onBack={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             exitWindDown();
           }}
           right={isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
@@ -420,7 +419,7 @@ export default function EveningWindDownScreen() {
           >
           {/* Hero — Moon + title */}
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={[
               clusterFrameStyle,
               {
@@ -432,7 +431,7 @@ export default function EveningWindDownScreen() {
           >
             <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['6'] }}>
               <MoonRipples color={colors.accent} />
-              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
             </View>
 
             <Text
@@ -471,7 +470,7 @@ export default function EveningWindDownScreen() {
             {/* === EVENING PRAYER SECTION === */}
             {askToReadFirst ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 {readiness === 'unread' ? (
@@ -512,7 +511,7 @@ export default function EveningWindDownScreen() {
                   <TouchableOpacity
                     activeOpacity={PressOpacity.default}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                       setReflectAnyway(true);
                     }}
                     style={{ marginTop: Spacing['2'], paddingVertical: Spacing['3'], paddingHorizontal: Spacing['5'] }}
@@ -535,7 +534,7 @@ export default function EveningWindDownScreen() {
               </Animated.View>
             ) : loading || entryDecision === 'wait' ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <ActivityIndicator size="small" color={colors.accent} />
@@ -552,7 +551,7 @@ export default function EveningWindDownScreen() {
               </Animated.View>
             ) : error ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <Text
@@ -570,7 +569,7 @@ export default function EveningWindDownScreen() {
                 <Button
                   variant="secondary"
                   label="Try again"
-                  icon={<ArrowClockwiseIcon weight="light" />}
+                  icon={<ArrowClockwiseIcon weight={IconWeight.base} />}
                   onPress={() => refetchExamen()}
                 />
               </Animated.View>
@@ -578,7 +577,7 @@ export default function EveningWindDownScreen() {
               <>
                 {/* Thin divider */}
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}
                   style={{
                     width: 24,
                     height: 1,
@@ -603,7 +602,7 @@ export default function EveningWindDownScreen() {
                 {/* Closing ornament: the night's line from the bag, or none. */}
                 {examen.closingLine ? (
                   <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2) + stagger(examen.movements.length, Delay.sm)).easing(Ease.out)}
+                    entering={reducedMotion ? undefined : Arrive.soft(beat(2) + stagger(examen.movements.length, Delay.sm))}
                     style={{
                       alignItems: 'center',
                       paddingTop: Spacing['2'],
@@ -646,7 +645,7 @@ export default function EveningWindDownScreen() {
 
             {/* === EVENING SCRIPTURE SECTION === */}
             {entryAllowed && !askToReadFirst && currentDay?.eveningScriptureRef && (
-              <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(examen ? beat(4) : beat(1)).easing(Ease.out)}>
+              <Animated.View entering={reducedMotion ? undefined : Arrive.rise(examen ? beat(4) : beat(1))}>
                 {/* Section divider */}
                 <View
                   style={{

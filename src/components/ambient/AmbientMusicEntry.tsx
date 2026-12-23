@@ -10,7 +10,7 @@ import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audi
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
 import { PressScale } from '@/components/ui/PressScale';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 
 export function AmbientMusicEntry({ placement = 'header' }: {
   /**
@@ -62,7 +62,7 @@ export function AmbientMusicEntry({ placement = 'header' }: {
         <MusicNotesIcon
           size={IconSize.xl}
           color={playing ? colors.accent : colors.text}
-          weight={playing ? 'fill' : 'light'}
+          weight={playing ? IconWeight.on : IconWeight.base}
         />
       </PressScale>
       {showTimer ? <PressScale
@@ -81,7 +81,7 @@ export function AmbientMusicEntry({ placement = 'header' }: {
         <ClockIcon
           size={IconSize.lg}
           color={timerRunning ? colors.accent : colors.text}
-          weight="light"
+          weight={IconWeight.base}
         />
         {!inRail || timerRunning ? (
           <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
@@ -109,15 +109,15 @@ const styles = StyleSheet.create({
   railActions: { alignSelf: 'stretch' },
   railTimer: { flexDirection: 'column', justifyContent: 'center', gap: 0 },
   iconButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing['1.5'],
   },
   timerButton: {
-    minHeight: 44,
-    minWidth: 44,
+    minHeight: Size.touch,
+    minWidth: Size.touch,
     paddingHorizontal: Spacing['1.5'],
     flexDirection: 'row',
     alignItems: 'center',

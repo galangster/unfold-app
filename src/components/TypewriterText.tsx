@@ -13,11 +13,11 @@ import Animated, {
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
+import { Touch } from '@/lib/haptics';
 
 interface TypewriterTextProps {
   text: string;
@@ -179,7 +179,7 @@ export function TypewriterText({
 
     const delayId = setTimeout(() => {
       // One tap as the line begins. A tap per letter was a long buzz.
-      Haptics.selectionAsync();
+      Touch.select();
       intervalId = setInterval(() => {
         count++;
         setVisibleCount(count);

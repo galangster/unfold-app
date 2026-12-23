@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
 import { LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
 import { useTheme } from '@/lib/theme';
@@ -163,7 +163,7 @@ export function ReaderAppearanceControls({
                 key={font.id}
                 label={font.name}
                 selected={readingFont === font.id}
-                icon={locked ? <LockSimpleIcon size={IconSize.xs} color={colors.textMuted} weight="regular" /> : undefined}
+                icon={locked ? <LockSimpleIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.firm} /> : undefined}
                 onPress={() => (locked ? onLockedFontPress() : onReadingFontChange(font.id))}
                 accessibilityLabel={`${font.name} reading font${locked ? ', Premium locked' : ''}`}
                 accessibilityHint={font.preview}
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   row: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   fontThird: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: Spacing['1'] },
   fontHalf: { flexGrow: 1, flexBasis: '45%' },
   resetButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
     paddingLeft: Spacing['2'],
   },

@@ -28,7 +28,7 @@ import { pickRegenerateTarget } from './companion-regenerate';
 import { buildCompanionRequestMessages } from './companion-chat-request';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
-import { conversationCrisis, CRISIS_REPLY, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
+import { conversationCrisis, CRISIS_REPLY_OPENING, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
 import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
@@ -1030,7 +1030,7 @@ export function useCompanionChat() {
       // too; only real reply text is worth quoting back.
       const previousReply =
         (companionMessage.status === 'complete' || companionMessage.interrupted)
-          && companionMessage.content !== CRISIS_REPLY
+          && !companionMessage.content.startsWith(CRISIS_REPLY_OPENING)
           ? companionMessage.content
           : '';
       return runTurnToTheEnd(target.userMessage.content, {

@@ -26,6 +26,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Narrative, Loop, Ease } from '@/constants/animations';
+import { Tint } from '@/constants/tint';
 
 // Page padding plus canvas margins, subtracted from the onboarding column.
 const GRAPH_WIDTH_INSET = Spacing['6'] * 2 + 32;
@@ -153,7 +154,7 @@ export function GrowthGraph({ colors, animationDelay = 0 }: GrowthGraphProps) {
               <LinearGradient
                 start={vec(0, 0)}
                 end={vec(0, graphHeight)}
-                colors={[alpha(accent, 0.25), alpha(accent, 0)]}
+                colors={[alpha(accent, Tint.edge), alpha(accent, 0)]}
               />
             </Path>
           )}

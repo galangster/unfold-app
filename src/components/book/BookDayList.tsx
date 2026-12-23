@@ -2,7 +2,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, Stroke } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
@@ -82,7 +82,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair },
   // Set apart from "Start a new series" above it, which it doesn't belong to.
   heading: { ...Typography.cardMeta, marginTop: Spacing['8'], marginBottom: Spacing['1'] },
   number: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, minWidth: 24, fontVariant: ['tabular-nums'] },

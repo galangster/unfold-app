@@ -13,8 +13,9 @@ import { Button } from '@/components/ui/Button';
 import type { WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Page, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Tint } from '@/constants/tint';
 
 interface EmptyStateProps {
   icon: typeof WarningCircleIcon;
@@ -35,8 +36,8 @@ export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, 
   const { colors } = useTheme();
   return (
     <View style={[styles.container, style]} testID={testID}>
-      <View style={[styles.icon, compact && styles.iconCompact, { backgroundColor: alpha(colors.accent, 0.15) }]}>
-        <Icon size={compact ? IconSize['2xl'] : IconSize['3xl']} color={colors.accent} weight="light" />
+      <View style={[styles.icon, compact && styles.iconCompact, { backgroundColor: alpha(colors.accent, Tint.wash) }]}>
+        <Icon size={compact ? IconSize['2xl'] : IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
       </View>
       <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, { color: colors.text }]}>{title}</Text>
       {message ? <Text style={[styles.message, { color: colors.textMuted }]}>{message}</Text> : null}
@@ -49,7 +50,7 @@ export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, 
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', paddingHorizontal: Spacing['6'] },
+  container: { alignItems: 'center', paddingHorizontal: Page.gutter },
   icon: {
     width: 64,
     height: 64,
@@ -58,7 +59,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
-  iconCompact: { width: 52, height: 52, marginBottom: Spacing['3'] },
+  iconCompact: { width: Size.field, height: Size.field, marginBottom: Spacing['3'] },
   title: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ChatCircleIcon } from '@/components/icons';
 import { CompanionPersonalityOptions } from '@/components/companion/CompanionPersonalityOptions';
@@ -12,6 +11,7 @@ import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/comp
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { SettingsReveal, SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Touch } from '@/lib/haptics';
 
 export function CompanionPersonalitySection() {
   const { colors } = useTheme();
@@ -30,7 +30,7 @@ export function CompanionPersonalitySection() {
           expanded={open}
           last={!open}
           onPress={() => {
-            void Haptics.selectionAsync();
+            void Touch.select();
             setOpen(!open);
           }}
         />

@@ -12,17 +12,18 @@ import { memo, useMemo, useState, useRef, useCallback } from 'react';
 import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { PressOpacity, Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
 import { parseCitationSpans } from '@/lib/bible-constants';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { useReadingFont } from '@/lib/useReadingFont';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 interface Props {
   text: string;
@@ -69,12 +70,12 @@ const styles = StyleSheet.create({
   listContent: { flex: 1 },
   quote: {
     paddingVertical: Spacing['4'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
+    borderBottomWidth: Stroke.hair,
   },
   quoteWithReference: { paddingBottom: 0 },
   quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[30] },
-  quoteReference: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  quoteReference: { alignSelf: 'flex-start', minWidth: Size.touch, minHeight: Size.touch, justifyContent: 'center' },
   quoteReferenceLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
 });
 
@@ -368,7 +369,7 @@ function InlineText({
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleVersePress = useCallback((key: string, reference: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setFlashKey(key);
     if (flashTimer.current) clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashKey(null), 300);
@@ -442,7 +443,7 @@ function QuotedPassage({
         styles.quote,
         // The reference's touch area is the space below it.
         reference ? styles.quoteWithReference : null,
-        { borderTopColor: alpha(colors.accent, 0.3), borderBottomColor: alpha(colors.accent, 0.3) },
+        { borderTopColor: alpha(colors.accent, Tint.ring), borderBottomColor: alpha(colors.accent, Tint.ring) },
         style,
       ]}
     >
@@ -451,7 +452,7 @@ function QuotedPassage({
         <PressScale
           activeOpacity={PressOpacity.default}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             onVersePress(reference);
           }}
           accessibilityRole="button"
@@ -519,8 +520,8 @@ function MessageLine({
                 // reference is no taller than its neighbours.
                 lineHeight: Typography.bodyRelaxed.lineHeight,
                 color: colors.accent,
-                backgroundColor: alpha(colors.accent, flashKey === key ? 0.30 : 0.10),
-                borderRadius: Radius.tag,
+                backgroundColor: alpha(colors.accent, flashKey === key ? Tint.ring : Tint.fill),
+                borderRadius: Corner.badge,
                 paddingHorizontal: Spacing['1.5'],
                 paddingVertical: Spacing[1],
               }}

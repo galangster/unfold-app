@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize as TypeSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface TextSizeStepperProps {
@@ -33,7 +33,7 @@ export function TextSizeStepper({ sizes, value, onChange, name = 'text size' }: 
       accessibilityValue={{ text: `${value} points` }}
       accessibilityState={{ disabled: next === undefined }}
     >
-      <Icon size={IconSize.md} color={next === undefined ? colors.textHint : colors.text} weight="bold" />
+      <Icon size={IconSize.md} color={next === undefined ? colors.textHint : colors.text} weight={IconWeight.small} />
     </PressScale>
   );
 
@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   button: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

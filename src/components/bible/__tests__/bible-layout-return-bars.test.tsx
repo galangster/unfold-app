@@ -6,6 +6,7 @@ import {
   setQaMethodReadingReturn,
 } from '@/lib/qa-method-reading-return';
 
+jest.mock('react-native-reanimated', () => ({ Easing: { bezier: () => 0, inOut: () => 0, out: () => 0 } }));
 jest.mock('expo-router', () => ({
   Stack: Object.assign(
     ({ children }: { children?: React.ReactNode }) => children ?? null,

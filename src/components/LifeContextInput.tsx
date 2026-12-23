@@ -9,7 +9,7 @@ import { MicrophoneIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { LIFE_CONTEXT_MAX_LENGTH } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
@@ -46,7 +46,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
         multiline
         scrollEnabled
         invalid={overLimit}
-        containerStyle={{ borderRadius: Radius.lg }}
+        containerStyle={{ borderRadius: Corner.fieldLarge }}
         style={[styles.input, compact && styles.inputCompact]}
       />
       <Button

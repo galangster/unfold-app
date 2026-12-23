@@ -1,10 +1,11 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { Spacing, Page } from '@/constants/spacing';
+import { beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
@@ -51,7 +52,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
   if (step === 'choose') {
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}>
         {/* Top spacer */}
         <View style={{ flex: 1 }} />
 
@@ -86,13 +87,13 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
   // 'affirm' mode
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Spacing['6'], paddingVertical: Spacing['4'] }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}>
       {/* Top spacer */}
       <View style={{ flex: 1 }} />
 
       {/* Affirmation */}
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(beat(1))}
         style={{
           ...Typography.onboardingHeadline,
           color: colors.text,
@@ -107,7 +108,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
 
       {/* Continue button */}
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(beat(4))}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
         <Button size="lg" label="Continue" onPress={onContinue} />

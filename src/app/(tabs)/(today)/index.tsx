@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
@@ -9,8 +10,7 @@ import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } fro
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
@@ -61,7 +61,7 @@ import { todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Delay } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
 import {
@@ -129,6 +129,7 @@ import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
 import { getStreakDayKey, shouldCelebrateStreakDayFlip } from '@/lib/streak-helpers';
 import { shouldShowCompletedEmberAmbience } from '@/lib/today-ambient-rive';
+import { Touch } from '@/lib/haptics';
 
 const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
 const QA_TODAY_CONTEXT_SLOT_PREFIX = 'QA Today context slot:';
@@ -816,21 +817,21 @@ export default function HomeScreen() {
   // lost contact with the server, and otherwise submits a fresh job from the
   // same answers.
   const handleRetryInflightSeries = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.replace(retryFailedSeriesRoute(readAutoTrialIntent()));
   }, [router]);
   const keptInflightJobId = keptInflightJob?.jobId ?? null;
   const handleResumeKeptInflight = useCallback(() => {
     if (!keptInflightJobId) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.replace(resumeGeneratingRoute(keptInflightJobId, readAutoTrialIntent()));
   }, [router, keptInflightJobId]);
   const handleResumePendingInitial = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push({ pathname: '/generating' });
   }, [router]);
   const handleDismissInflightSeriesFailure = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     clearGenerationSession();
     clearInitialGenerationRequestId();
     setPendingInitialResume('none');
@@ -1120,7 +1121,7 @@ export default function HomeScreen() {
   }, [resumeContext, resumeDevotional]);
 
   const handleContinueReading = (dayNumber?: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     // Named, so a sync that moves Today to another series leaves an open reading alone.
     router.push({
       pathname: '/(tabs)/(today)/reading',
@@ -1151,19 +1152,19 @@ export default function HomeScreen() {
   };
 
   const handleOpenBible = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push('/(tabs)/(bible)');
   }, [router]);
 
   const handleRenewPremium = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setShowPremiumSheet(true);
   }, []);
 
   const handleResume = useCallback(() => {
     if (!resumeContext || !resumeDevotional) return;
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
 
     if (resumeContext.route === 'journal') {
       router.push({
@@ -1194,7 +1195,7 @@ export default function HomeScreen() {
   };
 
   const handleCreateNew = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (!gate()) return;
     const pending = {
       inflight: readInflightGenerationJob(),
@@ -1215,7 +1216,7 @@ export default function HomeScreen() {
   };
 
   const openCheckInSheet = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (currentDevotional) {
       const dayNumber = getMiddayCheckInDayNumber(currentDevotional) ?? currentDevotional.currentDay;
       const day = currentDevotional.days.find((candidate) => candidate.dayNumber === dayNumber);
@@ -1252,13 +1253,13 @@ export default function HomeScreen() {
   }, [router]);
 
   const handleVoiceCheckIn = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setVoiceCheckInAutoStart(true);
     setShowVoiceCheckInSheet(true);
   }, []);
 
   const handleVoiceCheckInHistory = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setVoiceCheckInAutoStart(false);
     setShowVoiceCheckInSheet(true);
   }, []);
@@ -1314,7 +1315,7 @@ export default function HomeScreen() {
 
   const handleEveningWindDown = useCallback(() => {
     if (!gate()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     const targetDayNumber = getEveningWindDownDayNumber(currentDevotional);
     if (currentDevotional && targetDayNumber) {
       router.push({
@@ -1374,7 +1375,7 @@ export default function HomeScreen() {
   );
 
   const handleDay1ReviewOption = useCallback((option: 'love' | 'okay' | 'not-for-me') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setHasSeenDay1Review();
     // The card promises "one quiet response helps Unfold shape the next few
     // days" — make that true: persist the answer as a day-1 check-in so it
@@ -1434,7 +1435,7 @@ export default function HomeScreen() {
   const handleReflect = useCallback((dayNumber?: number) => {
     if (!currentDevotional) return;
     const targetDayNumber = dayNumber ?? currentDayData?.dayNumber ?? currentDevotional.currentDay;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push({
       pathname: '/(tabs)/(today)/journal',
       params: {
@@ -1539,7 +1540,7 @@ export default function HomeScreen() {
 
   const handleReveal = useCallback(() => {
     if (!currentDevotional || !currentDayData) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.push({
       pathname: '/reveal',
       params: {
@@ -1581,32 +1582,32 @@ export default function HomeScreen() {
     && ((bridgeLoading && !!bridgeInput) || qaContextSlot === 'bridge-loading');
 
   const handleDismissResumeCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     clearResumeContext();
   }, [clearResumeContext]);
 
   const handleDismissMiddayCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setDismissedMiddayCardDate(todayDate);
   }, [setDismissedMiddayCardDate, todayDate]);
 
   const handleDismissEveningCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setDismissedEveningCardDate(todayDate);
   }, [setDismissedEveningCardDate, todayDate]);
 
   const handleDismissBridgeCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setDismissedBridgeCardDate(todayDate);
   }, [setDismissedBridgeCardDate, todayDate]);
 
   const handleSavedEchoPress = useCallback(() => {
     if (!rememberedPick) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (rememberedPick.kind === 'bible') {
       const h = rememberedPick.highlight;
       router.push({
@@ -1630,25 +1631,25 @@ export default function HomeScreen() {
   }, [currentDevotionalId, rememberedPick, router]);
 
   const handleDismissRememberThisCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setDismissedRememberThisCardDate(todayDate);
   }, [setDismissedRememberThisCardDate, todayDate]);
 
   const handleDismissDay1ReviewCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     setHasSeenDay1Review();
   }, [setHasSeenDay1Review]);
 
   const handlePremiumNudgeStackAction = useCallback(() => {
     if (!premiumNudge) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setStackPremiumFeature(getTodayPremiumFeature(premiumNudge.premiumFeature));
   }, [premiumNudge]);
 
   const handleDismissPremiumNudgeCard = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     nudgeDismiss();
   }, [nudgeDismiss]);
@@ -2107,7 +2108,7 @@ export default function HomeScreen() {
                 already says the streak is at zero. The tour points here, so it stays for the tour. */}
             {(currentDevotional || streakCurrent > 0 || hasReadToday || tourActive) && (
               <Animated.View
-                entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+                entering={entering(Arrive.soft(Delay.sm))}
                 style={styles.streakWrapper}
               >
                 <StreakBox
@@ -2203,7 +2204,7 @@ const styles = StyleSheet.create({
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToOptionalStack,
   },
   streakWrapper: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   rhythmAfterHero: {
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToRhythm,

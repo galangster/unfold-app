@@ -1,3 +1,4 @@
+import { Stroke } from '@/constants/spacing';
 import { Image, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,6 +12,7 @@ import { Glow } from '@/constants/shadows';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { Devotional } from "@/lib/store";
 import { BOOK_SHADING } from '@/constants/palettes';
+import { Tint } from '@/constants/tint';
 
 export interface SeriesBookCoverProps {
   devotional: Pick<
@@ -654,8 +656,8 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     overflow: "hidden",
-    borderWidth: 0.5,
-    borderColor: alpha(Fixed.white, 0.08),
+    borderWidth: Stroke.fine,
+    borderColor: alpha(Fixed.white, Tint.soft),
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },
   face: { position: "absolute", right: 0, top: 0, bottom: 0 },

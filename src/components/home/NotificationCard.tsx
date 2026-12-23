@@ -1,6 +1,6 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import React from 'react';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated from 'react-native-reanimated';
 import { TodayCompanionBubble } from '@/components/home/TodayCompanionBubble';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { ColorTheme } from '@/constants/colors';
@@ -32,8 +32,8 @@ export function NotificationCard({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(delay).easing(Ease.out))}
-      exiting={exiting(FadeOut.duration(Duration.fast).easing(Ease.out))}
+      entering={entering(Arrive.soft(delay))}
+      exiting={exiting(Leave.quick())}
     >
       <TodayCompanionBubble
         colors={colors}

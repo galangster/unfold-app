@@ -9,15 +9,16 @@
 import { useCallback, useMemo } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import * as Haptics from 'expo-haptics';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export type FolderChipAction = 'rename' | 'addSubfolder' | 'delete';
 
@@ -79,7 +80,7 @@ export function FolderChips({
 
   const handleFolderPress = useCallback(
     (folderId: string | null) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       onSelectFolder(folderId);
     },
     [onSelectFolder],
@@ -87,7 +88,7 @@ export function FolderChips({
 
   const handleDrillIn = useCallback(
     (folderId: string) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       if (onDrillInto) {
         onDrillInto(folderId);
       }
@@ -103,7 +104,7 @@ export function FolderChips({
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               onDrillInto?.(null);
               onSelectFolder(null);
             }}
@@ -116,13 +117,13 @@ export function FolderChips({
             const isLast = i === breadcrumbs.length - 1;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
-                <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight="bold" />
+                <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight={IconWeight.small} />
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ selected: isLast }}
                   onPress={() => {
                     if (!isLast) {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      Touch.tap();
                       onDrillInto?.(crumb.id);
                       onSelectFolder(crumb.id);
                     }
@@ -189,7 +190,7 @@ export function FolderChips({
         {onCreateFolder && (
           <PressScale
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               onCreateFolder();
             }}
             activeOpacity={PressOpacity.default}
@@ -207,7 +208,7 @@ export function FolderChips({
                 },
               ]}
             >
-              <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
+              <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.small} />
               {/* With no folders yet, a bare plus doesn't say what it adds. */}
               {folders.length === 0 && (
                 <Text style={[styles.pillText, { fontFamily: FontFamily.ui, color: colors.textMuted }]}>
@@ -238,7 +239,7 @@ interface FolderChipProps {
 
 function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onPress, onDrillIn, onLongPress, onAction, colors }: FolderChipProps) {
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     if (folderId) {
       onPress(folderId);
     } else {
@@ -248,7 +249,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
 
   const handleLongPress = useCallback(() => {
     if (folder && onLongPress) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
       onLongPress(folder);
     } else if (folder && hasChildren && onDrillIn) {
       // Long-press drills into subfolder
@@ -257,11 +258,11 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
   }, [folder, onLongPress, hasChildren, onDrillIn]);
 
   const pillBg = isActive
-    ? alpha(colors.accent, 0.09)
+    ? alpha(colors.accent, Tint.soft)
     : colors.buttonBackground;
 
   const pillBorder = isActive
-    ? alpha(colors.accent, 0.25)
+    ? alpha(colors.accent, Tint.edge)
     : colors.border;
 
   const pillTextColor = isActive ? colors.accent : colors.textMuted;
@@ -347,7 +348,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
           accessibilityRole="button"
           accessibilityLabel={`Open ${label} subfolders`}
         >
-          <CaretRightIcon size={IconSize.xs} color={pillTextColor} weight="bold" style={{ marginLeft: -Spacing['0.5'] }} />
+          <CaretRightIcon size={IconSize.xs} color={pillTextColor} weight={IconWeight.small} style={{ marginLeft: -Spacing['0.5'] }} />
         </PressScale>
       )}
     </View>
@@ -359,16 +360,16 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   scrollContent: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     gap: Spacing['2'],
     flexDirection: 'row',
     alignItems: 'center',
   },
   pill: {
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingHorizontal: Spacing['3.5'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderRadius: Corner.chipPanel,
+    borderWidth: Stroke.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -392,14 +393,14 @@ const styles = StyleSheet.create({
   },
   addPill: {
     backgroundColor: 'transparent',
-    minWidth: Spacing[11],
+    minWidth: Size.touch,
     paddingHorizontal: Spacing['3'],
   },
   breadcrumbRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['2'],
     gap: Spacing[1],
   },

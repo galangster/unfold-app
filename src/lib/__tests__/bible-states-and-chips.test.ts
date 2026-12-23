@@ -34,7 +34,7 @@ describe('Bible search empty state (#24)', () => {
   });
 
   it('uses a soft accent icon treatment, never a hardcoded gold hex', () => {
-    expect(shared).toContain('alpha(colors.accent, 0.15)');
+    expect(shared).toContain('alpha(colors.accent, Tint.wash)');
     expect(source).toContain('MagnifyingGlassIcon');
     expect(shared).toContain('color={colors.accent}');
     expect(shared).not.toMatch(/#[0-9A-Fa-f]{6}/);

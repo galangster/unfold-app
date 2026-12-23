@@ -7,7 +7,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { BackdropBlur, Canvas, Fill } from '@shopify/react-native-skia';
 import Animated, {
@@ -22,16 +21,17 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
-import { Duration, Ease, Delay, SpringConfig } from '@/constants/animations';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { Delay, SpringConfig, Move } from '@/constants/animations';
+import { PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { plainReply } from '@/components/companion/RichMessageText';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { USER_BUBBLE_INSET } from './UserMessageBubble';
+import { Touch } from '@/lib/haptics';
 
-const HIT = 44;
+const HIT = Size.touch;
 const ICON = 18;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
 const ICON_SWAP_SPRING = SpringConfig.standard;
@@ -64,7 +64,7 @@ function NativeShareIcon({ color }: { color: string }) {
       name={{ ios: 'square.and.arrow.up', android: 'ios_share', web: 'ios_share' }}
       size={ICON}
       tintColor={color}
-      weight="regular"
+      weight={IconWeight.firm}
       pointerEvents="none"
       fallback={<ShareUpFallback color={color} size={ICON} />}
     />
@@ -132,11 +132,11 @@ function CopySwap({
   return (
     <View style={styles.iconSlot}>
       <Animated.View style={idleStyle}>
-        <CopyIcon size={ICON} color={color} weight="regular" />
+        <CopyIcon size={ICON} color={color} weight={IconWeight.firm} />
         <IconBlur blur={idleBlur} />
       </Animated.View>
       <Animated.View style={[styles.iconOverlay, activeStyle]}>
-        <CheckIcon size={ICON} color={activeColor} weight="regular" />
+        <CheckIcon size={ICON} color={activeColor} weight={IconWeight.firm} />
         <IconBlur blur={activeBlur} />
       </Animated.View>
     </View>
@@ -163,7 +163,7 @@ function ActionButton({
   useEffect(() => {
     cancelAnimation(opacity);
     opacity.value = motionActive && !reducedMotion
-      ? withDelay(delay, withTiming(1, { duration: Duration.fast, easing: Ease.out }))
+      ? withDelay(delay, withTiming(1, Move.leave))
       : 1;
     return () => cancelAnimation(opacity);
   }, [delay, motionActive, opacity, reducedMotion]);
@@ -175,7 +175,7 @@ function ActionButton({
       <PressScale
         activeOpacity={PressOpacity.default}
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          Touch.tap();
           onPress();
         }}
         accessibilityLabel={accessibilityLabel}

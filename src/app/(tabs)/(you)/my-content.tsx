@@ -1,18 +1,17 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { SavedEmpty, SavedEntryRow, SavedFilters, SavedMoreHint, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
 import { UndoToast } from '@/components/UndoToast';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { PressScale } from '@/components/ui/PressScale';
-import { Duration, Ease } from '@/constants/animations';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -26,6 +25,7 @@ import {
 } from '@/lib/saved-items';
 import type { TabGroup } from '@/lib/tab-stack-routes';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
 
 /**
  * Links name what to show with `tab`, `type` and `source`. `tab` is older than
@@ -81,7 +81,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 setShowSearch(!showSearch);
                 if (showSearch) setSearchQuery('');
               }}
@@ -90,9 +90,9 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
               accessibilityRole="button"
             >
               {showSearch ? (
-                <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
+                <XIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
               ) : (
-                <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
+                <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
               )}
             </PressScale>
           )}
@@ -100,7 +100,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
 
         {showSearch && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.quick()}
             style={styles.search}
           >
             <Input
@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // A 20-point icon in a 44-point touch area.
   searchButton: { padding: Spacing['3'] },
-  search: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['3'] },
-  list: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] },
+  search: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['3'] },
+  list: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['6'] },
 });
