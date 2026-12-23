@@ -832,8 +832,7 @@ export function DevotionalSegue({
               marginTop: Spacing['4'],
             }}
           >
-            Written from everything you just shared. No one else will ever read
-            this.
+            Written for you, from everything you just shared.
           </Text>
         </Animated.View>
       )}
