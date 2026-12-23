@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
+import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { foldsSideRail } from '@/lib/side-rail';
 import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
@@ -147,6 +149,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
+  const { from } = useGlobalSearchParams<{ from?: string }>();
+  const litTab = litTabGroup(state.routes[state.index]?.name ?? '', from ? FROM_TO_TAB[from] : undefined);
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
@@ -220,10 +224,11 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
     const { options } = descriptors[route.key];
     const isFocused = state.index === index;
+    const isLit = route.name === litTab;
 
     const activeColor = colors.accent;
     const inactiveColor = colors.textMuted;
-    const currentColor = isFocused ? activeColor : inactiveColor;
+    const currentColor = isLit ? activeColor : inactiveColor;
 
     const label =
       typeof options.title === 'string'
@@ -265,7 +270,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       const iconProps = {
         size: 22,
         color: currentColor,
-        weight: (isFocused ? 'fill' : 'light') as 'fill' | 'light',
+        weight: (isLit ? 'fill' : 'light') as 'fill' | 'light',
       };
 
       switch (route.name) {
@@ -289,7 +294,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     return {
       options,
       label,
-      isFocused,
+      isLit,
       currentColor,
       onPress,
       onLongPress,
@@ -307,13 +312,13 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         onRowRect={publishRailRect}
         tabs={state.routes.flatMap((route, index) => {
           if (route.name === '(you)') return [];
-          const { options, label, isFocused, onPress, onLongPress, renderIcon } = describeTab(route, index);
+          const { options, label, isLit, onPress, onLongPress, renderIcon } = describeTab(route, index);
           return [{
             key: route.key,
             label,
             accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
             testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
-            selected: isFocused,
+            selected: isLit,
             renderIcon,
             onPress,
             onLongPress,
@@ -396,7 +401,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         {state.routes.map((route, index) => {
           // Hide You tab — accessed via profile avatar on home screen
           if (route.name === '(you)') return null;
-          const { options, label, isFocused, currentColor, onPress, onLongPress, renderIcon } = describeTab(route, index);
+          const { options, label, isLit, currentColor, onPress, onLongPress, renderIcon } = describeTab(route, index);
 
           return (
             <TouchableOpacity activeOpacity={PressOpacity.none}
@@ -407,7 +412,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               testID={`bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`}
               importantForAccessibility="yes"
               accessibilityRole="button"
-              accessibilityState={{ selected: isFocused }}
+              accessibilityState={{ selected: isLit }}
               accessibilityLabel={`${options.tabBarAccessibilityLabel ?? label} tab`}
               accessibilityHint={`Switches to the ${label} tab`}
               accessibilityShowsLargeContentViewer

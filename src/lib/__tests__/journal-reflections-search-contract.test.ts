@@ -26,7 +26,7 @@ describe('journal reflections search contract (WR-07)', () => {
 
   it('search results navigate to the journal detail for the entry', () => {
     const results = source.split('{isSearchingReflections && (')[1] ?? '';
-    expect(results).toContain("pathname: '/(tabs)/(today)/journal-detail'");
+    expect(results).toContain("pathname: '/(tabs)/(journal)/journal-detail'");
     expect(results).toContain('params: { entryId: entry.id }');
   });
 });

@@ -574,9 +574,9 @@ export function DevotionalContent({
                 style={{
                   fontFamily: readingFont.body,
                   // Smaller than the reading, so it follows the passage instead of matching it.
-                  fontSize: fontSizes.body - 1,
+                  fontSize: Math.round(fontSizes.body * 0.94),
                   color: colors.textMuted,
-                  lineHeight: Math.round((fontSizes.body - 1) * 1.6),
+                  lineHeight: Math.round(fontSizes.body * 1.5),
                 }}
               >
                 {`\u201C${crossReferenceWords[ref.reference] ?? stripOuterQuotes(ref.text)}\u201D`}
