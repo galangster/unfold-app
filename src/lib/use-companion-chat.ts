@@ -6,7 +6,7 @@
  *           time of day, mood history, conversation memory).
  * Phase 5: Non-streaming retry after an explicit pre-provider rejection.
  */
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
 import { v4 as uuidv4 } from 'uuid';
@@ -34,7 +34,7 @@ import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
 import { SONNET_REQUEST_MODEL } from './ai-model';
-import { readSuggestionList, replySuggestions } from './companion-suggestions';
+import { readSuggestionList, replySuggestions, suggestionsForConversation } from './companion-suggestions';
 
 /**
  * WR-20: screen-reader users get no signal when a reply lands — the list
@@ -401,12 +401,12 @@ async function fallbackNonStreaming(
 
 export function useCompanionChat() {
   const messages = useCompanionChatStore(selectActiveMessages);
+  const suggestions = useMemo(() => suggestionsForConversation(messages), [messages]);
   const addMessage = useCompanionChatStore((s) => s.addMessage);
   const updateMessage = useCompanionChatStore((s) => s.updateMessage);
   const startNewConversation = useCompanionChatStore((s) => s.startNewConversation);
   const checkAndArchiveStale = useCompanionChatStore((s) => s.checkAndArchiveStale);
   const [isSearching, setIsSearching] = useState(false);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // WR-09: streams are keyed by conversation so switching mid-stream neither
@@ -444,7 +444,7 @@ export function useCompanionChat() {
     checkAndArchiveStale();
   }, [checkAndArchiveStale]);
 
-  // P0-4: transient chrome (suggestions, searching indicator) belongs to
+  // P0-4: transient chrome (the searching indicator) belongs to
   // the conversation it came from — clear it on switch.
   //
   // Only a switch *between* conversations counts. The first send of a session
@@ -457,7 +457,6 @@ export function useCompanionChat() {
     previousConversationIdRef.current = activeConversationId ?? null;
     if (previous === null || previous === activeConversationId) return;
     setIsSearching(false);
-    setSuggestions([]);
     setError(null);
   }, [activeConversationId]);
 
@@ -519,7 +518,6 @@ export function useCompanionChat() {
       if (inFlightRef.current.has(streamConversationId)) return 'noop';
 
       setError(null);
-      setSuggestions([]);
 
       let companionId: string;
       if (regenerate) {
@@ -607,7 +605,7 @@ export function useCompanionChat() {
       // used to leave the indicator on until the stream finished.
       let searchingIndicatorOn = false;
 
-      // P0-4: transient UI state (suggestions, searching
+      // P0-4: transient UI state (the searching
       // indicator) belongs to the visible conversation — a background stream
       // finishing must not repaint chrome over whatever the user switched to.
       const isStreamConversationVisible = () =>
@@ -624,7 +622,6 @@ export function useCompanionChat() {
         const failure = crisisFailure(messages, patch, partial);
         updateMessage(companionId, failure.patch, streamConversationId);
         if (failure.kind === 'reply') {
-          if (isStreamConversationVisible()) setSuggestions([]);
           announceWithCrisisLines(failure.spoken, '');
         }
         return failure;
@@ -643,7 +640,7 @@ export function useCompanionChat() {
             .findIndex((message) => message.id === companionId)),
         };
         // The finish both reply paths share: the deep links out of the text,
-        // the chips, the stored reply, the visible chips and the announcement.
+        // the chips, the stored reply and the announcement.
         const completeReply = (rawText: string, sent: string[] | undefined) => {
           const { cleanContent, deepLinks } = parseDeepLinks(rawText);
           const suggestions = replySuggestions(sent, cleanContent, chipDraw);
@@ -653,7 +650,6 @@ export function useCompanionChat() {
             status: 'complete',
             suggestions,
           }, streamConversationId);
-          if (isStreamConversationVisible()) setSuggestions(suggestions);
           announceCompanionReply(cleanContent);
         };
         const chatMessages = buildCompanionRequestMessages(streamConversation?.messages ?? [], {

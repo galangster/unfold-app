@@ -1844,6 +1844,22 @@ describe('a finished reply', () => {
       expect(hook().suggestions).toEqual(['Keep going']);
     });
 
+    it('brings the chips back when the reader returns to the conversation', async () => {
+      mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
+        'data: {"t":"Here is the passage."}\n\n',
+        doneFrame({ s: ['Keep going'] }),
+      ]));
+      const hook = await renderHook();
+      await act(async () => { await hook().sendMessage('Show me the passage'); });
+      const first = useCompanionChatStore.getState().activeConversationId!;
+
+      await act(async () => { hook().startNewConversation(); });
+      expect(hook().suggestions).toEqual([]);
+
+      await act(async () => { useCompanionChatStore.setState({ activeConversationId: first }); });
+      expect(hook().suggestions).toEqual(['Keep going']);
+    });
+
     it('draws different fallback chips for consecutive replies that carry no list', async () => {
       mockFetch
         .mockResolvedValueOnce(streamingResponseFromChunks(['data: {"t":"First answer."}\n\n', doneFrame({})]))
@@ -1890,7 +1906,7 @@ describe('a finished reply', () => {
 
     describe('in place of the server’s fixed trio', () => {
       const TRIO = ['Tell me more', 'How do I apply this?', 'Help me with a prayer'];
-      const expectOwnChips = (chips: string[]) => {
+      const expectOwnChips = (chips: readonly string[]) => {
         expect(chips).toHaveLength(FALLBACK_SUGGESTIONS_PER_REPLY);
         expect(chips).not.toEqual(TRIO);
         for (const chip of chips) expect(FALLBACK_SUGGESTIONS).toContain(chip);

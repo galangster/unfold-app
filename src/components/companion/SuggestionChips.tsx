@@ -44,7 +44,7 @@ const CHIP_LEADING_FADE = 0.02;
 const CHIP_TRAILING_FADE = 0.09;
 
 interface Props {
-  suggestions: string[];
+  suggestions: readonly string[];
   onSelect: (text: string) => void;
   visible: boolean;
 }
