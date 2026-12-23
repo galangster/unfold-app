@@ -2153,6 +2153,14 @@ describe('the sexual assault sentences of the server test', () => {
 });
 
 describe('conversationCrisis', () => {
+  it('keeps an assault named earlier when a later turn names a book of the Bible', () => {
+    const conversation = [
+      { role: 'user' as const, content: 'My daughter called me. She was raped last night.' },
+      { role: 'user' as const, content: 'What does Genesis say about comfort?' },
+    ];
+    expect(conversationCrisis(conversation).assault).toBe(true);
+  });
+
   it('counts a fixed phrase inside an idiom, as the server does in chat', () => {
     const words = 'Lord, take my life and let it be.';
     expect(crisisMentions(words).selfHarm).toBe(false);

@@ -553,12 +553,15 @@ export function namesCrisis(mentions: CrisisMentions): boolean {
 export function conversationCrisis(
   messages: readonly Pick<CompanionMessage, 'role' | 'content'>[],
 ): CrisisMentions {
-  const text = messages
-    .filter((message) => message.role === 'user')
-    .map((message) => message.content)
-    .join('\n\n');
+  const turns = messages.filter((message) => message.role === 'user').map((message) => message.content);
+  const text = turns.join('\n\n');
   const mentions = crisisMentions(text);
-  return { ...mentions, selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)) };
+  return {
+    ...mentions,
+    selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)),
+    // Turn by turn: a book or film named in a later turn must not excuse an earlier one.
+    assault: turns.some((turn) => crisisMentions(turn).assault),
+  };
 }
 
 export const CRISIS_LINES =
