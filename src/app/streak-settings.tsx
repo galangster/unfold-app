@@ -27,7 +27,7 @@ import { formatRelativeDate } from '@/lib/format-relative-date';
 import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
-import { STREAK_STARTS_TOMORROW_COPY, startsTomorrow } from '@/lib/streak-helpers';
+import { STREAK_STARTS_TOMORROW_COPY } from '@/lib/streak-helpers';
 import { Fixed } from '@/constants/colors';
 
 // --- Streak Society Tiers ---
@@ -200,132 +200,152 @@ export default function StreakSettingsScreen() {
       <ScreenHeader title="Your streak" onBack={handleBack} />
 
       <ScrollView style={ssStyles.flex1} contentContainerStyle={[PAGE_FRAME, ssStyles.scrollContent]}>
-        {/* Streak Society Tier Card */}
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-          style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
-        >
-          {/* Top section: tier icon + name + streak count */}
-          <View style={ssStyles.tierTopRow}>
-            <View style={ssStyles.tierLeftGroup}>
-              <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
-                <TierIcon
-                  tier={currentTier}
-                  size={IconSize['2xl']}
-                  color={tierColor}
-                  weight={streak >= 7 ? 'fill' : 'light'}
-                />
-              </View>
-              <View>
-                <Text style={[ssStyles.tierSocietyLabel, { color: colors.textMuted }]}>
-                  Streak Society
-                </Text>
-                <Text style={[ssStyles.tierName, { color: tierColor }]}>
-                  {currentTier.name}
-                </Text>
-              </View>
+        {/* No streak yet, or one that ended: one invitation, and no zeros to look at. */}
+        {streak === 0 ? (
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
+          >
+            <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
+              <TierIcon tier={currentTier} size={IconSize['2xl']} color={tierColor} weight="light" />
             </View>
+            <Text style={[ssStyles.inviteTitle, { color: colors.text }]}>
+              {hasReadToday ? STREAK_STARTS_TOMORROW_COPY : longestStreak > 0 ? 'Start again with one reading.' : 'It starts with one reading.'}
+            </Text>
+            <Text style={[ssStyles.inviteBody, { color: colors.textMuted }]}>
+              {lastReadDate && !hasReadToday
+                ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
+                : 'A missed day now and then won’t end it.'}
+            </Text>
+            {!hasReadToday ? (
+              <Button
+                size="md"
+                label="Go to Today"
+                onPress={() => router.dismissTo('/(tabs)/(today)')}
+                style={ssStyles.startButton}
+              />
+            ) : null}
+          </Animated.View>
+        ) : (
+          <>
+            {/* Streak Society Tier Card */}
+            <Animated.View
+              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+              style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
+            >
+              {/* Top section: tier icon + name + streak count */}
+              <View style={ssStyles.tierTopRow}>
+                <View style={ssStyles.tierLeftGroup}>
+                  <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, 0.1) : alpha(colors.accent, 0.08) }]}>
+                    <TierIcon
+                      tier={currentTier}
+                      size={IconSize['2xl']}
+                      color={tierColor}
+                      weight={streak >= 7 ? 'fill' : 'light'}
+                    />
+                  </View>
+                  <View>
+                    <Text style={[ssStyles.tierSocietyLabel, { color: colors.textMuted }]}>
+                      Streak Society
+                    </Text>
+                    <Text style={[ssStyles.tierName, { color: tierColor }]}>
+                      {currentTier.name}
+                    </Text>
+                  </View>
+                </View>
 
-            {/* Streak count */}
-            <View style={ssStyles.streakCountRight}>
-              <Text style={[ssStyles.streakCountNumber, { color: colors.text }]}>
-                {streak}
+                {/* Streak count */}
+                <View style={ssStyles.streakCountRight}>
+                  <Text style={[ssStyles.streakCountNumber, { color: colors.text }]}>
+                    {streak}
+                  </Text>
+                  <Text style={[ssStyles.streakCountUnit, { color: colors.textMuted }]}>
+                    {streak === 1 ? 'day' : 'days'}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Progress bar to next tier */}
+              {nextTier ? (
+                <View style={ssStyles.progressSection}>
+                  <View style={[ssStyles.progressTrack, { backgroundColor: isDark ? alpha(colors.text, 0.08) : alpha(colors.text, 0.06) }]}>
+                    <View
+                      style={[ssStyles.progressFill, { width: `${Math.max(tierProgress * 100, 2)}%`, backgroundColor: tierColor }]}
+                    />
+                  </View>
+                  <View style={ssStyles.progressLabelsRow}>
+                    <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
+                      {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={ssStyles.legendarySection}>
+                  <Text style={[ssStyles.legendaryText, { color: tierColor }]}>
+                    You've reached the last milestone
+                  </Text>
+                </View>
+              )}
+
+              {/* Last read info */}
+              <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
+                {lastReadDate
+                  ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
+                  : null}
               </Text>
-              <Text style={[ssStyles.streakCountUnit, { color: colors.textMuted }]}>
-                {streak === 1 ? 'day' : 'days'}
-              </Text>
-            </View>
-          </View>
+            </Animated.View>
 
-          {/* Progress bar to next tier */}
-          {nextTier ? (
-            <View style={ssStyles.progressSection}>
-              <View style={[ssStyles.progressTrack, { backgroundColor: isDark ? alpha(colors.text, 0.08) : alpha(colors.text, 0.06) }]}>
-                <View
-                  style={[ssStyles.progressFill, { width: `${Math.max(tierProgress * 100, 2)}%`, backgroundColor: tierColor }]}
-                />
-              </View>
-              <View style={ssStyles.progressLabelsRow}>
-                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                  {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
-                </Text>
-              </View>
-            </View>
-          ) : (
-            <View style={ssStyles.legendarySection}>
-              <Text style={[ssStyles.legendaryText, { color: tierColor }]}>
-                You've reached the last milestone
-              </Text>
-            </View>
-          )}
+            {/* Tier roadmap - all 4 tiers shown as a row */}
+            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
+              {STREAK_TIERS.map((tier) => {
+                const isActive = tier.id === currentTier.id;
+                const isPast = tier.minDays < currentTier.minDays;
+                const iconColor = isActive || isPast ? colors.accent : colors.textHint;
 
-          {/* Last read info */}
-          <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
-            {lastReadDate
-              ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
-              : startsTomorrow(streak, hasReadToday)
-                ? STREAK_STARTS_TOMORROW_COPY
-                : 'Start your streak by completing a devotional'}
-          </Text>
-          {streak === 0 && !hasReadToday ? (
-            <Button
-              size="md"
-              label="Go to Today"
-              onPress={() => router.dismissTo('/(tabs)/(today)')}
-              style={ssStyles.startButton}
-            />
-          ) : null}
-        </Animated.View>
-
-        {/* Tier roadmap - all 4 tiers shown as a row */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
-          {STREAK_TIERS.map((tier) => {
-            const isActive = tier.id === currentTier.id;
-            const isPast = tier.minDays < currentTier.minDays;
-            const iconColor = isActive || isPast ? colors.accent : colors.textHint;
-
-            return (
-              <View
-                key={tier.id}
-                accessible
-                accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
-                style={[
-                  ssStyles.tierRoadmapItem,
-                  {
-                    backgroundColor: isActive
-                      ? (isDark ? alpha(colors.accent, 0.06) : alpha(colors.accent, 0.03))
-                      : 'transparent',
-                    borderWidth: isActive ? 1 : 0,
-                    borderColor: isActive
-                      ? (isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12))
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <TierIcon
-                  tier={tier}
-                  size={IconSize.lg}
-                  color={iconColor}
-                  weight={isActive || isPast ? 'fill' : 'light'}
-                />
-                <Text
-                  style={[
-                    ssStyles.tierRoadmapName,
-                    {
-                      fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                      color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
-                    },
-                  ]}
-                >
-                  {tier.name}
-                </Text>
-                <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
-                  {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
-                </Text>
-              </View>
-            );
-          })}
-        </Animated.View>
+                return (
+                  <View
+                    key={tier.id}
+                    accessible
+                    accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
+                    style={[
+                      ssStyles.tierRoadmapItem,
+                      {
+                        backgroundColor: isActive
+                          ? (isDark ? alpha(colors.accent, 0.06) : alpha(colors.accent, 0.03))
+                          : 'transparent',
+                        borderWidth: isActive ? 1 : 0,
+                        borderColor: isActive
+                          ? (isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12))
+                          : 'transparent',
+                      },
+                    ]}
+                  >
+                    <TierIcon
+                      tier={tier}
+                      size={IconSize.lg}
+                      color={iconColor}
+                      weight={isActive || isPast ? 'fill' : 'light'}
+                    />
+                    <Text
+                      style={[
+                        ssStyles.tierRoadmapName,
+                        {
+                          fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
+                          color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
+                        },
+                      ]}
+                    >
+                      {tier.name}
+                    </Text>
+                    <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
+                      {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
+                    </Text>
+                  </View>
+                );
+              })}
+            </Animated.View>
+          </>
+        )}
 
         {/* Before the first streak these would all be zeros. */}
         {longestStreak > 0 || freezes > 0 ? (
@@ -391,6 +411,8 @@ const ssStyles = StyleSheet.create({
     marginBottom: Spacing['6'],
     overflow: 'hidden',
   },
+  inviteTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['4'] },
+  inviteBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginTop: Spacing['1'] },
   tierTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
