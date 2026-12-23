@@ -208,11 +208,13 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       {card.actions?.length ? (
         <View style={styles.actionList}>
           {card.actions.map((action, index) => {
-            const isPrimary = (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
+            // Two choices sit side by side and equally quiet, so neither competes with the reading's own button.
+            const isPair = card.actions?.length === 2;
+            const isPrimary = !isPair && (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
             return (
               <Button
                 key={`${action.label}-${index}`}
-                variant={isPrimary ? 'soft' : 'ghost'}
+                variant={isPrimary ? 'soft' : 'secondary'}
                 shape="pill"
                 haptic={false}
                 label={action.label}
@@ -221,7 +223,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
                 onPress={action.onPress}
                 accessibilityLabel={action.accessibilityLabel}
                 accessibilityHint={action.accessibilityHint}
-                style={isPrimary ? styles.actionPrimary : styles.actionSecondary}
+                style={isPair ? styles.actionPair : isPrimary ? styles.actionPrimary : styles.actionSecondary}
               />
             );
           })}
@@ -578,6 +580,11 @@ const styles = StyleSheet.create({
   },
   actionSecondary: {
     flexGrow: 1,
+  },
+  // Even halves that still wrap onto two rows when the text is large.
+  actionPair: {
+    flexGrow: 1,
+    minWidth: '45%',
   },
   dismissButton: {
     alignItems: 'center',

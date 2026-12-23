@@ -973,6 +973,11 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? framing
     : dayFraming(state.weeks, continueDayNumber, totalDays);
   const accessibilityLabel = `${ctaText}. ${seriesTitle}, ${continueFraming.spoken}.${lockedNote}`;
+  // "Day 3 of 7" and "2 of 7 completed" say the same thing, so a reader who is
+  // in step gets one line, on the bar. A series with weeks, or a reader who
+  // skipped days, still needs both numbers.
+  const saysDayOnce = !usesEmberState && !framing.inWeek && daysCompleted === dayData.dayNumber - 1;
+  const dayLine = statusLabel === 'Today' ? framing.label : `${statusLabel} · ${framing.label}`;
 
   return (
     <Animated.View style={[scaleStyle, readyFadeStyle]}>
@@ -1029,7 +1034,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   {framing.label}
                 </Text>
               </View>
-            ) : (
+            ) : saysDayOnce ? null : (
               <Text style={[styles.heroDayMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                 {statusLabel} · {framing.label}
               </Text>
@@ -1059,11 +1064,22 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               </View>
             ) : null}
 
-              <View style={[styles.heroProgressSection, !showProgress && styles.progressHidden]}>
+              <View style={[styles.heroProgressSection, !showProgress && !saysDayOnce && styles.progressHidden]}>
                 <Text style={[styles.heroProgressText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {daysCompleted} of {totalDays} completed
+                  {saysDayOnce ? dayLine : `${daysCompleted} of ${totalDays} completed`}
                 </Text>
-                <AnimatedProgressBar progress={progress} seriesKey={seriesKey} colors={colors} active={motionActive} historyRef={progressHistoryRef} accessibilityLabel={weekProgressLabel(state.weeks, daysCompleted, totalDays)} />
+                <View style={!showProgress && styles.progressHidden}>
+                  <AnimatedProgressBar
+                    progress={progress}
+                    seriesKey={seriesKey}
+                    colors={colors}
+                    active={motionActive}
+                    historyRef={progressHistoryRef}
+                    accessibilityLabel={saysDayOnce
+                      ? `${daysCompleted} of ${totalDays} days complete.`
+                      : weekProgressLabel(state.weeks, daysCompleted, totalDays)}
+                  />
+                </View>
               </View>
 
             {showInlineComposer && composer ? (
