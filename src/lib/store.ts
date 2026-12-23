@@ -35,6 +35,7 @@ import { canEarnPremiumMilestone } from './premium-access-policy';
 import { repairRehydratedState } from './store-rehydrate-repair';
 import { drainSyncChange, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries } from './deleted-series';
+import { finishConfirmedResume, forgetConfirmedResume, forgetConfirmedResumeUnlessTo } from './confirmed-series-resume';
 import type { SyncPushChange, SyncTable } from './sync-types';
 import type { WordStudy } from './word-study';
 import { flushCheckInToServer } from './check-in-flush';
@@ -1117,6 +1118,7 @@ export function updateSyncedDevotionals(
       }),
     };
   });
+  finishConfirmedResume(pulledSeries);
 }
 
 /**
@@ -1532,15 +1534,18 @@ export const useUnfoldStore = create<UnfoldState>()(
           };
         }),
 
-      setCurrentDevotional: (id) =>
+      setCurrentDevotional: (id) => {
         set((state) => {
           const existing = state.devotionals.find((d) => d.id === id);
           if (!existing || isDevotionalArchived(existing)) {
             logRefusedSeriesSelection(existing ? 'archived' : 'missing');
             return state;
           }
+          // Opening the current series again is no new choice, so a switch still waiting for its answer stays.
+          if (id !== state.currentDevotionalId) forgetConfirmedResumeUnlessTo(id);
           return { currentDevotionalId: id, scripturePracticeReturn: state.currentDevotionalId === id ? state.scripturePracticeReturn : null };
-        }),
+        });
+      },
       activateAcknowledgedDevotionalResume: (id, expectedActiveId, previousClock, acknowledgedClock) => {
         let activated = false;
         let pause = null as SyncPushChange | null;
@@ -1579,6 +1584,7 @@ export const useUnfoldStore = create<UnfoldState>()(
         // launch, reconnect or Today focus lets a second device keep this
         // series until then, so send it now. The outbox keeps it on failure.
         if (pause) void drainSyncChange(pause);
+        if (activated) forgetConfirmedResume();
         return activated;
       },
       archiveCurrentDevotional: () => {

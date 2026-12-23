@@ -282,6 +282,10 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('replaced-series-v1');
   });
 
+  it('forgets a series switch still waiting for its answer', () => {
+    expect(FULL_RESET_MMKV_KEYS).toContain('confirmed-series-resume-v1');
+  });
+
   it('forgets the series deleted on this phone', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('deleted-series-v1');
   });

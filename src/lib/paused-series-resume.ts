@@ -11,6 +11,7 @@ import { createSyncOperation } from './sync-operation';
 import { pullDevotionalContent } from './devotional-sync-pull';
 import { isProgressiveSeriesCandidate, isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { pausedSeriesResumeClocks } from './paused-series-recovery';
+import { rememberConfirmedResume } from './confirmed-series-resume';
 import { acknowledgeDailyGenerationResume } from './daily-generation-recovery';
 
 /** One confirmed, view-owned resume. It never becomes background outbox work. */
@@ -63,6 +64,9 @@ export function createPausedSeriesResume(options: {
         const { batch, body } = selectEncodedSyncPushBatch([change], 0, () => true, createSyncPushBodyEnvelope(), 1, 5 * 1024 * 1024);
         if (batch.length !== 1) throw new Error('Series continuation is too large');
         assertCurrent();
+        // The server may save this and the reply still be lost. A later pull finishes it then.
+        rememberConfirmedResume({ devotionalId: options.devotionalId, expectedActiveId: options.expectedActiveId,
+          previousClock: previous.archivedStateAt }, intentClock);
         const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
           method: 'POST', headers, body, signal: operation.signal,
         }));

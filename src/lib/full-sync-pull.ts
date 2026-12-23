@@ -14,6 +14,7 @@ import { isSeriesComplete } from './book-of-seasons';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
+import { finishConfirmedResume } from './confirmed-series-resume';
 import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
@@ -1047,6 +1048,7 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     const payload = await response.json() as SyncPullResponse;
     assertSyncSessionCurrent(session, 'sync pull');
     applyPulledUserData(payload);
+    finishConfirmedResume();
     // The cursor moves only once the pulled rows are on disk, in both stores
     // the pull writes. Their writes wait up to a few seconds, and a kill in
     // that window with the cursor already saved would skip those rows on
