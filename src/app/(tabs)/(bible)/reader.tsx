@@ -1746,21 +1746,21 @@ export default function BibleReaderScreen() {
           ) : (
             /* Main options — 4 icon buttons */
             <View style={styles.contextIconRow}>
-              <TouchableOpacity onPress={handleExplain} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain">
+              <TouchableOpacity onPress={handleExplain} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Explain">
                 <BookOpenIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight">
+              <TouchableOpacity onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Highlight">
                 <HighlighterCircleIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleNote} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note">
+              <TouchableOpacity onPress={handleNote} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Note">
                 <NotePencilIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleShare} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share">
+              <TouchableOpacity onPress={handleShare} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Share">
                 <UploadSimpleIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-                <Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -1930,6 +1930,9 @@ export default function BibleReaderScreen() {
 }
 
 // ─── Styles ─────────────────────────────────────────────────────────────────
+
+/** Four labels share one row, so they stop growing here. Holding one shows it large. */
+const CONTEXT_LABEL_MAX_SCALE = 1.35;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

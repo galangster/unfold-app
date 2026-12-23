@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 import { HomeOnboardingTooltips, type OnboardingLayoutRects } from '@/components/HomeOnboardingTooltips';
 import { useUIState } from '@/lib/ui-state';
 import { useUnfoldStore } from '@/lib/store';
@@ -109,6 +109,18 @@ describe('HomeOnboardingTooltips', () => {
     expect(hole.y).toBeLessThanOrEqual(rail.y + 52);
     expect(hole.y + hole.height).toBeGreaterThanOrEqual(rail.y + rail.height);
     expect(hole.x).toBeGreaterThanOrEqual(rail.x - 8);
+  });
+
+  it('keeps the tip phone-sized and beside its target on a wide display', () => {
+    const windowSize = jest.spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 951, height: 956, scale: 3, fontScale: 1 });
+    const context = { x: 540, y: 420, width: 300, height: 200 };
+    startTour({ ...NO_RECTS, context });
+
+    const tip = StyleSheet.flatten(screen.getByTestId('home-tooltip-card').props.style);
+    expect(tip.width).toBe(392);
+    expect(tip.left + tip.width / 2).toBe(context.x + context.width / 2);
+    windowSize.mockRestore();
   });
 
   it('asks Today to bring an off-screen target into view before pointing at it', () => {

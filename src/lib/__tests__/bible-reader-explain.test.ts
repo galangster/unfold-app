@@ -67,7 +67,7 @@ describe('Bible reader Explain action', () => {
     expect(source).toContain("import { buildSelectedPassageForExplanation }");
     expect(source).toContain('const handleExplain = useCallback');
     expect(source).toContain('<ScriptureExplainSheet');
-    expect(source).toContain("<Text style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>");
+    expect(source).toMatch(/styles\.contextIconLabel, \{ color: colors\.textMuted \}\]\}>Explain<\/Text>/);
 
     const explainIndex = source.indexOf('>Explain</Text>');
     const highlightIndex = source.indexOf('>Highlight</Text>');
