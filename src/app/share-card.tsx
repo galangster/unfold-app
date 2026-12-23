@@ -1,8 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import {
   View,
-  TouchableOpacity,
-  Dimensions,
   FlatList,
   Linking,
   Alert,
@@ -19,18 +17,13 @@ import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import { cacheDirectory, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 import {
-  Skia,
   useFonts as useSkiaFonts,
-  Fill,
-  Group,
-  Rect,
-  Paragraph,
+  useImage as useSkiaImage,
   drawAsImage,
   ImageFormat,
-  TextAlign,
 } from '@shopify/react-native-skia';
-import { XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -45,12 +38,11 @@ import { VERSE_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
+import { mmkvStorage } from '@/lib/mmkv-storage';
+import { buildShareCard, SHARE_CARD_FONTS } from '@/lib/share-card-image';
+import { SHARE_CARD, fitShareCard, verseType } from '@/lib/share-card-layout';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-// ─── Output image dimensions (9:16 Instagram Stories) ─────────────────────────
-const IMG_W = 1080;
-const IMG_H = 1920;
+const THEME_KEY = 'unfold.share-card-theme.v1';
 
 // ─── WCAG contrast helpers ────────────────────────────────────────────────────
 
@@ -72,12 +64,6 @@ function shouldUseWhiteText(bgHex: string): boolean {
   const [r, g, b] = hexToRgb(bgHex);
   return relativeLuminance(r, g, b) < 0.179;
 }
-
-// ─── Preview card dimensions ──────────────────────────────────────────────────
-
-const CARD_ASPECT = 9 / 16;
-const CARD_HEIGHT = Math.min(SCREEN_HEIGHT * 0.58, 520);
-const CARD_WIDTH = CARD_HEIGHT * CARD_ASPECT;
 
 // ─── Wallpaper themes ─────────────────────────────────────────────────────────
 
@@ -105,32 +91,13 @@ function cardInks(onDark: boolean) {
   return {
     textColor: alpha(ink, onDark ? 0.92 : 0.88),
     subtleColor: alpha(ink, 0.65),
-    markColor: alpha(ink, 0.35),
-    dividerColor: alpha(ink, onDark ? 0.08 : 0.06),
+    markColor: ink,
+    dividerColor: alpha(ink, onDark ? 0.16 : 0.12),
   };
 }
 
-// ─── Dynamic font sizing (for preview) ───────────────────────────────────────
-
-function getPreviewFontSize(textLength: number): { fontSize: number; lineHeight: number } {
-  if (textLength > 300) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
-  if (textLength > 200) return { fontSize: FontSize.subhead, lineHeight: Leading[24] };
-  if (textLength > 120) return { fontSize: FontSize.body, lineHeight: Leading[28] };
-  if (textLength > 60) return { fontSize: FontSize.xl, lineHeight: Leading[30] };
-  return { fontSize: FontSize['2xl'], lineHeight: Leading[32] };
-}
-
-// Skia output font sizes (scaled for 1080px canvas; 0.89x of the Gupter-era
-// values so the display serif keeps the same optical size in exports)
-function getOutputFontSize(textLength: number): number {
-  if (textLength > 300) return 37;
-  if (textLength > 200) return 43;
-  if (textLength > 120) return 50;
-  if (textLength > 60) return 57;
-  return 64;
-}
-
 const MAX_TEXT_LENGTH = 400;
+const MARK_OPACITY = 0.35;
 
 const themeKeyExtractor = (item: CardTheme) => item.id;
 
@@ -145,6 +112,7 @@ export default function ShareCardScreen() {
     text: string;
     reference: string;
     translation?: string;
+    type?: string;
   }>();
 
   const premiumPolicy = usePremiumAccessPolicy();
@@ -156,12 +124,13 @@ export default function ShareCardScreen() {
 
   // Prevent orphaned words
   const displayText = text.length > MAX_TEXT_LENGTH
-    ? text.slice(0, MAX_TEXT_LENGTH).replace(/\s+\S*$/, '') + '\u2026'
+    ? text.slice(0, MAX_TEXT_LENGTH).replace(/[\s,;:]+\S*$/, '') + '\u2026'
     : text.replace(/\s+(\S+)$/, '\u00A0$1');
 
-  const { fontSize, lineHeight } = getPreviewFontSize(displayText.length);
-
-  const [selectedTheme, setSelectedTheme] = useState(isDark ? 'midnight' : 'cream');
+  const [chosenTheme, setChosenTheme] = useState(
+    () => mmkvStorage.getItem(THEME_KEY) ?? (isDark ? 'midnight' : 'cream'),
+  );
+  const [area, setArea] = useState({ width: 0, height: 0 });
   const [isSharing, setIsSharing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -173,16 +142,24 @@ export default function ShareCardScreen() {
 
   // Load fonts for Skia paragraph rendering
   const skiaFonts = useSkiaFonts({
-    'PP Editorial New': [require('../../assets/fonts/PPEditorialNew-Light.otf')],
-    'Inter': [
+    [SHARE_CARD_FONTS.verse]: [require('../../assets/fonts/PPEditorialNew-Light.otf')],
+    [SHARE_CARD_FONTS.label]: [
       require('../../assets/fonts/Inter_400Regular.ttf'),
       require('../../assets/fonts/Inter_500Medium.ttf'),
     ],
   });
 
-  const activeTheme = CARD_THEMES.find((t) => t.id === selectedTheme) ?? CARD_THEMES[0];
+  const mark = useSkiaImage(require('@/app/icon-paywall-light.png'));
+
+  // A remembered premium color falls back once the reader no longer has premium.
+  const activeTheme = CARD_THEMES.find((t) => t.id === chosenTheme && (isPremium || !t.premium))
+    ?? CARD_THEMES[isDark ? 0 : 1];
   const useWhite = shouldUseWhiteText(activeTheme.bg);
   const { textColor, subtleColor, markColor, dividerColor } = cardInks(useWhite);
+
+  const card = fitShareCard(area.width, area.height);
+  const scale = card.width / SHARE_CARD.width;
+  const verse = verseType(displayText.length);
 
   // ─── Skia offscreen image generation ──────────────────────────────────────
   const generateImage = useCallback(async (): Promise<string | null> => {
@@ -192,87 +169,16 @@ export default function ShareCardScreen() {
     }
 
     try {
-      const theme = CARD_THEMES.find((t) => t.id === selectedTheme) ?? CARD_THEMES[0];
-      const white = shouldUseWhiteText(theme.bg);
-      const inks = cardInks(white);
-      const mainColor = Skia.Color(inks.textColor);
-      const refColor = Skia.Color(inks.subtleColor);
-      const brandColor = Skia.Color(inks.markColor);
-      const divColor = Skia.Color(inks.dividerColor);
+      const element = buildShareCard({
+        text: displayText,
+        reference,
+        translation,
+        ink: { background: activeTheme.bg, text: textColor, subtle: subtleColor, mark: alpha(markColor, MARK_OPACITY), divider: dividerColor },
+        fonts: skiaFonts,
+        mark,
+      });
 
-      const outFontSize = getOutputFontSize(displayText.length);
-
-      // Build verse paragraph
-      const verseParagraphStyle = {
-        textAlign: TextAlign.Left,
-        textStyle: {
-          color: mainColor,
-          fontFamilies: ['PP Editorial New'],
-          fontSize: outFontSize,
-          heightMultiplier: 1.55,
-        },
-      };
-      const verseParagraph = Skia.ParagraphBuilder.Make(verseParagraphStyle, skiaFonts)
-        .addText(displayText)
-        .build();
-      verseParagraph.layout(IMG_W - 160); // padding 80px each side
-
-      // Build reference paragraph
-      const refParagraphStyle = {
-        textAlign: TextAlign.Left,
-        textStyle: {
-          color: refColor,
-          fontFamilies: ['Inter'],
-          fontSize: FontSize['2xl'],
-          letterSpacing: Tracking.wider,
-        },
-      };
-      const refBuilder = Skia.ParagraphBuilder.Make(refParagraphStyle, skiaFonts);
-      if (reference) refBuilder.addText(reference);
-      if (reference && translation) refBuilder.addText(`  ·  ${translation}`);
-      else if (translation) refBuilder.addText(translation);
-      const refParagraph = refBuilder.build();
-      refParagraph.layout(IMG_W - 160);
-
-      // Build branding paragraph
-      const brandParagraphStyle = {
-        textAlign: TextAlign.Left,
-        textStyle: {
-          color: brandColor,
-          fontFamilies: ['Inter'],
-          fontSize: FontSize.lg,
-          letterSpacing: Tracking.ornament,
-        },
-      };
-      const brandParagraph = Skia.ParagraphBuilder.Make(brandParagraphStyle, skiaFonts)
-        .addText('UNFOLD')
-        .build();
-      brandParagraph.layout(IMG_W - 160);
-
-      // Calculate verse height and center vertically
-      const verseH = verseParagraph.getHeight();
-      // Layout: verse centered in top 70%, ref + brand in bottom area
-      const contentTop = (IMG_H * 0.5) - (verseH / 2) - 40;
-      const refY = contentTop + verseH + 60;
-      const brandY = IMG_H - 100;
-      const divY = refY - 30;
-
-      // Draw using Skia React elements via drawAsImage
-      const element = (
-        <Group>
-          <Fill color={Skia.Color(theme.bg)} />
-          {/* Verse text */}
-          <Paragraph paragraph={verseParagraph} x={80} y={Math.max(200, contentTop)} width={IMG_W - 160} />
-          {/* Divider line */}
-          <Rect x={(IMG_W - 80) / 2} y={divY} width={80} height={1} color={divColor} />
-          {/* Reference */}
-          <Paragraph paragraph={refParagraph} x={80} y={refY} width={IMG_W - 160} />
-          {/* Brand */}
-          <Paragraph paragraph={brandParagraph} x={80} y={brandY} width={IMG_W - 160} />
-        </Group>
-      );
-
-      const image = await drawAsImage(element, { width: IMG_W, height: IMG_H });
+      const image = await drawAsImage(element, { width: SHARE_CARD.width, height: SHARE_CARD.height });
       if (!image) {
         logger.error('[ShareCard] drawAsImage returned null');
         return null;
@@ -297,7 +203,7 @@ export default function ShareCardScreen() {
       logger.error('[ShareCard] Generation failed:', err);
       return null;
     }
-  }, [skiaFonts, selectedTheme, displayText, reference, translation]);
+  }, [skiaFonts, mark, activeTheme.bg, textColor, subtleColor, markColor, dividerColor, displayText, reference, translation]);
 
   const handleShare = useCallback(async () => {
     if (isSharing) return;
@@ -306,13 +212,13 @@ export default function ShareCardScreen() {
     try {
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('Error', 'Could not generate the image. Please try again.');
+        Alert.alert('Could not make the image', 'Please try again.');
         setIsSharing(false);
         return;
       }
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
-        Alert.alert('Error', 'Sharing is not available on this device');
+        Alert.alert('Sharing is unavailable', 'This device cannot open the share sheet.');
         setIsSharing(false);
         return;
       }
@@ -324,7 +230,7 @@ export default function ShareCardScreen() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('cancel') && !msg.includes('dismiss')) {
-        Alert.alert('Error', 'Could not share the image. Please try again.');
+        Alert.alert('Could not share the image', 'Please try again.');
       }
     } finally {
       setIsSharing(false);
@@ -338,7 +244,6 @@ export default function ShareCardScreen() {
   const handleSave = useCallback(async () => {
     if (isSaving) return;
     setIsSaving(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
@@ -351,7 +256,7 @@ export default function ShareCardScreen() {
       }
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('Error', 'Could not generate the image. Please try again.');
+        Alert.alert('Could not make the image', 'Please try again.');
         setIsSaving(false);
         return;
       }
@@ -361,7 +266,7 @@ export default function ShareCardScreen() {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
-      Alert.alert('Error', 'Failed to save. Please try again.');
+      Alert.alert('Could not save the image', 'Please try again.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setIsSaving(false);
@@ -371,11 +276,12 @@ export default function ShareCardScreen() {
   const isBusy = isSharing || isSaving;
 
   const renderTheme = useCallback<ListRenderItem<CardTheme>>(({ item }) => {
-    const isActive = selectedTheme === item.id;
+    const isActive = activeTheme.id === item.id;
     const isLocked = Boolean(item.premium) && !isPremium;
     return (
-      <TouchableOpacity
+      <PressScale
         activeOpacity={PressOpacity.default}
+        disabled={isBusy}
         onPress={() => {
           if (isLocked) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -383,29 +289,23 @@ export default function ShareCardScreen() {
             return;
           }
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setSelectedTheme(item.id);
+          setChosenTheme(item.id);
+          mmkvStorage.setItem(THEME_KEY, item.id);
         }}
         style={s.themeItem}
-        accessibilityRole="button"
-        accessibilityLabel={isLocked ? `${item.name} theme, premium only` : `${item.name} theme`}
-        accessibilityState={{ selected: isActive, disabled: isLocked }}
+        accessibilityRole={isLocked ? 'button' : 'radio'}
+        accessibilityLabel={isLocked ? `${item.name} background, premium` : `${item.name} background`}
+        accessibilityHint={isLocked ? 'Opens the premium plans' : undefined}
+        accessibilityState={isLocked ? { disabled: isBusy } : { checked: isActive, disabled: isBusy }}
       >
-        <View
-          style={[
-            s.themeSwatch,
-            {
-              backgroundColor: item.bg,
-              borderColor: isActive ? Fixed.white : alpha(Fixed.white, 0.2),
-              borderWidth: isActive ? 2.5 : 1,
-              opacity: isLocked ? DISABLED_OPACITY : 1,
-            },
-          ]}
-        >
-          {isLocked && (
-            <View style={s.lockBadge}>
-              <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
-            </View>
-          )}
+        <View style={[s.themeRing, isActive && s.themeRingActive]}>
+          <View style={[s.themeSwatch, { backgroundColor: item.bg, opacity: isLocked ? DISABLED_OPACITY : 1 }]}>
+            {isLocked && (
+              <View style={s.lockBadge}>
+                <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
+              </View>
+            )}
+          </View>
         </View>
         <Text
           style={[
@@ -415,9 +315,9 @@ export default function ShareCardScreen() {
         >
           {item.name}
         </Text>
-      </TouchableOpacity>
+      </PressScale>
     );
-  }, [selectedTheme, isPremium, router]);
+  }, [activeTheme.id, isBusy, isPremium, router]);
 
   return (
     // The page behind the card is black in both themes, so its buttons are too.
@@ -425,10 +325,12 @@ export default function ShareCardScreen() {
     <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} numberOfLines={1} style={s.title}>
+          {params.type === 'verse' ? 'Share this verse' : 'Share these words'}
+        </Text>
         <PressScale
           activeOpacity={PressOpacity.default}
           onPress={() => dismissOr(router, '/(tabs)/(today)')}
-          hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
           style={s.closeButton}
           accessibilityLabel="Close share card"
           accessibilityRole="button"
@@ -438,36 +340,58 @@ export default function ShareCardScreen() {
       </View>
 
       {/* Card Preview (RN views — just for display, NOT captured) */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={s.cardWrapper}>
-        <View style={[s.card, { backgroundColor: activeTheme.bg }]}>
-          {/* Verse / quote text */}
-          <View style={s.textContainer}>
-            <Text
+      <View
+        style={s.cardWrapper}
+        onLayout={({ nativeEvent: { layout } }) => setArea({ width: layout.width, height: layout.height })}
+      >
+        {card.width > 0 && (
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={[`Image to share, ${activeTheme.name} background`, displayText, reference, translation].filter(Boolean).join('. ')}
+            style={[
+              s.card,
+              card,
+              {
+                backgroundColor: activeTheme.bg,
+                paddingHorizontal: SHARE_CARD.insetX * scale,
+                paddingTop: SHARE_CARD.insetTop * scale,
+                paddingBottom: SHARE_CARD.insetBottom * scale,
+              },
+            ]}
+          >
+            <View style={s.textContainer}>
+              <Text
+                allowFontScaling={false}
+                style={{
+                  fontFamily: FontFamily.display,
+                  fontSize: verse.size * scale,
+                  lineHeight: verse.line * scale,
+                  color: textColor,
+                }}
+              >
+                {displayText}
+              </Text>
+            </View>
+
+            <View
               style={{
-                fontFamily: FontFamily.display,
-                fontSize,
-                lineHeight,
-                color: textColor,
-                textAlign: 'left',
+                width: SHARE_CARD.dividerWidth * scale,
+                height: SHARE_CARD.dividerHeight * scale,
+                marginVertical: SHARE_CARD.dividerGap * scale,
+                backgroundColor: reference || translation ? dividerColor : 'transparent',
               }}
-            >
-              {displayText}
-            </Text>
-          </View>
+            />
 
-          {/* Divider */}
-          <View style={[s.divider, { backgroundColor: dividerColor, alignSelf: 'flex-start' }]} />
-
-          {/* Reference */}
-          <View style={[s.refContainer, { alignItems: 'flex-start' }]}>
             {reference ? (
               <Text
+                allowFontScaling={false}
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.micro,
+                  fontSize: SHARE_CARD.reference.size * scale,
+                  lineHeight: SHARE_CARD.reference.line * scale,
                   color: subtleColor,
-                  letterSpacing: Tracking.wide,
-                  textAlign: 'left',
                 }}
               >
                 {reference}
@@ -475,38 +399,42 @@ export default function ShareCardScreen() {
             ) : null}
             {translation ? (
               <Text
+                allowFontScaling={false}
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: FontSize.micro,
+                  fontSize: SHARE_CARD.translation.size * scale,
+                  lineHeight: SHARE_CARD.translation.line * scale,
+                  marginTop: SHARE_CARD.translation.gapAbove * scale,
                   color: subtleColor,
-                  letterSpacing: Tracking.wider,
-                  marginTop: Spacing[1],
-                  textAlign: 'left',
                 }}
               >
                 {translation}
               </Text>
             ) : null}
-          </View>
 
-          {/* Unfold logo */}
-          <View style={[s.brandRow, { alignItems: 'flex-start' }]}>
             <ExpoImage
               source={require('@/app/icon-paywall-light.png')}
-              style={[s.brandIcon, { width: 14, height: 14 }]}
+              style={{
+                width: SHARE_CARD.mark.width * scale,
+                height: SHARE_CARD.mark.height * scale,
+                marginTop: SHARE_CARD.mark.gapAbove * scale,
+                opacity: MARK_OPACITY,
+              }}
               contentFit="contain"
               tintColor={markColor}
               cachePolicy="memory-disk"
             />
-          </View>
-        </View>
-      </Animated.View>
+          </Animated.View>
+        )}
+      </View>
 
       {/* Theme carousel */}
       <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)} style={s.carouselWrapper}>
         <FlatList
           data={CARD_THEMES}
           horizontal
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Background"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.carouselContent}
           renderItem={renderTheme}
@@ -526,7 +454,7 @@ export default function ShareCardScreen() {
             size="lg"
             shape="pill"
             haptic={false}
-            icon={<DownloadSimpleIcon weight="light" />}
+            icon={saved ? <CheckIcon /> : <DownloadSimpleIcon weight="light" />}
             label={saved ? 'Saved' : 'Save image'}
             loading={isSaving}
             disabled={isBusy}
@@ -559,52 +487,41 @@ const s = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingHorizontal: Spacing['5'],
-    paddingBottom: Spacing[1],
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: Spacing[6],
+    paddingRight: Spacing[3],
+    paddingBottom: Spacing[3],
+  },
+  title: {
+    flexShrink: 1,
+    fontFamily: FontFamily.display,
+    fontSize: FontSize['2xl'],
+    color: Fixed.white,
   },
   closeButton: {
-    padding: Spacing['3'],
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardWrapper: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    marginHorizontal: Spacing[6],
   },
   card: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
     borderRadius: Radius.lg,
     overflow: 'hidden',
-    paddingHorizontal: Spacing['7'],
-    paddingTop: Spacing[12],
-    paddingBottom: Spacing['7'],
-    justifyContent: 'space-between',
-    // Subtle border so dark themes don't disappear into the backdrop
-    borderWidth: 1,
-    borderColor: alpha(Fixed.white, 0.08),
+    // Drawn outside the layout, so dark cards stand out and the words still
+    // wrap exactly where they do in the image.
+    outlineWidth: 1,
+    outlineColor: alpha(Fixed.white, 0.16),
   },
   textContainer: {
     flex: 1,
     justifyContent: 'center',
-  },
-  divider: {
-    height: 1,
-    width: 48,
-    alignSelf: 'center',
-    marginVertical: Spacing['4'],
-  },
-  refContainer: {
-    alignItems: 'center',
-  },
-  brandRow: {
-    alignItems: 'center',
-    marginTop: Spacing[4],
-  },
-  brandIcon: {
-    width: 18,
-    height: 18,
-    opacity: 0.4,
   },
   carouselWrapper: {
     paddingTop: Spacing['5'],
@@ -621,12 +538,23 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['1.5'],
   },
-  themeSwatch: {
-    width: 44,
-    height: 44,
+  themeRing: {
+    padding: Spacing[1],
     borderRadius: Radius.full,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  themeRingActive: {
+    borderColor: Fixed.white,
+  },
+  themeSwatch: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: alpha(Fixed.white, 0.3),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   lockBadge: {
     width: 20,
@@ -638,8 +566,7 @@ const s = StyleSheet.create({
   },
   themeLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    letterSpacing: Tracking.wide,
+    fontSize: FontSize.xs,
   },
   actionsWrapper: {
     paddingHorizontal: Spacing['6'],
