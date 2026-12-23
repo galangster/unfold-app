@@ -14,7 +14,7 @@
 
 type AnyState = Record<string, any>;
 
-const ARRAY_SLICES = [
+export const ARRAY_SLICES = [
   'devotionals',
   'journalEntries',
   'bookmarks',

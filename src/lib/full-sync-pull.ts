@@ -23,6 +23,7 @@ import {
   journalEntrySyncData,
   queuedJournalEntries,
 } from './personal-data-sync-records';
+import { LAST_PULLED_AT_KEY } from './damaged-library';
 import { newId } from './sync-ids';
 import { asArray, asNumber, asRecord, asString } from './sync-row-values';
 import { canonicalJournalEntryId, mergeJournalEntryDuplicates, onlyFillsEmptyFields } from './journal-entry-merge';
@@ -54,7 +55,7 @@ import {
   SyncSessionInvalidatedError,
 } from './sync-session-fence';
 
-export const LAST_PULLED_AT_KEY = 'unfold-last-pulled-at';
+export { LAST_PULLED_AT_KEY };
 
 type PullAllUserDataOptions = {
   /** Force a first-sync style restore. Normal app-start pulls should stay incremental. */
