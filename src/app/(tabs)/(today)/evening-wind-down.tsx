@@ -394,6 +394,7 @@ export default function EveningWindDownScreen() {
         {/* Header — minimal */}
         <View style={spread ? adaptivePanesFrameStyle(spread) : clusterFrameStyle}>
         <ScreenHeader
+          spansPages={spread !== null}
           onBack={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             exitWindDown();
