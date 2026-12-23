@@ -30,6 +30,8 @@ interface ReaderOutlineSheetProps {
   day: DevotionalDay | undefined;
   /** Sections that have laid out and can be jumped to. */
   availableSections: ReadonlySet<ReaderSection>;
+  /** The section on the page when the sheet opened. */
+  currentSection?: ReaderSection | null;
   highlights: Highlight[];
   entries: JournalEntry[];
   onJumpToSection: (section: ReaderSection) => void;
@@ -58,6 +60,7 @@ export function ReaderOutlineSheet({
   onClose,
   day,
   availableSections,
+  currentSection,
   highlights,
   entries,
   onJumpToSection,
@@ -135,6 +138,7 @@ export function ReaderOutlineSheet({
       {tab === 'contents' &&
         contents.map((row) => {
           const ready = availableSections.has(row.section);
+          const current = ready && row.section === currentSection;
           return (
             <TouchableOpacity
               key={row.section}
@@ -143,10 +147,14 @@ export function ReaderOutlineSheet({
               onPress={() => onJumpToSection(row.section)}
               style={[styles.row, { borderBottomColor: colors.border, opacity: ready ? 1 : 0.45 }]}
               accessibilityRole="button"
-              accessibilityLabel={row.detail ? `${row.label}, ${row.detail}` : row.label}
+              accessibilityLabel={[row.label, row.detail, current && 'You are here'].filter(Boolean).join(', ')}
+              accessibilityState={{ selected: current, disabled: !ready }}
               accessibilityHint={ready ? 'Scrolls the reading to this section' : 'This section has not loaded yet'}
             >
-              <Text style={[styles.rowLabel, { color: colors.text }]}>{row.label}</Text>
+              <View style={styles.contentsLabel}>
+                <Text style={[styles.rowLabel, { color: colors.text, flexShrink: 1 }]}>{row.label}</Text>
+                {current ? <Text style={[styles.here, { color: colors.accent }]}>You are here</Text> : null}
+              </View>
               {row.detail ? (
                 <Text style={[styles.rowDetail, { color: colors.textMuted }]} numberOfLines={1}>
                   {row.detail}
@@ -276,6 +284,8 @@ const styles = StyleSheet.create({
   tabLabel: { fontSize: FontSize.sm, letterSpacing: Tracking.wide },
   tabCount: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro },
   row: { paddingVertical: Spacing['3'], borderBottomWidth: StyleSheet.hairlineWidth },
+  contentsLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing['3'] },
+  here: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
   rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },

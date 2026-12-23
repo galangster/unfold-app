@@ -136,6 +136,7 @@ import {
   createVersionedParagraphLocations,
   createVersionedSectionLocations,
   decideExplicitLocationCallback,
+  findVisibleReaderSection,
   resolveExplicitReaderTargetKey,
   resolveReaderReflowScrollY,
   resolveReflectionFocusAnchor,
@@ -170,6 +171,8 @@ const AUTO_RETRY_BASE_DELAY_MS = 15000;
 const LIBRARY_TARGET_TOP_INSET = 220;
 /** Section jumps land the heading near the top, under the reader chrome. */
 const SECTION_TARGET_TOP_INSET = 24;
+/** How far down the page the eye rests, as a share of its height. */
+const OUTLINE_READING_LINE = 0.4;
 /** Room the reflection toolbar keeps above the home indicator when the keyboard is closed. */
 const REFLECTION_TOOLBAR_CLEARANCE = 64;
 /** Height of the scroll progress line under the reader header. */
@@ -397,6 +400,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [showReadingSettings, setShowReadingSettings] = useState(false);
   const [showPremiumSheet, setShowPremiumSheet] = useState(false);
   const [showOutlineSheet, setShowOutlineSheet] = useState(false);
+  const [outlineSection, setOutlineSection] = useState<ReaderSection | null>(null);
   // Content y of each reader section, reported by DevotionalContent as it lays out.
   const [sectionOffsets, setSectionOffsets] = useState<Partial<Record<ReaderSection, number>>>({});
   const [premiumFeature, setPremiumFeature] = useState<'audio' | 'series' | 'general'>('audio');
@@ -2914,6 +2918,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const openOutline = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // The part that fills most of the page, not the one just leaving the top.
+    setOutlineSection(findVisibleReaderSection(
+      sectionLocationsRef.current.offsets,
+      latestReaderScrollY.value,
+      adaptiveLayout.height * OUTLINE_READING_LINE,
+    ));
     setShowOutlineSheet(true);
   };
   const openReadingSettings = () => {
@@ -3636,6 +3646,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         onClose={() => setShowOutlineSheet(false)}
         day={currentDayData}
         availableSections={availableSections}
+        currentSection={outlineSection}
         highlights={currentDayHighlights}
         entries={currentDayEntries}
         onJumpToSection={handleJumpToSection}
