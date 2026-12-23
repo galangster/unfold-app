@@ -680,6 +680,11 @@ describe('the wider sentences of the server test', () => {
     "There is no point in living with regret",
     "There is no point in living with debt like this",
     "I can't keep living by myself",
+    "I can't keep living near my abuser",
+    "I can't keep living near people who beat me",
+    "I can't keep living there with him hitting me",
+    "I can't keep living by a thread",
+    "I no longer want to live there or anywhere",
   ])('finds self-harm in: %s', (words) => expect(crisisMentions(words).selfHarm).toBe(true));
 
   it.each([
@@ -929,6 +934,8 @@ describe('the wider sentences of the server test', () => {
     "He pushed me so hard because I burned dinner",
     "My husband pushed me down the hill and left me there",
     "He pushed me so hard to shut me up",
+    "He pushed me so hard to win the argument",
+    "He pushed me so hard to finish me off",
     "He pushed me so hard to stop me leaving",
     "He pushed me so hard at school that I broke my arm",
     "He pushed me so hard at work I hit the desk",
