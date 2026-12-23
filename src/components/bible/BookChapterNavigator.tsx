@@ -99,8 +99,6 @@ const StepTabs = React.memo(function StepTabs({
         const isActive = i === activeIndex;
         return (
           <TouchableOpacity
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
             key={label}
             onPress={() => onTabPress(i)}
             activeOpacity={PressOpacity.default}
@@ -108,6 +106,8 @@ const StepTabs = React.memo(function StepTabs({
               styles.tabItem,
               isActive && { backgroundColor: pillBg, borderRadius: Radius.sm },
             ]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             accessibilityLabel={`${label} tab`}
           >
             <Text

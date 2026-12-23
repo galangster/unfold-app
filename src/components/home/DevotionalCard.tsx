@@ -727,9 +727,6 @@ function PremiumPausedState({
   return (
     <Animated.View
       entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
-      accessible
-      accessibilityRole="summary"
-      accessibilityLabel="Premium paused. Your personal series is saved."
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>

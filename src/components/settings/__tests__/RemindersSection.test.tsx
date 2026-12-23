@@ -158,3 +158,21 @@ describe('G11 RemindersSection toggle', () => {
     tree!.unmount();
   });
 });
+
+describe('RemindersSection with VoiceOver', () => {
+  // A switch inside an element that VoiceOver reads as one piece can't be reached.
+  it.each(['Midday check-in', 'Evening wind-down'])('keeps the %s switch reachable', async (label) => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<RemindersSection />);
+    });
+    let node = tree.root.findAll((n: any) => n.props.accessibilityRole === 'switch' && n.props.accessibilityLabel === label)[0];
+    expect(node).toBeTruthy();
+    node = node.parent;
+    while (node) {
+      if (node.props.onPress && node.props.accessibilityRole === 'button') expect(node.props.accessible).toBe(false);
+      node = node.parent;
+    }
+    await act(async () => tree.unmount());
+  });
+});

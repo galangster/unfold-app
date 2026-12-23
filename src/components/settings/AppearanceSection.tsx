@@ -258,8 +258,6 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                   const isLocked = !isPremium && theme.id !== 'gold';
                   return (
                     <TouchableOpacity activeOpacity={PressOpacity.default}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
                       key={theme.id}
                       onPress={() => {
                         if (isLocked) {
@@ -270,6 +268,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         updateUser({ accentTheme: theme.id });
                       }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: isSelected }}
                       accessibilityLabel={isLocked ? `${theme.name} accent theme, premium only` : `${theme.name} accent theme`}
                       style={{ alignItems: 'center', width: 56 }}
                     >
@@ -396,8 +396,6 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                 const isSelected = (user?.readingFont ?? 'source-serif') === font.id;
                 return (
                   <TouchableOpacity activeOpacity={PressOpacity.default}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
                     key={font.id}
                     onPress={() => {
                       if (!isPremium) {
@@ -412,6 +410,8 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
                       void loadReadingFont(font.id);
                       updateUser({ readingFont: font.id });
                     }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: isSelected }}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',

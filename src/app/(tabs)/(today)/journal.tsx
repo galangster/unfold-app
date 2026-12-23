@@ -960,10 +960,10 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               { mode: 'soap' as JournalMode, label: 'SOAP' },
             ]).map(({ mode, label }) => (
               <TouchableOpacity
-                accessibilityRole="tab"
-                accessibilityState={{ selected: activeMode === mode }}
                 key={mode}
                 onPress={() => handleModeSwitch(mode)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeMode === mode }}
                 activeOpacity={PressOpacity.default}
                 style={[jStyles.modeTab, { borderBottomColor: activeMode === mode ? colors.accent : 'transparent' }]}
               >

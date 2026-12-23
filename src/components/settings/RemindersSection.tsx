@@ -255,6 +255,9 @@ export function RemindersSection() {
         <TouchableOpacity
           accessibilityRole="button"
           activeOpacity={PressOpacity.default}
+          // The On/Off switch inside can only be reached by VoiceOver when the
+          // row itself is not one element, so then the name and time become the button.
+          accessible={!checkInGranted}
           onPress={handleOpenMiddaySchedule}
           style={{
             flexDirection: 'row',
@@ -267,7 +270,12 @@ export function RemindersSection() {
             borderTopColor: colors.border,
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessible={checkInGranted}
+            accessibilityRole={checkInGranted ? 'button' : undefined}
+            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
+          >
             <Text
               style={{
                 fontFamily: FontFamily.ui,
@@ -328,6 +336,9 @@ export function RemindersSection() {
         <TouchableOpacity
           accessibilityRole="button"
           activeOpacity={PressOpacity.default}
+          // The On/Off switch inside can only be reached by VoiceOver when the
+          // row itself is not one element, so then the name and time become the button.
+          accessible={!checkInGranted}
           onPress={handleOpenEveningSchedule}
           style={{
             flexDirection: 'row',
@@ -340,7 +351,12 @@ export function RemindersSection() {
             borderTopColor: colors.border,
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessible={checkInGranted}
+            accessibilityRole={checkInGranted ? 'button' : undefined}
+            accessibilityHint={checkInGranted ? 'Opens the schedule' : undefined}
+          >
             <Text
               style={{
                 fontFamily: FontFamily.ui,
