@@ -57,6 +57,7 @@ import {
   landReplacementFoundByPull,
   settleInflightInitialArcWatch,
 } from '../initial-arc-result';
+import { applyPulledDevotionalContentToDevotionals } from '../devotional-pulled-content';
 import { extractBookFromReference } from '../devotional-service';
 import { captureSyncSession } from '../generation-session';
 import { mmkvStorage } from '../mmkv-storage';
@@ -985,6 +986,21 @@ describe('a new series the sync pull lands before the job result', () => {
       land();
 
       expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-1')?.archivedAt).toBeTruthy();
+    });
+
+    // Its first day is noon, or earlier than the ask, though it was made after it.
+    it.each([['first', true], ['later', false]])('keeps Today on one opened here from its notification, and sync brings the new one %s', (_label, pulledFirst) => {
+      const opened = applyPulledDevotionalContentToDevotionals([], 'devo-continued', {
+        days: [], timestamp: CONTINUED_AT,
+        devotional: { id: 'devo-continued', title: 'Later', totalDays: 7, currentDay: 1, createdAt: CONTINUED_AT, seriesStartDate: '2026-09-04T07:00:00.000Z', updatedAt: CONTINUED_AT },
+      });
+      useUnfoldStore.setState((state) => ({ devotionals: [...opened, ...state.devotionals.filter((d) => d.id !== 'devo-continued')] }));
+      if (pulledFirst) pullLandedSeries();
+      land();
+
+      expect(useUnfoldStore.getState().currentDevotionalId).toBe('devo-continued');
+      expect(row('devo-continued')?.archivedAt ?? null).toBeNull();
       expect(row('devo-1')?.archivedAt).toBeTruthy();
     });
 
