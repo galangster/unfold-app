@@ -4,17 +4,23 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { ClockIcon, MusicNotesIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
+import { useSideRail } from '@/hooks/useSideRail';
 import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
 import { IconSize, Spacing } from '@/constants/spacing';
 
-export function AmbientMusicEntry({ reserveCountdown = true }: {
+export function AmbientMusicEntry({ reserveCountdown = true, placement = 'header' }: {
+  /** `header` steps aside where the side rail holds the entry. `floating` never does. */
+  placement?: 'header' | 'rail' | 'floating';
   /** Hold the countdown's width before a timer runs. A narrow header needs that width for its title. */
   reserveCountdown?: boolean;
 }) {
   const { colors } = useTheme();
+  const sideRail = useSideRail();
+  const inRail = placement === 'rail';
+  const elsewhere = placement === 'header' && sideRail !== null;
   const focused = useIsFocused();
   const status = useAmbientAudioState((state) => state.status);
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
@@ -29,15 +35,17 @@ export function AmbientMusicEntry({ reserveCountdown = true }: {
   const timerRunning = timerStatus === 'running';
 
   useEffect(() => {
-    if (!focused) return;
+    if (!focused || elsewhere) return;
     registerEntry(musicRef);
     return () => {
       if (useAmbientSoundChrome.getState().returnFocusRef === musicRef) registerEntry(null);
     };
-  }, [focused, registerEntry]);
+  }, [elsewhere, focused, registerEntry]);
+
+  if (elsewhere) return null;
 
   return (
-    <View style={styles.headerActions}>
+    <View style={inRail ? styles.railActions : styles.headerActions}>
       <Pressable
         ref={musicRef}
         testID="ambient-sound-open"
@@ -62,14 +70,14 @@ export function AmbientMusicEntry({ reserveCountdown = true }: {
             ? `${formatAmbientRemaining(remainingSeconds)} remaining. Change timer`
             : 'Set a timer'
         }
-        style={({ pressed }) => [styles.timerButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.timerButton, inRail && styles.railTimer, pressed && styles.pressed]}
       >
         <ClockIcon
           size={IconSize.lg}
           color={timerRunning ? colors.accent : colors.text}
           weight="light"
         />
-        {reserveCountdown || timerRunning ? (
+        {(reserveCountdown && !inRail) || timerRunning ? (
           <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
             <AmbientText
               style={[styles.timerLabel, styles.countdownReserve]}
@@ -92,6 +100,8 @@ export function AmbientMusicEntry({ reserveCountdown = true }: {
 
 const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center' },
+  railActions: { alignSelf: 'stretch' },
+  railTimer: { flexDirection: 'column', justifyContent: 'center', gap: 0 },
   iconButton: {
     minWidth: 44,
     minHeight: 44,

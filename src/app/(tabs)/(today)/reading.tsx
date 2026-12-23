@@ -162,6 +162,9 @@ import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
 import { Fixed } from '@/constants/colors';
+import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
+import { useFoldedSideRail } from '@/hooks/useFoldedSideRail';
+import { useSideRail } from '@/hooks/useSideRail';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
@@ -588,6 +591,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [wantsReflectionFacing]);
   const reflectionPlacement = hasReflectionQuestions && (wantsReflectionFacing || reflectionFacing) ? 'facing' : 'inline';
   const facingScrollRef = useRef<ScrollView | null>(null);
+  const sideRail = useSideRail();
+  useFoldedSideRail();
   const readerPaneWidth = facingPanes?.axis === 'row' ? facingPanes.first : adaptiveLayout.width;
   // Below 440pt (382pt on a closed iPhone Duo) "Day 12 of 14" only fits on one line without the empty countdown slot.
   const readerHeaderStacks = adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375;
@@ -2907,6 +2912,54 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     );
   }
 
+  const openOutline = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowOutlineSheet(true);
+  };
+  const openReadingSettings = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowReadingSettings(true);
+  };
+
+  // Tappable, opens the day-menu sheet. It sits in the header, or at the top of the page beside the side rail.
+  const dayIndicator = (
+    <TouchableOpacity
+      activeOpacity={PressOpacity.default}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        router.push({
+          pathname: resolveStackRoute(hostTab, 'day-menu'),
+          params: {
+            devotionalId: effectiveDevotionalId ?? '',
+            currentDay: viewingDay.toString(),
+            ...(params.from ? { from: params.from } : {}),
+            ...(params.readOnly ? { readOnly: params.readOnly } : {}),
+          },
+        });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
+      accessibilityHint="Opens day selector menu"
+      style={{ ...(sideRail ? { alignSelf: 'flex-start' as const } : { flex: 1 }), minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1.5'], paddingHorizontal: sideRail ? 0 : Spacing[1] }}
+    >
+      <Text
+        numberOfLines={compactReaderHeader ? 1 : 2}
+        adjustsFontSizeToFit={compactReaderHeader}
+        minimumFontScale={0.75}
+        style={{
+          flexShrink: 1,
+          fontFamily: FontFamily.uiMedium,
+          fontSize: FontSize.base,
+          color: colors.text,
+          textAlign: 'center',
+        }}
+      >
+        Day {viewingDay} of {totalDays}
+      </Text>
+      <CaretDownIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
+    </TouchableOpacity>
+  );
+
   return (
     <View ref={readerRootRef} collapsable={false} style={{ flex: 1, backgroundColor: colors.background }} testID="devotional-reader-screen">
       <GestureDetector gesture={panGesture}>
@@ -2918,6 +2971,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <View style={reflectionDeskRaised ? { flex: 1, overflow: 'hidden' } : { flex: 1 }}>
             {/* Header */}
             <View key={adaptiveLayout.fontScale} testID="reader-header" onLayout={handleReaderHeaderLayout} style={[adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth), { backgroundColor: colors.background }]}>
+              {sideRail ? null : (
               <View
                 style={{
                   flexDirection: 'row',
@@ -2938,52 +2992,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
               </TouchableOpacity>
 
-              {/* Center: Day indicator — tappable, opens day-menu sheet */}
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  router.push({
-                    pathname: resolveStackRoute(hostTab, 'day-menu'),
-                    params: {
-                      devotionalId: effectiveDevotionalId ?? '',
-                      currentDay: viewingDay.toString(),
-                      ...(params.from ? { from: params.from } : {}),
-                      ...(params.readOnly ? { readOnly: params.readOnly } : {}),
-                    },
-                  });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
-                accessibilityHint="Opens day selector menu"
-                style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1.5'], paddingHorizontal: Spacing[1] }}
-              >
-                <Text
-                  numberOfLines={compactReaderHeader ? 1 : 2}
-                  adjustsFontSizeToFit={compactReaderHeader}
-                  minimumFontScale={0.75}
-                  style={{
-                    flexShrink: 1,
-                    fontFamily: FontFamily.uiMedium,
-                    fontSize: FontSize.base,
-                    color: colors.text,
-                    textAlign: 'center',
-                  }}
-                >
-                  Day {viewingDay} of {totalDays}
-                </Text>
-                <CaretDownIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
-              </TouchableOpacity>
+              {dayIndicator}
 
               {/* Right: Journal + Reading Settings */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(readerHeaderStacks ? { width: '100%' as const } : {}) }}>
                 {isAmbientAudioEnabled() ? <AmbientMusicEntry reserveCountdown={!compactReaderHeader} /> : null}
                 {/* Contents / Highlights / Notes for this reading */}
                 <TouchableOpacity activeOpacity={PressOpacity.default}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setShowOutlineSheet(true);
-                  }}
+                  onPress={openOutline}
                   accessibilityRole="button"
                   accessibilityLabel="Contents and highlights"
                   accessibilityHint="Jump to a section, a highlight, or your reflections for this reading"
@@ -2998,10 +3014,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
                 {/* Reading Settings (Aa) Button */}
                 <TouchableOpacity activeOpacity={PressOpacity.default}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setShowReadingSettings(true);
-                  }}
+                  onPress={openReadingSettings}
                   testID="devotional-reader-settings-button"
                   accessibilityRole="button"
                   accessibilityLabel="Reading settings"
@@ -3014,7 +3027,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 {/* Audio Player Button — hidden until TTS pipeline is production-ready */}
               </View>
             </View>
-
+              )}
             </View>
 
             {/* Scroll progress bar — animated thin line below header */}
@@ -3033,7 +3046,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               style={{ flex: 1 }}
               contentContainerStyle={{
                 paddingHorizontal: READER_PAGE_PADDING,
-                paddingTop: Spacing['10'],
+                // Beside the side rail the day label takes the header's place, above the title.
+                paddingTop: sideRail ? Spacing['16'] : Spacing['10'],
                 paddingBottom: KEYBOARD_CLEARANCE,
               }}
               showsVerticalScrollIndicator={false}
@@ -3054,6 +3068,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               }}
               scrollEventThrottle={16}
             >
+              {sideRail ? (
+                <View style={{ position: 'absolute', top: Spacing['3'], left: READER_PAGE_PADDING }}>{dayIndicator}</View>
+              ) : null}
               <View
                 ref={readingContentRef}
                 collapsable={false}
@@ -3424,6 +3441,32 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           </SafeAreaView>
         </Animated.View>
       </GestureDetector>
+
+      <SideRailTools>
+        <SideRailGroup quiet>
+          <SideRailButton
+            icon={<CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+            label="Go back"
+            onPress={handleReaderBack}
+          />
+        </SideRailGroup>
+        <SideRailGroup quiet>
+          <SideRailButton
+            icon={<BookOpenIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+            label="Contents and highlights"
+            hint="Jump to a section, a highlight, or your reflections for this reading"
+            onPress={openOutline}
+          />
+          <SideRailButton
+            icon={<TextAaIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+            label="Reading settings"
+            hint="Adjust font size and reading font"
+            testID="devotional-reader-settings-button"
+            onPress={openReadingSettings}
+          />
+          {isAmbientAudioEnabled() ? <AmbientMusicEntry placement="rail" /> : null}
+        </SideRailGroup>
+      </SideRailTools>
 
       {isReadingFocused && reflectionToolbar ? (
         <KeyboardStickyView

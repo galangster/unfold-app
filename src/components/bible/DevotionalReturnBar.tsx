@@ -13,6 +13,7 @@ import {
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 export function buildPracticeReturnNavigation(context: PracticeReturn): {
   pathname: string;
@@ -35,6 +36,7 @@ export function buildPracticeReturnNavigation(context: PracticeReturn): {
 export function DevotionalReturnBar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const { colors } = useTheme();
   const stored = useUnfoldStore((s) => s.scripturePracticeReturn);
   const devotionals = useUnfoldStore((s) => s.devotionals);
@@ -63,7 +65,7 @@ export function DevotionalReturnBar() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.overlay, { bottom: Math.max(insets.bottom, 8) + 56 + Spacing['2'] }]}
+      style={[styles.overlay, { bottom: Math.max(insets.bottom, 8) + tabBarContentHeight + Spacing['2'] }]}
     >
       <View
         testID="devotional-return-bar"

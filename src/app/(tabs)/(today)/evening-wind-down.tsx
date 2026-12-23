@@ -51,6 +51,7 @@ import {
   resolveEveningWindDownReadiness,
 } from '@/lib/evening-wind-down-state';
 import { localDayKey } from '@/lib/home-devotional-state';
+import { SideRailAmbient } from '@/components/SideRail';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -800,6 +801,7 @@ export default function EveningWindDownScreen() {
         surface="churned_sheet"
         context="churned"
       />
+      <SideRailAmbient />
     </View>
   );
 }

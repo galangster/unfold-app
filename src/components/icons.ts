@@ -72,6 +72,7 @@ export { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 export { LeafIcon } from 'phosphor-react-native/src/icons/Leaf';
 export { LightbulbIcon } from 'phosphor-react-native/src/icons/Lightbulb';
 export { List } from 'phosphor-react-native/src/icons/List';
+export { ListIcon } from 'phosphor-react-native/src/icons/List';
 export { ListBulletsIcon } from 'phosphor-react-native/src/icons/ListBullets';
 export { ListNumbersIcon } from 'phosphor-react-native/src/icons/ListNumbers';
 export { LockIcon } from 'phosphor-react-native/src/icons/Lock';

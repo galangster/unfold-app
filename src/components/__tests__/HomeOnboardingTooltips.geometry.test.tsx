@@ -99,6 +99,18 @@ describe('HomeOnboardingTooltips', () => {
     expect(hole.y + hole.height).toBeLessThanOrEqual(iconsBottom + 8);
   });
 
+  it('spotlights every tab after Today when the tabs stack in the side rail', () => {
+    const rail = { x: 384, y: 382, width: 68, height: 260 };
+    useUIState.setState({ tabBarRowRect: rail });
+    startTour(NO_RECTS);
+
+    const hole = screen.getByTestId('home-tooltip-spotlight').props;
+    expect(hole.y).toBeGreaterThan(rail.y + 26);
+    expect(hole.y).toBeLessThanOrEqual(rail.y + 52);
+    expect(hole.y + hole.height).toBeGreaterThanOrEqual(rail.y + rail.height);
+    expect(hole.x).toBeGreaterThanOrEqual(rail.x - 8);
+  });
+
   it('asks Today to bring an off-screen target into view before pointing at it', () => {
     const onRevealTarget = jest.fn();
     const belowTheTabBar = { x: 24, y: 900, width: 392, height: 150 };

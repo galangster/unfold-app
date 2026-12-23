@@ -77,6 +77,7 @@ import {
 } from '@/lib/premium-gating';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 // ── Message item ───────────────────────────────────────────────────────────
 
@@ -155,7 +156,6 @@ const MemoScriptureTapSheet = React.memo(ScriptureTapSheet);
 const MemoPremiumFeatureSheet = React.memo(PremiumFeatureSheet);
 
 // Height of the custom absolutely-positioned tab bar (content + padding)
-const TAB_BAR_CONTENT_HEIGHT = 56;
 const HEADER_COMPANION_SIZE = 64;
 const TOOLBAR_SIDE_SLOT_WIDTH = 88;
 
@@ -201,7 +201,7 @@ export default function CompanionScreen() {
   const listRef = useRef<any>(null);
 
   // Full tab bar height including safe area (home indicator)
-  const tabBarHeight = TAB_BAR_CONTENT_HEIGHT + insets.bottom;
+  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
 
   // Keep a fixed suggestion band so its appearance does not shift the list.
   const statusSlotHeight = computeCompanionStatusSlotHeight(fontScale);

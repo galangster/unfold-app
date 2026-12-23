@@ -61,6 +61,7 @@ import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBible
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Fixed } from '@/constants/colors';
 import { Input } from '@/components/ui/Input';
+import { SideRailAmbient } from '@/components/SideRail';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -503,6 +504,7 @@ export default function BibleHomeScreen() {
           </Animated.View>
         </TouchableOpacity>
       </Modal>
+      <SideRailAmbient />
     </SafeAreaView>
   );
 }

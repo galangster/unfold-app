@@ -44,12 +44,12 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Loop } from '@/constants/animations';
 import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const TAB_BAR_CONTENT_HEIGHT = 56;
 const SWIPE_DISMISS_THRESHOLD = 80;
 const DOT_SIZE = 8;
 const ICON_SIZE = 16;
@@ -143,7 +143,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
 
   // -- Bottom offset — tracks tab bar visibility --
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
-  const bottomWithTabBar = TAB_BAR_CONTENT_HEIGHT + insets.bottom + Spacing['2'];
+  const bottomWithTabBar = useTabBarContentHeight() + insets.bottom + Spacing['2'];
   const bottomWithoutTabBar = insets.bottom + Spacing['2'];
 
   const animatedBottom = useSharedValue(bottomWithTabBar);

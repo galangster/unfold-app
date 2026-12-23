@@ -175,6 +175,7 @@ import { SeriesCarousel } from '@/components/home/SeriesCarousel';
 import { CompactStreakRow } from '@/components/home/CompactStreakRow';
 import { stripOuterQuotes } from '@/lib/cn';
 import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
+import { SideRailAmbient } from '@/components/SideRail';
 
 function formatResumeRelativeTime(iso?: string): string {
   if (!iso) return 'Saved just now';
@@ -2187,6 +2188,7 @@ export default function HomeScreen() {
           onFinish={finishTooltips}
         />
       )}
+      {devotionalState.type !== 'preparing' ? <SideRailAmbient /> : null}
     </View>
   );
 }

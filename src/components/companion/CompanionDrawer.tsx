@@ -59,10 +59,10 @@ import {
 import { SpringConfig, Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Shadow } from '@/constants/shadows';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
-const TAB_BAR_CONTENT_HEIGHT = 56;
 export const DRAWER_WIDTH = 320;
 
 const SPRING_CONFIG = SpringConfig.standard; // Critically damped — no bounce
@@ -413,6 +413,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 }: CompanionDrawerProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const reducedMotion = useReducedMotion();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
@@ -776,7 +777,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             width: drawerWidth,
             backgroundColor: colors.background,
             paddingTop: insets.top,
-            bottom: Math.max(keyboardInset, TAB_BAR_CONTENT_HEIGHT + insets.bottom),
+            bottom: Math.max(keyboardInset, tabBarContentHeight + insets.bottom),
           },
           drawerStyle,
         ]}
