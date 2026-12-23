@@ -426,7 +426,7 @@ function SheetTimerPanel({
         </View>
       ) : timerStatus === 'ended' ? null : (
         <AmbientText style={[styles.timerIdle, { color: colors.textMuted }]}>
-          No timer is running.
+          Music stops when the timer ends.
         </AmbientText>
       )}
       <View accessibilityRole="radiogroup" accessibilityLabel="Timer length">
@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
   silence: {
     marginTop: Spacing[2],
   },
-  timerIdle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  timerIdle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22], marginBottom: Spacing[3] },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
   timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
   primary: { marginTop: Spacing[5] },
