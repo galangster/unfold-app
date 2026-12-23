@@ -12,7 +12,6 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -534,7 +533,7 @@ function EmptyState({
     }
 
     iconPulse.value = withRepeat(
-      withTiming(1.1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1.1, { duration: Loop.drift, easing: Ease.loop }),
       -1,
       true
     );

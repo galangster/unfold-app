@@ -3,7 +3,6 @@ import { View, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-n
 import { AppText as Text } from '@/components/ui/AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   clamp,
   interpolate,
   useAnimatedStyle,
@@ -13,14 +12,14 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Duration } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 
 const ACTION_WIDTH = 72;
-const TIMING_CONFIG = { duration: Duration.normal, easing: Easing.out(Easing.cubic) };
+const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
 
 interface SwipeToDeleteRowProps {
   children: ReactNode;

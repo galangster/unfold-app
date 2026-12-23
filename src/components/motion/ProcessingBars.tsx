@@ -45,7 +45,7 @@ function ProcessingBar({
     opacity.value = withDelay(
       delay,
       withRepeat(
-        withTiming(1, { duration: PROCESSING_BAR_CYCLE_MS / 2, easing: Ease.inOut }),
+        withTiming(1, { duration: PROCESSING_BAR_CYCLE_MS / 2, easing: Ease.loop }),
         -1,
         true,
       ),

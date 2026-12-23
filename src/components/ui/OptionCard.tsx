@@ -5,11 +5,12 @@
  */
 
 import React, { useCallback } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { PressScale } from './PressScale';
 import { PressOpacity, Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from './utils';
@@ -35,8 +36,8 @@ export function OptionCard({ label, description, example, selected, onPress }: O
   }, [onPress]);
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.none}
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
@@ -68,7 +69,7 @@ export function OptionCard({ label, description, example, selected, onPress }: O
       >
         {selected && <View style={[styles.dot, { backgroundColor: colors.background }]} />}
       </View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

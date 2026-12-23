@@ -23,7 +23,6 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -105,7 +104,7 @@ const JOURNAL_SWIPE_VELOCITY = 520;
 const JOURNAL_SWIPE_MAX_TRANSLATE = 24;
 const JOURNAL_SWIPE_RESET_CONFIG = {
   duration: Duration.instant,
-  easing: Easing.out(Easing.cubic),
+  easing: Ease.out,
 };
 const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
 
@@ -140,7 +139,7 @@ function SegmentedControl({ activeSegment, onSegmentChange, fontScale }: Segment
         ? activeIndex * segmentWidth
         : withTiming(activeIndex * segmentWidth, {
             duration: Duration.normal,
-            easing: Easing.out(Easing.cubic),
+            easing: Ease.out,
           });
       prevIndex.current = activeIndex;
     }

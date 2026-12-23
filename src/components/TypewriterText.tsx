@@ -9,14 +9,13 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
-  Easing,
   cancelAnimation,
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Duration, Spring, Loop, Narrative } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
 
@@ -90,11 +89,11 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
     // Fade + rise
     opacity.value = withTiming(1, {
       duration: Duration.instant,
-      easing: Easing.out(Easing.cubic),
+      easing: Ease.out,
     });
     translateY.value = withTiming(0, {
       duration: Duration.fast,
-      easing: Easing.out(Easing.cubic),
+      easing: Ease.out,
     });
 
     // Scale spring
@@ -103,7 +102,7 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
     // Golden glow → normal text color
     colorProgress.value = withDelay(
       COLOR_FADE_DELAY_MS,
-      withTiming(1, { duration: COLOR_FADE_MS, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: COLOR_FADE_MS, easing: Ease.out }),
     );
 
     // Shimmer — gentle brightness pulse after appearing
@@ -112,8 +111,8 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
         800,
         withRepeat(
           withSequence(
-            withTiming(0.6, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
-            withTiming(1, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+            withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),
+            withTiming(1, { duration: Loop.breath, easing: Ease.loop }),
           ),
           -1,
           false,

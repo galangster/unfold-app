@@ -55,7 +55,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    Easing: { out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
     interpolate: () => 0,
     runOnJS: (fn: unknown) => fn,
     useAnimatedStyle: (factory: () => unknown) => factory(),

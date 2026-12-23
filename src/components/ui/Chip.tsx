@@ -11,7 +11,6 @@
 
 import React, { useCallback } from 'react';
 import {
-  TouchableOpacity,
   TouchableOpacityProps,
   View,
   StyleSheet,
@@ -22,6 +21,7 @@ import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { PressScale } from './PressScale';
 import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 
@@ -193,7 +193,7 @@ export function Chip({
   // --- Render --------------------------------------------------------------
 
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       disabled={disabled}
       onPress={handlePress}
@@ -277,7 +277,7 @@ export function Chip({
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

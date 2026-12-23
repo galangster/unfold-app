@@ -29,7 +29,6 @@ import Animated, {
   withRepeat,
   withSequence,
   withDelay,
-  Easing,
   FadeIn,
   FadeOut,
   useReducedMotion,
@@ -43,7 +42,7 @@ import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Loop, Narrative, beat } from '@/constants/animations';
+import { beat, Delay, Duration, Ease, Loop, Narrative } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -198,8 +197,8 @@ function PulsingText({ text, style }: { text: string; style: any }) {
     }
     opacity.value = withRepeat(
       withSequence(
-        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Ease.loop }),
+        withTiming(1, { duration: Loop.drift, easing: Ease.loop }),
       ),
       -1,
       false,
@@ -602,7 +601,7 @@ function ProgressIndicator({
   const width = useSharedValue(progress);
 
   useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Easing.out(Easing.ease) });
+    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Ease.out });
   }, [progress, reducedMotion, width]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -897,10 +896,10 @@ function OnboardingFlow() {
       // Screen 3: wait a beat, then gently wake particles and drift upward
       // Delay prevents the visual "jump" at transition
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Ease.out });
       }, 600);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Ease.out });
       }, 1200);
     } else if (currentStepId === 'hook') {
       // Reset everything for Screen 1
@@ -908,19 +907,19 @@ function OnboardingFlow() {
       chaosDrift.value = 0;
     } else if (currentStepId === 'shockStat') {
       // Shock stat: particles slow to near-still immediately, drift stops
-      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Ease.out });
+      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Ease.out });
       // When 11% reveals (~3000ms), freeze particles completely
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
+        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Ease.out });
       }, 3000);
     } else if (currentStepId === 'growthGraph') {
       // Screen 10: hope arriving — particles begin slow warm drift upward
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Ease.out });
       }, 800);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Ease.out });
       }, 1500);
     }
   }, [currentStepId]);
@@ -1154,17 +1153,17 @@ function OnboardingFlow() {
     }
 
     ripple1.value = withRepeat(
-      withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }),
+      withTiming(1, { duration: Loop.drift, easing: Ease.out }),
       -1,
       false
     );
     ripple2.value = withDelay(
       550,
-      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
     ripple3.value = withDelay(
       1100,
-      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
   }, [isLoadingAdaptive, reducedMotion, ripple1, ripple2, ripple3]);
 
@@ -1869,8 +1868,8 @@ function OnboardingFlow() {
       });
 
       // Reset particle + animation state when navigating back
-      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Ease.out });
+      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Ease.out });
       setShowStillWord(false);
       setScreenReady(false);
 
@@ -2086,11 +2085,11 @@ function OnboardingFlow() {
                 lastWordPause={800}
                 onLastWordStart={() => {
                   // Pause starts — slow particles down as tension builds
-                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
+                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Ease.out });
                   // Freeze + haptic when "still." actually appears (after the pause + a beat)
                   setTimeout(() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Ease.out });
                   }, 1800); // well after lastWordPause so "still." is fully visible when freeze hits
                 }}
                 onComplete={() => {

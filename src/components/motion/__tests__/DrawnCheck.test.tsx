@@ -17,7 +17,7 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedProps: (factory: () => unknown) => factory(),
     withTiming: (value: number) => mockTiming(value),
     cancelAnimation: jest.fn(),
-    Easing: { cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
+    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
   };
 });
 jest.mock('react-native-svg', () => {

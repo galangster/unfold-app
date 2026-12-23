@@ -110,7 +110,7 @@ jest.mock('react-native-reanimated', () => {
     },
     FadeIn: { duration: () => ({ easing: () => ({ delay: () => ({}) }) }) },
     FadeInDown: { duration: () => ({ delay: () => ({ easing: () => ({}) }) }) },
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       out: () => 'out',
       in: () => 'in',

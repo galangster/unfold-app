@@ -30,7 +30,7 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: (value: number) => value,
   withDelay: (_delay: number, value: number) => value,
   withSpring: (value: number) => value,
-  Easing: { out: (value: unknown) => value, in: (value: unknown) => value, inOut: (value: unknown) => value, cubic: 'cubic' },
+  Easing: { bezier: () => (value: number) => value, out: (value: unknown) => value, in: (value: unknown) => value, inOut: (value: unknown) => value, cubic: 'cubic' },
 }));
 
 it('presents explicit next steps and accepts only one navigation per celebration', () => {

@@ -29,7 +29,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View, Text: RNText, createAnimatedComponent: (c: unknown) => c },
     FadeIn: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
+    Easing: { bezier: () => (value: number) => value, out: () => 0, in: () => 0, inOut: () => 0, linear: 0, cubic: 0, quad: 0 },
     useReducedMotion: () => true,
     useSharedValue: (initial: unknown) => ({ value: initial }),
     useAnimatedStyle: () => ({}),

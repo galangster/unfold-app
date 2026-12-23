@@ -1,0 +1,43 @@
+/**
+ * Unfold Design System — press feedback
+ * A touchable that gives slightly under the finger. It answers on touch down,
+ * not on release, and returns if the finger drags away.
+ *
+ * Under reduced motion only the opacity changes.
+ */
+
+import React from 'react';
+import { StyleProp, TouchableOpacity, TouchableOpacityProps, ViewStyle } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { Duration, Ease, PRESS_SCALE } from '@/constants/animations';
+
+const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+
+export function PressScale({ onPressIn, onPressOut, style, ...rest }: TouchableOpacityProps) {
+  const reducedMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <AnimatedTouchable
+      {...rest}
+      onPressIn={(event) => {
+        if (!reducedMotion) {
+          scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
+        }
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        scale.value = reducedMotion ? 1 : withTiming(1, { duration: Duration.fast, easing: Ease.out });
+        onPressOut?.(event);
+      }}
+      style={[style as StyleProp<ViewStyle>, pressStyle]}
+    />
+  );
+}
