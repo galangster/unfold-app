@@ -14,6 +14,8 @@ const profile = {
   name: 'Sam',
 };
 
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View }, FadeIn: { duration: () => ({ easing: () => undefined }) }, useReducedMotion: () => true }));
+jest.mock('@/constants/animations', () => ({ Duration: {}, Ease: {} }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },

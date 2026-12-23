@@ -29,6 +29,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { loadAllReadingFonts, loadReadingFont } from '@/lib/reading-fonts-loader';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from '@/components/reader/TextSizeStepper';
+import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import {
   settingsPreferenceEquivalentColumnWidth,
@@ -50,6 +51,8 @@ const SETTINGS_CHIP_MAX_SCALE = 1.2;
 
 interface AppearanceSectionProps {
   onPremiumFeature: (feature: 'theme' | 'font') => void;
+  /** Further rows for the same card. */
+  children?: ReactNode;
 }
 
 function PreferenceChipRow({
@@ -108,7 +111,7 @@ function PreferenceChipRow({
   );
 }
 
-export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) {
+export function AppearanceSection({ onPremiumFeature, children }: AppearanceSectionProps) {
   const { colors, isDark } = useTheme();
   const { fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -224,11 +227,11 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               padding: Spacing['4'],
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
-              <PaletteIcon size={IconSize.lg} color={colors.text} weight="light" />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['3.5'] }}>
+              <SettingsIcon icon={PaletteIcon} />
               <Text
                 style={{
-                  fontFamily: FontFamily.uiMedium,
+                  fontFamily: FontFamily.ui,
                   fontSize: FontSize.subhead,
                   color: colors.text,
                 }}
@@ -240,7 +243,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               )}
             </View>
             <CaretDownIcon
-              size={IconSize.lg}
+              size={IconSize.md}
               color={colors.textMuted}
               weight="light"
               style={{
@@ -333,18 +336,18 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: Spacing['2.5'],
+                gap: Spacing['3.5'],
                 flexShrink: 1,
                 minWidth: 0,
                 maxWidth: '100%',
               }}
             >
               <View style={{ flexShrink: 0 }}>
-                <TextAaIcon size={IconSize.lg} color={colors.text} weight="light" />
+                <SettingsIcon icon={TextAaIcon} />
               </View>
               <Text
                 style={{
-                  fontFamily: FontFamily.uiMedium,
+                  fontFamily: FontFamily.ui,
                   fontSize: FontSize.subhead,
                   color: colors.text,
                   flexShrink: 1,
@@ -358,7 +361,9 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'flex-end',
+                justifyContent: stackPreferenceRows ? 'space-between' : 'flex-end',
+                // Lined up with the label, past the icon.
+                marginLeft: stackPreferenceRows ? 36 + Spacing['3.5'] : 0,
                 gap: Spacing['2'],
                 flexGrow: 1,
                 flexShrink: 1,
@@ -379,7 +384,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               </Text>
               <View style={{ flexShrink: 0 }}>
                 <CaretDownIcon
-                  size={IconSize.lg}
+                  size={IconSize.md}
                   color={colors.textMuted}
                   weight="light"
                   style={{
@@ -457,7 +462,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
         <PreferenceChipRow
           label="Text size"
           stack={stackPreferenceRows}
-          bordered={false}
+          bordered={Boolean(children)}
           borderColor={colors.border}
           labelColor={colors.text}
         >
@@ -470,6 +475,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
             }}
           />
         </PreferenceChipRow>
+        {children}
       </View>
     </>
   );

@@ -26,8 +26,9 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // single-owner hook reacts to those changes through its fingerprint watcher.
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { CaretRightIcon } from '@/components/icons';
+import { BellIcon, CaretRightIcon, ClockIcon, MoonIcon, SunIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
+import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Radius } from '@/constants/radius';
 
@@ -55,7 +56,8 @@ function ReminderSwitch({ label, value, onChange }: { label: string; value: bool
 }
 
 /** Name and time open the schedule; the switch beside them turns it on or off. Without premium the whole row opens the plans. */
-function ScheduleRow({ label, time, granted, enabled, onOpen, onToggle }: {
+function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: {
+  icon: typeof CaretRightIcon;
   label: string;
   time: string;
   granted: boolean;
@@ -75,6 +77,7 @@ function ScheduleRow({ label, time, granted, enabled, onOpen, onToggle }: {
         containerStyle={{ flex: 1 }}
         style={styles.open}
       >
+        <SettingsIcon icon={icon} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
           <View style={styles.time}>
@@ -226,6 +229,7 @@ export function RemindersSection() {
 
       <View style={getSettingsCardStyle(colors)}>
         <View style={styles.row}>
+          <SettingsIcon icon={BellIcon} />
           <Text style={[styles.label, { flex: 1, color: colors.text }]}>Daily reminders</Text>
           <ReminderSwitch label="Daily reminders" value={notificationsEnabled} onChange={handleToggleNotifications} />
         </View>
@@ -238,7 +242,8 @@ export function RemindersSection() {
             accessibilityValue={{ text: formatReminderTime(user?.reminderTime ?? '8:00 AM') }}
             style={[styles.row, styles.divided, { borderTopColor: colors.border }]}
           >
-            <Text style={[styles.label, { color: colors.text }]}>Reminder time</Text>
+            <SettingsIcon icon={ClockIcon} />
+            <Text style={[styles.label, { flex: 1, color: colors.text }]}>Reminder time</Text>
             <Text style={[styles.value, { color: colors.textMuted }]}>
               {formatReminderTime(user?.reminderTime ?? '8:00 AM')}
             </Text>
@@ -246,6 +251,7 @@ export function RemindersSection() {
         )}
 
         <ScheduleRow
+          icon={SunIcon}
           label="Midday check-in"
           time={formatReminderTime(middayCheckInTime)}
           granted={checkInGranted}
@@ -254,6 +260,7 @@ export function RemindersSection() {
           onToggle={handleToggleMiddayCheckIn}
         />
         <ScheduleRow
+          icon={MoonIcon}
           label="Evening wind-down"
           time={formatReminderTime(eveningWindDownTime)}
           granted={checkInGranted}
@@ -351,15 +358,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    columnGap: Spacing['3'],
-    minHeight: 56,
+    columnGap: Spacing['3.5'],
+    minHeight: 68,
     paddingVertical: Spacing['2'],
     paddingHorizontal: Spacing['4'],
   },
   divided: { borderTopWidth: 1 },
-  open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3'], minHeight: 44 },
+  open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3.5'], minHeight: 44 },
   time: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['1'], marginTop: Spacing['0.5'] },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flexShrink: 1 },
-  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
+  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   value: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
 });

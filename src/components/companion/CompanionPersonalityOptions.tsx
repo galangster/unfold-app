@@ -15,7 +15,8 @@ import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/comp
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { Radius } from '@/constants/radius';
 
-export function CompanionPersonalityOptions() {
+/** `bare` leaves out the card, for a list that already sits in one. */
+export function CompanionPersonalityOptions({ bare = false }: { bare?: boolean }) {
   const { colors } = useTheme();
   const user = useUnfoldStore((state) => state.user);
   const updateUser = useUnfoldStore((state) => state.updateUser);
@@ -23,7 +24,7 @@ export function CompanionPersonalityOptions() {
   const selected = resolveCompanionPersonality(stored);
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Companion personality" style={getSettingsCardStyle(colors)}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Companion personality" style={bare ? undefined : getSettingsCardStyle(colors)}>
       {COMPANION_PERSONALITIES.map((option, index) => (
         <TouchableOpacity
           key={option.value}

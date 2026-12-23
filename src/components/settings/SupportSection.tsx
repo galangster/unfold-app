@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { View, Alert, Linking, Platform, ActivityIndicator, Share } from 'react-native';
+import { View, Alert, Linking, Platform, Share } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
@@ -7,11 +7,9 @@ import * as Haptics from 'expo-haptics';
 import {
   ChatDotsIcon,
   StarIcon,
+  WarningCircleIcon,
   CopyIcon,
   FingerprintIcon,
-  LockIcon,
-  BookIcon,
-  CaretRightIcon,
   ShareNetworkIcon,
 } from '@/components/icons';
 import * as Sharing from 'expo-sharing';
@@ -31,7 +29,7 @@ import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { SettingsRow } from './SettingsRow';
+import { SettingsIcon, SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Fixed } from '@/constants/colors';
 
@@ -215,24 +213,16 @@ export function SupportSection() {
             borderBottomColor: colors.border,
           }}
         >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <FingerprintIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
+          <SettingsIcon icon={FingerprintIcon} />
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[20], color: colors.text }}>
               Support ID
             </Text>
             <Text
-              numberOfLines={1}
-              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
+              numberOfLines={supportId ? 1 : undefined}
+              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
             >
-              {supportId ? shortenSupportId(supportId) : 'For help with your account'}
+              {supportId ? shortenSupportId(supportId) : 'For account help'}
             </Text>
           </View>
           <TouchableOpacity
@@ -287,50 +277,15 @@ export function SupportSection() {
           )}
         </View>
 
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={handleReportBug}
-          disabled={isExportingData}
+        <SettingsRow
+          icon={WarningCircleIcon}
+          label="Report a bug"
+          detail={isExportingData ? 'Sending your report' : 'Tell us what went wrong'}
+          busy={isExportingData}
           testID="report-a-bug"
-          accessibilityRole="button"
-          accessibilityLabel="Report a bug"
-          accessibilityState={{ disabled: isExportingData }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            opacity: isExportingData ? 0.6 : 1,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            {isExportingData ? (
-              <ActivityIndicator size="small" color={colors.accent} />
-            ) : (
-              <ChatDotsIcon size={IconSize.lg} color={colors.text} weight="light" />
-            )}
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              {isExportingData ? 'Sending report...' : 'Report a bug'}
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              {isExportingData ? 'Please wait...' : 'Send diagnostics report'}
-            </Text>
-          </View>
-          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-        </TouchableOpacity>
-
-        <SettingsRow icon={StarIcon} label="Rate Unfold" detail="Leave a review" opensLink onPress={handleRateApp} />
-        <SettingsRow icon={LockIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
-        <SettingsRow icon={BookIcon} label="Terms of Use" opensLink last onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
+          onPress={() => { void handleReportBug(); }}
+        />
+        <SettingsRow icon={StarIcon} label="Rate Unfold" detail="Leave a review" opensLink last onPress={handleRateApp} />
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
     </>

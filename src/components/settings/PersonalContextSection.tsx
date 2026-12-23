@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -20,6 +20,7 @@ import {
   savePersonalContextDraft,
   type PersonalContextDraft,
 } from '@/lib/support-clarity';
+import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -30,7 +31,8 @@ function previewAboutMe(aboutMe: string): string {
   return trimmed.length > 90 ? `${trimmed.slice(0, 87).trimEnd()}…` : trimmed;
 }
 
-export function PersonalContextSection() {
+/** `children` are further rows for the same card. */
+export function PersonalContextSection({ children }: { children?: ReactNode }) {
   const { colors } = useTheme();
   const user = useUnfoldStore((s) => s.user);
   const storeCompanionName = useUnfoldStore((s) => s.companionName);
@@ -81,7 +83,7 @@ export function PersonalContextSection() {
 
   return (
     <>
-      <SettingsSectionHeader label="What you shared" />
+      <SettingsSectionHeader label="Your readings" />
 
       <Text
         style={{
@@ -116,22 +118,11 @@ export function PersonalContextSection() {
             flexDirection: 'row',
             alignItems: 'center',
             padding: Spacing['4'],
-            borderBottomWidth: expanded ? 1 : 0,
+            borderBottomWidth: expanded || children ? 1 : 0,
             borderBottomColor: colors.border,
           }}
         >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <PencilSimpleIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
+          <SettingsIcon icon={PencilSimpleIcon} />
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
             <Text
               style={{
@@ -142,7 +133,7 @@ export function PersonalContextSection() {
                 flexShrink: 1,
               }}
             >
-              Your words
+              What you shared
             </Text>
             <Text
               style={{
@@ -173,7 +164,7 @@ export function PersonalContextSection() {
             ) : null}
           </View>
           <CaretDownIcon
-            size={IconSize.xl}
+            size={IconSize.md}
             color={colors.textMuted}
             weight="light"
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
@@ -181,7 +172,7 @@ export function PersonalContextSection() {
         </TouchableOpacity>
 
         {expanded ? (
-          <View style={{ padding: Spacing['4'], gap: Spacing['4'] }}>
+          <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? 1 : 0, borderBottomColor: colors.border }}>
             <View>
               <Text
                 style={{
@@ -275,6 +266,7 @@ export function PersonalContextSection() {
             </View>
           </View>
         ) : null}
+        {children}
       </View>
     </>
   );
