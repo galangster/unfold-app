@@ -22,6 +22,7 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   FadeIn,
@@ -57,6 +58,7 @@ interface BibleNoteSheetProps {
 export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNoteSheetProps) {
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
+  const placement = useSheetPlacement();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState('');
   // Keep last non-null highlight so the slide-out animation still has content.
@@ -177,6 +179,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               testID="bible-note-sheet"
               style={[
                 styles.sheet,
+                { marginLeft: placement.left, width: placement.width },
                 { backgroundColor: colors.backgroundElevated },
                 sheetMotionStyle,
               ]}
@@ -266,7 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   dismissArea: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],

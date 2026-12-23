@@ -480,7 +480,7 @@ const sheetStyles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   dismissArea: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],

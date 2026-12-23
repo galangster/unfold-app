@@ -15,6 +15,7 @@ import type { AudioStatus } from 'expo-audio/build/Audio.types';
 import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -85,6 +86,7 @@ export function FeatureAnnouncement({
   const insets = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
+  const placement = useSheetPlacement();
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<PreviewStatus>('idle');
@@ -298,6 +300,7 @@ export function FeatureAnnouncement({
           accessibilityViewIsModal
           style={[
             styles.sheet,
+            { marginLeft: placement.left, width: placement.width },
             {
               backgroundColor: colors.backgroundElevated,
               paddingBottom: Math.max(insets.bottom, 20),

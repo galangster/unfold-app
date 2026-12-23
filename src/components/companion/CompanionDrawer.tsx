@@ -777,7 +777,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             width: drawerWidth,
             backgroundColor: colors.background,
             paddingTop: insets.top,
-            bottom: Math.max(keyboardInset, tabBarContentHeight + insets.bottom),
+            // The panel stops at the bottom tab bar. Beside the side rail it runs to the window's edge.
+            bottom: Math.max(keyboardInset, tabBarContentHeight > 0 ? tabBarContentHeight + insets.bottom : 0),
+            paddingBottom: tabBarContentHeight > 0 || keyboardInset > 0 ? 0 : insets.bottom,
           },
           drawerStyle,
         ]}

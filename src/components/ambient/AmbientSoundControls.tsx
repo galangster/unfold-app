@@ -40,6 +40,7 @@ import {
   SpeakerHighIcon,
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -479,8 +480,9 @@ export function AmbientSoundSheet({
   returnFocusRef?: React.RefObject<View | null>;
 }) {
   const { colors } = useTheme();
-  const { height, fontScale, width } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const placement = useSheetPlacement();
   const reducedMotion = useReducedMotion();
   const translateY = useSharedValue(height);
   const animationGeneration = useRef(0);
@@ -612,8 +614,7 @@ export function AmbientSoundSheet({
         style={{
           position: 'absolute',
           bottom: 0,
-          left: Math.max(0, (width - 560) / 2),
-          right: Math.max(0, (width - 560) / 2),
+          ...placement,
           height: sheetHeight,
           backgroundColor: colors.backgroundElevated,
           borderTopLeftRadius: Radius['2xl'],
