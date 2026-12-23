@@ -1,13 +1,13 @@
 import { SoundEffectsSection } from './SoundEffectsSection';
 import { useCallback, useState } from 'react';
-import { View, Alert, ActivityIndicator, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Alert, ActivityIndicator, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import * as Haptics from 'expo-haptics';
-import { TrashIcon } from '@/components/icons';
+import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -20,6 +20,8 @@ import { SupportSection } from '@/components/settings/SupportSection';
 import { QaToolsSection } from '@/components/settings/QaToolsSection';
 import { PersonalContextSection } from '@/components/settings/PersonalContextSection';
 import { CompanionPersonalitySection } from '@/components/settings/CompanionPersonalitySection';
+import { SettingsRow } from '@/components/settings/SettingsRow';
+import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Server data not confirmed deleted';
@@ -36,11 +38,15 @@ interface ProfileSettingsSectionsProps {
 /**
  * Shared settings body used by Profile and the compatibility settings route.
  * Owns reset, premium-sheet, and section composition so those are not copied.
+ * What shapes the reading comes first; help, legal and data come last.
  */
 export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSectionsProps) {
   const router = useRouter();
   const { colors } = useTheme();
   const [premiumFeature, setPremiumFeature] = useState<'voice' | 'theme' | 'font' | 'general' | null>(null);
+  const isPremium = usePremiumAccessPolicy() === 'granted';
+  const canGift = Platform.OS === 'ios';
+  const showPremium = isPremium || canGift;
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const handleResetData = useCallback(async () => {
@@ -93,33 +99,16 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <PersonalContextSection />
       </View>
 
-      <View style={styles.sectionBlock}>
-        <SupportSection />
-      </View>
-
-      {Platform.OS === 'ios' && <View style={styles.sectionBlock}>
-        <SettingsSectionHeader label="Premium" />
-        <View style={getSettingsCardStyle(colors)}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={() => router.push('/(tabs)/(you)/gifts')}
-            accessibilityRole="button"
-            accessibilityLabel="Gift a year of Unfold or claim a gift"
-            style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing['4'] }}
-          >
-            <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>
-              Gift a year of Unfold
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>}
-
       <View style={styles.sectionBlock} onLayout={onSectionLayout?.('reminders')}>
         <RemindersSection />
       </View>
 
       <View style={styles.sectionBlock} onLayout={onSectionLayout?.('companion')}>
         <CompanionPersonalitySection />
+      </View>
+
+      <View style={styles.sectionBlock}>
+        <WritingStyleSection />
       </View>
 
       <View style={styles.sectionBlock} onLayout={onSectionLayout?.('appearance')}>
@@ -130,8 +119,34 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <SoundEffectsSection />
       </View>
 
+      {showPremium && (
+        <View style={styles.sectionBlock}>
+          <SettingsSectionHeader label="Premium" />
+          <View style={getSettingsCardStyle(colors)}>
+            {isPremium && (
+              <SettingsRow
+                icon={CreditCardIcon}
+                label="Manage subscription"
+                opensLink
+                last={!canGift}
+                onPress={() => { void Linking.openURL('https://apps.apple.com/account/subscriptions'); }}
+              />
+            )}
+            {canGift && (
+              <SettingsRow
+                icon={GiftIcon}
+                label="Gift a year of Unfold"
+                detail="Give one, or claim one you were sent"
+                last
+                onPress={() => router.push('/(tabs)/(you)/gifts')}
+              />
+            )}
+          </View>
+        </View>
+      )}
+
       <View style={styles.sectionBlock}>
-        <WritingStyleSection />
+        <SupportSection />
       </View>
 
       <View style={styles.sectionBlock}>

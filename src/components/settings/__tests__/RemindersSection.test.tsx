@@ -138,19 +138,19 @@ describe('G11 RemindersSection toggle', () => {
 
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
 
-    let tree: { root: { findAll: (fn: (n: { props?: { accessibilityLabel?: string; onPress?: () => void } }) => boolean) => { props: { onPress: () => void } }[] }; unmount: () => void };
+    let tree: { root: { findAll: (fn: (n: { props?: { accessibilityLabel?: string; onValueChange?: (next: boolean) => void } }) => boolean) => { props: { onValueChange: (next: boolean) => void } }[] }; unmount: () => void };
     await act(async () => {
       tree = renderer.create(<RemindersSection />);
       await Promise.resolve();
     });
 
     const toggle = tree!.root.findAll(
-      (n) => n.props?.accessibilityLabel === 'Daily reminders' && typeof n.props?.onPress === 'function',
+      (n) => n.props?.accessibilityLabel === 'Daily reminders' && typeof n.props?.onValueChange === 'function',
     )[0];
     if (!toggle) throw new Error('Daily reminders toggle not found');
 
     await act(async () => {
-      await toggle.props.onPress();
+      await toggle.props.onValueChange(true);
     });
 
     expect(mockCommitDailyReminderSetting).toHaveBeenCalled();
@@ -161,18 +161,17 @@ describe('G11 RemindersSection toggle', () => {
 
 describe('RemindersSection with VoiceOver', () => {
   // A switch inside an element that VoiceOver reads as one piece can't be reached.
-  it.each(['Midday check-in', 'Evening wind-down'])('keeps the %s switch reachable', async (label) => {
+  it.each(['Midday check-in', 'Evening wind-down'])('keeps the %s switch beside the row, not inside it', async (label) => {
     let tree: any;
     await act(async () => {
       tree = renderer.create(<RemindersSection />);
     });
-    let node = tree.root.findAll((n: any) => n.props.accessibilityRole === 'switch' && n.props.accessibilityLabel === label)[0];
+    let node = tree.root.findAll((n: any) => n.props.accessibilityLabel === label && typeof n.props.onValueChange === 'function')[0];
     expect(node).toBeTruthy();
-    node = node.parent;
-    while (node) {
-      if (node.props.onPress && node.props.accessibilityRole === 'button') expect(node.props.accessible).toBe(false);
-      node = node.parent;
-    }
+    for (node = node.parent; node; node = node.parent) expect(node.props.onPress).toBeUndefined();
+
+    const row = tree.root.findAll((n: any) => n.props.onPress && String(n.props.accessibilityLabel).startsWith(`${label}, `))[0];
+    expect(row.props.accessibilityHint).toBe('Opens the schedule');
     await act(async () => tree.unmount());
   });
 });

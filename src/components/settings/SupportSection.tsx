@@ -5,7 +5,6 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
-  CreditCardIcon,
   ChatDotsIcon,
   StarIcon,
   CopyIcon,
@@ -26,13 +25,13 @@ import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
 import { analyzeNetworkError } from '@/lib/network-error-handler';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Fixed } from '@/constants/colors';
 
@@ -43,7 +42,6 @@ function shortenSupportId(id: string): string {
 
 export function SupportSection() {
   const { colors, isDark } = useTheme();
-  const isPremium = usePremiumAccessPolicy() === 'granted';
   const reducedMotion = useReducedMotion();
   const { copied: supportIdCopied, copy: copySupportId } = useCopyConfirmation();
   // The ID can verify, fail, or reset while Settings is open. The row reads it again each time.
@@ -205,28 +203,8 @@ export function SupportSection() {
       <SettingsSectionHeader label="Support" />
 
       <View style={getSettingsCardStyle(colors)}>
-        {[
-          { label: 'Share feedback', detail: 'Help shape what comes next', icon: ChatDotsIcon, onPress: () => setShowFeedback(true) },
-          { label: 'Share Unfold', detail: 'Invite someone to read with you', icon: ShareNetworkIcon, onPress: () => { void handleShareApp(); } },
-        ].map(({ label, detail, icon: Icon, onPress }) => (
-          <TouchableOpacity
-            key={label}
-            activeOpacity={PressOpacity.default}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], borderBottomWidth: 1, borderBottomColor: colors.border }}
-          >
-            <View style={{ width: 36, height: 36, borderRadius: Radius.chip, backgroundColor: colors.buttonBackground, justifyContent: 'center', alignItems: 'center' }}>
-              <Icon size={IconSize.lg} color={colors.text} weight="light" />
-            </View>
-            <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{detail}</Text>
-            </View>
-            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        ))}
+        <SettingsRow icon={ChatDotsIcon} label="Share feedback" detail="Help shape what comes next" onPress={() => setShowFeedback(true)} />
+        <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" detail="Invite someone to read with you" onPress={() => { void handleShareApp(); }} />
         <View
           testID="support-id-row"
           style={{
@@ -350,125 +328,9 @@ export function SupportSection() {
           <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </TouchableOpacity>
 
-        {isPremium && (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}
-            accessibilityRole="link"
-            accessibilityLabel="Manage subscription"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              padding: Spacing['4'],
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <View
-              style={{
-                width: 36, height: 36, borderRadius: Radius.chip,
-                backgroundColor: colors.buttonBackground,
-                justifyContent: 'center', alignItems: 'center',
-              }}
-            >
-              <CreditCardIcon size={IconSize.lg} color={colors.text} weight="light" />
-            </View>
-            <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-                Manage subscription
-              </Text>
-            </View>
-            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        )}
-
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={handleRateApp}
-          accessibilityRole="link"
-          accessibilityLabel="Rate Unfold"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <StarIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Rate Unfold
-            </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-              Leave a review
-            </Text>
-          </View>
-          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-        </TouchableOpacity>
-
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
-          accessibilityRole="link"
-          accessibilityLabel="Privacy Policy"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <LockIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Privacy Policy
-            </Text>
-          </View>
-          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-        </TouchableOpacity>
-
-        <TouchableOpacity activeOpacity={PressOpacity.default}
-          onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
-          accessibilityRole="link"
-          accessibilityLabel="Terms of Use"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: Spacing['4'],
-          }}
-        >
-          <View
-            style={{
-              width: 36, height: 36, borderRadius: Radius.chip,
-              backgroundColor: colors.buttonBackground,
-              justifyContent: 'center', alignItems: 'center',
-            }}
-          >
-            <BookIcon size={IconSize.lg} color={colors.text} weight="light" />
-          </View>
-          <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
-              Terms of Use
-            </Text>
-          </View>
-          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-        </TouchableOpacity>
+        <SettingsRow icon={StarIcon} label="Rate Unfold" detail="Leave a review" opensLink onPress={handleRateApp} />
+        <SettingsRow icon={LockIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
+        <SettingsRow icon={BookIcon} label="Terms of Use" opensLink last onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
     </>
