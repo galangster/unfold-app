@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
+import { UndoToast } from '@/components/UndoToast';
 import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
 import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
@@ -60,6 +61,7 @@ import {
   getFullConversationTitle,
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
+import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
 import { SpringConfig, Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Shadow } from '@/constants/shadows';
@@ -73,6 +75,8 @@ const SPRING_CONFIG = SpringConfig.standard; // Critically damped — no bounce
 const EDGE_WIDTH = 36;
 const ACTIVE_OFFSET_X = 5;
 const FAIL_OFFSET_Y = 15;
+/** As long as the journal's undo. */
+const UNDO_MS = 5000;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -100,6 +104,14 @@ interface CompanionDrawerProps {
 }
 
 type ListItem = DrawerListItem;
+
+/** What an undo needs to put a deleted conversation back. */
+interface DeletedConversation {
+  conversation: Conversation;
+  draft: string;
+  /** It was the open one, so an undo opens it again. */
+  wasActive: boolean;
+}
 
 type ActionMode = 'actions' | 'rename' | 'delete';
 
@@ -434,6 +446,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       .join('|')
   );
   const deleteConversation = useCompanionChatStore((s) => s.deleteConversation);
+  const restoreConversation = useCompanionChatStore((s) => s.restoreConversation);
   const setActiveConversation = useCompanionChatStore((s) => s.setActiveConversation);
   const updateConversation = useCompanionChatStore((s) => s.updateConversation);
 
@@ -453,6 +466,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
   const [actionMode, setActionMode] = useState<ActionMode>('actions');
   const [renameDraft, setRenameDraft] = useState('');
+  const [deleted, setDeleted] = useState<DeletedConversation[]>([]);
 
   // Reset only on a real close. The overlay mounts closed when a paired
   // window folds shut, and a dismiss then would drop the composer keyboard.
@@ -579,9 +593,29 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();
     }
-    deleteConversation(activeActionConversation.id);
+    const { id } = activeActionConversation;
+    // Read again: stopping a reply above may have just changed its last message.
+    const conversation = useCompanionChatStore.getState().conversations.find((c) => c.id === id);
+    if (conversation) {
+      const draft = readCompanionDraft(id);
+      setDeleted((earlier) => [...earlier, { conversation, draft, wasActive: id === activeId }]);
+    }
+    deleteConversation(id);
     closeActionPanel();
   }, [activeActionConversation, activeId, deleteConversation, closeActionPanel, reducedMotion, onWillSwitchConversation]);
+
+  const forgetDeleted = useCallback(() => setDeleted([]), []);
+
+  const handleUndoDelete = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    for (const { conversation, draft, wasActive } of deleted) {
+      restoreConversation(conversation);
+      if (draft) writeCompanionDraft(conversation.id, draft);
+      // Not over a chat the reader has opened since.
+      if (wasActive && !useCompanionChatStore.getState().activeConversationId) setActiveConversation(conversation.id);
+    }
+    setDeleted([]);
+  }, [deleted, restoreConversation, setActiveConversation]);
 
   // Scrim animated style — opacity only. pointerEvents controlled by isOpen prop.
   // IMPORTANT: Do NOT set pointerEvents in animated style — it conflicts with
@@ -745,6 +779,15 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         onConfirmRename={handleConfirmRename}
         onStartDelete={handleStartDelete}
         onConfirmDelete={handleConfirmDelete}
+      />
+      <UndoToast
+        // Each delete starts the time to undo again.
+        key={`undo-${deleted.length}`}
+        visible={deleted.length > 0}
+        message={deleted.length > 1 ? `${deleted.length} conversations deleted` : 'Conversation deleted'}
+        onUndo={handleUndoDelete}
+        onDismiss={forgetDeleted}
+        duration={UNDO_MS}
       />
     </>
   );
