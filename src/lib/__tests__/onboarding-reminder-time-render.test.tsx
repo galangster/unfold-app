@@ -344,7 +344,7 @@ describe('G7 onboarding reminderTime render', () => {
 
   it('asks once then replaces /generating when there is no intent', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning')[0];
+    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
     await act(async () => {
       morning.props.onPress();
     });
@@ -361,7 +361,7 @@ describe('G7 onboarding reminderTime render', () => {
     mockMmkvStore.set(AUTO_TRIAL_INTENT_KEY, JSON.stringify(purchasedIntent()));
     const { tree, unmount } = await renderOnboarding();
     await act(async () => {
-      findByLabel(tree, 'Morning')[0].props.onPress();
+      findByLabel(tree, 'Morning, 8:00 AM')[0].props.onPress();
     });
     await settleReminderCommit();
 
@@ -373,7 +373,7 @@ describe('G7 onboarding reminderTime render', () => {
 
   it('navigates once when the reminder option is tapped twice', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning')[0];
+    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
     await act(async () => {
       morning.props.onPress();
       morning.props.onPress();
