@@ -17,7 +17,7 @@ function open(url: string) {
 export function CrisisLineButtons({ text }: { text: string }) {
   const lines = crisisLinesIn(text);
   if (!Object.values(lines).some(Boolean)) return null;
-  const { lifeline, textLine, abuseHotline, abuseText, assaultHotline, assaultText } = lines;
+  const { lifeline, textLine, abuseHotline, abuseText, assaultHotline, assaultText, childHotline } = lines;
 
   return (
     <View testID="companion-crisis-lines" style={styles.lines}>
@@ -83,6 +83,24 @@ export function CrisisLineButtons({ text }: { text: string }) {
           accessibilityHint="Opens a message to the National Sexual Assault Hotline"
           onPress={() => open(CRISIS_LINKS.textAssaultHotline)}
         />
+      )}
+      {childHotline && (
+        <View style={styles.pair}>
+          <Button
+            variant="secondary"
+            label="Call Childhelp"
+            accessibilityHint="Calls the National Child Abuse Hotline"
+            onPress={() => open(CRISIS_LINKS.callChildHotline)}
+            style={styles.half}
+          />
+          <Button
+            variant="secondary"
+            label="Text Childhelp"
+            accessibilityHint="Opens a message to the National Child Abuse Hotline"
+            onPress={() => open(CRISIS_LINKS.textChildHotline)}
+            style={styles.half}
+          />
+        </View>
       )}
     </View>
   );

@@ -44,6 +44,19 @@ describe('CrisisLineButtons', () => {
     },
   );
 
+  it.each(['Call Childhelp at 1-800-422-4453.', 'The number is 1-800-4-A-CHILD.'])(
+    'lets a child or teen call or text the child abuse hotline: %s',
+    (text) => {
+      expect(labels(text)).toEqual(['Call Childhelp', 'Text Childhelp']);
+      expect(sharesCrisisLine(text)).toBe(true);
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      buttons(text).forEach((props: any) => props.onPress());
+      expect(openURL.mock.calls.map(([url]) => url)).toEqual([
+        'tel:18004224453', expect.stringMatching(/^sms:18004224453.body=GO$/),
+      ]);
+    },
+  );
+
   it('has a button for texting a hotline, for someone who cannot speak out loud', () => {
     const text = 'Call 1-800-799-7233, or text START to 88788. Call 800-656-4673, or text HOPE to 64673.';
     expect(labels(text)).toEqual([
@@ -57,7 +70,7 @@ describe('CrisisLineButtons', () => {
     ]);
   });
 
-  it.each(['Read [Psalm 13] tonight.', 'Vladimir was baptized in 988.', 'Call a friend.', ''])(
+  it.each(['Read [Psalm 13] tonight.', 'Vladimir was baptized in 988.', 'Call a friend.', 'Jesus told her to raise a child.', ''])(
     'shows nothing under %p',
     (text) => expect(labels(text)).toEqual([]),
   );

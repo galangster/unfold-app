@@ -160,6 +160,8 @@ export const CRISIS_LINKS = {
   textAbuseHotline: textLink('88788', 'START'),
   callAssaultHotline: 'tel:18006564673',
   textAssaultHotline: textLink('64673', 'HOPE'),
+  callChildHotline: 'tel:18004224453',
+  textChildHotline: textLink('18004224453', 'GO'),
 } as const;
 
 /**

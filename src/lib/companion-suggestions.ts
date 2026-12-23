@@ -63,6 +63,7 @@ const ABUSE_HOTLINE_NUMBER = /\b799[- .]?(?:7233|safe)\b/i;
 const ABUSE_TEXT_NUMBER = /\b88788\b/;
 const ASSAULT_HOTLINE_NUMBER = /\b656[- .]?(?:4673|hope)\b/i;
 const ASSAULT_TEXT_NUMBER = /\b64673\b/;
+const CHILD_HOTLINE_NUMBER = /\b422[- .]?4453\b|\b4[- ]?a[- ]?child\b/i;
 
 /**
  * Crisis lines as a reply can give them, matched loosely on purpose: hiding
@@ -81,7 +82,8 @@ const ASSAULT_TEXT_NUMBER = /\b64673\b/;
  *   inside an address (thehotline.org). The metaphor counts too.
  * - The numbers: 741741 for the Crisis Text Line; 799-7233, 799-SAFE and
  *   88788 for the domestic violence hotline; 656-4673, 656-HOPE and 64673
- *   for the sexual assault hotline; 273-8255 and 273-TALK, the old
+ *   for the sexual assault hotline; 422-4453 and 4-A-CHILD for the child
+ *   abuse hotline; 273-8255 and 273-TALK, the old
  *   Lifeline number. Any dash or a space may sit inside them.
  */
 const CRISIS_LINES: readonly RegExp[] = [
@@ -94,6 +96,7 @@ const CRISIS_LINES: readonly RegExp[] = [
   ABUSE_HOTLINE_NUMBER,
   ASSAULT_HOTLINE_NUMBER,
   ASSAULT_TEXT_NUMBER,
+  CHILD_HOTLINE_NUMBER,
   /\b273[- .]?(?:8255|talk)\b/i,
 ];
 
@@ -139,6 +142,7 @@ export function crisisLinesIn(text: string): {
   abuseText: boolean;
   assaultHotline: boolean;
   assaultText: boolean;
+  childHotline: boolean;
 } {
   const readable = crisisReadable(text);
   return {
@@ -148,6 +152,7 @@ export function crisisLinesIn(text: string): {
     abuseText: ABUSE_TEXT_NUMBER.test(readable),
     assaultHotline: ASSAULT_HOTLINE_NUMBER.test(readable),
     assaultText: ASSAULT_TEXT_NUMBER.test(readable),
+    childHotline: CHILD_HOTLINE_NUMBER.test(readable),
   };
 }
 
