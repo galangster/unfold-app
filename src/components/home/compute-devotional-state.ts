@@ -49,7 +49,6 @@ export type DevotionalCardState =
       totalDays: number;
       onContinue: (dayNumber?: number) => void;
       onCreateNew: () => void;
-      ctaText: string;
     }
   | {
       type: 'complete-today';
@@ -154,7 +153,6 @@ export interface ComputeInput {
   onOpenBible: () => void;
   onRenewPremium: () => void;
   onReveal: () => void;
-  ctaText: string;
   reflectionStatus?: ReflectionStatus;
   freeWriteDraft?: string;
   onSaveFreeWrite?: (dayNumber: number, text: string) => void;
@@ -225,7 +223,6 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
     onOpenBible,
     onRenewPremium,
     onReveal,
-    ctaText,
     reflectionStatus = 'empty',
     freeWriteDraft = '',
     onSaveFreeWrite = () => {},
@@ -389,7 +386,6 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
     totalDays,
     onContinue,
     onCreateNew,
-    ctaText,
     ...weekFraming,
   });
 }

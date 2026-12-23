@@ -332,50 +332,6 @@ export function rhythmLine(streak: number, variation: CopyVariation): string {
 }
 
 /**
- * The unread hero button, by streak tier. Each opens the current reading.
- * No label is in two tiers, so a streak that moves to another tier overnight
- * cannot show yesterday's label.
- */
-export const HERO_CTA_LABELS = {
-  practiced: [
-    'Deepen Your Practice',
-    'Open Today’s Reading',
-    'Return to the Reading',
-    'Read On',
-    'Continue the Series',
-    'Keep Reading',
-  ],
-  rooted: [
-    'Stay Rooted',
-    'Keep the Rhythm',
-    'Open the Reading',
-    'Continue the Reading',
-    'Back to the Reading',
-  ],
-  going: [
-    'Keep Going',
-    'Read Today',
-    'Take the Next Step',
-    'Go to Today’s Reading',
-  ],
-  returning: [
-    'Continue Reading',
-    'Pick Up the Reading',
-    'Resume the Series',
-    'Return to Today’s Reading',
-  ],
-} as const;
-
-/** The unread hero label for a streak of `streak` days. */
-export function heroCtaLabel(streak: number, variation: CopyVariation): string {
-  let tier: keyof typeof HERO_CTA_LABELS = 'returning';
-  if (streak >= 7) tier = 'practiced';
-  else if (streak >= 3) tier = 'rooted';
-  else if (streak >= 1) tier = 'going';
-  return drawCopy(HERO_CTA_LABELS[tier], variation, `hero-cta-${tier}`);
-}
-
-/**
  * The line above the reader's name on Today, by local hour. No line is in
  * two parts of the day, so a reader who opens Today at a different hour
  * tomorrow cannot get today's greeting back.

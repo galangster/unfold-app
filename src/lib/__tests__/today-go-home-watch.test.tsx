@@ -107,7 +107,6 @@ const emptyTodayInput: ComputeInput = {
   onOpenBible: noop,
   onRenewPremium: noop,
   onReveal: noop,
-  ctaText: 'Begin Your Journey',
   reflectionStatus: 'empty',
 };
 

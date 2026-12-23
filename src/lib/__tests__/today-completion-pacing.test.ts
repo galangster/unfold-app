@@ -35,7 +35,7 @@ function cardAt(date: Date) {
     isJourneyComplete: false, isPreparing: false, premiumPolicy: 'granted',
     daysCompleted: 5, totalDays: 7, progress: 5 / 7 * 100, tomorrowTeaser: null,
     onContinue: noop, onCreateNew: noop, onOpenBible: noop, onRenewPremium: noop,
-    onReveal: noop, ctaText: 'Continue',
+    onReveal: noop, 
   };
   return computeDevotionalState(input);
 }

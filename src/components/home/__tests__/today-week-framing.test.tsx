@@ -97,7 +97,7 @@ function day(dayNumber: number, overrides: Partial<DevotionalDay> = {}): Devotio
 const common = { seriesTitle: SERIES, progress: 32, daysCompleted: 9, totalDays: 28, onContinue: noop, onCreateNew: noop };
 
 function unread(weeks: typeof WEEKS | null = WEEKS): DevotionalCardState {
-  return { type: 'unread', dayData: day(10), dayLabel: 'Today', ctaText: 'Continue Reading', ...common, ...(weeks ? { weeks } : {}) };
+  return { type: 'unread', dayData: day(10), dayLabel: 'Today', ...common, ...(weeks ? { weeks } : {}) };
 }
 
 function completeToday(weeks: typeof WEEKS | null = WEEKS): DevotionalCardState {
@@ -219,7 +219,7 @@ describe('Today progress and VoiceOver (rows 14 and 15)', () => {
 
   it('reads the card as "Week 2, day 3 of 7"', () => {
     const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByLabelText(`Continue Reading. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
+    expect(screen.getByLabelText(`Read Day 3. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
   });
 
   it('never shows reader-facing "chapter" (R3)', () => {
@@ -235,7 +235,7 @@ describe('legacy series (R6)', () => {
     expect(screen.getByText('Today · Day 10 of 28')).toBeTruthy();
     expect(screen.getByText(SERIES)).toBeTruthy();
     expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBeUndefined();
-    expect(screen.getByLabelText(`Continue Reading. ${SERIES}, day 10 of 28.`)).toBeTruthy();
+    expect(screen.getByLabelText(`Read Day 10. ${SERIES}, day 10 of 28.`)).toBeTruthy();
     expect(render(<DevotionalCard state={revealReady(null)} />).getByText('Ready to reveal · Day 10 of 28')).toBeTruthy();
     expect(render(<DevotionalCard state={completeToday(null)} />).getByLabelText('Completed. Day 10 of 28')).toBeTruthy();
     expect(render(<DevotionalCard state={tomorrowLocked(null)} />).getByText('Tomorrow · Day 8 of 28')).toBeTruthy();
@@ -264,7 +264,7 @@ describe('computeDevotionalState carries the weeks', () => {
     currentDevotional: devotional(arc), currentDayData: day(10), hasReadToday: false, dayLabel: 'Today',
     isJourneyComplete: false, isPreparing: false, premiumPolicy: 'granted', daysCompleted: 9, totalDays: 28,
     progress: 32, tomorrowTeaser: null, onContinue: noop, onCreateNew: noop, onOpenBible: noop,
-    onRenewPremium: noop, onReveal: noop, ctaText: 'Continue Reading',
+    onRenewPremium: noop, onReveal: noop, 
   });
 
   it('attaches the weeks for a chaptered arc and leaves a legacy state as it was', () => {
