@@ -1040,7 +1040,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               </Text>
             )}
 
-            <View style={styles.heroQuoteBlock}>
+            <View style={[styles.heroQuoteBlock, saysDayOnce && styles.heroQuoteBlockApart]}>
               <Text style={[styles.heroQuoteMark, { color: colors.accent }]}>“</Text>
               <Text
                 style={[styles.heroQuoteText, isCompactHero && styles.heroQuoteTextCompact, isVeryCompactHero && styles.heroQuoteTextVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
@@ -1488,6 +1488,10 @@ const styles = StyleSheet.create({
   },
   heroMethodText: {
     ...Typography.cardMeta,
+  },
+  // The day line above the quote carried this space; without it the quote sat on the series name.
+  heroQuoteBlockApart: {
+    marginTop: Spacing['4'],
   },
   heroProgressSection: {
     marginBottom: Spacing['6'],
