@@ -73,7 +73,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
               { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
             ]}
           >
-            <Text style={[styles.suggestionText, { color: colors.accent }]}>{term}</Text>
+            <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
           </TouchableOpacity>
         ))}
       </View>

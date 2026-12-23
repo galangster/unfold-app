@@ -119,10 +119,8 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
       <AnimatedText
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
         style={{
-          fontFamily: FontFamily.display,
-          fontSize: FontSize.title,
+          ...Typography.onboardingHeadline,
           color: colors.text,
-          lineHeight: Math.round(21 * 1.4),
           textAlign: 'left',
         }}
       >
