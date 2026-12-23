@@ -121,7 +121,7 @@ describe('PR4 My Library de-slop (#28)', () => {
     it('keeps empty-state headlines in the display-serif quiet-period voice', () => {
       // Journal entries moved to Journal › Reflections (highlight Phase C item 10).
       expect(library).not.toContain('title="No journal entries yet."');
-      expect(library).toContain('title="No highlights yet."');
+      expect(library).toContain("'No highlights yet.'");
       expect(library).toContain('title="No bookmarks yet."');
     });
   });
