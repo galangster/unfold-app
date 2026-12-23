@@ -59,3 +59,14 @@ describe('the mirror-back fallback keeps the name as typed (APP-35)', () => {
     );
   });
 });
+
+it.each([{}, { currentSituation: 'Waiting on news' }, { currentSituation: 'Waiting on news', spiritualSeeking: 'Peace' }])(
+  'starts every fallback line with a capital when there is no name',
+  (answers) => {
+    for (const index of [0, 1, 2]) {
+      const pick = (lines: string[]) => lines[index] ?? lines[0];
+      expect(onboardingMirrorBackReflection(answers, pick)).toMatch(/^[A-Z]/);
+      expect(buildFallbackMirrorBack(answers, pick).reflection).toMatch(/^[A-Z]/);
+    }
+  },
+);

@@ -441,11 +441,26 @@ describe('new series from Today', () => {
   it('skipping the life question keeps the saved context without asking about the old answer', async () => {
     await openAt('themeType');
     await tap({ text: 'Just guide me' });
+    // One way on while nothing is written.
+    expect(tree.root.findAll((n: { props?: { accessibilityLabel?: string } }) => n.props?.accessibilityLabel === 'Skip life update')).toHaveLength(0);
+    await type(lifeQuestionField(), 'Something I would rather not send.');
     await tap({ label: 'Skip life update' });
 
     // The diagnostic round would otherwise build follow-ups from the old answer.
     expect(mockGenerateDiagnosticQuestions).not.toHaveBeenCalled();
     expect(mockStoreState.newSeriesLifeDraft).toBeNull();
+    expect(tree.root.findAll(
+      (n: { props?: { children?: unknown } }) => typeof n.props?.children === 'string' && n.props.children.startsWith('When you imagine your faith'),
+    ).length).toBeGreaterThan(0);
+  });
+
+  it('the main button skips an unanswered life question without asking about the old answer', async () => {
+    await openAt('themeType');
+    await tap({ text: 'Just guide me' });
+    await tap({ label: 'Skip for now' });
+
+    expect(mockGenerateDiagnosticQuestions).not.toHaveBeenCalled();
+    expect(mockStoreState.newSeriesLifeDraft ?? null).toBeNull();
     expect(tree.root.findAll(
       (n: { props?: { children?: unknown } }) => typeof n.props?.children === 'string' && n.props.children.startsWith('When you imagine your faith'),
     ).length).toBeGreaterThan(0);

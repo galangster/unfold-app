@@ -35,6 +35,9 @@ export interface MirrorBackAnswers {
 /** Picks one line of a set. The default picks at random. */
 export type LinePick = (lines: string[]) => string;
 
+/** Without a name in front, the line starts with its own first word, which then takes the capital. A name stays as typed. */
+const asSentence = (line: string, name?: string): string => (name ? line : line.charAt(0).toUpperCase() + line.slice(1));
+
 /** The service's fallback mirror-back, for when the backend gives no usable reply. */
 export function buildFallbackMirrorBack(data: MirrorBackAnswers, pick: LinePick = pickRandomFromArray): MirrorBackContent {
   const hasEmotional = !!(data.emotionalState || data.currentSituation);
@@ -60,7 +63,7 @@ export function buildFallbackMirrorBack(data: MirrorBackAnswers, pick: LinePick 
   }
 
   return {
-    reflection,
+    reflection: asSentence(reflection, data.name),
     verse: 'Be still, and know that I am God.',
     verseRef: 'Psalm 46:10',
     anticipation: 'Something is being written for you right now — crafted for exactly where you are.',
@@ -77,20 +80,20 @@ export function onboardingMirrorBackReflection(data: MirrorBackAnswers, pick: Li
   const nameClause = data.name ? `${data.name}, ` : '';
 
   if (hasEmotional && hasSeeking) {
-    return pick([
+    return asSentence(pick([
       `${nameClause}something real brought you here\u00A0\u2014 a weight you've been carrying, and a hope you haven't let go\u00A0of.`,
       `Between where you are and where you're reaching, ${nameClause}God is already at\u00A0work.`,
       `${nameClause}you named what many people never pause long enough to say out\u00A0loud.`,
-    ]);
+    ]), data.name);
   }
   if (hasEmotional) {
-    return pick([
+    return asSentence(pick([
       `${nameClause}you named something that matters. That kind of honesty is where God meets\u00A0us.`,
       `What you shared took courage${data.name ? `, ${data.name}` : ''}. It's exactly the right place to\u00A0begin.`,
-    ]);
+    ]), data.name);
   }
-  return pick([
+  return asSentence(pick([
     `${nameClause}something drew you here today. Whatever the reason\u00A0\u2014 you're in the right\u00A0place.`,
     `You showed up${data.name ? `, ${data.name}` : ''}. That's the beginning of\u00A0everything.`,
-  ]);
+  ]), data.name);
 }
