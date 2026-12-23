@@ -465,6 +465,30 @@ export function formatScriptureReference(
 }
 
 /**
+ * The words and reference of verses a reader picked, for copying and sharing.
+ * Verses that are not next to each other are named one by one, and the words
+ * left out between them are marked, so nothing is quoted that was not picked.
+ */
+export function quoteVerses(
+  bookName: string,
+  chapter: number,
+  picked: Iterable<number>,
+  textOf: (verse: number) => string,
+): { text: string; reference: string } {
+  const runs: number[][] = [];
+  for (const verse of Array.from(new Set(picked)).sort((a, b) => a - b)) {
+    const run = runs[runs.length - 1];
+    if (run && verse === run[run.length - 1] + 1) run.push(verse);
+    else runs.push([verse]);
+  }
+  const spans = runs.map((run) => (run.length > 1 ? `${run[0]}-${run[run.length - 1]}` : `${run[0]}`));
+  return {
+    text: runs.map((run) => run.map((verse) => textOf(verse).trim()).filter(Boolean).join(' ')).filter(Boolean).join(' \u2026 '),
+    reference: `${formatScriptureReference(bookName, chapter)}${spans.length ? `:${spans.join(', ')}` : ''}`,
+  };
+}
+
+/**
  * Round-trip normalization for reference strings from external sources
  * (bible-api.com canonicalizes psalm queries to the plural "Psalms 46:10").
  * Unparseable strings pass through unchanged.
