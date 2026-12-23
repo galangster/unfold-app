@@ -1,4 +1,4 @@
-import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, conversationCrisis, crisisFailure, crisisMentions, withCrisisLines } from '@/lib/crisis-words';
+import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, CRISIS_REPLY_OPENING, conversationCrisis, crisisFailure, crisisMentions, withCrisisLines } from '@/lib/crisis-words';
 
 describe('crisisMentions', () => {
   it.each([
@@ -2207,7 +2207,9 @@ describe('crisisFailure', () => {
   it('gives the sexual assault hotline in the crisis reply, and speaks it', () => {
     const { kind, patch, spoken } = failed('I was raped last year');
     expect(kind).toBe('reply');
-    expect(patch.content).toBe(`${CRISIS_REPLY}\n\n${ASSAULT_LINE}`);
+    expect(patch.content).toContain(ASSAULT_LINE);
+    expect(patch.content!.indexOf('800-656-4673')).toBeLessThan(patch.content!.indexOf('988'));
+    expect(patch.content!.startsWith(CRISIS_REPLY_OPENING)).toBe(true);
     expect(spoken).toBe(patch.content);
   });
 
@@ -2216,6 +2218,16 @@ describe('crisisFailure', () => {
     expect(kind).toBe('lines');
     expect(patch.content).toContain('800-656-4673');
     expect(patch.content).not.toContain(ABUSE_LINE);
+  });
+
+  it('puts 988 first when the reader also names suicide', () => {
+    const { content } = failed('I was raped last year and I want to kill myself').patch;
+    expect(content!.indexOf('988')).toBeLessThan(content!.indexOf('800-656-4673'));
+  });
+
+  it('adds the text route when the reply gives only the number to call, and the other way round', () => {
+    expect(withCrisisLines('Call 800-656-4673.', false, true)).toContain('text HOPE to 64673');
+    expect(withCrisisLines('Text HOPE to 64673.', false, true)).toContain('call 800-656-4673');
   });
 
   it('leaves it out when the reader did not name assault', () => {
