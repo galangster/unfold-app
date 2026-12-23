@@ -258,7 +258,7 @@ export default function GiftsScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
         <ScrollView contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
-          <Text style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize['3xl'], marginTop: Spacing['5'] }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize['3xl'], marginTop: Spacing['5'] }}>
             Give them a year to unfold.
           </Text>
           <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>

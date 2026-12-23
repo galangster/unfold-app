@@ -164,6 +164,7 @@ function MoodStep({
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
       <CheckInText
+        accessibilityRole="header"
         style={[
           styles.stepTitle,
           { color: colors.text, fontFamily: FontFamily.display },
@@ -291,6 +292,7 @@ function QuestionStep({
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
       <CheckInText
+        accessibilityRole="header"
         style={[
           styles.stepTitle,
           { color: colors.text, fontFamily: FontFamily.display },
@@ -399,6 +401,7 @@ function NoteStep({
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
       <CheckInText
+        accessibilityRole="header"
         style={[
           styles.stepTitle,
           { color: colors.text, fontFamily: FontFamily.display },
@@ -510,7 +513,15 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
   }, [message]);
 
   return (
-    <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onDismiss} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[10] }}>
+    <TouchableOpacity
+      activeOpacity={PressOpacity.none}
+      onPress={onDismiss}
+      // Each letter of the message is its own element, so one label reads it whole.
+      accessibilityLabel={message}
+      accessibilityHint="Continues"
+      accessibilityRole="button"
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[10] }}
+    >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
         {reducedMotion ? (
           <CheckInText

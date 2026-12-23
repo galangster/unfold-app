@@ -160,6 +160,7 @@ export default function JournalDetailScreen() {
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
             <View style={{ marginBottom: Spacing['6'] }}>
               <JournalText
+                accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: FontSize.title,

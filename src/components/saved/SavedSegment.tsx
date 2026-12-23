@@ -256,7 +256,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
           <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
             <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
+          <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
           {entries.length === 0 && !searching ? (
             <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={styles.emptyAction} />

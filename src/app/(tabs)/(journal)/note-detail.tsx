@@ -1662,7 +1662,7 @@ export default function NoteDetailScreen() {
                 ]}
               >
                 <View style={styles.formattingHeadingRow}>
-                  <Text style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
+                  <Text accessibilityRole="header" style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
                   <Text style={[styles.formattingDescription, { color: colors.textMuted }]}>Selected text</Text>
                 </View>
                 <View style={styles.formattingGrid}>

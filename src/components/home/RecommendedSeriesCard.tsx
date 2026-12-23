@@ -250,7 +250,7 @@ export function RecommendedSeriesCard({
           ]}
         >
           <View accessible accessibilityRole="progressbar" accessibilityLabel="Finding a recommended devotional series">
-            <Text style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
+            <Text accessibilityRole="header" style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
             <Text style={[styles.loadingCopy, { color: colors.textMuted }]}>Unfold is matching a devotional to your story and rhythm.</Text>
 
             <View style={styles.loadingMetaRow}>
@@ -304,7 +304,7 @@ export function RecommendedSeriesCard({
         ]}
       >
         <View style={styles.contentColumn}>
-          <Text style={[styles.themeName, { color: colors.text }]}>
+          <Text accessibilityRole="header" style={[styles.themeName, { color: colors.text }]}>
             {themeName}
           </Text>
 

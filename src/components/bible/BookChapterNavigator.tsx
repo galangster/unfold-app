@@ -427,7 +427,7 @@ export function BookChapterNavigator({
 
   const renderBookChips = (books: BibleBookInfo[], sectionLabel: string) => (
     <View style={styles.bookSection}>
-      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
       <View style={styles.chipGrid} onLayout={handleBookGridLayout}>
         {books.map((book) => {
           const isCurrentBook = book.id === currentBookId;

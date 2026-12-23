@@ -18,6 +18,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
     }
   >
     <Text
+      accessibilityRole="header"
       lineBreakStrategyIOS="push-out"
       onLayout={[Function]}
       onTextLayout={[Function]}

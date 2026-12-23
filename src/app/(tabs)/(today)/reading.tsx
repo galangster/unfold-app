@@ -2374,6 +2374,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9] }}>
             <Text
+              accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
                 fontSize: FontSize['2xl'],
@@ -2654,6 +2655,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           {/* Center content */}
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9], paddingBottom: fallbackBottomPadding * 0.35 }}>
             <Text
+              accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
                 fontSize: FontSize['2xl'],

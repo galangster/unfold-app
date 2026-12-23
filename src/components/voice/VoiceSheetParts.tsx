@@ -250,7 +250,7 @@ export function VoiceErrorPanel({
       <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.error, 0.1), borderColor: alpha(colors.error, 0.22) }]}>
         <WarningCircleIcon size={IconSize['3xl']} color={colors.error} weight="regular" />
       </View>
-      <Text style={[voiceSheetStyles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[voiceSheetStyles.title, { color: colors.text }]}>
         {title}
       </Text>
       <Text accessibilityRole="alert" style={[voiceSheetStyles.body, { color: colors.textMuted }]}>{message}</Text>

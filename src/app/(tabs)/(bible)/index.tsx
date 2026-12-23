@@ -327,6 +327,7 @@ export default function BibleHomeScreen() {
       <View style={[styles.container, hubFrameStyle]}>
       <View style={[styles.header, headerStacks && styles.headerStacked]}>
         <Text
+          accessibilityRole="header"
           key={fontScale}
           style={[styles.title, { color: colors.text, fontFamily: FontFamily.display }]}
           maxFontSizeMultiplier={0}
@@ -424,12 +425,12 @@ export default function BibleHomeScreen() {
           </Animated.View>
         )}
 
-        <Text key={`ot-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
+        <Text accessibilityRole="header" key={`ot-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
           Old Testament
         </Text>
         {viewMode === 'grid' ? renderCanonicalGrid(OT_BOOKS) : renderCategorizedBooks(OT_BOOKS)}
 
-        <Text key={`nt-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
+        <Text accessibilityRole="header" key={`nt-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
           New Testament
         </Text>
         {viewMode === 'grid' ? renderCanonicalGrid(NT_BOOKS) : renderCategorizedBooks(NT_BOOKS)}
@@ -462,7 +463,7 @@ export default function BibleHomeScreen() {
             <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={(e) => e.stopPropagation()} style={{ flexShrink: 1 }}>
               {/* Modal Header */}
               <View style={styles.chapterModalHeader}>
-                <Text style={[styles.chapterModalTitle, { color: colors.text, fontFamily: FontFamily.display }]}>
+                <Text accessibilityRole="header" style={[styles.chapterModalTitle, { color: colors.text, fontFamily: FontFamily.display }]}>
                   {selectedBook?.name}
                 </Text>
                 <TouchableOpacity

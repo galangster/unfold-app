@@ -259,7 +259,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
     <View style={styles.emptyContainer}>
       <HeroGround active={ambienceVisible}>
         {/* Character-by-character "Unfold" reveal */}
-        <View style={styles.emptyTitleRow}>
+        <View accessible accessibilityLabel="Unfold" accessibilityRole="header" style={styles.emptyTitleRow}>
           {titleChars.map((char, i) => (
             <RevealChar key={`c-${i}`} char={char} animDelay={charDelays[i]} />
           ))}
@@ -340,7 +340,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Start a new series for the season you’re in now.</Text>
       </HeroGround>
 
@@ -412,7 +412,7 @@ function FirstSeriesFailedState({
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>We couldn’t finish your devotional.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>We couldn’t finish your devotional.</Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>{state.message}</Text>
       </HeroGround>
 
@@ -488,7 +488,7 @@ function PendingInitialResumeState({
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>
           {PENDING_INITIAL_RESUME_TITLE}
         </Text>
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>
@@ -545,6 +545,7 @@ function RevealReadyState({
         <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact]}>
           <HeroGround active={ambienceVisible}>
             <Text
+              accessibilityRole="header"
               style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
               numberOfLines={3}
               maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
@@ -677,7 +678,7 @@ function PreparingState({
           <View style={styles.preparingPulse}>
             <GenerationPulse color={isActivityActive ? colors.accent : colors.textMuted} size={128} active={motionActive && isActivityActive} />
           </View>
-          <Text style={[styles.preparingTitle, { color: colors.text }, textCap]}>
+          <Text accessibilityRole="header" style={[styles.preparingTitle, { color: colors.text }, textCap]}>
             {title}
           </Text>
           <Text style={[styles.preparingSubtitle, { color: colors.textMuted }, textCap]}>
@@ -731,7 +732,7 @@ function PremiumPausedState({
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
+        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
           maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
@@ -786,7 +787,7 @@ function JourneyCompleteStateFallback({
   return (
     <View style={styles.heroStateBlock}>
       <HeroGround active={ambienceVisible}>
-        <Text style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
+        <Text accessibilityRole="header" style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
           maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
@@ -997,6 +998,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
           <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, { alignItems: 'flex-start' }]}>
             <HeroGround active={ambienceVisible}>
             <Text
+              accessibilityRole="header"
               style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
               numberOfLines={3}
               maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}

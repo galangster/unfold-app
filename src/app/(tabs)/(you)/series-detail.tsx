@@ -91,7 +91,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           actionLabel="Open your library"
           onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
         /> : <View style={styles.emptyState}>
-          <Text style={[styles.seriesTitle, { color: colors.text }]}>No series in progress.</Text>
+          <Text accessibilityRole="header" style={[styles.seriesTitle, { color: colors.text }]}>No series in progress.</Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin a series on Today and its whole arc appears here.</Text>
           <Button
             size="lg"

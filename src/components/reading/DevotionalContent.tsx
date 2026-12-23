@@ -394,6 +394,7 @@ export function DevotionalContent({
     <View ref={contentRootRef} collapsable={false} {...readerTouchHandlers}>
       {/* Day title — fontSize is dynamic so keep inline */}
       <Text
+        accessibilityRole="header"
         {...(titleSharedTransitionTag ? { sharedTransitionTag: titleSharedTransitionTag } : {})}
         style={[
           dcStyles.dayTitle,

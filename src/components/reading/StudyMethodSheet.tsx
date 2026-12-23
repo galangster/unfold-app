@@ -427,7 +427,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 contentContainerStyle={smStyles.scrollContent}
               >
                 {/* Method name */}
-                <Text style={[smStyles.methodTitle, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[smStyles.methodTitle, { color: colors.text }]}>
                   {method.name}
                 </Text>
 
@@ -446,7 +446,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 <View style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05) }]} />
 
                 {/* What to Expect */}
-                <Text style={[smStyles.sectionLabel, { color: colors.text }]}>
+                <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
                   What to expect
                 </Text>
 
@@ -475,7 +475,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                       style={[smStyles.divider, { backgroundColor: alpha(colors.border, 0.05), marginTop: Spacing[5] }]}
                     />
 
-                    <Text style={[smStyles.sectionLabel, { color: colors.text }]}>
+                    <Text accessibilityRole="header" style={[smStyles.sectionLabel, { color: colors.text }]}>
                       How this method works
                     </Text>
 

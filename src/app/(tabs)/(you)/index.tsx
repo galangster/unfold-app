@@ -187,6 +187,7 @@ export default function YouScreen() {
                 }}
               >
                 <Text
+                  accessibilityRole="header"
                   style={{
                     fontFamily: FontFamily.display,
                     fontSize: FontSize['2xl'],

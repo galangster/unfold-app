@@ -48,7 +48,7 @@ export function ChapterJourney({
   return (
     <View testID="book-chapter-journey" accessibilityLabel="In this season">
       <View style={styles.heading}>
-        <Text style={[styles.headingTitle, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[styles.headingTitle, { color: colors.text }]}>
           In this season
         </Text>
         <Text style={[styles.headingCount, { color: colors.textMuted }]}>

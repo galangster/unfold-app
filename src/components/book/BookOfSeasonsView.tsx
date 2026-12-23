@@ -72,7 +72,7 @@ export function BookOfSeasonsView({
           </Text>
         ) : null}
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]}>{devotional.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{devotional.title}</Text>
           {headerAccessory}
         </View>
         {theme ? (

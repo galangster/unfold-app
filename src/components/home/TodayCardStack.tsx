@@ -150,7 +150,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
   const body = (
     <View style={styles.content}>
-      <Text style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE} numberOfLines={2}>
+      <Text accessibilityRole="header" style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE} numberOfLines={2}>
         {balanceHeadline(smartQuotes(card.title))}
       </Text>
 

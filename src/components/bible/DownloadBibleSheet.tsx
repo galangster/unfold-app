@@ -79,7 +79,7 @@ export function DownloadBibleSheet({
       <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)} style={styles.content}>
         <BookBookmarkIcon size={IconSize['6xl']} color={colors.accent} weight="light" />
 
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Set up your Bible
         </Text>
 
