@@ -424,7 +424,11 @@ function SheetTimerPanel({
             remaining
           </AmbientText>
         </View>
-      ) : null}
+      ) : timerStatus === 'ended' ? null : (
+        <AmbientText style={[styles.timerIdle, { color: colors.textMuted }]}>
+          No timer is running.
+        </AmbientText>
+      )}
       {TIMER_CHOICES.map((minutes) => (
         <TouchableOpacity
           activeOpacity={PressOpacity.default}
@@ -451,7 +455,7 @@ function SheetTimerPanel({
       <Button
         size="lg"
         haptic={false}
-        label={timerStatus === 'running' ? 'Restart timer' : 'Start timer'}
+        label={timerStatus === 'running' ? `Restart for ${selectedDuration} minutes` : `Start ${selectedDuration}-minute timer`}
         onPress={() => { setAmbientTimer(selectedDuration); close(); }}
         style={styles.primary}
       />
@@ -668,16 +672,19 @@ export function AmbientSoundSheet({
                 {timerPanel ? 'Timer' : 'Music'}
               </AmbientText>
             </View>
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
-              onPress={close}
-              accessibilityRole="button"
-              style={[styles.iconButton, styles.headerDone]}
-            >
-              <AmbientText style={[styles.actionText, { color: colors.accent }]}>
-                Done
-              </AmbientText>
-            </TouchableOpacity>
+            {/* The timer page has one way to finish, its own button. The arrow, the handle and a tap outside all leave it as it was. */}
+            {timerPanel ? null : (
+              <TouchableOpacity
+                activeOpacity={PressOpacity.default}
+                onPress={close}
+                accessibilityRole="button"
+                style={[styles.iconButton, styles.headerDone]}
+              >
+                <AmbientText style={[styles.actionText, { color: colors.accent }]}>
+                  Done
+                </AmbientText>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
         <ScrollView
@@ -808,6 +815,7 @@ const styles = StyleSheet.create({
     minHeight: 55,
     borderBottomWidth: 1,
   },
+  timerIdle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
   timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
   primary: { marginTop: Spacing[5] },
