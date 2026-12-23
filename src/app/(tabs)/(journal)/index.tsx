@@ -2031,11 +2031,15 @@ export default function JournalHubScreen() {
                       />
                     ) : (
                       <View style={mainStyles.noResultsContainer}>
-                        <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>
-                          {activeFolderId !== null
-                            ? 'No notes in this folder yet.\nLong-press a folder to add subfolders.'
-                            : 'No notes here yet.'}
+                        <Text accessibilityRole="header" style={[archiveStyles.emptyTitle, { color: colors.text }]}>
+                          {activeFolderId !== null ? 'No notes in this folder yet' : 'No notes here yet'}
                         </Text>
+                        {activeFolderId !== null ? (
+                          <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>
+                            To add a folder inside it, touch and hold its name above.
+                          </Text>
+                        ) : null}
+                        <Button label="New note" onPress={handleCreateNote} style={mainStyles.emptyAction} />
                       </View>
                     )
                   )}

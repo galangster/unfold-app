@@ -1080,8 +1080,9 @@ export default function BibleReaderScreen() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   }, [verses, selectedVerses, book, highlights, restoreTabBarForClosedActions]);
 
-  const handleSaveNote = useCallback(() => {
-    if (!verses || selectedVerses.size === 0 || !book) return;
+  /** Writes the note in the composer to its verses. Returns their reference. */
+  const commitNote = useCallback(() => {
+    if (!verses || selectedVerses.size === 0 || !book) return null;
     const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
     const verseStart = sorted[0];
     const verseEnd = sorted[sorted.length - 1];
@@ -1110,15 +1111,37 @@ export default function BibleReaderScreen() {
       });
     }
 
+    return formatScriptureReference(book.name, chapter, verseStart, verseEnd);
+  }, [verses, selectedVerses, book, chapter, highlights, noteText, bookId, bibleReaderSettings.translation, addBibleHighlight, updateBibleHighlightNote]);
+
+  const handleSaveNote = useCallback(() => {
+    const refStr = commitNote();
+    if (!refStr) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const refStr = formatScriptureReference(book.name, chapter, verseStart, verseEnd);
     showToast(noteText.trim() ? `Note saved on ${refStr}` : `Note removed from ${refStr}`);
     setShowNoteInput(false);
     setNoteText('');
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
-  }, [verses, selectedVerses, book, chapter, highlights, noteText, bookId, bibleReaderSettings.translation, addBibleHighlight, updateBibleHighlightNote, showToast, restoreTabBarForClosedActions]);
+  }, [commitNote, noteText, showToast, restoreTabBarForClosedActions]);
+
+  // A half-written note is saved to its verses when the reader moves on, as
+  // the note sheet does. Without this it stayed in the composer and turned up
+  // under a verse of the next chapter, or was lost on leaving.
+  const keepUnsavedNote = useCallback(() => {
+    if (!showNoteInput) return;
+    const refStr = noteText.trim() ? commitNote() : null;
+    if (refStr) showToast(`Note saved on ${refStr}`);
+    setShowNoteInput(false);
+    setNoteText('');
+  }, [commitNote, noteText, showNoteInput, showToast]);
+
+  const saveNoteOnLeave = useRef<() => void>(() => {});
+  saveNoteOnLeave.current = () => {
+    if (showNoteInput && noteText.trim()) commitNote();
+  };
+  useEffect(() => () => saveNoteOnLeave.current(), []);
 
   // ─── Existing highlight color for selected verses ──────────────────────────
 
@@ -1144,16 +1167,18 @@ export default function BibleReaderScreen() {
     const target = dir === 1 ? nextChapter : prevChapter;
     if (!target) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    keepUnsavedNote();
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
     setShowColorPicker(false);
     scrollReaderTo(0, false);
     router.setParams({ bookId: String(target.bookId), chapter: String(target.chapter), verse: '1' });
-  }, [nextChapter, prevChapter, router, restoreTabBarForClosedActions, scrollReaderTo]);
+  }, [nextChapter, prevChapter, router, keepUnsavedNote, restoreTabBarForClosedActions, scrollReaderTo]);
 
   const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     setShowNavigator(false);
+    keepUnsavedNote();
     restoreTabBarForClosedActions();
     setSelectedVerses(new Set());
     setShowActions(false);
@@ -1177,7 +1202,7 @@ export default function BibleReaderScreen() {
       chapter: String(selectedChapter),
       verse: String(verse ?? 1),
     });
-  }, [router, bookId, chapter, readerContentKey, readerLayoutKey, restoreTabBarForClosedActions, persistVerseAnchor, scrollReaderTo]);
+  }, [router, bookId, chapter, readerContentKey, readerLayoutKey, restoreTabBarForClosedActions, persistVerseAnchor, scrollReaderTo, keepUnsavedNote]);
 
   // ─── Reading settings ─────────────────────────────────────────────────────
 
@@ -1715,7 +1740,7 @@ export default function BibleReaderScreen() {
                 value={noteText}
                 onChangeText={setNoteText}
                 multiline
-                maxLength={500}
+                maxLength={1000}
                 returnKeyType="done"
                 blurOnSubmit
                 onSubmitEditing={handleSaveNote}

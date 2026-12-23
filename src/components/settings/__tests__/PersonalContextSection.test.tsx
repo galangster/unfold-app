@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { PersonalContextSection } from '../PersonalContextSection';
 import { PERSONAL_CONTEXT_PENDING_SYNC_COPY } from '@/lib/support-clarity';
 
@@ -78,7 +79,8 @@ describe('PersonalContextSection', () => {
     });
   });
 
-  it('keeps Cancel a no-op, commits Save locally first, and shows pending-sync after a network miss', async () => {
+  it('asks before Cancel drops changes, commits Save locally first, and shows pending-sync after a network miss', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let tree!: ReturnType<typeof renderer.create>;
     await act(async () => {
       tree = renderer.create(<PersonalContextSection />);
@@ -97,6 +99,16 @@ describe('PersonalContextSection', () => {
 
     await act(async () => {
       findByTestId(tree.root, 'personal-context-cancel').props.onPress();
+    });
+    // Changes are never dropped without asking; the row at the top asks too.
+    expect(findByTestId(tree.root, 'personal-context-about-me')).toBeTruthy();
+    await act(async () => {
+      findByTestId(tree.root, 'personal-context-toggle').props.onPress();
+    });
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+    const discard = alertSpy.mock.calls[1][2]?.find((button) => button.text === 'Discard');
+    await act(async () => {
+      discard?.onPress?.();
     });
     expect(mockUpdateUser).not.toHaveBeenCalled();
     expect(findByTestId(tree.root, 'personal-context-about-me')).toBeUndefined();

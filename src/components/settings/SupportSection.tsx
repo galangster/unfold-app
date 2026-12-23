@@ -69,12 +69,16 @@ export function SupportSection() {
     if (Platform.OS === 'ios') {
       try {
         await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
-      } catch {}
+      } catch {
+        Alert.alert('Couldn’t open the store', 'Please try again.');
+      }
     } else if (Platform.OS === 'android') {
       const bundleId = Constants.expoConfig?.android?.package ?? 'com.unfold.app';
       try {
         await Linking.openURL(`https://play.google.com/store/apps/details?id=${bundleId}`);
-      } catch {}
+      } catch {
+        Alert.alert('Couldn’t open the store', 'Please try again.');
+      }
     }
   };
 
