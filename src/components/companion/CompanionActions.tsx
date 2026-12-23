@@ -259,9 +259,9 @@ export function CompanionActions({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: Spacing['4'],
-    marginTop: Spacing['2'],
-    paddingLeft: COMPANION_TEXT_INDENT,
+    marginTop: Spacing['1'],
+    // The first icon, not its larger tap area, lines up with the text.
+    paddingLeft: COMPANION_TEXT_INDENT - (HIT - ICON) / 2,
   },
   hit: {
     alignItems: 'center',

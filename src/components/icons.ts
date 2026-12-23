@@ -6,6 +6,7 @@
 export { ArrowBendDownRightIcon } from 'phosphor-react-native/src/icons/ArrowBendDownRight';
 export { ArrowBendUpRightIcon } from 'phosphor-react-native/src/icons/ArrowBendUpRight';
 export { ArrowClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowClockwise';
+export { ArrowDownIcon } from 'phosphor-react-native/src/icons/ArrowDown';
 export { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 export { ArrowLineLeftIcon } from 'phosphor-react-native/src/icons/ArrowLineLeft';
 export { ArrowLineRightIcon } from 'phosphor-react-native/src/icons/ArrowLineRight';

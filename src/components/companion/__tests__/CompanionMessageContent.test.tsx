@@ -29,8 +29,6 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View: 'AnimatedView' },
     FadeIn: { duration: () => ({ easing: () => undefined }) },
-    LinearTransition: { duration: () => ({ easing: () => ({ reduceMotion: () => 'surface-growth' }) }) },
-    ReduceMotion: { Never: 'never' },
     Easing: { bezier: () => (value: number) => value,
       cubic: 'cubic',
       in: () => 'in',
@@ -239,7 +237,7 @@ describe('CompanionMessageContent error rows', () => {
   });
 });
 
-describe('CompanionMessageContent streaming bubble', () => {
+describe('CompanionMessageContent streaming reply', () => {
   it('shows one static, hidden ellipsis while a reply is waiting for its first token', () => {
     let tree: any;
     act(() => {
@@ -254,13 +252,13 @@ describe('CompanionMessageContent streaming bubble', () => {
     expect(tree.root.findAllByProps({ testID: 'reply-text' })).toHaveLength(0);
   });
 
-  it('keeps the same bubble mounted from pending through streamed text and completion', () => {
+  it('keeps the same reply mounted from pending through streamed text and completion', () => {
     let tree: any;
     act(() => {
       tree = renderer.create(liveMessageElement(companionMessage('streaming'), { isStreaming: true }));
     });
 
-    const pendingBubble = tree.root.findByProps({ testID: 'companion-message-bubble' });
+    const pendingReply = tree.root.findByProps({ testID: 'companion-message' });
     expect(pendingEllipses(tree)).toHaveLength(1);
 
     act(() => {
@@ -269,7 +267,7 @@ describe('CompanionMessageContent streaming bubble', () => {
         { isStreaming: true },
       ));
     });
-    expect(tree.root.findByProps({ testID: 'companion-message-bubble' })).toBe(pendingBubble);
+    expect(tree.root.findByProps({ testID: 'companion-message' })).toBe(pendingReply);
     expect(pendingEllipses(tree)).toHaveLength(0);
 
     act(() => {
@@ -277,7 +275,7 @@ describe('CompanionMessageContent streaming bubble', () => {
         companionMessage('complete', 'The response has started.'),
       ));
     });
-    expect(tree.root.findByProps({ testID: 'companion-message-bubble' })).toBe(pendingBubble);
+    expect(tree.root.findByProps({ testID: 'companion-message' })).toBe(pendingReply);
     expect(replyTexts(tree)).toEqual(['The response has started.']);
     expect(pendingEllipses(tree)).toHaveLength(0);
   });
@@ -301,25 +299,51 @@ describe('CompanionMessageContent streaming bubble', () => {
     expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CONNECTION]);
   });
 
-  it('disables bubble growth motion while the Ask route is hidden', () => {
+  it('skips the entrance while the Ask route is hidden', () => {
     let tree: any;
     act(() => {
       tree = renderer.create(liveMessageElement(
         companionMessage('streaming', 'A live reply.'),
-        { isStreaming: true, motionActive: true, reduceMotion: false },
-      ));
-    });
-    expect(tree.root.findByProps({ testID: 'companion-bubble-surface' }).props.layout).toBeDefined();
-
-    act(() => {
-      tree.update(liveMessageElement(
-        companionMessage('streaming', 'A live reply.'),
         { isStreaming: true, motionActive: false, reduceMotion: false },
       ));
     });
-    expect(tree.root.findByProps({ testID: 'companion-bubble-surface' }).props.layout).toBeUndefined();
     expect(
       tree.root.findAllByType('AnimatedView').every((node: any) => node.props.entering == null),
     ).toBe(true);
+  });
+
+  it('says when it is looking something up, before and after the first words', () => {
+    let tree: any;
+    const element = (content: string, isLookingUp: boolean) => (
+      <CompanionMessageContent
+        message={companionMessage('streaming', content)}
+        isStreaming
+        isLookingUp={isLookingUp}
+      />
+    );
+    const lookingUp = () => tree.root
+      .findAllByProps({ testID: 'companion-looking-up' })
+      .filter((node: any) => node.type === Text);
+    act(() => { tree = renderer.create(element('', true)); });
+    expect(lookingUp()).toHaveLength(1);
+    expect(pendingEllipses(tree)).toHaveLength(0);
+
+    act(() => { tree.update(element('You wrote about rest.', true)); });
+    expect(replyTexts(tree)).toEqual(['You wrote about rest.']);
+    expect(lookingUp()).toHaveLength(1);
+
+    act(() => { tree.update(element('You wrote about rest. It', false)); });
+    expect(lookingUp()).toHaveLength(0);
+  });
+
+  it('formats text while it streams and never shows link data', () => {
+    let tree: any;
+    act(() => {
+      tree = renderer.create(liveMessageElement(
+        companionMessage('streaming', 'You named it.\n\n[[deep_link:{"devotionalId":"a"'),
+        { isStreaming: true },
+      ));
+    });
+    expect(replyTexts(tree)).toEqual(['You named it.']);
   });
 });

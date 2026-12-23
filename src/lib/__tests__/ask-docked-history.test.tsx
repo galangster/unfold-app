@@ -85,6 +85,8 @@ jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => 
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
+jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
+jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));
 jest.mock('@/components/companion/UserMessageBubble', () => ({ UserMessageBubble: () => null }));
 jest.mock('@/components/companion/CompanionMessageContent', () => ({ CompanionMessageContent: () => null }));
 jest.mock('@/components/companion/CompanionActions', () => ({ CompanionActions: () => null }));

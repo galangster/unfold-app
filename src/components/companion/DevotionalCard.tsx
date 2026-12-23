@@ -47,13 +47,14 @@ export function DevotionalCard({ data }: Props) {
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={`Open Day ${data.dayNumber} devotional`}
+      accessibilityLabel={`Open Day ${data.dayNumber} ${data.type === "journal" ? "journal entry" : "reading"}, ${data.preview.title}`}
       style={({ pressed }) => ({
         backgroundColor: alpha(colors.accent, pressed ? 0.12 : 0.06),
         borderRadius: Radius.md,
         paddingHorizontal: Spacing['3'],
         paddingVertical: Spacing['2'],
-        marginVertical: Spacing['1'],
+        marginTop: Spacing['3'],
+        minHeight: Spacing['11'],
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: alpha(colors.accent, pressed ? 0.35 : 0.22),
       })}
@@ -63,7 +64,7 @@ export function DevotionalCard({ data }: Props) {
           style={{
             fontFamily: FontFamily.bodyMedium,
             fontSize: FontSize.xs,
-            color: alpha(colors.text, 0.5),
+            color: colors.textMuted,
           }}
         >
           Day {data.dayNumber}
@@ -88,7 +89,7 @@ export function DevotionalCard({ data }: Props) {
           style={{
             fontFamily: FontFamily.body,
             fontSize: FontSize.xs,
-            color: alpha(colors.text, 0.6),
+            color: colors.textMuted,
             marginTop: Spacing.px,
           }}
           numberOfLines={1}

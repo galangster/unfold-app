@@ -36,3 +36,37 @@ export function splitStreamingParagraphs(content: string): {
     tail: content.slice(tailStart),
   };
 }
+
+/**
+ * Text that arrived so far, made safe to render as finished markdown.
+ *
+ * A reply is formatted while it streams, so markers that are still being
+ * written must not flash on screen: a link's raw data, half a reference, an
+ * unclosed bold run, or a list marker with nothing after it. Everything the
+ * reader has already seen stays; only unfinished markers are held back or
+ * closed.
+ */
+export function settleStreamingText(content: string): string {
+  // Links to a day become cards when the reply completes. Their raw data is
+  // never shown, whether the marker is whole or still arriving.
+  let text = content
+    .replace(/\[\[deep_link:[\s\S]*?\]\]/g, '')
+    .replace(/\[\[[\s\S]*$/, '')
+    .replace(/\n{3,}/g, '\n\n');
+
+  // "[Psalm 1" becomes a reference once its bracket closes. A long run after a
+  // bracket is prose, not a reference, so it is left alone.
+  text = text.replace(/\[[^\][\n]{0,40}$/, '');
+
+  const lineStart = text.lastIndexOf('\n') + 1;
+  let line = text.slice(lineStart);
+  // A marker alone on the last line has no words yet.
+  if (/^\s*(?:[-*>]|#{1,6}|\*\*|\d{1,2}\.)\s*$/.test(line)) line = '';
+  // An opening marker with nothing after it, then any bold run still open.
+  line = line.replace(/(^|\s)\*{1,2}$/, '$1');
+  if ((line.match(/\*\*/g)?.length ?? 0) % 2 === 1) {
+    line = line.endsWith('*') && !line.endsWith('**') ? `${line}*` : `${line.trimEnd()}**`;
+  }
+
+  return (text.slice(0, lineStart) + line).trimEnd();
+}

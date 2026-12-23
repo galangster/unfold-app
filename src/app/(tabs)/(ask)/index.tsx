@@ -1,12 +1,15 @@
 /**
  * CompanionScreen — the main "Ask" tab.
- * Incoming and outgoing bubbles share one continuous conversation.
+ * The reader's turns sit in bubbles; replies are open text on the page.
  * Phase 2: rich text with verse pills, blockquotes, scripture tap sheet.
  */
 import React, { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import {
   FlatList,
   ListRenderItemInfo,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
   View,
   KeyboardAvoidingView,
   Keyboard,
@@ -21,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import {
   adaptiveFrameStyle,
   adaptiveSafeGutterStyle,
@@ -64,10 +68,13 @@ import { CompanionInput } from '@/components/companion/CompanionInput';
 import { UserMessageBubble } from '@/components/companion/UserMessageBubble';
 import { CompanionMessageContent } from '@/components/companion/CompanionMessageContent';
 import { CompanionActions } from '@/components/companion/CompanionActions';
+import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
+import { ScrollToLatestButton } from '@/components/companion/ScrollToLatestButton';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Typography } from '@/constants/typography';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import {
   canSendCompanionMessage,
@@ -75,6 +82,7 @@ import {
   getCompanionDailyUsage,
   FREE_COMPANION_DAILY_LIMIT,
 } from '@/lib/premium-gating';
+import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -86,6 +94,10 @@ const MessageItem = React.memo(function MessageItem({
   isFirstInGroup,
   isLastMessage,
   isStreaming,
+  isLookingUp,
+  dayLabel,
+  actionsOpen,
+  onToggleActions,
   fontScale,
   motionActive,
   reducedMotion,
@@ -97,6 +109,11 @@ const MessageItem = React.memo(function MessageItem({
   isFirstInGroup: boolean;
   isLastMessage: boolean;
   isStreaming: boolean;
+  isLookingUp: boolean;
+  dayLabel: string | null;
+  /** An older reply the reader pressed and held shows its actions too. */
+  actionsOpen: boolean;
+  onToggleActions: (messageId: string) => void;
   fontScale: number;
   motionActive: boolean;
   reducedMotion: boolean;
@@ -104,31 +121,67 @@ const MessageItem = React.memo(function MessageItem({
   onRetry?: () => void;
   retryDisabled: boolean;
 }) {
-  const gapStyle = isFirstInGroup ? { marginTop: Spacing[4] } : { marginTop: Spacing['1.5'] };
+  const { colors } = useTheme();
+  const gapStyle = isFirstInGroup ? { marginTop: Spacing[5] } : { marginTop: Spacing['1.5'] };
+  const divider = dayLabel ? (
+    <Text
+      key={`day-font-${fontScale}`}
+      accessibilityRole="header"
+      style={{
+        ...Typography.cardMeta,
+        color: colors.textMuted,
+        textAlign: 'center',
+        marginTop: Spacing['6'],
+      }}
+    >
+      {dayLabel}
+    </Text>
+  ) : null;
 
+  // One child per row: an inverted list lays out a row's own children in
+  // reverse on some platforms, which would put the actions above the reply.
   if (item.role === 'user') {
     return (
-      <View style={gapStyle}>
-        <UserMessageBubble message={item} fontScale={fontScale} />
+      <View>
+        {divider}
+        <View style={gapStyle}>
+          <UserMessageBubble message={item} fontScale={fontScale} />
+        </View>
       </View>
     );
   }
 
-  // Companion message
-  const showActions = item.status === 'complete' && isLastMessage;
+  // The newest reply always shows its actions. Holding an older one shows them
+  // there, so an answer from last week can still be copied or shared.
+  const canToggleActions = item.status === 'complete' && !isLastMessage;
+  const showActions = item.status === 'complete' && (isLastMessage || actionsOpen);
+  const toggleActions = () => {
+    Haptics.selectionAsync();
+    onToggleActions(item.id);
+  };
 
   return (
-    <View style={gapStyle}>
-      <CompanionMessageContent
-        message={item}
-        isStreaming={isStreaming}
-        fontScale={fontScale}
-        motionActive={motionActive}
-        reduceMotion={reducedMotion}
-        onVersePress={onVersePress}
-        onRetry={onRetry}
-        retryDisabled={retryDisabled}
-      />
+    <View>
+      {divider}
+      <Pressable
+        // Holding is an extra: the text and references inside stay separate
+        // elements, and with a screen reader on, every reply shows its actions.
+        accessible={false}
+        onLongPress={canToggleActions ? toggleActions : undefined}
+        style={gapStyle}
+      >
+        <CompanionMessageContent
+          message={item}
+          isStreaming={isStreaming}
+          isLookingUp={isLookingUp}
+          fontScale={fontScale}
+          motionActive={motionActive}
+          reduceMotion={reducedMotion}
+          onVersePress={onVersePress}
+          onRetry={onRetry}
+          retryDisabled={retryDisabled}
+        />
+      </Pressable>
       {showActions && (
         <CompanionActions
           content={item.content}
@@ -145,6 +198,10 @@ const MessageItem = React.memo(function MessageItem({
   prev.item.interrupted === next.item.interrupted &&
   prev.item.errorCopy === next.item.errorCopy &&
   prev.isStreaming === next.isStreaming &&
+  prev.isLookingUp === next.isLookingUp &&
+  prev.dayLabel === next.dayLabel &&
+  prev.actionsOpen === next.actionsOpen &&
+  prev.onToggleActions === next.onToggleActions &&
   prev.fontScale === next.fontScale &&
   prev.motionActive === next.motionActive &&
   prev.reducedMotion === next.reducedMotion &&
@@ -158,6 +215,9 @@ const MessageItem = React.memo(function MessageItem({
 // these subtrees' props are stable between stream boundaries (5a).
 const MemoScriptureTapSheet = React.memo(ScriptureTapSheet);
 const MemoPremiumFeatureSheet = React.memo(PremiumFeatureSheet);
+
+/** How far up a reader scrolls before the way back to the newest turn shows. */
+const SCROLL_TO_LATEST_DISTANCE = 320;
 
 // Height of the custom absolutely-positioned tab bar (content + padding)
 const HEADER_COMPANION_SIZE = 64;
@@ -222,6 +282,7 @@ export default function CompanionScreen() {
     activeConversationId,
     isStreaming,
     activeRequestCompanionId,
+    isSearching,
     suggestions,
     sendMessage,
     regenerateReply,
@@ -363,6 +424,28 @@ export default function CompanionScreen() {
     [isPremium]
   );
 
+  // One older reply at a time shows its copy and share row.
+  const [actionsMessageId, setActionsMessageId] = useState<string | null>(null);
+  const handleToggleActions = useCallback((messageId: string) => {
+    setActionsMessageId((current) => (current === messageId ? null : messageId));
+  }, []);
+
+  const screenReaderOn = useScreenReaderEnabled();
+
+  // The list is inverted, so its offset is the distance from the newest turn.
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setAwayFromLatest(event.nativeEvent.contentOffset.y > SCROLL_TO_LATEST_DISTANCE);
+  }, []);
+  const scrollToLatest = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: !reducedMotion });
+  }, [reducedMotion]);
+  // Another conversation opens at its own newest turn.
+  useEffect(() => {
+    setAwayFromLatest(false);
+    setActionsMessageId(null);
+  }, [activeConversationId]);
+
   const handleSend = useCallback(
     (text: string) => {
       const trimmed = text.trim();
@@ -380,12 +463,12 @@ export default function CompanionScreen() {
       if (!runWithQuota(() => sendMessage(trimmed), trimmed)) return false;
 
       setTimeout(() => {
-        listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        scrollToLatest();
       }, 100);
 
       return true;
     },
-    [sendMessage, runWithQuota, isStreaming]
+    [sendMessage, runWithQuota, isStreaming, scrollToLatest]
   );
 
   // The hook returns 'noop' while a stream is in flight, so no guard here.
@@ -449,6 +532,10 @@ export default function CompanionScreen() {
           isFirstInGroup={isFirstInGroup}
           isLastMessage={isLastMessage}
           isStreaming={isThisStreaming}
+          isLookingUp={isThisStreaming && isSearching}
+          dayLabel={companionDayLabel(item.timestamp, prevMsg?.timestamp ?? null, calendarNow.getTime())}
+          actionsOpen={screenReaderOn || item.id === actionsMessageId}
+          onToggleActions={handleToggleActions}
           fontScale={fontScale}
           motionActive={isFocused && !drawerOpen}
           reducedMotion={reducedMotion}
@@ -458,7 +545,7 @@ export default function CompanionScreen() {
         />
       );
     },
-    [activeRequestCompanionId, isStreaming, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress]
+    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress]
   );
 
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);
@@ -609,13 +696,19 @@ export default function CompanionScreen() {
             maxToRenderPerBatch={10}
             windowSize={11}
             removeClippedSubviews
+            onScroll={handleScroll}
+            scrollEventThrottle={100}
             contentContainerStyle={{
-              paddingBottom: Spacing['2'],
+              // Inverted: this is the top, where text fades under the header.
+              paddingBottom: Spacing['6'],
               paddingTop: Spacing['2'],
               ...askFrameStyle,
             }}
           />
-
+          <MessageListTopFade />
+          {awayFromLatest && (
+            <ScrollToLatestButton onPress={scrollToLatest} reducedMotion={reducedMotion} />
+          )}
         </View>
       )}
 

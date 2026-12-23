@@ -140,6 +140,29 @@ describe('Companion action row chrome', () => {
   });
 });
 
+describe('finding and keeping older turns', () => {
+  it('renders each row as one child, so an inverted list keeps its order', () => {
+    const row = source.slice(source.indexOf('const MessageItem'), source.indexOf('(prev, next) =>'));
+    expect(row).not.toContain('<>');
+  });
+
+  it('offers the way back to the newest turn only when it is out of view', () => {
+    expect(source).toContain('contentOffset.y > SCROLL_TO_LATEST_DISTANCE');
+    expect(source).toMatch(/\{awayFromLatest && \(\s*<ScrollToLatestButton/);
+    expect(source).toContain('animated: !reducedMotion');
+  });
+
+  it('shows copy and share on an older reply when held, and on all with a screen reader', () => {
+    expect(source).toContain("(isLastMessage || actionsOpen)");
+    expect(source).toContain('onLongPress={canToggleActions ? toggleActions : undefined}');
+    expect(source).toContain('actionsOpen={screenReaderOn || item.id === actionsMessageId}');
+  });
+
+  it('says when a reply is looking something up', () => {
+    expect(source).toContain('isLookingUp={isThisStreaming && isSearching}');
+  });
+});
+
 describe('drawer edge-swipe gesture wired at the screen root', () => {
   it('imports and calls useDrawerGesture with the screen\'s own drawer state', () => {
     expect(source).toContain('useDrawerGesture');
