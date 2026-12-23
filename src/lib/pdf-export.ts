@@ -5,6 +5,8 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { logger } from '@/lib/logger';
+import type { BibleTranslation } from '@/lib/bible-db';
+import { MAX_RELATED_VERSES, scriptureWords } from '@/lib/scripture-words';
 import type { Devotional } from './store';
 import { pdfCoverSubtitle } from './series-length-copy';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from './display-font-base64';
@@ -33,6 +35,8 @@ function safeAccentColor(color: string | undefined): string {
 /** Options for customizing the PDF workbook export */
 export interface PDFExportOptions {
   accentColor?: string;
+  /** The reader's Bible translation, for the words of each passage. */
+  translation?: BibleTranslation;
   journalEntries?: {
     dayNumber: number;
     content: string;
@@ -86,6 +90,24 @@ function generateLinedSpace(lineCount: number, accent: string): string {
     lines.push(`<div class="writing-line"></div>`);
   }
   return lines.join('');
+}
+
+/**
+ * The series with each passage in the Bible's own words, as the reader shows
+ * it. A passage the local Bible does not have keeps the reading's own text.
+ */
+async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<Devotional> {
+  const words = async (reference: string | undefined, fallback: string, maxVerses: number) =>
+    (reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null) ?? fallback;
+  const days = await Promise.all(devotional.days.map(async (day) => ({
+    ...day,
+    scriptureText: await words(day.scriptureReference, day.scriptureText, Infinity),
+    crossReferences: day.crossReferences && await Promise.all(day.crossReferences.map(async (ref) => ({
+      ...ref,
+      text: await words(ref.reference, ref.text, MAX_RELATED_VERSES),
+    }))),
+  })));
+  return { ...devotional, days };
 }
 
 // Generate HTML content for the PDF
@@ -1079,7 +1101,7 @@ export async function exportDevotionalToPDF(
       return false;
     }
 
-    const html = generateDevotionalHTML(devotional, options);
+    const html = generateDevotionalHTML(await withBibleWords(devotional, options?.translation), options);
 
     // Generate PDF (expo-print creates a UUID-named file)
     // margins in points (72 PPI): 0.75in = 54pt

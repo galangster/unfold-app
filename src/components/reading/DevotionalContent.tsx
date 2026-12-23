@@ -25,6 +25,7 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { actOutcomeNote, completionVariation } from '@/constants/daily-copy';
 import { actNoteOrdinal, copySeed } from '@/lib/copy-variation';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
+import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { ScriptureVerseBlock } from './ScriptureVerseBlock';
 import { ScripturePracticeEntry } from './ScripturePracticeEntry';
@@ -227,6 +228,8 @@ export function DevotionalContent({
   }, [day.scriptureReference, translation]);
 
   const displayScripture = versedScripture?.text ?? day.scriptureText;
+  // Related passages follow the same rule: Bible words first, generated text last.
+  const crossReferenceWords = useCrossReferenceWords(day.crossReferences, translation);
   const passage = versedScripture?.passage;
   const scriptureTextStyle = {
     fontFamily: readingFont.body,
@@ -578,7 +581,7 @@ export function DevotionalContent({
                   lineHeight: Math.round(fontSizes.body * 1.15) * 1.7,
                 }}
               >
-                {`\u201C${stripOuterQuotes(ref.text)}\u201D`}
+                {`\u201C${stripOuterQuotes(crossReferenceWords[ref.reference] ?? ref.text)}\u201D`}
               </Text>
             </View>
           ))}

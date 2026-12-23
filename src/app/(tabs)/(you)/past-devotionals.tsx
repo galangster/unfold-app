@@ -189,6 +189,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
       const state = useUnfoldStore.getState();
       await exportDevotionalToPDF(book, {
         accentColor: colors.accent,
+        translation: state.bibleReaderSettings.translation,
         journalEntries: state.journalEntries.filter(j => j.devotionalId === book.id).map(j => ({ dayNumber: j.dayNumber, content: j.content, questionResponses: j.questionResponses })),
         checkIns: state.checkIns.filter(c => c.devotionalId === book.id).map(c => ({ dayNumber: c.dayNumber, mood: c.mood, moodLabel: c.moodLabel })),
       });
