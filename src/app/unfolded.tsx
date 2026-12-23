@@ -1297,7 +1297,7 @@ export default function UnfoldedScreen() {
         </View>
       )}
 
-      <View style={[s.safeArea, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View style={[s.safeArea, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
         {/* Top: Stories-style progress + close */}
         <View style={s.topBar}>
           <View style={s.progressAndClose}>

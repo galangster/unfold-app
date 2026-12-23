@@ -333,11 +333,12 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const maxTooltipTop = Math.max(minTooltipTop, bottomGuard - activeHeight);
   tooltipTop = Math.max(minTooltipTop, Math.min(tooltipTop, maxTooltipTop));
 
-  const tooltipWidth = screenW - TOOLTIP_MARGIN_H * 2;
+  const tooltipLeft = TOOLTIP_MARGIN_H + insets.left;
+  const tooltipWidth = screenW - tooltipLeft - insets.right - TOOLTIP_MARGIN_H;
   const arrowCenterX = Math.max(
     Radius.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
     Math.min(
-      targetRect.x + targetRect.width / 2 - TOOLTIP_MARGIN_H,
+      targetRect.x + targetRect.width / 2 - tooltipLeft,
       tooltipWidth - Radius.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
     ),
   );
@@ -458,8 +459,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           styles.tooltipCard,
           {
             top: tooltipTop,
-            left: TOOLTIP_MARGIN_H,
-            right: TOOLTIP_MARGIN_H,
+            left: tooltipLeft,
+            right: TOOLTIP_MARGIN_H + insets.right,
           },
         ]}
         pointerEvents="box-none"

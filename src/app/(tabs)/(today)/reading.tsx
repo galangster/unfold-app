@@ -587,6 +587,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const reflectionPlacement = hasReflectionQuestions && (wantsReflectionFacing || reflectionFacing) ? 'facing' : 'inline';
   const facingScrollRef = useRef<ScrollView | null>(null);
   const readerPaneWidth = facingPanes?.axis === 'row' ? facingPanes.first : adaptiveLayout.width;
+  // Below 440pt (382pt on a closed iPhone Duo) "Day 12 of 14" only fits on one line without the empty countdown slot.
+  const readerHeaderStacks = adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375;
+  const compactReaderHeader = !readerHeaderStacks && readerPaneWidth - insets.left - insets.right < 440;
   const readableWidth = facingPanes?.axis === 'row'
     ? Math.min(facingPanes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)
     : adaptiveLayout.readableMaxWidth;
@@ -2916,7 +2919,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <View
                 style={{
                   flexDirection: 'row',
-                  flexWrap: adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375 ? 'wrap' : 'nowrap',
+                  flexWrap: readerHeaderStacks ? 'wrap' : 'nowrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingHorizontal: Spacing['4'],
@@ -2954,7 +2957,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1.5'], paddingHorizontal: Spacing[1] }}
               >
                 <Text
-                  numberOfLines={2}
+                  numberOfLines={compactReaderHeader ? 1 : 2}
+                  adjustsFontSizeToFit={compactReaderHeader}
+                  minimumFontScale={0.75}
                   style={{
                     flexShrink: 1,
                     fontFamily: FontFamily.uiMedium,
@@ -2969,8 +2974,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               </TouchableOpacity>
 
               {/* Right: Journal + Reading Settings */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375 ? { width: '100%' as const } : {}) }}>
-                {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(readerHeaderStacks ? { width: '100%' as const } : {}) }}>
+                {isAmbientAudioEnabled() ? <AmbientMusicEntry reserveCountdown={!compactReaderHeader} /> : null}
                 {/* Contents / Highlights / Notes for this reading */}
                 <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={() => {

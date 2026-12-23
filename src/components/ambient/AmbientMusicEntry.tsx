@@ -10,7 +10,10 @@ import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
 import { IconSize, Spacing } from '@/constants/spacing';
 
-export function AmbientMusicEntry() {
+export function AmbientMusicEntry({ reserveCountdown = true }: {
+  /** Hold the countdown's width before a timer runs. A narrow header needs that width for its title. */
+  reserveCountdown?: boolean;
+}) {
   const { colors } = useTheme();
   const focused = useIsFocused();
   const status = useAmbientAudioState((state) => state.status);
@@ -66,20 +69,22 @@ export function AmbientMusicEntry() {
           color={timerRunning ? colors.accent : colors.text}
           weight="light"
         />
-        <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
-          <AmbientText
-            style={[styles.timerLabel, styles.countdownReserve]}
-            importantForAccessibility="no"
-            accessibilityElementsHidden
-          >
-            30:00
-          </AmbientText>
-          {timerRunning ? (
-            <AmbientText style={[styles.timerLabel, styles.countdownValue, { color: colors.accent }]}>
-              {formatAmbientRemaining(remainingSeconds)}
+        {reserveCountdown || timerRunning ? (
+          <View testID="ambient-timer-countdown-slot" style={styles.countdownSlot}>
+            <AmbientText
+              style={[styles.timerLabel, styles.countdownReserve]}
+              importantForAccessibility="no"
+              accessibilityElementsHidden
+            >
+              30:00
             </AmbientText>
-          ) : null}
-        </View>
+            {timerRunning ? (
+              <AmbientText style={[styles.timerLabel, styles.countdownValue, { color: colors.accent }]}>
+                {formatAmbientRemaining(remainingSeconds)}
+              </AmbientText>
+            ) : null}
+          </View>
+        ) : null}
       </Pressable>
     </View>
   );

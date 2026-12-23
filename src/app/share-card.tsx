@@ -408,7 +408,7 @@ export default function ShareCardScreen() {
   }, [selectedTheme, isPremium, router]);
 
   return (
-    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94) }]}>
+    <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
         <TouchableOpacity
