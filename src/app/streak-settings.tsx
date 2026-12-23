@@ -327,6 +327,8 @@ export default function StreakSettingsScreen() {
                       weight={isActive || isPast ? 'fill' : 'light'}
                     />
                     <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE}
                       style={[
                         ssStyles.tierRoadmapName,
                         {
@@ -337,7 +339,7 @@ export default function StreakSettingsScreen() {
                     >
                       {tier.name}
                     </Text>
-                    <Text style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
+                    <Text numberOfLines={1} maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
                       {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
                     </Text>
                   </View>
