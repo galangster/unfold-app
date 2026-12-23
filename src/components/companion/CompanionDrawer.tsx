@@ -85,10 +85,12 @@ interface CompanionDrawerProps {
   /** Called before switching to another conversation — lets the screen stop
    * an in-flight stream in the conversation being left (P0-5). */
   onWillSwitchConversation?: () => void;
+  /** Called after a search result opens, with the message that matched. */
+  onOpenMessage?: (messageId: string) => void;
   /** Docked beside the conversation in a paired window. Renders statically:
    * no translate, scrim, modal flag, close control, or keyboard listener. */
   docked?: boolean;
-  /** The title search to start from. The screen keeps the latest one, so it
+  /** The search to start from. The screen keeps the latest one, so it
    * survives the swap between the docked list and the overlay on a fold. */
   initialSearchQuery?: string;
   onSearchQueryChange?: (query: string) => void;
@@ -151,7 +153,7 @@ interface ConversationRowProps {
   /** Where a search found its words, when the title does not show them. */
   excerpt?: SearchExcerpt;
   isCurrent: boolean;
-  onSelect: (conv: Conversation) => void;
+  onSelect: (conv: Conversation, messageId?: string) => void;
   onOpenActions: (conv: Conversation) => void;
 }
 
@@ -177,7 +179,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
     >
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
-        onPress={() => onSelect(conversation)}
+        onPress={() => onSelect(conversation, excerpt?.messageId)}
         onLongPress={handleLongPress}
         delayLongPress={400}
         style={styles.conversationMain}
@@ -391,6 +393,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   onClose,
   onNewChat,
   onWillSwitchConversation,
+  onOpenMessage,
   docked = false,
   initialSearchQuery = '',
   onSearchQueryChange,
@@ -505,7 +508,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   }, []);
 
   const handleSelectConversation = useCallback(
-    (conv: Conversation) => {
+    (conv: Conversation, messageId?: string) => {
       Keyboard.dismiss();
       if (conv.id === activeId) {
         onClose();
@@ -514,9 +517,10 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         setActiveConversation(conv.id);
         onClose();
       }
+      if (messageId) onOpenMessage?.(messageId);
       closeActionPanel();
     },
-    [activeId, setActiveConversation, onClose, closeActionPanel, onWillSwitchConversation],
+    [activeId, setActiveConversation, onClose, closeActionPanel, onWillSwitchConversation, onOpenMessage],
   );
 
   const handlePin = useCallback(

@@ -15,6 +15,7 @@ export type DrawerListItem =
 
 /** The words around a match inside a message. */
 export interface SearchExcerpt {
+  messageId: string;
   before: string;
   match: string;
   after: string;
@@ -118,7 +119,7 @@ function messageText(message: CompanionMessage): string {
 /** An error row holds the app's own error line unless a reply was cut short. */
 const hasOwnWords = (message: CompanionMessage) => message.status !== 'error' || Boolean(message.interrupted);
 
-function excerptAround(text: string, at: number, length: number): SearchExcerpt {
+function excerptAround(text: string, at: number, length: number): Omit<SearchExcerpt, 'messageId'> {
   let start = Math.max(0, at - EXCERPT_BEFORE_CHARS);
   if (start > 0) {
     const space = text.indexOf(' ', start);
@@ -141,7 +142,7 @@ export function findMessageExcerpt(conversation: Conversation, query: string): S
     if (!hasOwnWords(messages[i])) continue;
     const text = messageText(messages[i]);
     const at = searchable(text).indexOf(needle);
-    if (at !== -1) return excerptAround(text, at, needle.length);
+    if (at !== -1) return { messageId: messages[i].id, ...excerptAround(text, at, needle.length) };
   }
   return undefined;
 }

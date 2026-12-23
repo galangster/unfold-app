@@ -166,7 +166,12 @@ describe('searching inside messages', () => {
   });
 
   it('starts near the match on a whole word', () => {
-    expect(findMessageExcerpt(work, 'sister')).toEqual({ before: '…know what to tell my ', match: 'sister', after: ' Dana.' });
+    expect(findMessageExcerpt(work, 'sister')).toEqual({
+      messageId: work.messages[0].id,
+      before: '…know what to tell my ',
+      match: 'sister',
+      after: ' Dana.',
+    });
   });
 
   it('prefers the newest message', () => {
