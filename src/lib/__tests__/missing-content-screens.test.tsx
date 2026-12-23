@@ -32,7 +32,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { Text, View },
-    Easing: { out: jest.fn(), in: jest.fn(), inOut: jest.fn(), cubic: jest.fn() },
+    Easing: { out: jest.fn(), in: jest.fn(), inOut: jest.fn(), cubic: jest.fn(), sin: jest.fn(), linear: jest.fn(), bezier: jest.fn() },
     useReducedMotion: () => true,
     useSharedValue: (value: number) => ({ value }),
     useAnimatedStyle: (style: () => unknown) => style(),
