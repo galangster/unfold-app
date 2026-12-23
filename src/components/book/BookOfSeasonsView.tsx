@@ -60,6 +60,9 @@ export function BookOfSeasonsView({
   const chapters = model?.chapters ?? [];
   const theme = devotional.seriesArc?.overarchingTheme?.trim();
   const openBook = spread?.axis === 'row' ? spread : null;
+  // On a series' own page a new series comes last, so it never comes between
+  // the day to read and the days around it. Facing pages already keep them apart.
+  const actionAfterDays = showAllReadings && !openBook && seriesAction != null;
   const accessory = !showAllReadings && headerAccessory
     ? <View style={styles.accessoryRow}>{headerAccessory}</View>
     : null;
@@ -104,7 +107,7 @@ export function BookOfSeasonsView({
           />
         )
       ) : null)}
-      {seriesAction}
+      {actionAfterDays ? null : seriesAction}
     </View>
   );
   const contents = chapters.length > 0 && !showAllReadings ? <ChapterJourney
@@ -131,6 +134,7 @@ export function BookOfSeasonsView({
           <View testID="book-contents-page" style={openBook ? styles.page : undefined}>
             {openBook ? accessory : null}
             {contents}
+            {actionAfterDays ? <View style={styles.afterDays}>{seriesAction}</View> : null}
           </View>
         }
       />
@@ -141,6 +145,9 @@ export function BookOfSeasonsView({
 const styles = StyleSheet.create({
   page: {
     paddingHorizontal: Spacing['6'],
+  },
+  afterDays: {
+    marginTop: Spacing['6'],
   },
   accessoryRow: {
     alignItems: 'flex-end',
