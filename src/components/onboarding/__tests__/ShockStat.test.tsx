@@ -45,7 +45,7 @@ describe('ShockStat accessibility', () => {
 
     expect(labels).toEqual([
       '62% of churchgoers miss their time with God after a few days without the Bible.',
-      '31% read it every day. U.S. Protestant churchgoers, Lifeway Research, 2025.',
+      '31% read it every day.',
     ]);
     act(() => tree.unmount());
   });
