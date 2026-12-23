@@ -17,7 +17,7 @@ import type { ActiveSeriesCandidate } from './devotional-active-selection';
 import { isSeriesComplete } from './book-of-seasons';
 import { canPulledSeriesTakeEmptyToday } from './devotional-resume-selection';
 import { mmkvStorage } from './mmkv-storage';
-import { readReplacedSeries } from './series-replacement';
+import { isSeriesReplacementPending } from './series-replacement';
 import { captureSyncSession } from './sync-session-fence';
 
 export const CONFIRMED_SERIES_RESUME_KEY = 'confirmed-series-resume-v1';
@@ -74,8 +74,9 @@ export function forgetConfirmedResumeUnlessTo(devotionalId: string): void {
 export function finishConfirmedResume(pulled?: readonly ActiveSeriesCandidate[]): void {
   const resume = readConfirmedResume();
   // "Start a new series" is the later choice while the new series is on its
-  // way. If the reader leaves that flow without one, a later pull finishes this.
-  if (!resume || readReplacedSeries()) return;
+  // way. If the reader leaves that flow without one, or the app closed in it,
+  // a later pull finishes this.
+  if (!resume || isSeriesReplacementPending()) return;
   // Loaded only while a switch is unfinished: the store calls this after a pull.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { useUnfoldStore } = require('./store') as typeof import('./store');

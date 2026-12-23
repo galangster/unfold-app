@@ -260,4 +260,17 @@ describe('the reader\'s next steps after a lost reply', () => {
     await pullAllUserData({ full: true });
     expect(current()).toBe('earlier');
   });
+
+  it('closing the app in the "Start a new series" questions lets the switch finish', async () => {
+    await confirmSwitch();
+    useUnfoldStore.getState().archiveCurrentDevotional();
+    await pullAllUserData({ full: true });
+    expect(current()).toBe('later');
+
+    // Nothing was asked for, and nothing says so but the time that passed.
+    jest.setSystemTime(new Date(Date.now() + 60 * 60_000));
+    await pullAllUserData({ full: true });
+    expect(current()).toBe('earlier');
+    expect(local('later')!.archivedAt).toBeTruthy();
+  });
 });
