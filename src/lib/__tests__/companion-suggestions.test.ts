@@ -6,6 +6,7 @@ import {
   readSuggestionList,
   replySuggestions,
   sharesCrisisLine,
+  suggestionsForConversation,
   type FallbackChipDraw,
 } from '../companion-suggestions';
 import { drawsStayApart } from '../variation-bag';
@@ -227,5 +228,33 @@ describe('fallback chip copy', () => {
       expect.arrayContaining(['damn', 'good question', 'AI mention']),
     );
     expect(copyRuleBreaks('Go a little deeper')).toEqual([]);
+  });
+});
+
+describe('suggestionsForConversation', () => {
+  const asked = { role: 'user' as const, status: 'sent', content: 'I feel unseen at work.' };
+  const reply = (over: object = {}) => ({
+    role: 'companion' as const,
+    status: 'complete',
+    content: 'Hagar names God the one who sees her.',
+    suggestions: ['Pray with me about it', 'Tell me about Hagar'],
+    ...over,
+  });
+
+  it('returns the chips stored with the newest reply', () => {
+    expect(suggestionsForConversation([asked, reply()])).toEqual(['Pray with me about it', 'Tell me about Hagar']);
+  });
+
+  it.each([
+    ['an empty conversation', []],
+    ['a message still waiting for its reply', [asked, reply(), asked]],
+    ['a reply still arriving', [asked, reply({ status: 'streaming' })]],
+    ['a failed reply', [asked, reply({ status: 'error' })]],
+    ['a reply with an empty list', [asked, reply({ suggestions: [] })]],
+    ['a reply stored without a list', [asked, reply({ suggestions: undefined })]],
+    ['a crisis answer stored with chips', [asked, reply({ content: 'You can call or text 988 any time.' })]],
+    ['the fixed trio an older version stored', [asked, reply({ suggestions: OLD_TRIO })]],
+  ])('returns none for %s', (_name, messages) => {
+    expect(suggestionsForConversation(messages)).toEqual([]);
   });
 });

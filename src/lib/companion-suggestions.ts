@@ -162,3 +162,28 @@ export function replySuggestions(
   if (sent) return [...sent];
   return fallbackSuggestions(fallback);
 }
+
+/** The parts of a stored turn that decide its chips. */
+interface StoredTurn {
+  role: 'user' | 'companion';
+  status?: string;
+  content: string;
+  suggestions?: readonly string[];
+}
+
+const NO_CHIPS: readonly string[] = [];
+
+/**
+ * The chips for a conversation as it stands: those stored with its newest
+ * turn, when that is a finished reply. They come back with the conversation
+ * after a switch or a relaunch.
+ *
+ * Replies stored by older versions kept whatever the server sent, so the
+ * crisis check and the fixed trio are read again here.
+ */
+export function suggestionsForConversation(messages: readonly StoredTurn[]): readonly string[] {
+  const last = messages[messages.length - 1];
+  if (last?.role !== 'companion' || last.status !== 'complete') return NO_CHIPS;
+  if (sharesCrisisLine(last.content)) return NO_CHIPS;
+  return readSuggestionList(last.suggestions) ?? NO_CHIPS;
+}
