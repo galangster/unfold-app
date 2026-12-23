@@ -29,8 +29,8 @@ const KEEP_AWAKE_TAG = 'unfold-stay';
 const STAY_KEEP_AWAKE_MS = 15 * 60 * 1000;
 
 const MISSING_TEXT: Record<StayFocus, string> = {
-  prayer: 'This prayer is not available on this device yet.',
-  passage: 'This passage is not available on this device yet.',
+  prayer: 'This prayer isn’t on this device. Its reading may have been removed, or hasn’t synced yet.',
+  passage: 'This passage isn’t on this device. Its reading may have been removed, or hasn’t synced yet.',
 };
 
 /**
@@ -111,7 +111,9 @@ export default function StayScreen() {
 
   const handleDone = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    dismissOr(router, '/(tabs)/(today)');
+    // With no reading there is nothing to go back to, so the button says where it leads.
+    if (!day) router.replace('/(tabs)/(today)');
+    else dismissOr(router, '/(tabs)/(today)');
   };
 
   const label = day?.title ? (
@@ -150,11 +152,11 @@ export default function StayScreen() {
       activeOpacity={PressOpacity.default}
       onPress={handleDone}
       accessibilityRole="button"
-      accessibilityHint="Returns to the reading"
+      accessibilityHint={day ? 'Returns to the reading' : undefined}
       testID="stay-done"
       style={[styles.doneButton, { borderColor: colors.border }]}
     >
-      <Text style={[styles.doneLabel, { color: colors.text }]}>Done</Text>
+      <Text style={[styles.doneLabel, { color: colors.text }]}>{day ? 'Done' : 'Go to Today'}</Text>
     </TouchableOpacity>
   );
 

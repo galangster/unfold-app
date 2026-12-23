@@ -1,6 +1,7 @@
 import { forwardRef, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -257,9 +258,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
         </View>}
         {books.length === 0 ? <View style={styles.empty}>
           <BookOpenIcon size={IconSize['5xl']} color={quietColor} weight="light" /><Text style={[styles.emptyTitle, { color: textColor }]}>{empty}</Text>
-          <Pressable style={styles.action} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} accessibilityRole="button">
-            <Text style={[styles.actionText, { color: colors.accent }]}>{devotionals.length ? 'Show all series' : 'Go to Today'}</Text>
-          </Pressable>
+          <Button size="lg" label={devotionals.length ? 'Show all series' : 'Go to Today'} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} />
         </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <Pressable accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
           <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact />
           {firstReadingLabel(item) ? <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{firstReadingLabel(item)}</Text> : null}

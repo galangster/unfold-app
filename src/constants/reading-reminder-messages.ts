@@ -336,7 +336,7 @@ export const IDLE_BODIES: string[] = [
   'Read the Bible today, or start a new series.',
   'New studies start from what you share.',
   'When you’re ready, Today has options for your next study.',
-  'Your rhythm can pick back up with a new study.',
+  'Your rhythm can pick back up with a new series.',
   'Open Unfold to start your next series.',
   'Ask for a study on what you’re facing right now.',
   'Something new can start any time you like.',

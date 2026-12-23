@@ -341,7 +341,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
     >
       <HeroGround active={ambienceVisible}>
         <Text style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Choose a new devotional thread for the season you’re in now.</Text>
+        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Start a new series for the season you’re in now.</Text>
       </HeroGround>
 
       <View style={styles.heroCtaStack}>
@@ -350,11 +350,11 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
           size="lg"
           fullWidth
           haptic={false}
-          label="Start a New Study"
+          label="Start a New Series"
           icon={<ArrowRightIcon />}
           iconPosition="right"
           onPress={onCreateNew}
-          accessibilityLabel="Start a new study"
+          accessibilityLabel="Start a new series"
         />
       </View>
     </Animated.View>

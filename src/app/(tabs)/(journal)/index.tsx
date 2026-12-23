@@ -1948,7 +1948,8 @@ export default function JournalHubScreen() {
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
                 <View style={mainStyles.noResultsContainer}>
                   <Text style={[archiveStyles.emptyTitle, { color: colors.text }]}>No written reflections yet</Text>
-                  <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>They gather here by month.</Text>
+                  <Text style={[mainStyles.noResultsText, { color: colors.textMuted }]}>Write one after a reading and it gathers here by month.</Text>
+                  <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={mainStyles.emptyAction} />
                 </View>
               )}
               </Animated.View>
@@ -2225,6 +2226,7 @@ const mainStyles = StyleSheet.create({
     marginHorizontal: Spacing['6'],
     gap: Spacing['2'],
   },
+  emptyAction: { marginTop: Spacing['5'] },
   noResultsText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
