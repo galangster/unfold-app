@@ -164,7 +164,20 @@ function toSentenceCase(words: string[]): string {
   return joined.charAt(0).toUpperCase() + joined.slice(1);
 }
 
+/** How a chat opened from a verse begins: "About Psalm 27:13-14: Was he afraid?" */
+const VERSE_OPENING = /^About (.{2,40}? \d[\d:,\s\u2013-]*): (?=\S)/;
+
 export function deriveConversationTitleFromText(text: string): string | null {
+  // The reference leads the title and does not use up the question's words.
+  const opening = text.match(VERSE_OPENING);
+  if (opening) {
+    const question = titleFromWords(text.slice(opening[0].length), 8);
+    return question ? `${opening[1]}: ${question}` : opening[1];
+  }
+  return titleFromWords(text, 6);
+}
+
+function titleFromWords(text: string, maxWords: number): string | null {
   const normalized = text
     .replace(/[\n\r\t]+/g, ' ')
     .replace(/[“”"'`]/g, '')
@@ -187,7 +200,7 @@ export function deriveConversationTitleFromText(text: string): string | null {
 
   if (words.length === 0) return null;
 
-  const selected = words.slice(0, 6);
+  const selected = words.slice(0, maxWords);
   const title = toSentenceCase(selected);
   return title.length > 0 ? title : null;
 }
@@ -197,7 +210,7 @@ const TITLE_KEEP_WORDS = new Set([
   'i', "i'm", "i'll", "i've", "i'd",
   'god', "god's", 'jesus', "jesus'", 'christ', "christ's", 'lord', "lord's",
   'holy', 'spirit', 'bible', 'scripture', 'scriptures', 'christian', 'christians',
-  'sabbath', 'advent', 'christmas', 'lent', 'easter', 'pentecost', 'thanksgiving',
+  'solomon', 'songs', 'sabbath', 'advent', 'christmas', 'lent', 'easter', 'pentecost', 'thanksgiving',
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'january', 'february', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
 ]);
@@ -224,7 +237,8 @@ export function sentenceCaseTitle(title: string, writtenByReader = ''): string {
   const words = title.split(' ');
   const bareWord = (word: string) => word.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '');
   const canLower = (word: string, index: number): boolean => {
-    if (index === 0 || /\d/.test(word)) return false;
+    // The word after a colon starts a sentence too.
+    if (index === 0 || words[index - 1].endsWith(':') || /\d/.test(word)) return false;
     // Only simple Title Case words (Xxxx…) are candidates; ALL-CAPS (NIV)
     // and mixed-case (McRae) pass through untouched.
     const letters = word.replace(/[^A-Za-z'’]+$/g, '');
