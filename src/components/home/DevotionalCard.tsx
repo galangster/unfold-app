@@ -344,7 +344,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Choose a new devotional thread for the season you’re in now.</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
+      <View style={styles.heroCtaStack}>
         <Button
           variant="soft"
           size="lg"
@@ -416,7 +416,7 @@ function FirstSeriesFailedState({
         <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>{state.message}</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
+      <View style={styles.heroCtaStack}>
         <Button
           variant="soft"
           size="lg"
@@ -496,7 +496,7 @@ function PendingInitialResumeState({
         </Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
+      <View style={styles.heroCtaStack}>
         <Button
           variant="soft"
           size="lg"
@@ -686,7 +686,7 @@ function PreparingState({
         </HeroGround>
 
         {action ? (
-          <View style={styles.heroCtaRow}>
+          <View style={styles.heroCtaStack}>
             <Button
               variant="soft"
               size="lg"
@@ -742,7 +742,7 @@ function PremiumPausedState({
         <Text style={[styles.premiumPausedProgress, { color: colors.textMuted, textAlign: 'left' }]}>{progressLabel}</Text>
       </HeroGround>
 
-      <View style={styles.heroCtaRow}>
+      <View style={styles.heroCtaStack}>
         <Button
           variant="soft"
           size="lg"
@@ -804,10 +804,9 @@ function JourneyCompleteStateFallback({
 
 /** The one next step when no recommendation can show. */
 function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void }) {
-  const { colors } = useTheme();
 
   return (
-    <View style={styles.heroCtaRow}>
+    <View style={styles.heroCtaStack}>
       <Button
         variant="soft"
         size="lg"
@@ -1595,10 +1594,8 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'flex-start',
   },
-  heroCtaRow: {
+  heroCtaStack: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: Spacing['3'],
   },

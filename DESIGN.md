@@ -242,11 +242,14 @@ Source: `src/components/ui`.
 | Component | Use |
 | --- | --- |
 | `Button` | Every filled action. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls |
+| `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
+| `ScreenHeader` | Back button and serif title on every screen opened from another one |
 | `Chip` | Filters, suggestions, references. `count` shows a trailing number |
 | `OptionCard` | One choice in a single-select list |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
 | `Sheet` | A bottom sheet with standard layout |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |
+| `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `PressScale` | A touchable that gives under the finger. `Button`, `Chip` and `OptionCard` use it |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 

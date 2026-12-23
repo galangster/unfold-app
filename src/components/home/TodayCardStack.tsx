@@ -220,6 +220,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
                 onPress={action.onPress}
                 accessibilityLabel={action.accessibilityLabel}
                 accessibilityHint={action.accessibilityHint}
+                style={isPrimary ? styles.actionPrimary : styles.actionSecondary}
               />
             );
           })}
@@ -571,6 +572,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing['2'],
     marginTop: Spacing['1'],
+  },
+  actionPrimary: {
+    flexBasis: '100%',
+  },
+  actionSecondary: {
+    flexGrow: 1,
   },
   dismissButton: {
     alignItems: 'center',
