@@ -11,12 +11,12 @@ import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
   BookOpenIcon,
-  PencilLineIcon,
+  BookmarkSimpleIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CrownIcon,
   SparkleIcon,
-  SunIcon,
+  ClockCounterClockwiseIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -113,7 +113,7 @@ export default function YouScreen() {
       route: '/(tabs)/(you)/past-devotionals',
     },
     {
-      icon: PencilLineIcon,
+      icon: BookmarkSimpleIcon,
       label: 'Saved',
       subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
@@ -122,7 +122,7 @@ export default function YouScreen() {
 
   const storySoFar = recapOffer(devotionals);
   if (storySoFar) {
-    menuItems.push({ icon: SunIcon, label: 'Your story', subtitle: storySoFar, route: '/unfolded' });
+    menuItems.push({ icon: ClockCounterClockwiseIcon, label: 'Your story', subtitle: storySoFar, route: '/unfolded' });
   }
 
   return (
