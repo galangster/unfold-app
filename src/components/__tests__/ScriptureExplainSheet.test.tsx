@@ -51,6 +51,13 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/components/ui/Sheet', () => {
+  const { View } = require('react-native');
+  return {
+    Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? <View>{children}</View> : null),
+  };
+});
+
 jest.mock('@/constants/animations', () => ({
   Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, Switch, StyleSheet } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
@@ -7,7 +8,6 @@ import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-n
 import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
-  CaretLeftIcon,
   SunDimIcon,
   SunIcon,
   SparkleIcon,
@@ -184,14 +184,7 @@ export default function StreakSettingsScreen() {
   return (
     <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
-      <View style={[PAGE_FRAME, ssStyles.header]}>
-        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={ssStyles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
-          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-        </TouchableOpacity>
-        <Text style={[ssStyles.headerTitle, { color: colors.text }]}>
-          Streak Settings
-        </Text>
-      </View>
+      <ScreenHeader title="Streak settings" onBack={handleBack} />
 
       <ScrollView style={ssStyles.flex1} contentContainerStyle={[PAGE_FRAME, ssStyles.scrollContent]}>
         {/* Streak Society Tier Card */}
@@ -473,20 +466,6 @@ export default function StreakSettingsScreen() {
 const ssStyles = StyleSheet.create({
   flex1: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-  },
-  backButton: {
-    padding: Spacing['2'],
-  },
-  headerTitle: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.body,
-    marginLeft: Spacing['3'],
   },
   scrollContent: {
     padding: Spacing['6'],

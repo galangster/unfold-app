@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,7 +16,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, HighlighterIcon, BookmarkSimpleIcon, PencilLineIcon, MagnifyingGlassIcon, XIcon } from '@/components/icons';
+import { HighlighterIcon, BookmarkSimpleIcon, PencilLineIcon, MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useSavedHighlights, SavedItem, SavedItemSource } from '@/hooks/useSavedHighlights';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -350,47 +351,29 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[clusterFrameStyle, { flex: 1 }]}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: Spacing['5'],
-          paddingVertical: Spacing['3'],
-        }}
-      >
-        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={{ padding: Spacing['2'] }} accessibilityLabel="Go back" accessibilityRole="button">
-          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-        </TouchableOpacity>
-        <View style={{ marginLeft: Spacing['3'], flex: 1 }}>
-          <Text
-            style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
-              color: colors.text,
+      <ScreenHeader
+        title="My library"
+        onBack={handleBack}
+        right={
+          <TouchableOpacity
+            activeOpacity={PressOpacity.default}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowSearch(!showSearch);
+              if (showSearch) setSearchQuery('');
             }}
+            style={{ padding: Spacing['2'] }}
+            accessibilityLabel={showSearch ? 'Close search' : 'Search library'}
+            accessibilityRole="button"
           >
-            My library
-          </Text>
-        </View>
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setShowSearch(!showSearch);
-            if (showSearch) setSearchQuery('');
-          }}
-          style={{ padding: Spacing['2'] }}
-          accessibilityLabel={showSearch ? 'Close search' : 'Search library'}
-          accessibilityRole="button"
-        >
-          {showSearch ? (
-            <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
-          ) : (
-            <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
-          )}
-        </TouchableOpacity>
-      </View>
+            {showSearch ? (
+              <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
+            ) : (
+              <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
+            )}
+          </TouchableOpacity>
+        }
+      />
 
       {/* Search Bar */}
       {showSearch && (

@@ -5,12 +5,13 @@
  */
 import { useMemo } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, ArrowCounterClockwiseIcon } from '@/components/icons';
+import { ArrowCounterClockwiseIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -54,21 +55,14 @@ export default function RecentlyDeletedScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <View style={[PAGE_FRAME, styles.header]}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              guardedBack();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={styles.headerAction}
-          >
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Recently deleted</Text>
-        </View>
+        <ScreenHeader
+          title="Recently deleted"
+          backLabel="Back"
+          onBack={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            guardedBack();
+          }}
+        />
 
         <ScrollView
           style={styles.screen}
@@ -132,9 +126,6 @@ export default function RecentlyDeletedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'] },
-  headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], marginLeft: Spacing['1'] },
   content: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['12'] },
   retention: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], marginTop: Spacing['2'], marginBottom: Spacing['3'] },
   empty: { alignItems: 'center', paddingTop: Spacing['12'], paddingHorizontal: Spacing['6'] },

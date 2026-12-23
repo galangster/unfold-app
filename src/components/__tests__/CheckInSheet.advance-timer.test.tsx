@@ -32,6 +32,17 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#888888' }) }),
 }));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  const pan: Record<string, unknown> = {};
+  for (const method of ['onStart', 'onUpdate', 'onEnd', 'activeOffsetY', 'failOffsetX']) pan[method] = () => pan;
+  return {
+    Gesture: { Pan: () => pan },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
+
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   const chainable = () => {

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCreationGate } from '@/hooks/useCreationGate';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useHasHydrated, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_INVITATION, LIFE_CONTEXT_QUESTION } from '@/lib/life-context';
@@ -78,7 +78,7 @@ function LifeUpdateForm() {
           <Button variant="ghost" label="Close" onPress={close} accessibilityLabel="Close life update" />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>{newSeries ? 'BEFORE YOUR NEXT SERIES' : 'A MOMENT FOR YOU'}</Text>
+          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>{newSeries ? 'Before your next series' : 'A moment for you'}</Text>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{saved ? 'Your update is saved.' : LIFE_CONTEXT_QUESTION}</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>
             {saved ? 'Unfold will use it to shape your upcoming devotionals.' : LIFE_CONTEXT_INVITATION}
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { alignItems: 'flex-end', paddingHorizontal: Spacing[3] },
   content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingBottom: Spacing[8], gap: Spacing[5] },
-  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, letterSpacing: Tracking.label },
+  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   title: { fontFamily: FontFamily.display, fontSize: FontSize.hero, lineHeight: Leading[40] },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[26] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center' },

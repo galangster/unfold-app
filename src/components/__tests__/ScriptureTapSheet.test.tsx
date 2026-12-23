@@ -16,9 +16,12 @@ const mockAddBookmark = jest.fn();
 const mockRemoveBookmark = jest.fn();
 const mockRouterPush = jest.fn();
 
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
-}));
+jest.mock('@/components/ui/Sheet', () => {
+  const { Modal } = require('react-native');
+  return {
+    Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => <Modal visible={visible}>{children}</Modal>,
+  };
+});
 
 jest.mock('@/lib/bible-api', () => ({
   fetchVerse: (...args: unknown[]) => mockFetchVerse(...args),

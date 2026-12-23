@@ -9,19 +9,17 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { Duration, Ease, SpringConfig } from '@/constants/animations';
+import { Ease } from '@/constants/animations';
+import {
+  SHEET_DISMISS_MS,
+  SHEET_OFFSCREEN,
+  SHEET_RETURN,
+  SHEET_RUBBER_BAND,
+  SHEET_SLIDE_IN,
+  shouldDismissSheet,
+} from './sheet-motion';
 
-/** Far enough below the screen edge to hide the tallest sheet's leading edge. */
-export const SHEET_OFFSCREEN = 500;
-export const SHEET_SLIDE_IN = { duration: Duration.slow, easing: Ease.sheet };
-/** The surface going back to rest after a drag. It settles without a bounce. */
-const SHEET_RETURN = SpringConfig.smooth;
-export const SHEET_DISMISS_MS = Duration.fast;
-
-const DISMISS_DISTANCE = 80;
-const DISMISS_VELOCITY = 500;
-/** Share of an upward drag the surface follows, so it feels held rather than stuck. */
-const RUBBER_BAND = 0.2;
+export { SHEET_DISMISS_MS, SHEET_OFFSCREEN, SHEET_SLIDE_IN } from './sheet-motion';
 
 interface SheetMotionOptions {
   visible: boolean;
@@ -99,12 +97,10 @@ export function useSheetDrag(
         })
         .onUpdate((event) => {
           const next = grabbedAt.value + event.translationY;
-          translateY.value = next > 0 ? next : next * RUBBER_BAND;
+          translateY.value = next > 0 ? next : next * SHEET_RUBBER_BAND;
         })
         .onEnd((event) => {
-          const flickedUp = event.velocityY < -DISMISS_VELOCITY;
-          const flickedDown = event.velocityY > DISMISS_VELOCITY;
-          if (flickedDown || (event.translationY > DISMISS_DISTANCE && !flickedUp)) {
+          if (shouldDismissSheet(event.translationY, event.velocityY)) {
             runOnJS(onDismiss)();
             return;
           }
