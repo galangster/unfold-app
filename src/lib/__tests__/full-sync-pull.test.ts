@@ -123,6 +123,30 @@ afterEach(() => {
 });
 
 describe('full user-data sync', () => {
+  it('sends what a lost library left in the queue before it asks for everything', async () => {
+    const at = '2026-07-01T11:00:00.000Z';
+    const [row, readAt] = [
+      { id: 'series-a', data: { id: 'series-a', title: 'A', totalDays: 7, currentDay: 2, createdAt: '2026-06-30T00:00:00.000Z', clientUpdatedAt: '2026-06-30T00:00:00.000Z' }, updatedAt: '2026-06-30T00:00:00.000Z', deleted: false },
+      { table: 'devotionals' as const, id: 'series-a', data: { currentDay: 3 }, clientUpdatedAt: at, deleted: false },
+    ];
+    replaceSyncOutbox([readAt]);
+    const calls: string[] = [];
+    let server = row;
+    serveSync({
+      push: (changes) => {
+        calls.push('push');
+        server = { ...row, data: { ...row.data, ...changes[0].data, clientUpdatedAt: at }, updatedAt: at };
+        return { results: acceptedLegacyResults(changes) };
+      },
+      pull: () => { calls.push('pull'); return { timestamp: '2026-07-01T12:00:00.000Z', changes: { devotionals: [server] } }; },
+    });
+
+    await pullAllUserData();
+
+    expect(calls).toEqual(['push', 'pull']);
+    expect(useUnfoldStore.getState().devotionals.map((d) => [d.id, d.currentDay])).toEqual([['series-a', 3]]);
+  });
+
   it('round-trips personal data through push, wipe, and pull restore', async () => {
     const store = useUnfoldStore.getState();
     const folderId = store.addFolder('Sermons', '#C8A55C');
