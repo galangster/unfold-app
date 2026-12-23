@@ -1,5 +1,6 @@
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressScale } from '@/components/ui/PressScale';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, TouchableOpacity } from 'react-native';
@@ -16,7 +17,7 @@ import Animated, {
   withSequence,
 } from 'react-native-reanimated';
 import { Duration, Ease, Stagger } from '@/constants/animations';
-import { CheckIcon, LockSimpleIcon } from '@/components/icons';
+import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -136,7 +137,8 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
       {/* Header */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ paddingHorizontal: Spacing['8'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
+      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
+        <View style={{ flex: 1 }}>
         <Text
           style={{
             ...Typography.cardMeta,
@@ -158,6 +160,16 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         >
           Select a day
         </Text>
+        </View>
+        <PressScale
+          activeOpacity={PressOpacity.default}
+          onPress={() => dismissOr(router, tabRootFromSegments([hostTab]))}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          accessibilityRole="button"
+          accessibilityLabel="Close day list"
+        >
+          <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+        </PressScale>
       </Animated.View>
 
       {/* Day List */}
