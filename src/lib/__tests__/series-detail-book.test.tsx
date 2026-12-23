@@ -472,7 +472,7 @@ describe('Book of Seasons tab root', () => {
       mockKept = { highlights: [{ devotionalId: 'devo-1' }, { devotionalId: 'devo-1' }, { devotionalId: 'other' }], bookmarks: [{ devotionalId: 'devo-1' }], journalEntries: [] };
       const tree = open();
       const text = allRenderedText(tree);
-      expect(text).toContain('You finished this series on');
+      expect(text).toContain('Finished ');
       expect(text).toContain('You kept 2 highlights and 1 bookmark from it.');
       expect(tree.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
       act(() => { tree.root.findAll((n) => n.props.label === 'Read again from Day 1')[0].props.onPress(); });

@@ -28,12 +28,13 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
   return (
     <View testID="finished-series" style={styles.container}>
       <View style={styles.statusRow}>
-        <CheckIcon size={IconSize.md} color={colors.accent} />
+        <CheckIcon size={IconSize.lg} color={colors.accent} />
         <Text style={[styles.status, { color: colors.text }]}>{finished}</Text>
       </View>
-      {kept ? <Text style={[styles.kept, { color: colors.textMuted }]}>{kept}</Text> : null}
+      {kept ? <Text style={[styles.kept, { color: colors.text }]}>{kept}</Text> : null}
       {current ? (
         <Button
+          variant="secondary"
           size="lg"
           shape="pill"
           label="Continue your current series"
@@ -56,8 +57,8 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
 const styles = StyleSheet.create({
   container: { marginBottom: Spacing['8'] },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] },
-  status: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[24] },
-  kept: { marginTop: Spacing['2'], fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  status: { flexShrink: 1, fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30] },
+  kept: { marginTop: Spacing['2'], fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24] },
   next: { marginTop: Spacing['6'] },
   again: { marginTop: Spacing['2'] },
 });
