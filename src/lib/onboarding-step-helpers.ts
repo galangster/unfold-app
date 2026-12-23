@@ -80,7 +80,6 @@ const CONTINUE_HIDDEN_STEP_TYPES = new Set([
   'devotionalSegue',
   'readDevotional',
   'threeStepPaywall',
-  'founderNote',
   'vulnerabilityValidation',
   'celebration',
   'commitment1',

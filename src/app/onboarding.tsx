@@ -1302,6 +1302,7 @@ function OnboardingFlow() {
   const isLastStep = currentStepIndex === STEPS.length - 1;
   /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
   const isOptionalAndEmpty =
+    (step?.id === 'currentSituation' && !hasLifeContextAnswer(data.currentSituation)) ||
     (step?.type === 'keyPeople' && data.keyPeople.length === 0) ||
     (step?.type === 'upcomingEvent' && !data.upcomingEvent?.label?.trim() && !data.upcomingEvent?.date);
   const stepLayoutMode = getOnboardingStepLayoutMode({
@@ -3252,7 +3253,6 @@ function OnboardingFlow() {
       const setEventDate = (dateStr: string) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, date: dateStr } }));
-        setShowUpcomingDatePicker(false);
       };
 
       return (
@@ -3260,7 +3260,8 @@ function OnboardingFlow() {
           <TextInput
             value={event.label}
             onChangeText={(text) => setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, label: text } }))}
-            placeholder="A move, a due date, a court date..."
+            placeholder="What is it?"
+            accessibilityLabel="What is coming up?"
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
             cursorColor={colors.accent}
@@ -3280,7 +3281,10 @@ function OnboardingFlow() {
           />
           <CrisisHelp words={event.label} />
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['4'] }}>
+          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
+            When is it?
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['3'] }}>
             {QUICK_DATE_CHIPS.map((chip) => {
               const chipDate = resolveQuickDateChip(chip.id);
               const isSelected = event.date === chipDate;
@@ -3289,7 +3293,10 @@ function OnboardingFlow() {
                   key={chip.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
-                  onPress={() => setEventDate(chipDate)}
+                  onPress={() => {
+                    setEventDate(chipDate);
+                    setShowUpcomingDatePicker(false);
+                  }}
                   style={{
                     paddingHorizontal: Spacing['3.5'],
                     paddingVertical: Spacing['3'],
@@ -3347,11 +3354,21 @@ function OnboardingFlow() {
               minimumDate={new Date()}
               themeVariant="dark"
               onChange={(_, date) => {
+                // The wheel reports each turn. Closing on the first one would leave no
+                // time to choose the month and then the day.
+                if (Platform.OS !== 'ios') setShowUpcomingDatePicker(false);
                 if (date) setEventDate(formatDateOnly(date));
               }}
               style={{ marginTop: Spacing['2'] }}
             />
           )}
+
+          {/* Only a named event with a date is kept, so say what is missing. */}
+          {!!event.label.trim() !== !!event.date ? (
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted, marginTop: Spacing['4'] }}>
+              {event.date ? 'Name it too, so we know what to walk toward.' : 'Add a date too, so we can keep it in mind. An estimate is fine.'}
+            </Text>
+          ) : null}
         </View>
       );
     }
@@ -3575,19 +3592,6 @@ function OnboardingFlow() {
             )}
           </View>
 
-          {/* Confirmation prompt */}
-          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(8))}>
-            <Text style={{
-              fontFamily: FontFamily.bodyItalic,
-              fontSize: FontSize.sm,
-              color: colors.textMuted,
-              lineHeight: Leading[20],
-              marginTop: Spacing['8'],
-            }}>
-              Does this feel like where you are right now?
-            </Text>
-          </Animated.View>
-
           {/* CTA buttons. The confirm pair is pinned below the scroll
               (renderMirrorBackActions); this spacer lets the last line
               scroll clear of it. */}
@@ -3794,7 +3798,7 @@ function OnboardingFlow() {
     // Founder's note step: a personal letter from Nick
     if (step.type === 'founderNote') {
       return (
-        <View style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing['1'] }}>
+        <View>
           <View>
             {/* Gold accent line */}
             <Animated.View
@@ -3875,11 +3879,6 @@ function OnboardingFlow() {
               />
             </Animated.View>
           </View>
-
-          {/* Bottom Continue button */}
-          <Animated.View entering={FadeIn.delay(beat(9)).duration(Narrative.reveal)} style={{ paddingTop: Spacing['6'], paddingBottom: Spacing['4'] }}>
-            <Button size="lg" haptic={false} label="Continue" onPress={handleNext} />
-          </Animated.View>
         </View>
       );
     }
@@ -4056,6 +4055,10 @@ function OnboardingFlow() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
+        {/* The question sits with the two answers to it, not at the end of the text. */}
+        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
+          Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
+        </Text>
         <Button
           size="lg"
           fullWidth

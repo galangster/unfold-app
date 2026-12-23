@@ -336,6 +336,13 @@ describe('mirror-back actions', () => {
     expect(spacers[0].props.style).toMatchObject({ height: 61 });
   });
 
+  it('asks its question beside the two answers, not at the end of the text', async () => {
+    const screen = await openMirrorBack();
+    const footer = screen.root.findAll((n: { props?: { testID?: string } }) => n.props?.testID === 'mirror-back-actions')[0];
+
+    expect(JSON.stringify(footer.findAll((n: { type?: unknown }) => n.type === 'Text').map((n: { props?: { children?: unknown } }) => n.props?.children))).toContain('Does this feel like where you are');
+  });
+
   it('confirms the reflection and moves on to the feature summary', async () => {
     const screen = await openMirrorBack();
 
@@ -357,6 +364,43 @@ describe('mirror-back actions', () => {
     const field = screen.root.findAll((n: { type?: unknown }) => n.type === TextInput);
     expect(field).toHaveLength(1);
     expect(field[0].props.placeholder).toBe('What did we get wrong?');
+  });
+});
+
+describe('optional questions about the reader’s life', () => {
+  it('offers Skip for now until something is written', async () => {
+    const screen = await openAt('currentSituation');
+
+    expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
+    expect(textNodes(screen, 'Continue')).toHaveLength(0);
+  });
+
+  it('says what is missing when an event has only a name or only a date', async () => {
+    const screen = await openAt('upcomingEvent');
+    const needsDate = 'Add a date too, so we can keep it in mind. An estimate is fine.';
+    const needsName = 'Name it too, so we know what to walk toward.';
+    const field = () => screen.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    expect(textNodes(screen, needsDate)).toHaveLength(0);
+    expect(textNodes(screen, needsName)).toHaveLength(0);
+
+    await act(async () => field().props.onChangeText('Moving house'));
+    expect(textNodes(screen, needsDate).length).toBeGreaterThan(0);
+
+    await act(async () => pressableAncestor(textNodes(screen, 'Next week')[0]).props.onPress());
+    expect(textNodes(screen, needsDate)).toHaveLength(0);
+
+    await act(async () => field().props.onChangeText(''));
+    expect(textNodes(screen, needsName).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the date wheel open while it turns', async () => {
+    const screen = await openAt('upcomingEvent');
+    const wheel = () => screen.root.findAll((n: { type?: unknown }) => n.type === ('DateTimePicker' as unknown));
+
+    await act(async () => pressableAncestor(textNodes(screen, 'Pick another date')[0]).props.onPress());
+    await act(async () => wheel()[0].props.onChange({}, new Date(2030, 4, 1)));
+
+    expect(wheel()).toHaveLength(1);
   });
 });
 
