@@ -211,7 +211,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     const reflectionHTML = day.reflectionQuestions?.length
       ? `
         <div class="section reflection go-deeper">
-          <h4>Go Deeper</h4>
+          <h4>Go deeper</h4>
           <ol>
             ${day.reflectionQuestions
               .map((q, qIndex) => {
@@ -257,7 +257,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     const prayerHTML = day.closingPrayer
       ? `
         <div class="section prayer">
-          <h4>A Prayer</h4>
+          <h4>A prayer</h4>
           <p class="prayer-text">${wrapEnding(escapeHTML(day.closingPrayer))}</p>
         </div>
       `
@@ -787,7 +787,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         /* ===========================
-           WRITING LINES (for Go Deeper + My Prayer)
+           WRITING LINES (for Go deeper + My Prayer)
            =========================== */
 
         .writing-space {

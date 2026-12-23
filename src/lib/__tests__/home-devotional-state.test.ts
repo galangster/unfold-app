@@ -134,7 +134,7 @@ describe('home devotional state helpers', () => {
     const day7Today = day({
       id: 'day-7',
       dayNumber: 7,
-      title: "Today's Reading",
+      title: "Today's reading",
       isRead: false,
     });
 

@@ -14,9 +14,9 @@ export function buildReaderContents(day: DevotionalDay): ReaderContentsRow[] {
     { section: 'devotional', label: 'Devotional', detail: day.title },
   ];
   if (day.reflectionQuestions && day.reflectionQuestions.length > 0) {
-    rows.push({ section: 'reflection', label: 'For Reflection', detail: `${day.reflectionQuestions.length} ${day.reflectionQuestions.length === 1 ? 'question' : 'questions'}` });
+    rows.push({ section: 'reflection', label: 'For reflection', detail: `${day.reflectionQuestions.length} ${day.reflectionQuestions.length === 1 ? 'question' : 'questions'}` });
   }
   if (day.act) rows.push({ section: 'act', label: 'Today', detail: 'One act for today' });
-  if (day.closingPrayer) rows.push({ section: 'prayer', label: 'A Prayer' });
+  if (day.closingPrayer) rows.push({ section: 'prayer', label: 'A prayer' });
   return rows;
 }

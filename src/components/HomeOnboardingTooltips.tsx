@@ -82,13 +82,13 @@ function buildTooltipSteps(companion: string): TooltipStep[] {
       placement: 'below',
     },
     {
-      title: 'Daily Rhythm',
+      title: 'Daily rhythm',
       message: 'A quiet signal of consistency — not a scoreboard. One faithful day at a time.',
       targetKey: 'rhythm',
       placement: 'above',
     },
     {
-      title: 'Read, Ask & Write',
+      title: 'Read, ask & write',
       message: `Devotional, Bible, ${companion}, and Journal are always one tap away whenever you want to continue a series, read, ask, or write.`,
       targetKey: 'tabs',
       placement: 'above',

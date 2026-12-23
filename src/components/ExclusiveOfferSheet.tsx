@@ -285,7 +285,7 @@ export function ExclusiveOfferSheet({
 
           {/* Headline — never claim an exclusive offer the sheet could not load */}
           <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
-            {offeringFailed ? 'Unfold Premium' : 'Exclusive Offer'}
+            {offeringFailed ? 'Unfold Premium' : 'Exclusive offer'}
           </Text>
 
           {/* Body text */}
@@ -365,8 +365,8 @@ export function ExclusiveOfferSheet({
           <Button
             size="lg"
             haptic={false}
-            label={offeringFailed ? 'View Plans' : isLoadingOfferings ? 'Loading...' : 'Accept Offer'}
-            accessibilityLabel={offeringFailed ? 'View Plans' : 'Accept Offer'}
+            label={offeringFailed ? 'View plans' : isLoadingOfferings ? 'Loading...' : 'Accept offer'}
+            accessibilityLabel={offeringFailed ? 'View plans' : 'Accept offer'}
             loading={isPurchasing}
             disabled={!offeringFailed && !targetPackage}
             onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}

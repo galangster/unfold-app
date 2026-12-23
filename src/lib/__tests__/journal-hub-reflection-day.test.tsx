@@ -255,7 +255,7 @@ describe('journal hub: the day the reflections row and badge point at', () => {
       params: { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '2' },
     });
 
-    // The card still opens free write, where Go Deeper and saved prompts live.
+    // The card still opens free write, where Go deeper and saved prompts live.
     const card = findTouchable(tree, (node) => node.props.accessibilityLabel === "Continue today's reflection");
     act(() => { card.props.onPress(); });
     expect(mockPush).toHaveBeenLastCalledWith({

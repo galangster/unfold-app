@@ -291,7 +291,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
             ]}
           >
             <Text style={[styles.emptyCtaText, { color: colors.background }]}>
-              Start a New Series
+              Start a new series
             </Text>
           </View>
         </TouchableOpacity>
@@ -351,7 +351,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
           size="lg"
           fullWidth
           haptic={false}
-          label="Start a New Series"
+          label="Start a new series"
           icon={<ArrowRightIcon />}
           iconPosition="right"
           onPress={onCreateNew}
@@ -575,7 +575,7 @@ function RevealReadyState({
             <GlassSurface radius={Radius.full} style={[styles.heroActions, { borderColor: alpha(colors.accent, 0.24) }]}>
               <View style={styles.heroActionContent}>
                 <Text style={[styles.heroActionText, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  Reveal Your Devotional
+                  Reveal your devotional
                 </Text>
                 <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
               </View>
@@ -627,7 +627,7 @@ function PreparingState({
       || recovery.status === 'service-error'
       || recovery.status === 'failed'
     ) ? {
-        label: isChecking ? 'Checking...' : canRetry ? 'Try Again' : 'Check Again',
+        label: isChecking ? 'Checking...' : canRetry ? 'Try again' : 'Check again',
         onPress: canRetry ? recovery.onRetry : recovery.onCheckAgain,
         hint: canRetry ? 'Retries this failed reading job' : 'Checks the server for this reading',
       } : null;
@@ -814,7 +814,7 @@ function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void 
         size="lg"
         fullWidth
         haptic={false}
-        label="Create Series"
+        label="Create series"
         icon={<ArrowRightIcon />}
         iconPosition="right"
         onPress={onCreateNew}

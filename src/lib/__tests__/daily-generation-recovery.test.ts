@@ -1366,7 +1366,7 @@ describe('daily generation recovery when the server is waiting on the last read'
     expect(drainSyncChange).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps a calendar block final, and Check Again saves a read the server is waiting on', async () => {
+  it('keeps a calendar block final, and Check again saves a read the server is waiting on', async () => {
     const submitGenerationJob = jest.fn()
       .mockRejectedValueOnce(dayNotReady('ahead_of_calendar'))
       .mockRejectedValueOnce(dayNotReady('ahead_of_reading'))

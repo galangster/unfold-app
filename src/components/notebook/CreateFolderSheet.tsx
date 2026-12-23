@@ -228,7 +228,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                   <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.title, { color: colors.text }]}>
-                      {parentFolderName ? 'New Subfolder' : 'New Folder'}
+                      {parentFolderName ? 'New subfolder' : 'New folder'}
                     </Text>
                     {parentFolderName && (
                       <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>

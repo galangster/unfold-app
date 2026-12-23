@@ -28,8 +28,8 @@ describe('home onboarding tooltips', () => {
     expect(tooltipSource).toContain("title: 'Today’s thread'");
     expect(tooltipSource).toContain("title: 'Through the day'");
     expect(tooltipSource).not.toContain("title: 'Companion check-in'");
-    expect(tooltipSource).toContain("title: 'Daily Rhythm'");
-    expect(tooltipSource).toContain("title: 'Read, Ask & Write'");
+    expect(tooltipSource).toContain("title: 'Daily rhythm'");
+    expect(tooltipSource).toContain("title: 'Read, ask & write'");
     expect(tooltipSource).not.toContain("title: 'Your Streak'");
     expect(tooltipSource).not.toContain("targetKey: 'companion'");
     expect(tooltipSource).not.toContain("targetKey: 'journal'");

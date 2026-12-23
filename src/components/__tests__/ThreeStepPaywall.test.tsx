@@ -667,7 +667,7 @@ describe('ThreeStepPaywall CTA copy with a free trial', () => {
     expect(primaryCTALabel(tree)).toBe('See your free trial');
 
     await pressPrimaryCTA(tree);
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 });
@@ -747,7 +747,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).not.toHaveBeenCalled();
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
   });
 
   it('asks once from the page 2 button and moves to page 3 after any answer', async () => {
@@ -767,7 +767,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
     await act(async () => {
       answer();
     });
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(findText(tree, PERMISSION_REASON)).toHaveLength(0);
   });
 
@@ -778,7 +778,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).not.toHaveBeenCalled();
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 
@@ -788,7 +788,7 @@ describe('ThreeStepPaywall trial reminder permission', () => {
 
     await pressPrimaryCTA(tree);
     expect(mockAskNotificationPermissionInContext).toHaveBeenCalledTimes(1);
-    expect(primaryCTALabel(tree)).toBe('Start My Free Trial');
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 

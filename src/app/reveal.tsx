@@ -510,10 +510,10 @@ export default function RevealScreen() {
           <View style={styles.titleContainer}>
             {reducedMotion ? (
               <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], color: colors.text }}>
-                {dayTitle ?? "Today's Reading"}
+                {dayTitle ?? "Today's reading"}
               </Text>
             ) : <ScatterTitle
-              text={dayTitle ?? "Today's Reading"}
+              text={dayTitle ?? "Today's reading"}
               color={colors.text}
               fontSize={42}
               baseDelay={500}

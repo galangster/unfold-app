@@ -18,7 +18,7 @@ function readSource(relativePath: string): string {
 }
 
 describe('PR4 chrome de-slop', () => {
-  describe('#20 — tab bar no longer leaks the Complete Day pill glow', () => {
+  describe('#20 — tab bar no longer leaks the Complete day pill glow', () => {
     const tabBar = readSource('app/(tabs)/_layout.tsx');
 
     it('paints an opaque theme-toned scrim under the chrome', () => {

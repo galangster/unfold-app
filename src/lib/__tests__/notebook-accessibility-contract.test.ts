@@ -35,7 +35,7 @@ describe('notebook accessibility source contract', () => {
     expect(source).toContain("import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';");
     expect(source).toContain('<CreateFolderSheet');
     expect(source).toContain('visible={showCreateFolderSheet}');
-    expect(source).not.toContain('Alert.prompt(\n      \'New Folder\'');
+    expect(source).not.toContain('Alert.prompt(\n      \'New folder\'');
   });
 
   it('labels notebook title, body, and create-folder text fields with values', () => {

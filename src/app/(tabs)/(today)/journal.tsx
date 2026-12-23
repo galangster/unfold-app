@@ -955,7 +955,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           {/* Mode Selector */}
           <View style={jStyles.modeSelector}>
             {([
-              { mode: 'freewrite' as JournalMode, label: 'Free Write' },
+              { mode: 'freewrite' as JournalMode, label: 'Free write' },
               { mode: 'soap' as JournalMode, label: 'SOAP' },
             ]).map(({ mode, label }) => (
               <TouchableOpacity
@@ -1075,7 +1075,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           <Text
                             style={[jStyles.deeperButtonText, { color: colors.accent }]}
                           >
-                            Go Deeper
+                            Go deeper
                           </Text>
                         </>
                       )}

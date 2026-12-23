@@ -624,7 +624,7 @@ export function DevotionalContent({
             />
           ) : (
             <View>
-              <ReaderSectionHeader typography={reflectionTypography} label="For Reflection" textColor={colors.text} />
+              <ReaderSectionHeader typography={reflectionTypography} label="For reflection" textColor={colors.text} />
               {day.reflectionQuestions.map((question, index) => (
                 <View key={question} style={dcStyles.reflectionItem}>
                   <View style={dcStyles.reflectionRow}>
@@ -716,7 +716,7 @@ export function DevotionalContent({
           onLayout={(event) => onSectionLayout?.('prayer', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
           <SectionDivider color={colors.textMuted} style={{ marginTop: 0, marginBottom: Spacing[8] }} />
-          <ReaderSectionHeader typography={reflectionTypography} label="A Prayer" textColor={colors.text} />
+          <ReaderSectionHeader typography={reflectionTypography} label="A prayer" textColor={colors.text} />
           <Text
             style={{
               fontFamily: readingFont.body,

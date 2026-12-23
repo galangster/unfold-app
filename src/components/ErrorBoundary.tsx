@@ -295,7 +295,7 @@ export class ErrorBoundary extends Component<Props, State> {
           />
         )}
         <BoundaryButton
-          label="Try Again"
+          label="Try again"
           onPress={this.handleRetry}
           colors={colors}
           primary={!offerHome}
@@ -350,7 +350,7 @@ export class ErrorBoundary extends Component<Props, State> {
         ) : (
           <>
             <BoundaryButton
-              label="Try Again"
+              label="Try again"
               onPress={this.handleContinue}
               colors={colors}
               primary

@@ -23,6 +23,6 @@ describe('buildReaderContents', () => {
     const rows = buildReaderContents({ ...day, reflectionQuestions: ['a', 'b'] });
     expect(rows[0]).toMatchObject({ label: 'Scripture', detail: 'Isaiah 40:31' });
     expect(rows[1]).toMatchObject({ label: 'Devotional', detail: 'Strength for the Middle' });
-    expect(rows[2]).toMatchObject({ label: 'For Reflection', detail: '2 questions' });
+    expect(rows[2]).toMatchObject({ label: 'For reflection', detail: '2 questions' });
   });
 });

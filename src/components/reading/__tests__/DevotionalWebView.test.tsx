@@ -1028,7 +1028,7 @@ describe('DevotionalWebView Aa / theme updates without remounting', () => {
     const docId = getDocId(tree);
     reportHeight(tree);
 
-    // Complete Day: the store hands the reader a new `day` object with the
+    // Complete day: the store hands the reader a new `day` object with the
     // same content. Same markup ⇒ same source object, same document id, and
     // nothing to inject — the loaded document is not touched at all.
     act(() => {

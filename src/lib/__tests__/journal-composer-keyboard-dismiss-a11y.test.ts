@@ -22,7 +22,7 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
     expect(composer).toContain('accessibilityLabel="Close journal"');
     expect(composer).toContain('accessibilityLabel="Save journal entry"');
     expect(composer).toContain('accessibilityLabel="Journal entry"');
-    expect(composer).toContain("label: 'Free Write'");
+    expect(composer).toContain("label: 'Free write'");
     expect(composer).toContain("label: 'SOAP'");
     expect(composer).toContain('<VoiceInputBar');
     expect(composer).toContain('accessibilityLabel="Add prayer"');

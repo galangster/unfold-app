@@ -156,7 +156,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             marginTop: Spacing['3'],
           }}
         >
-          Select a Day
+          Select a day
         </Text>
       </Animated.View>
 

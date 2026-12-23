@@ -1614,7 +1614,7 @@ export default function BibleReaderScreen() {
                   </View>
                 ) : (
                   <Text style={[styles.nextChapterText, { color: colors.text }]}>
-                    Continue to Chapter {nextChapter?.chapter}
+                    Continue to chapter {nextChapter?.chapter}
                   </Text>
                 )}
                 <CaretRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />

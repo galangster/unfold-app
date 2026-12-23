@@ -100,7 +100,7 @@ describe('ErrorBoundary', () => {
     consoleError.mockRestore();
   });
 
-  it('shows the fallback, logs the error, and a press on Try Again remounts the subtree', () => {
+  it('shows the fallback, logs the error, and a press on Try again remounts the subtree', () => {
     const tree = renderBoundary();
 
     expect(has(tree.root, 'error-boundary-retry')).toBe(true);
@@ -150,7 +150,7 @@ describe('ErrorBoundary', () => {
     });
   });
 
-  it('breadcrumbs a Try Again press in the error fallback', () => {
+  it('breadcrumbs a Try again press in the error fallback', () => {
     const tree = renderBoundary();
     explode = false;
 
@@ -162,7 +162,7 @@ describe('ErrorBoundary', () => {
     });
   });
 
-  it('breadcrumbs a Try Again press on the recovery screen', () => {
+  it('breadcrumbs a Try again press on the recovery screen', () => {
     mockRecordCrash.mockReturnValue(3);
     const tree = renderBoundary();
     explode = false;

@@ -138,7 +138,7 @@ export function showNetworkErrorAlert(
     [
       { text: 'OK', style: 'cancel' },
       ...(onRetry && analyzed.shouldRetry
-        ? [{ text: 'Try Again', onPress: onRetry }]
+        ? [{ text: 'Try again', onPress: onRetry }]
         : []),
     ],
     { cancelable: true }
