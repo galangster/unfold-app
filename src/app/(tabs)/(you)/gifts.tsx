@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Share, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import {
   cancelGiftIntent,
@@ -37,6 +38,19 @@ import { Input } from '@/components/ui/Input';
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 /** Gifts are sold through the App Store only; Android readers can still claim one. */
 const canBuyGifts = Platform.OS === 'ios';
+
+type GiftAction = 'signin' | 'buy' | 'claim' | 'restore' | 'refresh' | 'delete-account';
+type GiftSection = 'signin' | 'buy' | 'gifts' | 'claim';
+
+/** Where the answer to each action shows: beside the button that was pressed. */
+const ACTION_SECTION: Record<GiftAction, GiftSection> = {
+  signin: 'signin',
+  buy: 'buy',
+  refresh: 'gifts',
+  'delete-account': 'signin',
+  claim: 'claim',
+  restore: 'claim',
+};
 
 function message(error: unknown): string {
   if (error instanceof Error && /AppleAuthentication|RequestUnknownException/.test(error.message)) {
@@ -78,20 +92,19 @@ async function loadGiftPackage(): Promise<PurchasesPackage | null> {
   }
 }
 
-/** What the page says while it waits, so nobody buys or claims twice. */
-const BUSY_COPY = {
+/** What VoiceOver says when a wait begins. The button that was pressed shows it. */
+const BUSY_COPY: Record<GiftAction, string> = {
   signin: 'Signing in…',
   buy: 'Buying your gift. Keep Unfold open.',
   claim: 'Claiming your gift…',
   restore: 'Looking for your gift…',
   refresh: 'Checking your gifts…',
   'delete-account': 'Deleting your gift account…',
-} as const;
-type BusyAction = keyof typeof BUSY_COPY;
+};
 
 export default function GiftsScreen() {
   const goBack = useGuardedBack();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const params = useLocalSearchParams<{ code?: string | string[] }>();
   const linkCode = Array.isArray(params.code) ? params.code[0] : params.code;
   const [code, setCode] = useState(linkCode ?? '');
@@ -100,7 +113,8 @@ export default function GiftsScreen() {
   const [giftPackage, setGiftPackage] = useState<PurchasesPackage | null>(null);
   const [giftLoading, setGiftLoading] = useState(true);
   const [pendingPurchase, setPendingPurchase] = useState(false);
-  const [busy, setBusy] = useState<BusyAction | null>(null);
+  const [busy, setBusy] = useState<GiftAction | null>(null);
+  const [feedbackSection, setFeedbackSection] = useState<GiftSection>('signin');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,10 +151,11 @@ export default function GiftsScreen() {
     return () => { active = false; };
   }, [refreshGifts]);
 
-  const run = async (name: BusyAction, action: () => Promise<void>) => {
+  const run = async (name: GiftAction, action: () => Promise<void>) => {
     if (busy) return;
     setBusy(name);
     AccessibilityInfo.announceForAccessibility(BUSY_COPY[name]);
+    setFeedbackSection(ACTION_SECTION[name]);
     setError(null);
     setNotice(null);
     try { await action(); }
@@ -261,20 +276,78 @@ export default function GiftsScreen() {
     );
   };
 
-  const button = (label: string, onPress: () => void, disabled = false) => (
-    <Button size="lg" haptic={false} label={label} onPress={onPress} disabled={disabled || Boolean(busy)} />
+  const button = (
+    label: string,
+    action: GiftAction | null,
+    onPress: () => void,
+    { disabled = false, secondary = false } = {},
+  ) => (
+    <Button
+      size="lg"
+      variant={secondary ? 'secondary' : 'primary'}
+      haptic={false}
+      label={label}
+      loading={action !== null && busy === action}
+      onPress={onPress}
+      disabled={disabled || Boolean(busy)}
+    />
+  );
+
+  const smallText = { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] };
+
+  // A reader who has just signed in, or out, no longer sees the section that asked.
+  const shownSection = feedbackSection === 'signin' && signedIn ? 'gifts' : feedbackSection === 'gifts' && !signedIn ? 'signin' : feedbackSection;
+  const feedback = (section: GiftSection) => section !== shownSection || !(error || notice) ? null : (
+    <Text
+      accessibilityRole={error ? 'alert' : 'text'}
+      accessibilityLiveRegion="polite"
+      style={[smallText, { color: error ? colors.error : colors.text }]}
+    >
+      {error ?? notice}
+    </Text>
+  );
+
+  const claimSection = (
+    <>
+      <SettingsSectionHeader label="Claim a gift" />
+      <View style={getSettingsCardStyle(colors)}>
+        <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
+          <Text style={[smallText, { color: colors.textMuted }]}>
+            Enter the code you received. If you have Premium access, claim it after that access ends.
+          </Text>
+          <Input
+            accessibilityLabel="Gift code"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={code}
+            onChangeText={setCode}
+            placeholder="UNFOLD-…"
+          />
+          {button('Claim gift', 'claim', claim, { disabled: !signedIn || !code.trim() })}
+          {!signedIn && (
+            <Text style={[smallText, { color: colors.textMuted }]}>
+              {Platform.OS === 'ios' ? 'Sign in with Apple above to claim.' : 'Gifts can be claimed on iPhone.'}
+            </Text>
+          )}
+          {feedback('claim')}
+          {signedIn && button('Restore a claimed gift', 'restore', restore, { secondary: true })}
+        </View>
+      </View>
+    </>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="gifts-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
-        <ScrollView contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
+        <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['5'] }}>
-            Give them a year to unfold.
+            {linkCode ? 'A year of Unfold is yours.' : 'Give them a year to unfold.'}
           </Text>
           <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
-            One purchase. Twelve months of Premium from the day they claim it. No renewal and no payment details for them.
+            {linkCode
+              ? 'Twelve months of Premium from the day you claim it. No renewal and no payment details.'
+              : 'One purchase. Twelve months of Premium from the day they claim it. No renewal and no payment details for them.'}
           </Text>
 
           {!signedIn && (
@@ -286,8 +359,8 @@ export default function GiftsScreen() {
                 {Platform.OS === 'ios' ? (
                   <AppleAuthentication.AppleAuthenticationButton
                     buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                    cornerRadius={10}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle[isDark ? 'WHITE' : 'BLACK']}
+                    cornerRadius={Radius.md}
                     style={{ width: '100%', height: 48 }}
                     onPress={signIn}
                   />
@@ -296,18 +369,13 @@ export default function GiftsScreen() {
                     Annual gifts are available on iPhone.
                   </Text>
                 )}
+                {feedback('signin')}
               </View>
             </View>
           )}
 
-          {error && <Text accessibilityRole="alert" style={{ color: colors.error, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], marginBottom: Spacing['4'] }}>{error}</Text>}
-          {notice && <Text accessibilityRole="text" style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], marginBottom: Spacing['4'] }}>{notice}</Text>}
-          {busy && (
-            <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'], marginBottom: Spacing['4'] }}>
-              <ActivityIndicator color={colors.accent} />
-              <Text style={{ flexShrink: 1, color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22] }}>{BUSY_COPY[busy]}</Text>
-            </View>
-          )}
+          {/* A gift link brings its reader here to claim, so that comes first. */}
+          {linkCode ? claimSection : null}
 
           {canBuyGifts && (
             <>
@@ -320,7 +388,7 @@ export default function GiftsScreen() {
                   </Text>
                   {giftPackage ? (
                     <>
-                      {button(`Buy gift · ${giftPackage.product.priceString}`, buy, !signedIn || pendingPurchase)}
+                      {button(`Buy gift · ${giftPackage.product.priceString}`, 'buy', buy, { disabled: !signedIn || pendingPurchase })}
                       {!signedIn && (
                         <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] }}>
                           Sign in with Apple above to buy.
@@ -344,6 +412,7 @@ export default function GiftsScreen() {
                       />
                     </>
                   )}
+                  {feedback('buy')}
                 </View>
               </View>
             </>
@@ -365,45 +434,29 @@ export default function GiftsScreen() {
                             : 'Gift refunded'}
                       </Text>
                       {gift.expiresAt && gift.environment === 'PRODUCTION' && <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui }}>Access ends {new Date(gift.expiresAt).toLocaleDateString()}</Text>}
-                      {gift.status === 'available' && button('Share gift code', () => share(gift))}
+                      {gift.status === 'available' && button('Share gift code', null, () => share(gift))}
                     </View>
                   ))}
-                  {button('Refresh gifts', refresh)}
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete gift account"
-                    disabled={Boolean(busy)}
-                    onPress={confirmDeleteAccount}
-                    style={{ minHeight: 48, justifyContent: 'center' }}
-                  >
-                    <Text style={{ color: colors.error, fontFamily: FontFamily.uiMedium, textAlign: 'center' }}>
-                      Delete gift account
-                    </Text>
-                  </TouchableOpacity>
+                  {button('Refresh gifts', 'refresh', refresh, { secondary: true })}
+                  {feedback('gifts')}
                 </View>
               </View>
             </>
           )}
 
-          <SettingsSectionHeader label="Claim a gift" />
-          <View style={getSettingsCardStyle(colors)}>
-            <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-              <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, lineHeight: Leading[22] }}>
-                Enter the code you received. If you have Premium access, claim it after that access ends.
-              </Text>
-              <Input
-                accessibilityLabel="Gift code"
-                autoCapitalize="characters"
-                autoCorrect={false}
-                value={code}
-                onChangeText={setCode}
-                placeholder="UNFOLD-…"
-              />
-              {button('Claim gift', claim, !signedIn || !code.trim())}
-              {signedIn && button('Restore a claimed gift', restore)}
-            </View>
-          </View>
-        </ScrollView>
+          {linkCode ? null : claimSection}
+
+          {signedIn && (
+            <Button
+              variant="destructive"
+              destructiveStyle="ghost"
+              label="Delete gift account"
+              loading={busy === 'delete-account'}
+              disabled={Boolean(busy)}
+              onPress={confirmDeleteAccount}
+            />
+          )}
+        </KeyboardAwareScrollView>
       </SafeAreaView>
     </View>
   );

@@ -7,7 +7,13 @@ const mockGetOfferings = jest.fn();
 jest.mock('react-native-gesture-handler', () => ({
   TouchableOpacity: jest.requireActual('react-native').TouchableOpacity,
 }));
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardAwareScrollView: jest.requireActual('react-native').ScrollView,
+}));
+let mockParams: { code?: string } = {};
+let mockSignedIn = false;
+const mockClaim = jest.fn();
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: () => null,
   AppleAuthenticationButtonType: {},
@@ -18,7 +24,13 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }),
 }));
 jest.mock('@/lib/revenuecatClient', () => ({ getOfferings: () => mockGetOfferings() }));
-jest.mock('@/lib/gift-api', () => ({ GiftApiError: class extends Error {}, hasGiftSession: async () => false }));
+jest.mock('@/lib/gift-api', () => ({
+  GiftApiError: class extends Error {},
+  hasGiftSession: async () => mockSignedIn,
+  resumePendingGiftPurchase: async () => null,
+  loadMyGifts: async () => [],
+  claimGiftCode: (code: string) => mockClaim(code),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -43,4 +55,49 @@ it('recovers when the store request throws', async () => {
   mockGetOfferings.mockRejectedValueOnce(new Error('offline'));
   const view = render(<GiftsScreen />);
   await waitFor(() => view.getByText('Try again'));
+});
+
+describe('claiming', () => {
+  beforeEach(() => { mockGetOfferings.mockResolvedValue(offering); });
+  afterEach(() => { mockParams = {}; mockSignedIn = false; });
+
+  /** Every text on the page, top to bottom. */
+  const order = (view: ReturnType<typeof render>) => {
+    const texts: string[] = [];
+    const walk = (node: unknown) => {
+      if (typeof node === 'string') texts.push(node);
+      else if (Array.isArray(node)) node.forEach(walk);
+      else if (node) walk((node as { children: unknown }).children);
+    };
+    walk(view.toJSON());
+    return texts;
+  };
+
+  it('says why a code cannot be claimed before signing in', async () => {
+    const view = render(<GiftsScreen />);
+    await waitFor(() => view.getByText('Buy gift · $59.99'));
+    expect(view.getByText('Sign in with Apple above to claim.')).toBeTruthy();
+  });
+
+  it('puts claiming first, with the code filled in, for a reader who opened a gift link', async () => {
+    mockParams = { code: 'UNFOLD-1234' };
+    const view = render(<GiftsScreen />);
+    await waitFor(() => view.getByText('Buy gift · $59.99'));
+    expect(view.getByText('A year of Unfold is yours.')).toBeTruthy();
+    expect(view.getByLabelText('Gift code').props.value).toBe('UNFOLD-1234');
+    const texts = order(view);
+    expect(texts.indexOf('Claim a gift')).toBeLessThan(texts.indexOf('Buy a gift'));
+  });
+
+  it('answers a refused code beside the Claim button', async () => {
+    mockSignedIn = true;
+    mockClaim.mockRejectedValueOnce(new Error('That code was not found.'));
+    const view = render(<GiftsScreen />);
+    await waitFor(() => view.getByText('Your gifts'));
+    fireEvent.changeText(view.getByLabelText('Gift code'), 'UNFOLD-0000');
+    fireEvent.press(view.getByText('Claim gift'));
+    await waitFor(() => view.getByText('That code was not found.'));
+    const texts = order(view);
+    expect(texts.indexOf('That code was not found.')).toBe(texts.indexOf('Claim gift') + 1);
+  });
 });
