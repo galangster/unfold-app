@@ -64,6 +64,7 @@ import { CompanionReadingPage } from '@/components/companion/CompanionReadingPag
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
+import { StepAside } from '@/components/companion/StepAside';
 import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
 import { CompanionInput } from '@/components/companion/CompanionInput';
 import { UserMessageBubble } from '@/components/companion/UserMessageBubble';
@@ -644,6 +645,7 @@ export default function CompanionScreen() {
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);
 
   const isEmpty = messages.length === 0;
+  const [writing, setWriting] = useState(false);
   const passageAskedAbout = usePassageAskedAbout(activeConversationId);
   const openingPassage = isEmpty ? passageAskedAbout : null;
   const showDailyLimit = !isPremium && dailyRemaining < FREE_COMPANION_DAILY_LIMIT;
@@ -787,7 +789,9 @@ export default function CompanionScreen() {
           {openingPassage ? (
             <CompanionPassageStart passage={openingPassage} onSend={handleSend} />
           ) : (
-            <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} />
+            <StepAside away={writing}>
+              <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} />
+            </StepAside>
           )}
           </View>
         </View>
@@ -882,6 +886,7 @@ export default function CompanionScreen() {
         fontScale={fontScale}
         conversationId={activeConversationId}
         passageReference={openingPassage?.reference}
+        onWritingChange={setWriting}
       />
       </View>
       </View>

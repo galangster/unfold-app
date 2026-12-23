@@ -404,6 +404,21 @@ describe('CompanionInput after a recording that added nothing', () => {
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Voice input' })).toHaveLength(0);
   });
 
+  it('says when there are unsent words, and when there are none', () => {
+    const onWritingChange = jest.fn();
+    let tree: any;
+    act(() => {
+      tree = mount(<CompanionInput onSend={jest.fn(() => true)} onStop={jest.fn()} isStreaming={false} conversationId="writing" onWritingChange={onWritingChange} />);
+    });
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
+    enterText(tree, 'I');
+    expect(onWritingChange).toHaveBeenLastCalledWith(true);
+    enterText(tree, 'I am');
+    expect(onWritingChange).toHaveBeenCalledTimes(2);
+    enterText(tree, ' ');
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
+  });
+
   it('clears the line once the reader types', () => {
     const tree = renderInput(jest.fn(() => true));
     startRecording(tree);
