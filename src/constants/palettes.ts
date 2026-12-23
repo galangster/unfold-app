@@ -3,6 +3,7 @@
  * share cards, the companion's face. They do not follow the theme. Anything a
  * reader reads or presses uses `useTheme().colors`.
  */
+import { DarkColors } from './colors';
 
 /** Cover cloths, in the order that gives each series its cover. Never reorder. */
 export const BOOK_CLOTH = [
@@ -62,6 +63,7 @@ export const COVER_CARD = {
 
 /** The companion's pearl. */
 export const PEARL = {
+  glint: '#FFFDF7',
   lit: '#FFF9F0',
   mid: '#E6D7C2',
   dark: '#9C866D',
@@ -75,3 +77,35 @@ export const VERSE_SELECTION = {
   light: 'rgba(78, 68, 54, 0.30)',
   dark: 'rgba(255, 246, 224, 0.72)',
 } as const;
+
+/** The page behind each card of the yearly recap. Each has its own mood. */
+export const CARD_BACKGROUNDS = [
+  // 0 Hook: deep black → warm brown center → black : cinematic
+  { colors: ['#060504', '#1A140E', '#0A0806', '#060504'], locations: [0, 0.35, 0.7, 1] },
+  // 1 Days: warm amber bloom
+  { colors: ['#0D0A06', '#1C1508', '#120E06', '#0A0806'], locations: [0, 0.4, 0.75, 1] },
+  // 2 Archetype: rich gold atmosphere : the crown jewel
+  { colors: ['#0E0B05', '#241A08', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
+  // 3 Scripture: cool teal : shift the whole mood
+  { colors: ['#060A0D', '#0A161E', '#08101A', '#06080A'], locations: [0, 0.4, 0.75, 1] },
+  // 4 Heart: warm rose : emotional
+  { colors: ['#0D0608', '#1E0A10', '#180812', '#0A0608'], locations: [0, 0.4, 0.75, 1] },
+  // 5 Journal: deep forest : contemplative
+  { colors: ['#060D08', '#0A1E10', '#081A0E', '#060A08'], locations: [0, 0.4, 0.75, 1] },
+  // 6 Streak: fire orange : intensity
+  { colors: ['#0D0806', '#1E1208', '#1A0E06', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
+  // 7 Closing: return to gold : full circle
+  { colors: ['#0E0B05', '#201808', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
+] as const;
+
+/** The accent on each of those cards. */
+export const CARD_ACCENTS = [
+  DarkColors.accent,                // Hook
+  '#D4A84B',                   // Days: warmer gold
+  DarkColors.accent,                // Archetype: classic gold
+  '#6BB3C9',                   // Scripture: teal
+  '#C97B8B',                   // Heart: rose
+  '#7BC98B',                   // Journal: sage green
+  '#D98B4B',                   // Streak: ember orange
+  DarkColors.accent,                // Closing: gold
+] as const;

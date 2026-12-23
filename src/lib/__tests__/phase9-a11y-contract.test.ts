@@ -61,12 +61,14 @@ describe('Phase 9 accessibility source contracts', () => {
     const libraryRowSource = readSource('src/components/reader/ReaderLibraryRow.tsx');
     const bibleSheetSource = readSource('src/components/bible/ReadingSettingsSheet.tsx');
 
-    expect(appearanceSource).toContain('minHeight: 44');
+    const segmentSource = readSource('src/components/ui/SegmentButton.tsx');
+
+    expect(segmentSource).toContain('minHeight: 44');
     expect(stepperSource).toContain('width: 44');
     expect(stepperSource).toContain('height: 44');
     expect(appearanceSource).toContain('accessibilityRole="button"');
     expect(appearanceSource).toContain('accessibilityLabel={accessibilityLabel}');
-    expect(appearanceSource).toContain('accessibilityState={{ selected }}');
+    expect(segmentSource).toContain('accessibilityState={{ selected }}');
     expect(appearanceSource).toContain('accessibilityState={{ disabled: false }}');
     expect(appearanceSource).toContain('accessibilityRole="adjustable"');
 
@@ -75,8 +77,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(libraryRowSource).toContain('accessibilityLabel={accessibilityLabel');
     expect(libraryRowSource).toContain('accessibilityState={{ disabled: false }}');
 
-    expect(bibleSheetSource).toContain('minHeight: 44');
-    expect(bibleSheetSource).toContain('accessibilityRole="button"');
-    expect(bibleSheetSource).toContain('accessibilityState={{ selected }}');
+    expect(bibleSheetSource).toContain('<SegmentButton');
+    expect(segmentSource).toContain('accessibilityRole="button"');
   });
 });

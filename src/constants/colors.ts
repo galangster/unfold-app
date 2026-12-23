@@ -169,8 +169,6 @@ export const Fixed = {
   redLetterDark: '#F56B5E',
   redLetterLight: '#C0392B',
   /** Verse that is currently selected, on the selection overlay. */
-  selectedVerseDark: '#221B12',
-  selectedVerseLight: '#FFFDF8',
   white: '#FFFFFF',
   black: '#000000',
   /** Behind sheets and dialogs. */

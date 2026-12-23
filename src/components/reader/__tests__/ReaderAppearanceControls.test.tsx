@@ -90,7 +90,7 @@ describe('ReaderAppearanceControls', () => {
     expect(JSON.stringify(tree.toJSON())).toContain('Text size');
     expect(JSON.stringify(tree.toJSON())).toContain('Reading font');
 
-    const systemButton = tree.root.findByProps({ accessibilityLabel: 'Use system theme' });
+    const systemButton = tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'Use system theme' })[0];
     expect(systemButton.props.accessibilityState).toEqual({ selected: true });
 
     const resetButton = tree.root.findByProps({ accessibilityLabel: 'Reset reader brightness to system level' });
@@ -105,7 +105,7 @@ describe('ReaderAppearanceControls', () => {
     expect(brightnessSlider.props.accessibilityState).toEqual({ disabled: false });
 
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Use dark theme' }).props.onPress();
+      tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'Use dark theme' })[0].props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
       brightnessSlider.props.onValueChange(0.7);
       resetButton.props.onPress();

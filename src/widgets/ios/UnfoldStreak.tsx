@@ -111,7 +111,7 @@ const StreakWidget = (
           />
           <Text
             modifiers={[
-              font({ family: F.display, size: 22 }),
+              font({ family: F.display, size: 20 }),
               foregroundStyle({ type: 'hierarchical', style: 'primary' }),
               kerning(-0.5),
               lineLimit(1),
@@ -162,7 +162,7 @@ const StreakWidget = (
 
         <Text
           modifiers={[
-            font({ family: F.display, size: 40 }),
+            font({ family: F.display, size: 36 }),
             foregroundStyle(c.text),
             kerning(-1),
           ]}

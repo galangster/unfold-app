@@ -16,7 +16,7 @@ import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, Boo
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
-import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
+import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
@@ -315,7 +315,7 @@ const VerseItem = React.memo(function VerseItem({
 
   // Red-letter: bright warm red for Jesus's words
   const redLetterColor = isDark ? Fixed.redLetterDark : Fixed.redLetterLight;
-  const selectedTextColor = isSelected ? (isDark ? Fixed.selectedVerseDark : Fixed.selectedVerseLight) : undefined;
+  const selectedTextColor = isSelected ? (isDark ? SELECTED_VERSE_TEXT.dark : SELECTED_VERSE_TEXT.light) : undefined;
   const displayText = selectedTextColor ?? (isRedLetter ? redLetterColor : textColor);
 
   const handleTextLayout = useCallback((e: any) => {

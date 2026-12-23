@@ -13,6 +13,7 @@ import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/rea
 import { TextSizeStepper } from './TextSizeStepper';
 import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
+import { SegmentButton } from '@/components/ui/SegmentButton';
 import {
   READING_FONTS,
   type FontSize,
@@ -88,22 +89,14 @@ export function ReaderAppearanceControls({
     selected: boolean;
     onPress: (value: T) => void;
   }) => (
-    <PressScale
+    <SegmentButton
       key={value}
-      style={[
-        styles.segmentButton,
-        { backgroundColor: selected ? selectedColor : surfaceColor, borderColor: selected ? colors.borderStrong : colors.border },
-      ]}
-      activeOpacity={PressOpacity.default}
+      label={label}
+      selected={selected}
       onPress={() => onPress(value)}
-      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>
-        {label}
-      </Text>
-    </PressScale>
+      style={styles.segment}
+    />
   );
 
   return (
@@ -273,19 +266,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  segmentButton: {
-    minHeight: 44,
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing['2'],
-  },
-  segmentText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.sm,
-  },
+  segment: { flex: 1 },
   resetButton: {
     minHeight: 44,
     justifyContent: 'center',

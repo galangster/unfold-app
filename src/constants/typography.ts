@@ -36,6 +36,8 @@ export const LINE_HEIGHTS = {
     '4xl': [40],
     display: [48],
     '5xl': [56],
+    '7xl': [96],
+    '8xl': [128],
   },
 } as const;
 

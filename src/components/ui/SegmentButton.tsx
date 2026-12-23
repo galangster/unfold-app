@@ -1,0 +1,52 @@
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { FontFamily, FontSize } from '@/constants/fonts';
+import { Radius } from '@/constants/radius';
+import { PressOpacity, Spacing } from '@/constants/spacing';
+import { useTheme } from '@/lib/theme';
+import { AppText as Text } from './AppText';
+import { PressScale } from './PressScale';
+
+interface SegmentButtonProps {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  /** How it shares the row, such as `{ flex: 1 }`. */
+  style?: StyleProp<ViewStyle>;
+}
+
+/** One of a few settings side by side, such as light, dark and system. */
+export function SegmentButton({ label, selected, onPress, accessibilityLabel, style }: SegmentButtonProps) {
+  const { colors } = useTheme();
+  return (
+    <PressScale
+      activeOpacity={PressOpacity.default}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
+      style={[
+        styles.button,
+        {
+          backgroundColor: selected ? colors.fillSelected : 'transparent',
+          borderColor: selected ? colors.borderStrong : colors.border,
+        },
+        style,
+      ]}
+    >
+      <Text style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
+    </PressScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing['3'],
+  },
+  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, textAlign: 'center' },
+});

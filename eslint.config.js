@@ -76,18 +76,16 @@ const DESIGN_TOKEN_EXEMPT = [
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.
-  "src/app/unfolded.tsx",
-  "src/components/CompanionOrb.tsx",
+
   "src/components/EmberSystem.tsx",
   "src/components/SparkleBurst.tsx",
-  "src/components/book/BookOpeningOverlay.tsx",
+
   "src/components/book/useBookPageOpening.ts",
-  "src/components/bookshelf/SeriesBookCover.tsx",
-  "src/components/bookshelf/ShelfOpeningOverlay.tsx",
+
   "src/components/companion/CompanionAvatar.tsx",
-  "src/components/companion/CompanionPearl.tsx",
+
   "src/components/home/TodayCompletionRive.tsx",
-  "src/components/onboarding/GrowthGraph.tsx",
+
 ];
 
 module.exports = defineConfig([

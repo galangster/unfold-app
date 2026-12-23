@@ -17,6 +17,7 @@ import {
   type BookOpeningSession,
 } from '@/lib/book-opening';
 import { PAGE_CURL_SHADER } from './page-curl-shader';
+import { Delay, Duration } from '@/constants/animations';
 import { SERIES_BOOK_PAPER_FRACTION } from '@/lib/series-book-geometry';
 
 const effect = Skia.RuntimeEffect.Make(PAGE_CURL_SHADER);
@@ -83,7 +84,7 @@ function Opening({ session }: { session: BookOpeningSession }) {
 
   useEffect(() => {
     if (hasCover || !session.committed || !expanded) return;
-    reveal.value = withDelay(reducedMotion ? 0 : 80, withTiming(1, { duration: reducedMotion ? 0 : 240 }, finished => {
+    reveal.value = withDelay(reducedMotion ? 0 : Delay.sm, withTiming(1, { duration: reducedMotion ? 0 : Duration.normal }, finished => {
       if (finished) runOnJS(setCurlFinished)(true);
     }));
     return () => cancelAnimation(reveal);
@@ -105,7 +106,7 @@ function Opening({ session }: { session: BookOpeningSession }) {
 
   useEffect(() => {
     if (hasCover || !curlFinished || !session.readerReady) return;
-    backgroundReveal.value = withTiming(1, { duration: reducedMotion ? 0 : 140 }, done => {
+    backgroundReveal.value = withTiming(1, { duration: reducedMotion ? 0 : Duration.fast }, done => {
       if (done) runOnJS(clearBookOpening)(id);
     });
     return () => cancelAnimation(backgroundReveal);

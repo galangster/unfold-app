@@ -5,7 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { CRISIS_LINKS } from '@/lib/crisis-words';
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.base,
-    lineHeight: FontSize.base * 1.4,
+    lineHeight: Leading[22],
   },
   actions: {
     gap: Spacing['2'],

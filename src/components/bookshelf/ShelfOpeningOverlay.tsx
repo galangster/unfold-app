@@ -9,7 +9,6 @@ import {
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, {
   cancelAnimation,
-  Easing,
   interpolate,
   runOnJS,
   useAnimatedStyle,
@@ -22,6 +21,7 @@ import {
   useShelfOpening,
   type ShelfOpening,
 } from "@/lib/shelf-opening";
+import { Delay, Duration, Ease, Narrative } from '@/constants/animations';
 import { SeriesBookCover } from "./SeriesBookCover";
 
 function Opening({ session }: { session: ShelfOpening }) {
@@ -44,10 +44,10 @@ function Opening({ session }: { session: ShelfOpening }) {
     // Let the native cover mount before the first moving frame.
     const frame = requestAnimationFrame(() => {
       progress.value = withDelay(
-        100,
+        Delay.md,
         withTiming(
           1,
-          { duration: 620, easing: Easing.bezier(0.22, 0.68, 0.1, 1) },
+          { duration: Narrative.reveal, easing: Ease.sheet },
           (done) => {
             if (done) runOnJS(proceed)();
           },
@@ -78,8 +78,8 @@ function Opening({ session }: { session: ShelfOpening }) {
     // Keep the paper still while the destination finishes its initial layout.
     if (session.ready)
       visibility.value = withDelay(
-        100,
-        withTiming(0, { duration: 180 }, (done) => {
+        Delay.md,
+        withTiming(0, { duration: Duration.fast }, (done) => {
           if (done) runOnJS(finish)();
         }),
       );
