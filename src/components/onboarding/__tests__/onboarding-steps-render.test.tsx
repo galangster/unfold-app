@@ -387,8 +387,11 @@ describe('optional questions about the reader’s life', () => {
     const field = () => screen.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
     expect(textNodes(screen, needsDate)).toHaveLength(0);
     expect(textNodes(screen, needsName)).toHaveLength(0);
+    // The date is asked once there is something to date.
+    expect(textNodes(screen, 'When is it?')).toHaveLength(0);
 
     await act(async () => field().props.onChangeText('Moving house'));
+    expect(textNodes(screen, 'When is it?').length).toBeGreaterThan(0);
     expect(textNodes(screen, needsDate).length).toBeGreaterThan(0);
 
     await act(async () => pressableAncestor(textNodes(screen, 'Next week')[0]).props.onPress());
@@ -402,6 +405,8 @@ describe('optional questions about the reader’s life', () => {
     const screen = await openAt('upcomingEvent');
     const wheel = () => screen.root.findAll((n: { type?: unknown }) => n.type === ('DateTimePicker' as unknown));
 
+    const field = screen.root.findAll((n: { type?: unknown }) => n.type === TextInput)[0];
+    await act(async () => field.props.onChangeText('Moving house'));
     await act(async () => pressableAncestor(textNodes(screen, 'Pick another date')[0]).props.onPress());
     await act(async () => wheel()[0].props.onChange({}, new Date(2030, 4, 1)));
 
