@@ -611,7 +611,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
       </ScaleReveal>
 
       <Reveal delay={550}>
-        <Text style={s.heroUnit}>passages you sat with</Text>
+        <Text style={s.heroUnit}>{data.uniqueScriptures === 1 ? 'passage' : 'passages'} you sat with</Text>
       </Reveal>
 
       {data.topBook && (
@@ -739,7 +739,7 @@ function HeartCard({ data }: { data: RecapData }) {
 // ═══════════════════════════════════════════════════════════════
 function JournalCard({ data }: { data: RecapData }) {
   const accent = CARD_ACCENTS[5];
-  const pages = Math.max(1, Math.round(data.totalWordsWritten / 500));
+  const pages = Math.round(data.totalWordsWritten / 500);
 
   return (
     <View style={s.fullCard}>
@@ -775,7 +775,9 @@ function JournalCard({ data }: { data: RecapData }) {
               delay={0}
             />
             <Text style={s.wordLabel}>
-              words — {pages} {pages === 1 ? 'page' : 'pages'} of a letter to God
+              {pages > 0
+                ? `words, about ${pages} ${pages === 1 ? 'page' : 'pages'} of a letter to God`
+                : `${data.totalWordsWritten === 1 ? 'word' : 'words'} of a letter to God`}
             </Text>
           </View>
         </Reveal>
@@ -934,17 +936,19 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         <Text style={s.closingMessage}>{closingMessage}</Text>
       </Reveal>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        onPress={handleShare}
-        style={s.shareButton}
-        activeOpacity={PressOpacity.default}
-      >
-        <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
-        <Text style={s.shareButtonText}>
-          {isSharing ? 'Preparing...' : 'Share your story'}
-        </Text>
-      </TouchableOpacity>
+      {data.totalDaysRead > 0 && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={handleShare}
+          style={s.shareButton}
+          activeOpacity={PressOpacity.default}
+        >
+          <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
+          <Text style={s.shareButtonText}>
+            {isSharing ? 'Preparing...' : 'Share your story'}
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {/* Off-screen share card — captured as image when sharing */}
       <View style={s.shareCardOffscreen} pointerEvents="none">
