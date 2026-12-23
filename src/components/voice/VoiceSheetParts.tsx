@@ -368,5 +368,5 @@ export const voiceSheetStyles = StyleSheet.create({
   secondaryButtonText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   textButton: { minHeight: 44, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
   textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
+  privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
 });

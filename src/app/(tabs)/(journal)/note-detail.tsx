@@ -2022,12 +2022,12 @@ const styles = StyleSheet.create({
   },
   metadataDot: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
   },
   metadataText: {
     flexShrink: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     letterSpacing: Tracking.wide,
   },
   scriptureSection: {

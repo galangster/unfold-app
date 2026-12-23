@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   },
   headingCount: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[16],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
     flexShrink: 0,
   },
   rowWrap: {},
@@ -182,8 +182,6 @@ const styles = StyleSheet.create({
   },
   status: {
     ...Typography.cardMeta,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[16],
   },
   marker: {
     width: 6,

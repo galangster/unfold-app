@@ -37,12 +37,12 @@ import { getScripturePractice } from '@/constants/scripture-practices';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
 import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const SWIPE_THRESHOLD = 80;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -340,7 +340,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           translateX.value = e.translationX;
         })
         .onEnd((e) => {
-          if (Math.abs(e.translationX) > SWIPE_THRESHOLD) {
+          if (shouldSwipeAway(e.translationX, e.velocityX)) {
             dismissWithSwipe(e.translationX);
           } else {
             translateX.value = withTiming(0, { duration: dismissMs });
@@ -564,7 +564,7 @@ const smStyles = StyleSheet.create({
   },
   difficultyLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     textTransform: 'capitalize',
     marginLeft: Spacing['1.5'],
   },
@@ -590,7 +590,7 @@ const smStyles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     letterSpacing: Tracking.label,
     marginBottom: Spacing['3.5'],
   },

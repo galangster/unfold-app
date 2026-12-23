@@ -943,7 +943,7 @@ const styles = StyleSheet.create({
   historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
-  retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.micro, lineHeight: Leading[16] },
+  retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
   transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
   transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },

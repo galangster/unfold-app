@@ -1306,7 +1306,7 @@ export default function PaywallScreen() {
               Restore
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
+          <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
           {isFromOnboarding && (
             <>
               <TouchableOpacity
@@ -1321,7 +1321,7 @@ export default function PaywallScreen() {
                   Maybe later
                 </Text>
               </TouchableOpacity>
-              <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
+              <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
             </>
           )}
           <TouchableOpacity
@@ -1331,11 +1331,11 @@ export default function PaywallScreen() {
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               Terms
             </Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.textSubtle, fontSize: FontSize.micro }}>{'\u00B7'}</Text>
+          <Text style={{ color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
@@ -1343,7 +1343,7 @@ export default function PaywallScreen() {
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.textMuted }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               Privacy
             </Text>
           </TouchableOpacity>

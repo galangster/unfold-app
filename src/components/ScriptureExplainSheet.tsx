@@ -25,6 +25,7 @@ import {
   type ScriptureExplainSource,
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
+import { Button } from '@/components/ui/Button';
 
 interface ScriptureExplainSheetProps {
   visible: boolean;
@@ -278,15 +279,12 @@ export function ScriptureExplainSheet({
                 : "This didn't load. Try again in a moment."}
             </Text>
             {showRetry ? (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <Button
+                variant="soft"
+                label="Try again"
                 onPress={loadExplanation}
-                style={[styles.retryButton, { backgroundColor: alpha(colors.accent, 0.10) }]}
                 accessibilityLabel="Retry scripture explanation"
-                accessibilityRole="button"
-              >
-                <Text style={[styles.retryText, { color: colors.accent }]}>Try again</Text>
-              </TouchableOpacity>
+              />
             ) : null}
           </View>
         )}
@@ -391,14 +389,5 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
     textAlign: 'center',
-  },
-  retryButton: {
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-  },
-  retryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
 });
