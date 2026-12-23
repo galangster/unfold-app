@@ -34,7 +34,8 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
         style,
       ]}
     >
-      <Text style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
+      {/* Choices share one row, so they stop growing before they touch. */}
+      <Text maxFontSizeMultiplier={1.4} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
     </PressScale>
   );
 }
