@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -222,6 +223,14 @@ describe('native sound controls', () => {
     render(<AmbientMusicEntry />);
     expect(screen.getByTestId('ambient-timer-countdown-slot')).toHaveTextContent('30:00');
     expect(screen.getByLabelText('Set a timer')).toBeTruthy();
+  });
+
+  it('keeps the reader header to one control until a timer runs', () => {
+    render(<AmbientMusicEntry reserveCountdown={false} timerOnlyWhileRunning />);
+    expect(screen.queryByTestId('ambient-timer-open')).toBeNull();
+    expect(screen.getByLabelText('Open music and timer')).toBeTruthy();
+    act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
+    expect(screen.getByLabelText('10:00 remaining. Change timer')).toBeTruthy();
   });
 
   it('keeps a local volume draft until the slider settles', () => {

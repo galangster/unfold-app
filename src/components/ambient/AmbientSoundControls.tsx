@@ -692,10 +692,11 @@ export function AmbientSoundSheet({
           ) : (
             <>
               <AmbientPlaybackControls key={playbackTrackId} onToggle={() => choose()} />
+              {/* Above the songs: a reading's header leaves the timer to this sheet. */}
+              <SheetTimerStatusRow onPress={() => setTimerPanel(true)} />
               <SheetSoundsList choose={choose} />
               <SheetShuffleRow />
               <AmbientVolumeControl />
-              <SheetTimerStatusRow onPress={() => setTimerPanel(true)} />
               <TouchableOpacity
                 activeOpacity={PressOpacity.default}
                 onPress={() => {

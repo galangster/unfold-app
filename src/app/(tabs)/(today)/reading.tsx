@@ -2996,7 +2996,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Right: Journal + Reading Settings */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(readerHeaderStacks ? { width: '100%' as const } : {}) }}>
-                {isAmbientAudioEnabled() ? <AmbientMusicEntry reserveCountdown={!compactReaderHeader} /> : null}
+                {isAmbientAudioEnabled() ? <AmbientMusicEntry reserveCountdown={false} timerOnlyWhileRunning /> : null}
                 {/* Contents / Highlights / Notes for this reading */}
                 <PressScale activeOpacity={PressOpacity.default}
                   onPress={openOutline}
