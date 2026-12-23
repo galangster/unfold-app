@@ -243,15 +243,18 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
         <View style={styles.header}>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.icon}><CaretLeftIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
           <Text accessibilityRole="header" style={[styles.heading, { color: textColor }]}>Your library</Text>
+          {/* Nothing to search, sort or lay out until there is a series. */}
+          {devotionals.length > 0 && <>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
+          </>}
         </View>
-        <View style={styles.filterRow}>
+        {devotionals.length > 0 && <View style={styles.filterRow}>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
             <Text style={[styles.meta, { color: quietColor }]}>{FILTER_LABELS[filter]}</Text><CaretDownIcon size={IconSize.sm} color={quietColor} />
           </TouchableOpacity>
           {selected && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
-        </View>
+        </View>}
         {searchVisible && <View style={[styles.search, { borderColor: colors.border }]}>
           <TextInput autoFocus ref={searchInput} defaultValue={query} onChangeText={setQuery} placeholder="Title, reading, or scripture" placeholderTextColor={quietColor} style={[styles.input, { color: textColor }]} accessibilityLabel="Search series" autoCorrect={false} autoCapitalize="none" returnKeyType="search" onSubmitEditing={Keyboard.dismiss} />
           {query ? <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { searchInput.current?.clear(); setQuery(''); }} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.icon}><XIcon size={IconSize.xl} color={quietColor} /></TouchableOpacity> : null}
