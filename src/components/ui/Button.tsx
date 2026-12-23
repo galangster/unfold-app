@@ -195,8 +195,13 @@ export function Button({
     }
   };
 
-  const variantStyles = getVariantStyles();
-  const textColor = getTextColor();
+  // A filled button that can't be used yet goes neutral. Fading the gold left
+  // white words on pale tan, which could not be read in light mode.
+  const isUnready = !!disabled && !loading && variant === 'primary';
+  const variantStyles = isUnready
+    ? { backgroundColor: colors.buttonBackground, borderWidth: 0, borderColor: 'transparent' }
+    : getVariantStyles();
+  const textColor = isUnready ? colors.textMuted : getTextColor();
 
   // --- Haptic feedback ---------------------------------------------------
 
@@ -246,7 +251,7 @@ export function Button({
           ...variantStyles,
         },
         fullWidth && styles.fullWidth,
-        disabled && !loading && styles.disabled,
+        disabled && !loading && !isUnready && styles.disabled,
         style,
       ]}
       {...rest}
