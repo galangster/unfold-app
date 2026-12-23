@@ -12,6 +12,7 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { useHasHydrated, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_INVITATION, LIFE_CONTEXT_QUESTION } from '@/lib/life-context';
@@ -82,13 +83,14 @@ function LifeUpdateForm() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={styles.screen}>
+        {/* The small line shares the close button's row, which brings the writing box higher. */}
         <View style={styles.header}>
+          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>{newSeries ? 'Before your next series' : 'A moment for you'}</Text>
           <PressScale activeOpacity={PressOpacity.default} onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Close life update">
             <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </PressScale>
         </View>
         <KeyboardAwareScrollView style={styles.screen} bottomOffset={footerHeight + Spacing[3]} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>{newSeries ? 'Before your next series' : 'A moment for you'}</Text>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{saved ? 'Your update is saved.' : LIFE_CONTEXT_QUESTION}</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>
             {saved ? 'Unfold will use it to shape your upcoming devotionals.' : LIFE_CONTEXT_INVITATION}
@@ -136,12 +138,11 @@ function LifeUpdateForm() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { alignItems: 'flex-end', paddingHorizontal: Spacing[3] },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 600, alignSelf: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3] },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingVertical: Spacing[3], gap: Spacing[1] },
-  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingBottom: Spacing[8], gap: Spacing[5] },
-  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.hero, lineHeight: Leading[38] },
+  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingTop: Spacing[3], paddingBottom: Spacing[8], gap: Spacing[3] },
+  eyebrow: { flexShrink: 1, fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
+  title: { ...Typography.onboardingHeadline },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[28] },
-  note: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center' },
 });
