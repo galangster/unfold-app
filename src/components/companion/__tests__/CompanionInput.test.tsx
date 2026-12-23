@@ -1,6 +1,11 @@
 import React from 'react';
 import { Linking, Text, TextInput } from 'react-native';
-import { COMPANION_INPUT_PLACEHOLDERS, companionInputPlaceholder } from '@/constants/daily-copy';
+import {
+  COMPANION_GREETINGS,
+  COMPANION_GREETINGS_WITH_NAME,
+  COMPANION_INPUT_PLACEHOLDERS,
+  companionInputPlaceholder,
+} from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
 
 const renderer = require('react-test-renderer');
@@ -310,6 +315,16 @@ describe('CompanionInput placeholder', () => {
     const { placeholder } = tree.root.findByType(TextInput).props;
     expect(COMPANION_INPUT_PLACEHOLDERS).toContain(placeholder);
     expect(placeholder).toBe(companionInputPlaceholder(copyVariationFor(new Date())));
+  });
+
+  it('never repeats the greeting shown above it', () => {
+    const phrases = ['on your mind', 'thinking about', 'ask me anything', 'help'];
+    const greetings = [...COMPANION_GREETINGS, ...COMPANION_GREETINGS_WITH_NAME.map((line) => line('Sam'))];
+    for (const placeholder of COMPANION_INPUT_PLACEHOLDERS) {
+      expect(placeholder).not.toMatch(/\?/);
+      for (const phrase of phrases) expect(placeholder.toLowerCase()).not.toContain(phrase);
+      expect(greetings.join(' ').toLowerCase()).not.toContain(placeholder.replace('…', '').toLowerCase());
+    }
   });
 });
 
