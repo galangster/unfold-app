@@ -12,6 +12,7 @@ import {
 } from "../book-of-seasons";
 import { listSeriesActs } from "../series-weeks";
 import { getSeriesCover } from "../series-cover";
+import { contrastRatio } from "@/constants/contrast";
 import type { Devotional, DevotionalDay, SeriesArc } from "../store";
 
 function day(
@@ -318,12 +319,14 @@ describe("stable series cover identity", () => {
       variant: 19,
       cloth: "#485A68",
       gold: "#CCAE72",
+      ink: "#FFF6E2",
       paper: "#D3C4A6",
     });
     expect(getSeriesCover("series-beta")).toEqual({
       variant: 15,
       cloth: "#C0B194",
       gold: "#705A32",
+      ink: "#3F3018",
       paper: "#D3C4A6",
     });
   });
@@ -357,6 +360,7 @@ describe("stable series cover identity", () => {
       expect(cover.cloth).toMatch(/^#[0-9A-F]{6}$/);
       expect(cover.gold).toMatch(/^#[0-9A-F]{6}$/);
       expect(cover.paper).toMatch(/^#[0-9A-F]{6}$/);
+      expect(contrastRatio(cover.ink, cover.cloth)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

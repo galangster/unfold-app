@@ -575,7 +575,7 @@ export function SeriesBookCover({
                 style={[
                   styles.title,
                   {
-                    color: cover.gold,
+                    color: cover.ink,
                     fontSize,
                     maxHeight: titleHeight,
                   },
@@ -614,7 +614,7 @@ export function SeriesBookCover({
                 style={[
                   styles.date,
                   {
-                    color: cover.gold,
+                    color: cover.ink,
                     fontSize: width * 0.035,
                     maxHeight: frontHeight * 0.1,
                   },
@@ -633,7 +633,7 @@ export function SeriesBookCover({
             style={[
               styles.imprint,
               {
-                color: cover.gold,
+                color: cover.ink,
                 fontSize: width * 0.037,
                 maxHeight: frontHeight * 0.055,
                 bottom: frontHeight * 0.075,
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
   titleArea: { position: "absolute", justifyContent: "center" },
   title: { fontFamily: FontFamily.display, textAlign: "center", flexShrink: 0 },
   dateArea: { position: "absolute", alignItems: "center" },
-  date: { fontFamily: FontFamily.ui, textAlign: "center", opacity: 0.9 },
+  date: { fontFamily: FontFamily.ui, textAlign: "center" },
   imprint: {
     position: "absolute",
     left: "20%",
