@@ -12,7 +12,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
-import { CaretRightIcon, CaretLeftIcon, GearSixIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
+import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -57,6 +57,9 @@ import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
 import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
+import { useFoldedSideRail } from '@/hooks/useFoldedSideRail';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
 const HEADER_HEIGHT = 52;
@@ -478,7 +481,9 @@ export default function BibleReaderScreen() {
 
   const insets = useSafeAreaInsets();
   const [measuredHeaderHeight, setMeasuredHeaderHeight] = useState(0);
-  const tabBarHeight = 56 + insets.bottom;
+  const sideRail = useSideRail();
+  useFoldedSideRail();
+  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
   const readingFont = useReadingFont();
   const book = useMemo(() => BIBLE_BOOKS.find((b) => b.id === bookId), [bookId]);
   const { verses, isLoading } = useBibleChapter({
@@ -1398,6 +1403,13 @@ export default function BibleReaderScreen() {
       wasScrollHiddenBeforeActions: wasScrollHiddenRef.current,
     });
 
+    if (sideRail) {
+      // The rail never hides on scroll, so closing the actions always brings it back.
+      wasScrollHiddenRef.current = false;
+      applyTabBarHidden(showActions, 'instant');
+      return;
+    }
+
     if (showActions) {
       // Remember if tab bar was already hidden from scrolling
       wasScrollHiddenRef.current = tabBarHiddenRef.current;
@@ -1414,13 +1426,32 @@ export default function BibleReaderScreen() {
         applyTabBarHidden(tabBarState.hidden, tabBarState.mode);
       }
     }
-  }, [showActions, applyTabBarHidden, showActionsSV]);
+  }, [showActions, applyTabBarHidden, showActionsSV, sideRail]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
+
+  // In the header, or at the top of the page beside the side rail.
+  const chapterTitle = (
+    <TouchableOpacity
+      onPress={() => setShowNavigator(true)}
+      style={sideRail ? styles.railChapterTitle : styles.headerCenter}
+      activeOpacity={PressOpacity.default}
+      testID="reader-chapter-title"
+      accessibilityLabel={`${book?.name ?? ''} chapter ${chapter}. Tap to navigate.`}
+      accessibilityRole="button"
+      hitSlop={8}
+    >
+      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text, fontFamily: FontFamily.uiMedium }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        {book?.name ?? ''}{' '}
+        <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]} testID="bible-reader-screen">
       {/* Header — hidden when navigator is open to prevent double-header jitter */}
+      {sideRail ? null : (
       <View onLayout={(event) => setMeasuredHeaderHeight(event.nativeEvent.layout.height)} style={[styles.header, {
         paddingTop: insets.top + 4,
         paddingLeft: Math.max(insets.left, (adaptiveLayout.width - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'],
@@ -1441,20 +1472,7 @@ export default function BibleReaderScreen() {
             </TouchableOpacity>
           )}
         </View>
-        <TouchableOpacity
-          onPress={() => setShowNavigator(true)}
-          style={styles.headerCenter}
-          activeOpacity={PressOpacity.default}
-          testID="reader-chapter-title"
-          accessibilityLabel={`${book?.name ?? ''} chapter ${chapter}. Tap to navigate.`}
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text, fontFamily: FontFamily.uiMedium }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-            {book?.name ?? ''}{' '}
-            <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
-          </Text>
-        </TouchableOpacity>
+        {chapterTitle}
 
         <View style={styles.headerActions} testID="reader-header-trailing">
           {chapterNotebookNotes.length > 0 && (
@@ -1486,6 +1504,7 @@ export default function BibleReaderScreen() {
           </TouchableOpacity>
         </View>
       </View>
+      )}
 
       {/* Scroll content — wrapped in gesture detector for swipe chapter navigation */}
       <GestureDetector gesture={swipeGesture}>
@@ -1506,9 +1525,12 @@ export default function BibleReaderScreen() {
         // halve the time window each threshold is measured over.
         scrollEventThrottle={16}
         style={styles.flex}
-        contentContainerStyle={{ paddingTop: (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + 16, paddingBottom: tabBarHeight + 80, paddingLeft: insets.left, paddingRight: insets.right }}
+        contentContainerStyle={{ paddingTop: sideRail ? insets.top + Spacing['16'] : (measuredHeaderHeight || insets.top + HEADER_HEIGHT) + 16, paddingBottom: tabBarHeight + 80, paddingLeft: insets.left, paddingRight: insets.right }}
         showsVerticalScrollIndicator={false}
       >
+        {sideRail ? (
+          <View style={{ position: 'absolute', top: insets.top + Spacing['3'], left: insets.left + Spacing['8'] }}>{chapterTitle}</View>
+        ) : null}
         <View ref={verseContentRootRef} collapsable={false} style={[readerFrameStyle, styles.versesContent]}>
         {!isDbReady ? (
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
@@ -1863,6 +1885,40 @@ export default function BibleReaderScreen() {
           }
         }}
       />
+
+      {showNavigator || showActions ? null : (
+        <SideRailTools>
+          {params.fromSearch === 'true' ? (
+            <SideRailGroup quiet>
+              <SideRailButton
+                icon={<CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+                label="Back to search"
+                onPress={guardedBack}
+              />
+            </SideRailGroup>
+          ) : null}
+          <SideRailGroup quiet>
+            <SideRailButton
+              icon={<ListBulletsIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+              label="Books and chapters"
+              onPress={() => setShowNavigator(true)}
+            />
+            {chapterNotebookNotes.length > 0 ? (
+              <SideRailButton
+                icon={<NotepadIcon size={IconSize['2xl']} color={colors.accent} weight="light" />}
+                label={`${chapterNotebookNotes.length} notebook ${chapterNotebookNotes.length === 1 ? 'note' : 'notes'} reference this chapter`}
+                onPress={handleOpenChapterNotes}
+              />
+            ) : null}
+            <SideRailButton
+              icon={<GearSixIcon size={IconSize['2xl']} color={colors.text} weight="light" />}
+              label="Reader settings"
+              testID="reader-settings-button"
+              onPress={() => setShowSettings(true)}
+            />
+          </SideRailGroup>
+        </SideRailTools>
+      )}
     </View>
   );
 }
@@ -1923,6 +1979,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   headerCenter: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  railChapterTitle: { minHeight: 44, justifyContent: 'center' },
   headerBook: { fontSize: FontSize.body },
   headerChapter: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
 

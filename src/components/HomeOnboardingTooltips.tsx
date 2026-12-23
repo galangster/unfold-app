@@ -148,10 +148,22 @@ const TOOLTIP_STROKE_WIDTH = 1;
 
 const TOOLTIP_ESTIMATED_HEIGHT = 130;
 
+/** Tabs stacked in the side rail are measured taller than wide. */
+const isSideRailRow = (row: TabBarRowRect) => row.height > row.width;
+
 /** Spotlight the non-Today tabs inside the tab bar row. */
 function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
   const visibleTabCount = VISIBLE_TAB_GROUPS.length;
   const todayIndex = Math.max(VISIBLE_TAB_GROUPS.indexOf('(today)'), 0);
+  if (isSideRailRow(row)) {
+    const tabHeight = row.height / visibleTabCount;
+    return {
+      x: row.x,
+      y: row.y + tabHeight * (todayIndex + 1),
+      width: row.width,
+      height: tabHeight * (visibleTabCount - 1),
+    };
+  }
   const tabWidth = (row.width - TAB_BAR_HORIZONTAL_PADDING * 2) / visibleTabCount;
 
   return {
@@ -216,7 +228,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const waitingForTabBar = !tabBarHidden && !tabBarRowRect;
   // A target is visible only between these lines.
   const visibleTop = insets.top + 12;
-  const visibleBottom = (tabBarRow ? tabBarRow.y : screenH - insets.bottom) - 16;
+  const visibleBottom = (tabBarRow && !isSideRailRow(tabBarRow) ? tabBarRow.y : screenH - insets.bottom) - 16;
 
   const measuredRects = useMemo<Record<string, TargetRect>>(() => {
     if (hasSeenHomeTooltips) return {};

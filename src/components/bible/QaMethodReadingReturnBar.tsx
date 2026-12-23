@@ -13,6 +13,7 @@ import {
 } from '@/lib/qa-method-reading-return';
 import { qaMethodReadingsHref } from '@/lib/qa-method-readings-route';
 import { useTheme } from '@/lib/theme';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 export function buildQaMethodReadingReturnNavigation(methodId: string) {
   return qaMethodReadingsHref(methodId);
@@ -21,6 +22,7 @@ export function buildQaMethodReadingReturnNavigation(methodId: string) {
 export function QaMethodReadingReturnBar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const { colors } = useTheme();
   const context = useQaMethodReadingReturn();
 
@@ -41,7 +43,7 @@ export function QaMethodReadingReturnBar() {
       pointerEvents="box-none"
       style={[
         styles.overlay,
-        { bottom: Math.max(insets.bottom, 8) + 56 + Spacing['2'] },
+        { bottom: Math.max(insets.bottom, 8) + tabBarContentHeight + Spacing['2'] },
       ]}
     >
       <View

@@ -45,6 +45,7 @@ import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 function EndedTimerNotice({
   onDismiss,
@@ -86,6 +87,7 @@ function EndedTimerNotice({
 
 function EnabledAmbientSoundOverlay() {
   const insets = useSafeAreaInsets();
+  const tabBarContentHeight = useTabBarContentHeight();
   const adaptiveLayout = useAdaptiveLayout();
   // The dock centers in the safe area. A paired window centers it in the
   // trailing pane instead, so its controls never sit on the fold.
@@ -256,7 +258,7 @@ function EnabledAmbientSoundOverlay() {
           pointerEvents="box-none"
           style={{ position: 'absolute', top: insets.top + 4, right: 12 + insets.right }}
         >
-          <AmbientMusicEntry />
+          <AmbientMusicEntry placement="floating" />
         </View>
       ) : null}
       {showDock ? (
@@ -266,7 +268,7 @@ function EnabledAmbientSoundOverlay() {
           style={{
             position: 'absolute',
             left: dock.left,
-            bottom: insets.bottom + 64,
+            bottom: insets.bottom + 8 + tabBarContentHeight,
             width: dock.width,
             gap: Spacing[2],
           }}

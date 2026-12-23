@@ -107,6 +107,7 @@ import {
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
 import { Fixed } from '@/constants/colors';
 import { Shadow } from '@/constants/shadows';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -258,7 +259,6 @@ const DEFAULT_SELECTION_STATE: UnfoldEditorSelectionState = {
   end: 0,
 };
 
-const JOURNAL_TAB_BAR_CONTENT_HEIGHT = 56;
 const JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM = 24;
 
 /* ─────────────────────────────────────────────────────────
@@ -467,9 +467,10 @@ export default function NoteDetailScreen() {
     isKeyboardUp,
     toolbarHeight: editorToolbarHeight,
   });
+  const tabBarContentHeight = useTabBarContentHeight();
   const nativeEditorBottomOverlayInset = isKeyboardUp
     ? 0
-    : JOURNAL_TAB_BAR_CONTENT_HEIGHT + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
+    : tabBarContentHeight + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
 
   useFocusEffect(
     useCallback(() => {

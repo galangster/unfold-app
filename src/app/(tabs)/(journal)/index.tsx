@@ -79,6 +79,7 @@ import {
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { SideRailAmbient } from '@/components/SideRail';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -125,7 +126,7 @@ function SegmentedControl({ activeSegment, onSegmentChange, fontScale }: Segment
 
   const activeIndex = Math.max(0, SEGMENTS.findIndex((segment) => segment.id === activeSegment));
   const segmentWidth = containerWidth > 0 ? containerWidth / SEGMENTS.length : 0;
-  const minimumLabelWidth = Math.ceil(14 * Math.min(fontScale, 1.8) * 0.62 * 11) + 16;
+  const minimumLabelWidth = Math.ceil(14 * Math.min(fontScale, 1.8) * 0.58 * 11) + 16;
   const stacked = segmentWidth > 0 && segmentWidth < minimumLabelWidth;
 
   const indicatorTranslateX = useSharedValue(activeIndex * segmentWidth);
@@ -2164,6 +2165,7 @@ export default function JournalHubScreen() {
         />
 
       </SafeAreaView>
+      <SideRailAmbient />
     </View>
   );
 }

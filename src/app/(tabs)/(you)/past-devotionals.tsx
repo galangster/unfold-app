@@ -26,6 +26,7 @@ import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
+import { useSideRail } from '@/hooks/useSideRail';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTER_LABELS = { all: 'All series', progress: 'In progress', completed: 'Completed' };
@@ -73,6 +74,7 @@ const ShelfBook = memo(function ShelfBook({ book, index, scroll, stride, width, 
 export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sideRail = useSideRail();
   const { handleBack, isFromHome } = useCrossTabBack();
   const { colors, isDark } = useTheme();
   const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
@@ -229,7 +231,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   };
   const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series in progress.';
   return <View style={{ flex: 1, backgroundColor: background }}>
-    <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 8) + 52 }}>
+    <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 8) + (sideRail ? 0 : 52) }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <View style={styles.header}>
           <Pressable onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.icon}><CaretLeftIcon size={IconSize['2xl']} color={quietColor} /></Pressable>

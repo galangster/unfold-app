@@ -5,6 +5,8 @@ import { StyleSheet, Platform, View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { SideRailTabs } from '@/components/SideRailTabs';
 import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
 import Animated, {
   useSharedValue,
@@ -59,6 +61,7 @@ function NoteDraftDock() {
   const clearDraft = useNoteDraftDock((s) => s.clearDraft);
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const dockOffset = getNoteDraftDockOffset({
+    tabBarContentHeight: useTabBarContentHeight(),
     safeAreaBottom: insets.bottom,
     tabBarHidden,
   });
@@ -140,6 +143,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const reducedMotion = useReducedMotion();
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
+  const sideRail = useSideRail();
+  const sideRailFolded = useUIState((s) => s.sideRailFolded);
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
@@ -158,6 +163,13 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     const timer = setTimeout(publishTabRowRect, Duration.normal);
     return () => clearTimeout(timer);
   }, [publishTabRowRect, tabBarHidden]);
+
+  const publishRailRect = useCallback((view: View | null) => {
+    view?.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      useUIState.getState().setTabBarRowRect({ x, y, width, height });
+    });
+  }, []);
 
   // Audio player auto-collapse: sheet → pill on tab switch
   const playerTier = useAudioPlayerState((s) => s.playerTier);
@@ -202,6 +214,112 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     transform: [{ translateY: translateY.value }],
     opacity: opacity.value,
   }));
+
+  const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
+    const { options } = descriptors[route.key];
+    const isFocused = state.index === index;
+
+    const activeColor = colors.accent;
+    const inactiveColor = colors.textMuted;
+    const currentColor = isFocused ? activeColor : inactiveColor;
+
+    const label =
+      typeof options.title === 'string'
+        ? options.title
+        : titleForVisibleTab(route.name) ?? 'You';
+
+    const onPress = () => {
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
+
+      if (!event.defaultPrevented) {
+        // Today always returns to its root in one tap, including when a
+        // reader is sitting in an inactive Today stack. Other tabs keep
+        // their stacks until the already-active tab is tapped again.
+        if (route.name === '(today)' || isFocused) {
+          navigation.navigate(route.name, { screen: 'index' });
+        } else {
+          navigation.navigate(route.name, route.params);
+        }
+
+        // Auto-collapse audio player to pill on tab switch
+        if (playerTier === 'sheet') {
+          setPlayerTier('pill');
+        }
+      }
+    };
+
+    const onLongPress = () => {
+      navigation.emit({
+        type: 'tabLongPress',
+        target: route.key,
+      });
+    };
+
+    const renderIcon = () => {
+      const iconProps = {
+        size: 22,
+        color: currentColor,
+        weight: (isFocused ? 'fill' : 'light') as 'fill' | 'light',
+      };
+
+      switch (route.name) {
+        case '(today)':
+          return <HouseIcon {...iconProps} />;
+        case '(bible)':
+          return <BookBookmarkIcon {...iconProps} />;
+        case '(ask)':
+          return <ChatCircleIcon {...iconProps} />;
+        case '(journal)':
+          return <BookOpenIcon {...iconProps} />;
+        case '(study)':
+          return <StepsIcon {...iconProps} />;
+        case '(you)':
+          return <UserIcon {...iconProps} />;
+        default:
+          return <HouseIcon {...iconProps} />;
+      }
+    };
+
+    return {
+      options,
+      label,
+      isFocused,
+      currentColor,
+      onPress,
+      onLongPress,
+      renderIcon,
+    };
+  };
+
+  if (sideRail) {
+    return (
+      <SideRailTabs
+        rail={sideRail}
+        folded={sideRailFolded}
+        // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
+        hidden={tabBarHidden && tabBarHideMode === 'instant'}
+        onRowRect={publishRailRect}
+        tabs={state.routes.flatMap((route, index) => {
+          if (route.name === '(you)') return [];
+          const { options, label, isFocused, onPress, onLongPress, renderIcon } = describeTab(route, index);
+          return [{
+            key: route.key,
+            label,
+            accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
+            testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
+            selected: isFocused,
+            renderIcon,
+            onPress,
+            onLongPress,
+          }];
+        })}
+      />
+    );
+  }
 
   return (
     // The bar is pinned to the bottom, so a window that changes height moves it
@@ -274,75 +392,9 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         }}
       >
         {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
           // Hide You tab — accessed via profile avatar on home screen
           if (route.name === '(you)') return null;
-          const isFocused = state.index === index;
-
-          const activeColor = colors.accent;
-          const inactiveColor = colors.textMuted;
-          const currentColor = isFocused ? activeColor : inactiveColor;
-
-          const label =
-            typeof options.title === 'string'
-              ? options.title
-              : titleForVisibleTab(route.name) ?? 'You';
-
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-
-            if (!event.defaultPrevented) {
-              // Today always returns to its root in one tap, including when a
-              // reader is sitting in an inactive Today stack. Other tabs keep
-              // their stacks until the already-active tab is tapped again.
-              if (route.name === '(today)' || isFocused) {
-                navigation.navigate(route.name, { screen: 'index' });
-              } else {
-                navigation.navigate(route.name, route.params);
-              }
-
-              // Auto-collapse audio player to pill on tab switch
-              if (playerTier === 'sheet') {
-                setPlayerTier('pill');
-              }
-            }
-          };
-
-          const onLongPress = () => {
-            navigation.emit({
-              type: 'tabLongPress',
-              target: route.key,
-            });
-          };
-
-          const renderIcon = () => {
-            const iconProps = {
-              size: 22,
-              color: currentColor,
-              weight: (isFocused ? 'fill' : 'light') as 'fill' | 'light',
-            };
-
-            switch (route.name) {
-              case '(today)':
-                return <HouseIcon {...iconProps} />;
-              case '(bible)':
-                return <BookBookmarkIcon {...iconProps} />;
-              case '(ask)':
-                return <ChatCircleIcon {...iconProps} />;
-              case '(journal)':
-                return <BookOpenIcon {...iconProps} />;
-              case '(study)':
-                return <StepsIcon {...iconProps} />;
-              case '(you)':
-                return <UserIcon {...iconProps} />;
-              default:
-                return <HouseIcon {...iconProps} />;
-            }
-          };
+          const { options, label, isFocused, currentColor, onPress, onLongPress, renderIcon } = describeTab(route, index);
 
           return (
             <TouchableOpacity activeOpacity={PressOpacity.none}
