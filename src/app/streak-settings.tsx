@@ -450,7 +450,6 @@ const ssStyles = StyleSheet.create({
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     marginTop: Spacing['3'],
-    textAlign: 'center',
   },
   tierRoadmapRow: {
     flexDirection: 'row',
