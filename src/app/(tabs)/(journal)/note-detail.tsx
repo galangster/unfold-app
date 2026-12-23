@@ -12,7 +12,8 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
+import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
@@ -272,6 +273,19 @@ const JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM = 24;
  * read-only view (`editable={false}` everywhere).
  * iOS: unfold-editor native module. Android: tentap WebView.
  * ───────────────────────────────────────────────────────── */
+
+function MissingNote() {
+  const router = useRouter();
+  return (
+    <MissingContent
+      testID="note-missing"
+      title="This note isn’t here"
+      message="If you deleted it, look in Recently deleted. Notes stay there for 30 days."
+      actionLabel="Open Recently deleted"
+      onAction={() => router.replace('/(tabs)/(journal)/recently-deleted')}
+    />
+  );
+}
 
 export default function NoteDetailScreen() {
   const reducedMotion = useReducedMotion();
@@ -1305,11 +1319,7 @@ export default function NoteDetailScreen() {
             </TouchableOpacity>
           </View>
           </View>
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-              Note not found.
-            </Text>
-          </View>
+          <MissingNote />
         </SafeAreaView>
       </View>
     );
@@ -1994,15 +2004,6 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
   },
   metadataRow: {
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useRef, useState } from 'react';
@@ -32,6 +33,7 @@ import {
   resolveInitialReadingDayNumber,
   type DayMenuPresentation,
 } from '@/lib/devotional-day-access';
+import { dismissOr, tabRootFromSegments } from '@/lib/navigation';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 
 // Generic fallback shown under any locked day that doesn't carry its own
@@ -85,10 +87,14 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   if (!devotional) {
     return (
-      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} edges={['top', 'bottom', 'left', 'right']}>
-        <Text style={{ fontFamily: FontFamily.body, color: colors.textMuted }}>
-          Series not found
-        </Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+        <MissingContent
+          testID="day-menu-missing"
+          title="This series isn’t here"
+          message="It may have been removed from this device."
+          actionLabel="Close"
+          onAction={() => dismissOr(router, tabRootFromSegments([hostTab]))}
+        />
       </SafeAreaView>
     );
   }

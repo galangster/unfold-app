@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { View, ScrollView, TouchableOpacity, type TextProps } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -21,6 +21,7 @@ import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
+import { MissingContent } from '@/components/MissingContent';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -68,6 +69,7 @@ function SoapSectionDisplay({
 }
 
 export default function JournalDetailScreen() {
+  const router = useRouter();
   const guardedBack = useGuardedBack();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -109,14 +111,13 @@ export default function JournalDetailScreen() {
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </View>
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['6'] }}>
-            <JournalText style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted, marginBottom: Spacing['1'] }}>
-              Entry not found
-            </JournalText>
-            <JournalText style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, textAlign: 'center' }}>
-              This entry may have been removed.
-            </JournalText>
-          </View>
+          <MissingContent
+            testID="journal-entry-missing"
+            title="This entry isn’t here"
+            message="It may have been deleted, or written on another device."
+            actionLabel="Open your journal"
+            onAction={() => router.replace('/(tabs)/(journal)')}
+          />
           </View>
         </SafeAreaView>
       </View>

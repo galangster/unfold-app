@@ -6,6 +6,7 @@ import {
   ErrorBoundary,
   FAILED_RETRIES_BEFORE_HOME,
   resolveBoundaryColors,
+  resolveBoundaryScheme,
   shouldOfferHomeEscape,
 } from '../ErrorBoundary';
 
@@ -318,7 +319,15 @@ describe('ErrorBoundary', () => {
     expect(visibleText(tree.root)).toContain('recovered');
   });
 
-  it('follows the system colour scheme instead of the (unmounted) theme provider', () => {
+  it('keeps the reader’s saved theme, and follows the phone only when they chose that', () => {
+    expect(resolveBoundaryScheme('dark', 'light')).toBe('dark');
+    expect(resolveBoundaryScheme('light', 'dark')).toBe('light');
+    expect(resolveBoundaryScheme('system', 'light')).toBe('light');
+    // Dark is the app's default before a reader has chosen.
+    expect(resolveBoundaryScheme(undefined, 'light')).toBe('dark');
+  });
+
+  it('maps a scheme to its colours without the (unmounted) theme provider', () => {
     expect(resolveBoundaryColors('light')).toBe(LightColors);
     expect(resolveBoundaryColors('dark')).toBe(DarkColors);
     expect(resolveBoundaryColors(null)).toBe(DarkColors);
