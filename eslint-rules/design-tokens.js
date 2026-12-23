@@ -17,6 +17,12 @@ const ICON = /icon$|^(IconComponent|ActivityIndicator)$/i;
 const COLOR_VALUE = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\(.*|white|black|red|green|blue|gr[ae]y)$/i;
 
 const CSS_COLOR = /#[0-9a-f]{6}\b|\brgba?\(\s*\d/i;
+/** Inside CSS text: a color by name or in short form, a typed space or corner, a typed time. */
+const CSS_VALUES = [
+  /\b(?:color|background|border(?:-[a-z]+)*|fill|stroke):[^;$]*(?:#[0-9a-f]{3}\b|(?<![-\w])(?:white|black|gr[ae]y|red)\b)/i,
+  /\b(?:padding|margin|gap|border-radius)(?:-[a-z]+)*:[^;$]*\b[1-9]\d*(?:\.\d+)?px/i,
+  /\b(?:transition|animation)(?:-[a-z]+)*:[^;$]*\b\d*\.?[1-9]\d*m?s\b/i,
+];
 /** Points are print sizes, so only px counts. */
 const CSS_TYPE = /\bfont-size:\s*[\d.]+px/i;
 /** withDelay(200, ...) and entering.delay(200). Zero and one frame are fine. */
@@ -34,15 +40,25 @@ const TOKENS = {
   easing: "Ease in constants/animations",
   motion: "Duration, Narrative or Loop in constants/animations",
   delay: "Delay or beat() in constants/animations",
+  spring: "Spring or SpringConfig in constants/animations",
+  untimed: "a duration from constants/animations: the library's own is not ours",
+  weight: "a FontFamily: each weight is its own font",
+  disabled: "DISABLED_OPACITY in components/ui/utils",
+  tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
   press: "PressOpacity in constants/spacing",
   icon: "IconSize in constants/spacing",
   css: "the theme, WebFontStack and FontSize, through ${}",
 };
 
+const DISABLED = /disabled|isSending|isSaving|isPurchasing|isLoading|canSend|canSave|locked/i;
+const isOne = (node) => node.type === "Literal" && node.value === 1;
+
 function kindOf(name) {
   if (SPACE.test(name)) return "space";
   if (RADIUS.test(name)) return "radius";
   if (name === "fontSize" || name === "lineHeight" || name === "letterSpacing" || name === "fontFamily") return name;
+  if (name === "fontWeight") return "weight";
+  if (name === "damping" || name === "stiffness" || name === "dampingRatio") return "spring";
   if (name === "shadowOpacity" || name === "shadowRadius" || name === "elevation") return "shadow";
   if (name === "duration") return "motion";
   if (name === "delay") return "delay";
@@ -86,6 +102,7 @@ function isHandTyped(kind, node) {
   }
   if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value);
   if (kind === "fontFamily") return typeof node.value === "string";
+  if (kind === "weight") return true;
   if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
   return typeof node.value === "number" && node.value !== 0;
 }
@@ -113,7 +130,19 @@ module.exports = {
         if (isHandTyped(kind, node)) report(kind, `${name}: ${context.sourceCode.getText(node)}`, node);
       }
     };
+    /** `i * 40`: the step between list items is a token too. */
+    const checkDelay = (name, value) => {
+      if (value?.type === "BinaryExpression" && value.operator === "*") {
+        checkDelay(name, value.left);
+        checkDelay(name, value.right);
+      } else checkKind("delay", name, value);
+    };
     const check = (name, value) => {
+      if (kindOf(name) === "delay") return checkDelay(name, value);
+      // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
+      if (name === "opacity" && value?.type === "ConditionalExpression" && DISABLED.test(context.sourceCode.getText(value.test))) {
+        return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
+      }
       const kind = kindOf(name);
       if (kind) checkKind(kind, name, value);
     };
@@ -142,8 +171,8 @@ module.exports = {
       },
       // CSS or HTML written as text.
       "TemplateLiteral:exit"(node) {
-        const css = node.quasis.map((part) => part.value.raw).join("${}");
-        const found = css.match(CSS_COLOR) ?? css.match(CSS_TYPE);
+        const css = node.quasis.map((part) => part.value.raw).join("${}").replace(/\/\*[\s\S]*?\*\//g, "");
+        const found = [CSS_COLOR, CSS_TYPE, ...CSS_VALUES].map((rule) => css.match(rule)).find(Boolean);
         if (found) report("css", found[0], node);
       },
       // Easing.out(Easing.quad), Easing.bezier(...). Easing.linear has only one meaning.
@@ -161,7 +190,19 @@ module.exports = {
         check(node.callee.property.name, node.arguments[0]);
       },
       "CallExpression[callee.name='withDelay']"(node) {
-        checkKind("delay", "withDelay", node.arguments[0]);
+        checkDelay("withDelay", node.arguments[0]);
+      },
+      // withTiming(1) runs for 300ms on a curve that is not ours.
+      "CallExpression[callee.name='withTiming']"(node) {
+        if (!node.arguments[1]) report("untimed", context.sourceCode.getText(node), node);
+      },
+      // entering={FadeIn} and entering={FadeIn.easing(...)}
+      "JSXAttribute[name.name=/^(entering|exiting|layout)$/]"(node) {
+        const text = node.value ? context.sourceCode.getText(node.value) : "";
+        if (/\b(Fade|Slide|Zoom|LinearTransition)/.test(text) && !text.includes(".duration(")) report("untimed", text, node);
+      },
+      "MemberExpression[object.name='Shadow']"(node) {
+        report("tier", context.sourceCode.getText(node), node);
       },
     };
   },

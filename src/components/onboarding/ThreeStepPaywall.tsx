@@ -81,6 +81,7 @@ import {
   runGuardedPaywallFlow,
 } from '@/lib/paywall-guardrails';
 import { DarkColors } from '@/constants/colors';
+import { selectedAccentSurface } from '@/constants/contrast';
 import { Glow } from '@/constants/shadows';
 
 /** The halo behind the action breathes between this and full. */
@@ -863,7 +864,7 @@ function ScreenPricing({
             planSizing,
             {
               backgroundColor: selectedPlan === 'monthly'
-                ? alpha(colors.accent, 0.16)
+                ? selectedAccentSurface(colors.accent)
                 : colors.inputBackground,
               borderColor:
                 selectedPlan === 'monthly' ? colors.accent : colors.border,
@@ -956,7 +957,7 @@ function ScreenPricing({
               styles.pricingCard,
               {
                 backgroundColor: selectedPlan === 'yearly'
-                  ? alpha(colors.accent, 0.16)
+                  ? selectedAccentSurface(colors.accent)
                   : colors.inputBackground,
                 borderColor:
                   selectedPlan === 'yearly' ? colors.accent : colors.border,

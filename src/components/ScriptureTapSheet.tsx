@@ -22,6 +22,7 @@ import { fetchVerse, fetchCitationLocal, type VerseResult } from '@/lib/bible-ap
 import { MAX_SHEET_CHAPTERS, parseCitationSpans } from '@/lib/bible-constants';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { PressScale } from '@/components/ui/PressScale';
+import { elevated } from '@/constants/shadows';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
 
 export interface SavedScripturePassage {
@@ -67,7 +68,7 @@ export function ScriptureTapSheet({
   savedPassage,
   onAsk,
 }: ScriptureTapSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const placement = useSheetPlacement();
   const router = useRouter();
@@ -257,7 +258,7 @@ export function ScriptureTapSheet({
           onAccessibilityEscape={dismiss}
           pointerEvents="box-none"
         >
-          <Animated.View onLayout={motion.onSheetLayout} style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
+          <Animated.View onLayout={motion.onSheetLayout} style={[s.sheet, elevated('sheet', isDark), sheetMotionStyle, { backgroundColor: colors.backgroundElevated }]}>
           <GestureDetector gesture={panGesture}>
             <View testID="scripture-sheet-swipe-dismiss-region" style={s.dragRegion}>
               <SheetHandle />
@@ -467,7 +468,7 @@ const s = StyleSheet.create({
   reference: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
     flexShrink: 1,
   },
   translationPill: {
@@ -533,7 +534,7 @@ const s = StyleSheet.create({
   verseText: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
   },
 
   // ─── Explain CTA ─────────────────────────────────

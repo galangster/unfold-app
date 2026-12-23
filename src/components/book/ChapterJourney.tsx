@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   headingTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
     flexShrink: 1,
   },
   headingCount: {

@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 
 interface UndoToastProps {
   visible: boolean;
@@ -40,9 +40,9 @@ export function UndoToast({
         styles.container,
         {
           backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
-          borderWidth: isDark ? 0 : StyleSheet.hairlineWidth,
-          borderColor: isDark ? 'transparent' : colors.border,
-          shadowColor: Fixed.black,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border,
+          ...elevated('lg', isDark),
         },
       ]}
       accessibilityRole="alert"
@@ -76,7 +76,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    ...Shadow.lg,
     zIndex: 200,
   },
   message: {

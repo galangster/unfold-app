@@ -26,6 +26,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 
 function RoundIconButton({
@@ -341,7 +342,7 @@ export const voiceSheetStyles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing['1'],
   },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], textAlign: 'center' },
+  title: { ...Typography.sheetTitle, textAlign: 'center' },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], textAlign: 'center', maxWidth: 310 },
   kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },

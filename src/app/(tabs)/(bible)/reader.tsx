@@ -19,8 +19,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
-import { Shadow, elevated } from '@/constants/shadows';
+import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
+import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -60,6 +60,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
@@ -72,20 +73,6 @@ const HEADER_HEIGHT = 52;
 // Subtract a small offset so the target verse sits visibly below the header, not behind it.
 // Module-scoped so the scroll-to-verse callbacks can keep empty dep arrays.
 const headerOverlap = 12; // slight breathing room below the fixed header
-
-/* ─────────────────────────────────────────────────────────
- * ANIMATION STORYBOARD — Bible Reader
- *
- *  Verse content:    400ms  fade in on chapter load
- *  Context bar:      180ms  enter (fade + slide up 8px, ease-out-quart)
- *                    100ms  exit (fade only)
- *  Verse flash:      spring in (stiffness 400, damping 20)
- *                    600ms  hold → 600ms fade out (ease-in-cubic)
- *  Toast:            200ms  enter (fade)
- *                    150ms  exit (fade)
- *  Swipe nav:        horizontal pan > 50px + velocity > 400
- *                    triggers chapter change (fade in via verse content)
- * ───────────────────────────────────────────────────────── */
 
 const ANIM = {
   verseFade:     Duration.fast,     // verse content fade in (speed over delight)
@@ -1681,7 +1668,7 @@ export default function BibleReaderScreen() {
       {showActions && (
         <Animated.View
           style={[
-            styles.contextBarFull,
+            styles.contextBarFull, elevated('sheet', isDark),
             {
               // Near-opaque iOS system surface tone (not the app's warm text/border
               // palette) — chosen for max legibility under the action bar's
@@ -1728,7 +1715,7 @@ export default function BibleReaderScreen() {
                     accessibilityRole="button"
                     hitSlop={8}
                   >
-                    <View style={[styles.contextColorDot, { backgroundColor: c.color, opacity: isLocked ? 0.4 : 1 }]}>
+                    <View style={[styles.contextColorDot, { backgroundColor: c.color, opacity: isLocked ? DISABLED_OPACITY : 1 }]}>
                       {isLocked && (
                         <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
                       )}
@@ -1993,7 +1980,7 @@ const styles = StyleSheet.create({
   headerNoteBadgeText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.micro,
-    lineHeight: Leading[12],
+    lineHeight: Leading[14],
   },
 
   // Chapter Notebook-notes sheet
@@ -2067,7 +2054,6 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 50,
     borderTopWidth: StyleSheet.hairlineWidth,
-    ...Shadow.sheet,
   },
   contextRow: {
     flexDirection: 'row',

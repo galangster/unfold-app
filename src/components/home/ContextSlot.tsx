@@ -11,7 +11,7 @@ import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icon
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -91,7 +91,7 @@ function ResumeCard({
     <View style={styles.cardPadding}>
       <View
         style={[
-          styles.resumeContainer,
+          styles.resumeContainer, elevated('md', isDark),
           {
             backgroundColor: Platform.OS === 'ios'
               ? alpha(colors.backgroundElevated, isDark ? 0.8 : 0.9)
@@ -258,7 +258,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingVertical: Spacing['4'],
     paddingHorizontal: Spacing['4'],
-    ...Shadow.md,
   },
   resumeBlur: {
     borderRadius: Radius.xl,

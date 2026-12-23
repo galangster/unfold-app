@@ -42,7 +42,7 @@ import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Loop } from '@/constants/animations';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
@@ -68,7 +68,7 @@ type AudioPlayerPillProps = {
 };
 
 export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { togglePlayPause, stopAudio } = useGlobalAudioPlayer();
@@ -195,7 +195,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
         <Animated.View
           style={[
             styles.pill,
-            Shadow.lg,
+            elevated('lg', isDark),
             {
               backgroundColor: alpha(colors.backgroundElevated, 0.95),
               borderColor: alpha(colors.border, 0.2),

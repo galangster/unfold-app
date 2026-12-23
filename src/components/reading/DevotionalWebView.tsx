@@ -34,7 +34,13 @@ import { formatSelectionShareText, unwrapQuotes } from '@/lib/selection-share';
 import { COPIED_MESSAGE, copyText } from '@/hooks/useCopyConfirmation';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { escapeHtml, renderDevotionalInline } from './devotional-text-html';
+import { Delay, EASE_OUT_CSS, Narrative, Duration } from '@/constants/animations';
+import { Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 import { TAP_MAX_MS, TAP_SLOP_PX } from './useSelectionBarOutsideTap';
+
+/** Paragraphs that come in one by one. */
+const READING_STAGGER = [1, 2, 3, 4, 5, 6];
 
 /** The document is the source of truth: every mutation reports the diff of
  *  live highlights before and after, and the store reconciles from it. */
@@ -2002,17 +2008,14 @@ export function DevotionalWebView({
       line-height: var(--body-line-height);
       color: var(--text);
       background: transparent;
-      padding: 0 ${CONTENT_PADDING}px 24px;
+      padding: 0 ${CONTENT_PADDING}px ${Spacing['6']}px;
       max-width: 100%;
       -webkit-user-select: text;
       user-select: text;
     }
     
-    /* Staggered dissolve for body content. Long, soft fade — 750ms with a
-       gentle cubic-bezier ease-out so text materializes rather than slides.
-       Small translateY (6px) keeps it a true fade with just a whisper of
-       motion. Transform+opacity only so the compositor handles it on the
-       GPU and the JS thread stays free. */
+    /* The body fades in with a 6px rise, on the shared narrative timing.
+       Transform and opacity only, so the compositor does the work. */
     @keyframes fadeInUp {
       from {
         opacity: 0;
@@ -2029,36 +2032,18 @@ export function DevotionalWebView({
       animation: none;
     }
 
-    /* 90ms stagger, capped: only what's plausibly on the first screen gets a
-       deliberate sequence; everything below the fold enters together so the
-       tail never sits invisible past ~560ms (audit #9 — the old ladder ran
-       to 1860ms on long devotionals). */
+    /* Only what's on the first screen comes in one by one; everything below
+       it enters together, so the end never waits. */
     /* nth-of-type, not nth-child: the pull-quote <aside> and <hr> dividers
        are interleaved siblings and would shift every later paragraph's slot */
     @media (prefers-reduced-motion: no-preference) {
-      p, blockquote, .context-box, .word-study-box {
+      p, blockquote, .context-box, .word-study-box, .section-divider {
         opacity: 0;
-        animation: fadeInUp 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: fadeInUp ${Narrative.reveal}ms ${EASE_OUT_CSS} ${READING_STAGGER.length * Delay.sm}ms forwards;
         will-change: opacity, transform;
       }
-
-      p:nth-of-type(1)  { animation-delay:   60ms; }
-      p:nth-of-type(2)  { animation-delay:  150ms; }
-      p:nth-of-type(3)  { animation-delay:  240ms; }
-      p:nth-of-type(4)  { animation-delay:  330ms; }
-      p:nth-of-type(5)  { animation-delay:  420ms; }
-      p:nth-of-type(6)  { animation-delay:  510ms; }
-      p:nth-of-type(n+7) { animation-delay:  560ms; }
-
-      aside.pull-quote { animation-delay: 240ms; }
-      blockquote     { animation-delay: 560ms; }
-      .context-box   { animation-delay: 560ms; }
-      .word-study-box { animation-delay: 560ms; }
-      .section-divider {
-        opacity: 0;
-        animation: fadeInUp 0.5s ease-out forwards;
-        animation-delay: 0.35s;
-      }
+${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n * Delay.sm}ms; }`).join('\n')}
+      aside.pull-quote { animation-delay: ${3 * Delay.sm}ms; }
     }
     
     /* Selection styling. Keep the text selectable (no touch-callout: none on
@@ -2102,7 +2087,7 @@ export function DevotionalWebView({
     mark.highlight-red { background-image: var(--hl-red-bg); color: var(--hl-red-color); }
 
     .target-highlight-flash {
-      animation: targetHighlightFlash 1.8s ease-out;
+      animation: targetHighlightFlash ${Narrative.hold}ms ${EASE_OUT_CSS};
       box-shadow: 0 0 0 3px var(--flash-ring);
     }
 
@@ -2119,7 +2104,7 @@ export function DevotionalWebView({
     }
 
     p.first-paragraph {
-      margin-top: 8px;
+      margin-top: ${Spacing['2']}px;
     }
 
     /* The floating toolbar follows the final content block. */
@@ -2136,7 +2121,7 @@ export function DevotionalWebView({
       border: none;
       border-top: 1px solid var(--muted);
       opacity: 0.25;
-      margin: 28px 0;
+      margin: ${Spacing['7']}px 0;
     }
 
     /* Pull quote — the day's quotable line, set inside the teaching */
@@ -2147,8 +2132,8 @@ export function DevotionalWebView({
       font-style: normal;
       color: var(--accent);
       text-align: center;
-      margin: calc(var(--body-line-height) * 1.4) 8px;
-      padding: 0 8px;
+      margin: calc(var(--body-line-height) * 1.4) ${Spacing['2']}px;
+      padding: 0 ${Spacing['2']}px;
       /* Not part of the teaching: a selection passes over it (see
          withoutPullQuotes in the page script). */
       -webkit-user-select: none;
@@ -2170,7 +2155,7 @@ export function DevotionalWebView({
     /* Section divider -- centered dots */
     .section-divider {
       text-align: center;
-      margin: 36px 0 32px;
+      margin: ${Spacing['9']}px 0 ${Spacing['8']}px;
     }
 
     .divider-dots {
@@ -2182,8 +2167,8 @@ export function DevotionalWebView({
 
     /* Quotes -- editorial frame with oversized decorative mark */
     blockquote {
-      margin: 32px 0 28px;
-      padding: 24px 8px 20px;
+      margin: ${Spacing['8']}px 0 ${Spacing['7']}px;
+      padding: ${Spacing['6']}px ${Spacing['2']}px ${Spacing['5']}px;
       border-top: 1px solid var(--quote-border-top);
       border-bottom: 1px solid var(--quote-border-bottom);
       position: relative;
@@ -2198,16 +2183,16 @@ export function DevotionalWebView({
       line-height: 28px;
       color: var(--accent);
       opacity: 0.12;
-      margin-bottom: 8px;
-      margin-left: -4px;
+      margin-bottom: ${Spacing['2']}px;
+      margin-left: -${Spacing['1']}px;
       font-weight: 400;
     }
 
     blockquote p {
       font-style: normal;
-      margin-bottom: 14px;
+      margin-bottom: ${Spacing['3.5']}px;
       line-height: calc(var(--body-line-height) * 1.05);
-      padding-left: 2px;
+      padding-left: ${Spacing['0.5']}px;
     }
 
     blockquote cite {
@@ -2218,16 +2203,16 @@ export function DevotionalWebView({
       letter-spacing: 0;
       text-transform: none;
       display: block;
-      padding-left: 2px;
+      padding-left: ${Spacing['0.5']}px;
     }
     
     /* Context box */
     .context-box, .word-study-box {
-      margin-top: 44px;
+      margin-top: ${Spacing['11']}px;
       background: var(--box-bg);
       border: 1px solid var(--box-border);
-      border-radius: 16px;
-      padding: 22px;
+      border-radius: ${Radius.lg}px;
+      padding: ${Spacing['5']}px;
       position: relative;
     }
     
@@ -2237,7 +2222,7 @@ export function DevotionalWebView({
       color: var(--muted);
       letter-spacing: 0;
       text-transform: none;
-      margin-bottom: 14px;
+      margin-bottom: ${Spacing['3.5']}px;
       font-weight: 600;
     }
     
@@ -2249,7 +2234,7 @@ export function DevotionalWebView({
     }
     
     .word-term {
-      margin-bottom: 10px;
+      margin-bottom: ${Spacing['2.5']}px;
     }
     
     .term {
@@ -2263,7 +2248,7 @@ export function DevotionalWebView({
       font-style: normal;
       font-size: calc(var(--body-font-size) - 2px);
       color: var(--accent);
-      margin-left: 12px;
+      margin-left: ${Spacing['3']}px;
     }
 
     /* Bookmark button on quotes, context, and word study boxes */
@@ -2278,7 +2263,7 @@ export function DevotionalWebView({
       justify-content: center;
       cursor: pointer;
       opacity: 0.4;
-      transition: opacity 0.2s;
+      transition: opacity ${Duration.fast}ms;
       z-index: 10;
       -webkit-tap-highlight-color: transparent;
     }
@@ -2302,8 +2287,8 @@ export function DevotionalWebView({
       display: flex;
       align-items: center;
       max-width: calc(100vw - 16px);
-      padding: 6px;
-      border-radius: 24px;
+      padding: ${Spacing['1.5']}px;
+      border-radius: ${Radius['2xl']}px;
       background: var(--toolbar-bg);
       color: var(--toolbar-fg);
       box-shadow: 0 4px 20px ${alpha(Fixed.black, 0.3)};
@@ -2312,7 +2297,7 @@ export function DevotionalWebView({
       visibility: hidden;
       pointer-events: none;
       transform: translateY(4px);
-      transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s linear 160ms;
+      transition: opacity ${Duration.fast}ms ${EASE_OUT_CSS}, transform ${Duration.fast}ms ${EASE_OUT_CSS}, visibility 0s linear ${Duration.fast}ms;
       -webkit-touch-callout: none !important;
       -webkit-user-select: none;
       user-select: none;
@@ -2323,7 +2308,7 @@ export function DevotionalWebView({
       visibility: visible;
       pointer-events: auto;
       transform: translateY(0);
-      transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s;
+      transition: opacity ${Duration.fast}ms ${EASE_OUT_CSS}, transform ${Duration.fast}ms ${EASE_OUT_CSS}, visibility 0s;
     }
 
     /* Reduced motion: the bar fades in place, without movement. */
@@ -2339,7 +2324,7 @@ export function DevotionalWebView({
       display: none;
       align-items: center;
     }
-    #highlight-toolbar .bar-group { gap: 2px; }
+    #highlight-toolbar .bar-group { gap: ${Spacing['0.5']}px; }
     #highlight-toolbar[data-mode="actions"] .bar-actions,
     #highlight-toolbar[data-mode="colors"] .bar-colors,
     #highlight-toolbar[data-mode="edit"] .bar-colors,
@@ -2383,8 +2368,8 @@ export function DevotionalWebView({
 
     .action-btn,
     .back-btn {
-      gap: 4px;
-      border-radius: 18px;
+      gap: ${Spacing['1']}px;
+      border-radius: ${Radius.xl}px;
     }
     .action-btn { min-width: 60px; }
     .back-btn { width: 44px; }
@@ -2402,9 +2387,9 @@ export function DevotionalWebView({
     .back-btn svg { width: 20px; height: 20px; }
 
     #highlight-toolbar .bar-status {
-      gap: 8px;
+      gap: ${Spacing['2']}px;
       min-height: 48px;
-      padding: 0 12px 0 10px;
+      padding: 0 ${Spacing['3']}px 0 ${Spacing['2.5']}px;
       font-size: ${TypeSize.sm}px;
       line-height: 1.2;
       white-space: nowrap;
@@ -2424,9 +2409,9 @@ export function DevotionalWebView({
     .color-btn .dot {
       width: 28px;
       height: 28px;
-      border-radius: 14px;
+      border-radius: ${Radius.card}px;
       border: 2.5px solid transparent;
-      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform ${Duration.fast}ms ${EASE_OUT_CSS}, border-color ${Duration.fast}ms ${EASE_OUT_CSS}, box-shadow ${Duration.fast}ms ${EASE_OUT_CSS};
       pointer-events: none;
     }
     .color-btn:active .dot,

@@ -17,7 +17,7 @@ import Animated, {
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Ease, Loop } from '@/constants/animations';
+import { Ease, Loop, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -92,7 +92,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         accessibilityHint="Opens streak settings"
       >
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.easing(Ease.out)}
+          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -127,7 +127,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
       hitSlop={STREAK_HIT_SLOP}
     >
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInUp.easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.normal).easing(Ease.out)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',

@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   turnLabel: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
     textDecorationLine: 'underline',
     textDecorationStyle: 'solid',
     flex: 1,

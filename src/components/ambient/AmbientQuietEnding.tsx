@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   verse: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[36],
+    lineHeight: Leading[30],
     textAlign: 'center',
     marginTop: Spacing[9],
   },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   body: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
-    lineHeight: Leading[28],
+    lineHeight: Leading[24],
     textAlign: 'center',
     marginTop: Spacing[8],
     marginBottom: Spacing[8],

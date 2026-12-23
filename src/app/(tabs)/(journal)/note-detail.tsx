@@ -108,7 +108,8 @@ import {
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
 import { Fixed } from '@/constants/colors';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
+import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 
@@ -166,7 +167,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
       line-height: 1.65;
       color: ${colors.text};
       background-color: ${colors.background} !important;
-      padding: 0 4px 200px;
+      padding: 0 ${Spacing['1']}px ${Spacing['48']}px;
       margin: 0;
       width: auto;
       max-width: 100vw;
@@ -193,14 +194,14 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
       overflow-x: hidden;
     }
     .tiptap { scroll-padding-bottom: 60vh; }
-    p { margin: 0 0 4px 0; }
-    h1 { font-size: ${Math.round(bodyFontSize * 1.45)}px; font-weight: 700; margin: 14px 0 4px; }
-    h2 { font-size: ${Math.round(bodyFontSize * 1.25)}px; font-weight: 600; margin: 10px 0 4px; }
-    h3 { font-size: ${Math.round(bodyFontSize * 1.1)}px; font-weight: 600; margin: 8px 0 4px; }
-    ul, ol { padding-left: 22px; margin: 4px 0; }
-    li { margin: 2px 0; }
+    p { margin: 0 0 ${Spacing['1']}px 0; }
+    h1 { font-size: ${Math.round(bodyFontSize * 1.45)}px; font-weight: 700; margin: ${Spacing['3.5']}px 0 ${Spacing['1']}px; }
+    h2 { font-size: ${Math.round(bodyFontSize * 1.25)}px; font-weight: 600; margin: ${Spacing['2.5']}px 0 ${Spacing['1']}px; }
+    h3 { font-size: ${Math.round(bodyFontSize * 1.1)}px; font-weight: 600; margin: ${Spacing['2']}px 0 ${Spacing['1']}px; }
+    ul, ol { padding-left: ${Spacing['5']}px; margin: ${Spacing['1']}px 0; }
+    li { margin: ${Spacing['0.5']}px 0; }
     ul[data-type="taskList"] { padding-left: 0; list-style: none; }
-    ul[data-type="taskList"] li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    ul[data-type="taskList"] li { display: flex; align-items: center; gap: ${Spacing['2']}px; margin: ${Spacing['1']}px 0; }
     ul[data-type="taskList"] li > label { flex-shrink: 0; line-height: 1; display: flex; align-items: center; }
     ul[data-type="taskList"] li > label input[type="checkbox"] {
       width: 18px; height: 18px;
@@ -211,7 +212,7 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
     ul[data-type="taskList"] li[data-checked="true"] > div {
       text-decoration: line-through;
-      opacity: 0.45;
+      color: ${colors.textMuted};
     }
     ul[data-type="taskList"] .is-editor-empty::before,
     ul[data-type="taskList"] .is-empty::before {
@@ -219,10 +220,10 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     }
     blockquote {
       border: 1px solid ${alpha(colors.accent, 0.18)};
-      border-radius: 12px;
+      border-radius: ${Radius.md}px;
       background-color: ${alpha(colors.accent, 0.055)};
-      padding: 12px 14px;
-      margin: 10px 0;
+      padding: ${Spacing['3']}px ${Spacing['3.5']}px;
+      margin: ${Spacing['2.5']}px 0;
       color: ${colors.textMuted};
       font-style: normal;
     }
@@ -1764,7 +1765,7 @@ export default function NoteDetailScreen() {
             entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
             pointerEvents="auto"
             style={[
-              styles.moreMenu,
+              styles.moreMenu, elevated('lg', isDark),
               moreMenuPlacement,
               {
                 backgroundColor: colors.backgroundElevated,
@@ -1911,7 +1912,7 @@ function ToolbarButton({
       disabled={!!disabled}
       style={[
         styles.toolbarButton,
-        active && { backgroundColor: alpha(colors.accent, 0.2) },
+        active && { backgroundColor: selectedAccentSurface(colors.accent) },
         disabled && styles.toolbarButtonDisabled,
       ]}
       activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
@@ -1982,7 +1983,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: Spacing['1.5'],
     zIndex: 1,
-    ...Shadow.lg,
   },
   menuItem: {
     flexDirection: 'row',
@@ -2106,7 +2106,7 @@ const styles = StyleSheet.create({
   formattingTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
   },
   formattingDescription: {
     flexShrink: 1,

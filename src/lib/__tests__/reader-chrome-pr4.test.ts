@@ -93,7 +93,7 @@ describe('Book navigator — single accent, no rainbow (#25)', () => {
   it('codes book chips neutral with a single accent selected-state', () => {
     expect(navSource).toContain('color: isCurrentBook ? colors.accent : colors.text');
     expect(navSource).toContain('borderColor: colors.accent');
-    expect(navSource).toContain('alpha(colors.accent, 0.16)');
+    expect(navSource).toContain('selectedAccentSurface(colors.accent)');
     expect(navSource).toContain('accessibilityState={{ selected: isCurrentBook }}');
   });
 

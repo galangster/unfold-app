@@ -234,7 +234,7 @@ export function CompletionCelebration({
                   fontSize: FontSize.body,
                   color: colors.textMuted,
                   textAlign: 'left',
-                  lineHeight: Leading[26],
+                  lineHeight: Leading[28],
                 }}
               >
                 {subtitle}
@@ -249,7 +249,7 @@ export function CompletionCelebration({
                     fontSize: FontSize.body,
                     color: colors.textMuted,
                     textAlign: 'left',
-                    lineHeight: Leading[26],
+                    lineHeight: Leading[28],
                   }}
                 >
                   {detail}
@@ -306,7 +306,7 @@ export function CompletionCelebration({
       </TouchableOpacity>
           {nextStep && (
             <Animated.View style={[{ padding: Spacing['8'], gap: Spacing['4'] }, hintStyle]}>
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[32], color: colors.text }}>
+              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], color: colors.text }}>
                 {nextStep.title}
               </Text>
               <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[26], color: colors.textMuted }}>

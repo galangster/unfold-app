@@ -10,7 +10,7 @@ import {
   NoteIcon,
 } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, stagger } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -90,7 +90,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
   return (
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(30 * Math.min(index, 10)).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}>
       <TouchableOpacity
         onPress={handlePress}
         onLongPress={handleLongPress}
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   day: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[28],
+    lineHeight: Leading[30],
   },
   content: {
     flex: 1,

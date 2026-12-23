@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   kicker: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[32],
+    lineHeight: Leading[30],
     letterSpacing: Tracking.snug,
   },
   body: {

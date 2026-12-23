@@ -38,6 +38,8 @@ import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, LockIcon, GavelIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
+import { Chip } from '@/components/ui/Chip';
+import { selectedAccentSurface } from '@/constants/contrast';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
@@ -273,7 +275,6 @@ const DEFAULT_SCRIPTURES = [
 // One selection-state vocabulary: selected option controls share accent border +
 // accent-tinted fill (this surface) + accent text. Keep the default tint aligned
 // with the chip/pill controls (alpha 0.18) so every selected control matches.
-const selectedAccentSurface = (accent: string, opacity = 0.1) => alpha(accent, opacity);
 
 // Long-text inputs hit INPUT_LIMITS.LONG_TEXT.max silently — nothing told the
 // user they were close to being cut off. Once the remaining budget drops to
@@ -2202,7 +2203,7 @@ function OnboardingFlow() {
 
               <TypewriterText
                 text={confirmation.text}
-                style={{ fontSize: FontSize.headline, lineHeight: Leading[38], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
+                style={{ fontSize: FontSize.headline, lineHeight: Leading[36], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
                 charDelay={34}
                 delay={beat(2)}
                 highlightWord={confirmation.highlightWord}
@@ -2321,7 +2322,7 @@ function OnboardingFlow() {
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.body,
                 color: colors.text,
-                lineHeight: Leading[26],
+                lineHeight: Leading[28],
                 marginTop: Spacing['6'],
               }}
             >
@@ -2571,8 +2572,8 @@ function OnboardingFlow() {
 
             {showListScrollHint && (
               <Animated.View
-                entering={FadeIn}
-                exiting={FadeOut}
+                entering={FadeIn.duration(Duration.normal).easing(Ease.out)}
+                exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
                 style={{
                   position: 'absolute',
                   bottom: 0,
@@ -2840,10 +2841,13 @@ function OnboardingFlow() {
               {chips.map((chip) => {
                 const isChipSelected = currentChips.includes(chip);
                 return (
-                  <PressScale activeOpacity={PressOpacity.none}
+                  <Chip
+                    variant="answer"
+                    size="touch"
+                    label={chip}
+                    selected={isChipSelected}
                     key={chip}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setSelectedChips((prev) => {
                         const current = prev[step.id] ?? [];
                         const updated = current.includes(chip)
@@ -2853,25 +2857,7 @@ function OnboardingFlow() {
                       });
                     }}
                     accessibilityRole="checkbox"
-                    accessibilityLabel={chip}
-                    accessibilityState={{ checked: isChipSelected }}
-                    style={{
-                      paddingHorizontal: Spacing['3.5'],
-                      paddingVertical: Spacing['3'],
-                      borderRadius: Radius.xl,
-                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1,
-                      borderColor: isChipSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <Text style={{
-                      fontFamily: isChipSelected ? FontFamily.uiMedium : FontFamily.ui,
-                      fontSize: FontSize.sm,
-                      color: isChipSelected ? colors.accent : colors.textMuted,
-                    }}>
-                      {chip}
-                    </Text>
-                  </PressScale>
+                    accessibilityState={{ checked: isChipSelected }}                  />
                 );
               })}
             </View>
@@ -2980,31 +2966,17 @@ function OnboardingFlow() {
               {currentQuestion.chips.map((chip) => {
                 const isChipSelected = diagnosticDraft === chip;
                 return (
-                  <PressScale activeOpacity={PressOpacity.none}
+                  <Chip
+                    variant="answer"
+                    size="touch"
+                    label={chip}
+                    selected={isChipSelected}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isChipSelected }}
                     key={chip}
                     onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setDiagnosticDraft(chip);
-                    }}
-                    style={{
-                      paddingHorizontal: Spacing['3.5'],
-                      paddingVertical: Spacing['3'],
-                      borderRadius: Radius.xl,
-                      backgroundColor: isChipSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                      borderWidth: 1,
-                      borderColor: isChipSelected ? colors.accent : colors.border,
-                    }}
-                  >
-                    <Text style={{
-                      fontFamily: isChipSelected ? FontFamily.uiMedium : FontFamily.ui,
-                      fontSize: FontSize.sm,
-                      color: isChipSelected ? colors.accent : colors.textMuted,
-                    }}>
-                      {chip}
-                    </Text>
-                  </PressScale>
+                    }}                  />
                 );
               })}
             </View>
@@ -3139,34 +3111,18 @@ function OnboardingFlow() {
               const isActive = count > 0;
               const chipA11y = keyPersonChipAccessibility(relationship, count, people.length);
               return (
-                <PressScale activeOpacity={PressOpacity.none}
+                <Chip
+                  variant="answer"
+                  size="touch"
+                  label={keyPersonChipLabel(relationship, count)}
+                  selected={isActive}
                   key={relationship}
                   onPress={() => addPerson(relationship)}
                   disabled={chipA11y.disabled}
                   accessibilityRole="button"
                   accessibilityLabel={chipA11y.label}
                   accessibilityHint={chipA11y.hint}
-                  accessibilityState={{ disabled: chipA11y.disabled }}
-                  style={{
-                    paddingHorizontal: Spacing['3.5'],
-                    paddingVertical: Spacing['3'],
-                    borderRadius: Radius.xl,
-                    backgroundColor: isActive ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                    borderWidth: 1,
-                    borderColor: isActive ? colors.accent : colors.border,
-                    // Same dim MultiSelectPills uses at its cap, so a locked
-                    // chip reads as locked without a haptic or a press.
-                    opacity: chipA11y.disabled ? 0.4 : 1,
-                  }}
-                >
-                  <Text style={{
-                    fontFamily: isActive ? FontFamily.uiMedium : FontFamily.ui,
-                    fontSize: FontSize.sm,
-                    color: isActive ? colors.accent : colors.textMuted,
-                  }}>
-                    {keyPersonChipLabel(relationship, count)}
-                  </Text>
-                </PressScale>
+                  accessibilityState={{ disabled: chipA11y.disabled }}                />
               );
             })}
           </View>
@@ -3289,31 +3245,18 @@ function OnboardingFlow() {
               const chipDate = resolveQuickDateChip(chip.id);
               const isSelected = event.date === chipDate;
               return (
-                <PressScale activeOpacity={PressOpacity.none}
+                <Chip
+                  variant="answer"
+                  size="touch"
+                  label={chip.label}
+                  selected={isSelected}
                   key={chip.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   onPress={() => {
                     setEventDate(chipDate);
                     setShowUpcomingDatePicker(false);
-                  }}
-                  style={{
-                    paddingHorizontal: Spacing['3.5'],
-                    paddingVertical: Spacing['3'],
-                    borderRadius: Radius.xl,
-                    backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
-                    borderWidth: 1,
-                    borderColor: isSelected ? colors.accent : colors.border,
-                  }}
-                >
-                  <Text style={{
-                    fontFamily: isSelected ? FontFamily.uiMedium : FontFamily.ui,
-                    fontSize: FontSize.sm,
-                    color: isSelected ? colors.accent : colors.textMuted,
-                  }}>
-                    {chip.label}
-                  </Text>
-                </PressScale>
+                  }}                />
               );
             })}
           </View>
@@ -3456,10 +3399,9 @@ function OnboardingFlow() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      opacity: isLockedOption ? 0.6 : 1,
                     }}>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{option.label}</Text>
+                        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : isLockedOption ? colors.textMuted : colors.text }}>{option.label}</Text>
                         {'description' in option && option.description && (
                           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
                         )}
@@ -3821,7 +3763,7 @@ function OnboardingFlow() {
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: Leading[30],
+                  lineHeight: Leading[28],
                 }}
               >
                 I built Unfold because I needed it. I craved something deeper than a daily verse notification — something that actually knew where I was and met me there.
@@ -3833,7 +3775,7 @@ function OnboardingFlow() {
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
                   color: colors.text,
-                  lineHeight: Leading[30],
+                  lineHeight: Leading[28],
                 }}
               >
                 So this app is for me just as much as it is for you. I believe people everywhere deserve a space that takes their spiritual life seriously — not as a product, but as something sacred.
@@ -3845,7 +3787,7 @@ function OnboardingFlow() {
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
                   color: colors.textMuted,
-                  lineHeight: Leading[30],
+                  lineHeight: Leading[28],
                 }}
               >
                 I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
@@ -4434,7 +4376,7 @@ function OnboardingFlow() {
               zIndex: 999,
             }}
           >
-            <Text style={{ fontSize: FontSize.sm, color: colors.accent }}>⚙</Text>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.accent }}>⚙</Text>
           </TouchableOpacity>
 
           {devStepPickerVisible && (
@@ -4468,7 +4410,7 @@ function OnboardingFlow() {
                 <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.accent }}>
                   Show all steps
                 </Text>
-                <Text style={{ fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
+                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
                   {devShowAllSteps ? 'ON' : 'OFF'}
                 </Text>
               </TouchableOpacity>

@@ -20,7 +20,7 @@ import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
@@ -420,7 +420,7 @@ export function TodayCardStack({
       onLayout={handleTopCardLayout}
       testID={topCard.testID ?? 'today-card-stack-top-card'}
       style={[
-        styles.topCard,
+        styles.topCard, elevated('md', isDark),
         {
           backgroundColor: Platform.OS === 'ios'
             ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
@@ -507,7 +507,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
     position: 'relative',
-    ...Shadow.md,
   },
   cardBlur: {
     borderRadius: Radius.xl,

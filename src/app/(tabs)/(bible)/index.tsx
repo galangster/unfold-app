@@ -29,8 +29,8 @@ import {
 import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/bible-hub-book-pill-layout';
 import {
   bibleHubBookChrome,
-  bibleHubContrastInk,
 } from '@/constants/bible-hub-category-palette';
+import { contrastInk } from '@/constants/contrast';
 import {
   BIBLE_HUB_OVERVIEW_MIN_TILE,
   BIBLE_HUB_OVERVIEW_TILE_BORDER,
@@ -347,7 +347,7 @@ export default function BibleHomeScreen() {
             fontStyle={{ fontSize: segmentedMetrics.fontSize, color: colors.text }}
             activeFontStyle={{
               fontSize: segmentedMetrics.fontSize,
-              color: bibleHubContrastInk(colors.accent),
+              color: contrastInk(colors.accent),
             }}
             style={{
               width: segmentedMetrics.width,

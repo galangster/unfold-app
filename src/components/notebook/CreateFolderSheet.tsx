@@ -44,7 +44,7 @@ import * as Haptics from 'expo-haptics';
 import { FolderSimplePlusIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { Radius } from '@/constants/radius';
@@ -94,7 +94,7 @@ interface CreateFolderSheetProps {
 // ---------------------------------------------------------------------------
 
 export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, parentFolderName }: CreateFolderSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
@@ -205,7 +205,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             onAccessibilityEscape={dismissSheet}
             onLayout={sheetMotion.onSheetLayout}
             style={[
-              styles.sheet,
+              styles.sheet, elevated('sheet', isDark),
               sheetMotionStyle,
               sheetFrameStyle,
               {
@@ -334,7 +334,6 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
     paddingHorizontal: Spacing['6'],
@@ -347,8 +346,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Typography.sheetTitle,
     flexShrink: 1,
   },
   nameField: { marginBottom: Spacing[4] },

@@ -32,6 +32,7 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import { Chip } from '@/components/ui/Chip';
 import { Typography } from '@/constants/typography';
 
 // Animation config
@@ -55,10 +56,9 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
-import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
@@ -313,7 +313,7 @@ export function ScriptureSearchSheet({
               onAccessibilityEscape={dismissSheet}
               onLayout={sheetMotion.onSheetLayout}
               style={[
-                sheetStyles.sheet,
+                sheetStyles.sheet, elevated('sheet', isDark),
                 sheetMotionStyle,
                 sheetFrameStyle,
                 {
@@ -379,24 +379,14 @@ export function ScriptureSearchSheet({
                       style={sheetStyles.pillScroll}
                     >
                       {existingRefs.map((ref, idx) => (
-                        <PressScale
+                        <Chip
                           key={`${ref.reference}-${idx}`}
+                          variant="reference"
+                          size="touch"
+                          label={ref.reference}
                           onPress={() => handlePillPress(ref)}
-                          activeOpacity={PressOpacity.default}
-                          style={[
-                            sheetStyles.pill,
-                            { backgroundColor: alpha(colors.accent, 0.05) },
-                          ]}
-                          accessibilityRole="button"
                           accessibilityLabel={`Insert ${ref.reference}`}
-                        >
-                          <Text
-                            style={[sheetStyles.pillText, { color: colors.accent }]}
-                            numberOfLines={1}
-                          >
-                            {ref.reference}
-                          </Text>
-                        </PressScale>
+                        />
                       ))}
                     </ScrollView>
                   </View>
@@ -492,7 +482,6 @@ const sheetStyles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    ...Shadow.sheet,
   },
   content: {
     paddingHorizontal: Spacing['6'],
@@ -509,8 +498,7 @@ const sheetStyles = StyleSheet.create({
     paddingTop: Spacing[1],
   },
   headerTitle: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Typography.sheetTitle,
     flexShrink: 1,
     minWidth: 0,
     flex: 1,
@@ -534,18 +522,6 @@ const sheetStyles = StyleSheet.create({
   },
   pillRow: {
     gap: Spacing['2'],
-  },
-  pill: {
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['1.5'],
-    borderRadius: Radius.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  pillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
-    letterSpacing: Tracking.wide,
   },
   stateContainer: {
     flexDirection: 'row',

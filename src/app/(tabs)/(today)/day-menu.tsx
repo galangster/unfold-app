@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
   withSequence,
 } from 'react-native-reanimated';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import { Duration, Ease, stagger } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
@@ -177,7 +177,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           return (
             <Animated.View
               key={dayNumber}
-              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(Math.min(i * Delay.xs, 400)).easing(Ease.out)}
+              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(stagger(i)).easing(Ease.out)}
             >
               <DayRow
                 dayNumber={dayNumber}

@@ -17,13 +17,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, MoonIcon, ArrowClockwiseIcon } from '@/components/icons';
+import { MoonIcon, ArrowClockwiseIcon } from '@/components/icons';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease, Loop, Delay, beat } from '@/constants/animations';
+import { Duration, Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -52,7 +52,7 @@ import {
 import { localDayKey } from '@/lib/home-devotional-state';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Button } from '@/components/ui/Button';
-import { PressScale } from '@/components/ui/PressScale';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -128,7 +128,7 @@ function MovementCard({
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(1) + index * Delay.md).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(1) + stagger(index, Delay.sm)).easing(Ease.out)}
       style={{
         marginBottom: Spacing['8'],
       }}
@@ -381,7 +381,7 @@ export default function EveningWindDownScreen() {
   // Goodnight closes the prayer page, or sits at the foot of the lower pane
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3) + (examen?.movements.length ?? 5) * Delay.md).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3) + stagger(examen?.movements.length ?? 5, Delay.sm)).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
       <Button size="lg" fullWidth haptic={false} label="Goodnight" onPress={handleShowCelebration} />
     </Animated.View>
   ) : null;
@@ -393,29 +393,13 @@ export default function EveningWindDownScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* Header — minimal */}
         <View style={spread ? adaptivePanesFrameStyle(spread) : clusterFrameStyle}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: Spacing['4'],
-            paddingVertical: Spacing['3'],
+        <ScreenHeader
+          onBack={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            exitWindDown();
           }}
-        >
-          <PressScale activeOpacity={PressOpacity.default}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              exitWindDown();
-            }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={{ padding: Spacing['2'] }}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-          >
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-          </PressScale>
-          <View style={{ flex: 1 }} />
-          {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
-        </View>
+          right={isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
+        />
         </View>
 
         <Animated.ScrollView
@@ -576,37 +560,12 @@ export default function EveningWindDownScreen() {
                 >
                   Couldn't prepare your prayer right now.{'\n'}Check your connection and try again.
                 </Text>
-                <PressScale activeOpacity={PressOpacity.default}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    refetchExamen();
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: Spacing['2'],
-                    paddingVertical: Spacing['3'],
-                    paddingHorizontal: Spacing['6'],
-                    borderRadius: Radius.md,
-                    borderWidth: 1,
-                    borderColor: colors.accent,
-                  }}
-                >
-                  <View style={{ width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
-                    <ArrowClockwiseIcon size={IconSize.md} color={colors.accent} weight="light" />
-                  </View>
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.uiMedium,
-                      fontSize: FontSize.sm,
-                      color: colors.accent,
-                      lineHeight: Leading[16],
-                    }}
-                  >
-                    Try again
-                  </Text>
-                </PressScale>
+                <Button
+                  variant="secondary"
+                  label="Try again"
+                  icon={<ArrowClockwiseIcon weight="light" />}
+                  onPress={() => refetchExamen()}
+                />
               </Animated.View>
             ) : examen ? (
               <>
@@ -637,7 +596,7 @@ export default function EveningWindDownScreen() {
                 {/* Closing ornament: the night's line from the bag, or none. */}
                 {examen.closingLine ? (
                   <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2) + examen.movements.length * Delay.md).easing(Ease.out)}
+                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2) + stagger(examen.movements.length, Delay.sm)).easing(Ease.out)}
                     style={{
                       alignItems: 'center',
                       paddingTop: Spacing['2'],
@@ -721,7 +680,7 @@ export default function EveningWindDownScreen() {
                       fontFamily: FontFamily.bodyItalic,
                       fontSize: FontSize.xl,
                       color: colors.text,
-                      lineHeight: Leading[32],
+                      lineHeight: Leading[30],
                       marginBottom: Spacing['6'],
                       opacity: 0.9,
                     }}

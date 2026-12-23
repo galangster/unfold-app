@@ -12,7 +12,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize as FontSizeTokens, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize as FontSizeTokens, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -801,6 +801,7 @@ const dcStyles = StyleSheet.create({
     opacity: 0.2,
   },
   dividerDots: {
+    fontFamily: FontFamily.ui,
     fontSize: FontSizeTokens.xs,
     opacity: 0.35,
     letterSpacing: Tracking.ornament,

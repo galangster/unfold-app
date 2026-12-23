@@ -28,7 +28,7 @@ function Ripple({ color, size, index, moving }: {
     phase.value = 0;
     if (!moving) return;
 
-    phase.value = withDelay(index * 900, withRepeat(
+    phase.value = withDelay(index * (Loop.float / 3), withRepeat(
       withTiming(1, { duration: Loop.float, easing: Ease.out }),
       -1,
       false,

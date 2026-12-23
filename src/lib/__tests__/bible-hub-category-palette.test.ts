@@ -3,13 +3,11 @@ import { getBookCategory, type BibleCategory } from '../bible-constants';
 import {
   BIBLE_HUB_CATEGORY_TEXT_DARK,
   BIBLE_HUB_CATEGORY_TEXT_LIGHT,
-  BIBLE_HUB_MIN_TEXT_CONTRAST,
-  accentFillInk,
   bibleHubBookChrome,
   bibleHubCategoryFill,
   bibleHubCategoryText,
-  contrastRatio,
 } from '@/constants/bible-hub-category-palette';
+import { MIN_TEXT_CONTRAST, accentFillInk, contrastRatio } from '@/constants/contrast';
 
 const CATEGORIES = Object.keys(BIBLE_HUB_CATEGORY_TEXT_DARK) as BibleCategory[];
 
@@ -23,8 +21,8 @@ describe('bible hub category palette contrast', () => {
       const lightFill = bibleHubCategoryFill(category, false, LightColors.background);
       expect(darkText).toBe(BIBLE_HUB_CATEGORY_TEXT_DARK[category]);
       expect(lightText).toBe(BIBLE_HUB_CATEGORY_TEXT_LIGHT[category]);
-      expect(contrastRatio(darkText, darkFill)).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
-      expect(contrastRatio(lightText, lightFill)).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
+      expect(contrastRatio(darkText, darkFill)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      expect(contrastRatio(lightText, lightFill)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     }
   });
 
@@ -62,10 +60,10 @@ describe('bible hub category palette contrast', () => {
     expect(lightSelected.borderColor).toBe(LightColors.accent);
     expect(lightSelected.color).toBe(LightColors.text);
     expect(contrastRatio(darkSelected.color, darkSelected.backgroundColor)).toBeGreaterThanOrEqual(
-      BIBLE_HUB_MIN_TEXT_CONTRAST,
+      MIN_TEXT_CONTRAST,
     );
     expect(contrastRatio(lightSelected.color, lightSelected.backgroundColor)).toBeGreaterThanOrEqual(
-      BIBLE_HUB_MIN_TEXT_CONTRAST,
+      MIN_TEXT_CONTRAST,
     );
   });
 
@@ -97,13 +95,13 @@ describe('bible hub category palette contrast', () => {
 
     expect(accentFillInk(LightColors.accent, cream)).toBe(cream);
     expect(contrastRatio(accentFillInk(DarkColors.accent, nearBlack), DarkColors.accent))
-      .toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
+      .toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
 
     for (const theme of ACCENT_THEMES) {
       const lightInk = accentFillInk(theme.light, cream);
       const darkInk = accentFillInk(theme.dark, nearBlack);
-      expect(contrastRatio(lightInk, theme.light)).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
-      expect(contrastRatio(darkInk, theme.dark)).toBeGreaterThanOrEqual(BIBLE_HUB_MIN_TEXT_CONTRAST);
+      expect(contrastRatio(lightInk, theme.light)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      expect(contrastRatio(darkInk, theme.dark)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     }
 
     // Accents too pale for the theme ink fall back to black.

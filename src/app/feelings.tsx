@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['1.5'] + trimToLine(64, 72),
     marginBottom: Spacing['5'],
   },
-  passage: { fontSize: FontSize.xl, lineHeight: Leading[34] },
+  passage: { fontSize: FontSize.xl, lineHeight: Leading[30] },
   verseNumber: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
   source: { ...Typography.cardMeta, marginTop: Spacing['4'] },

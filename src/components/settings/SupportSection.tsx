@@ -252,7 +252,7 @@ export function SupportSection() {
             <FingerprintIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[20], color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], color: colors.text }}>
               Support ID
             </Text>
             <Text

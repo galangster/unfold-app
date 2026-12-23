@@ -43,6 +43,7 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { elevated } from '@/constants/shadows';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 
 // ---------------------------------------------------------------------------
@@ -165,7 +166,7 @@ function SeriesLengthDescription({ style }: { style: StyleProp<TextStyle> }) {
 }
 
 export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatureSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
@@ -228,7 +229,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
           <Animated.View
             onLayout={sheetMotion.onSheetLayout}
             style={[
-              pfStyles.sheet,
+              pfStyles.sheet, elevated('sheet', isDark),
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,

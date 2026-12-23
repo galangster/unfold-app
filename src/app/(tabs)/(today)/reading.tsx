@@ -42,7 +42,7 @@ import { useUIState } from '@/lib/ui-state';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
@@ -163,6 +163,9 @@ import { alpha } from '@/components/ui';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
+import { Button } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { useSideRail } from '@/hooks/useSideRail';
 
 /** How long Undo stays on screen after a highlight. */
@@ -1000,10 +1003,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // Compare against totalDays (the series plan), not expectedDays (user preference)
   // Progressive mode generates days one at a time — don't show batch retry banner
   const showIncompleteJourneyRetry = renderableDays < totalDays && currentDevotional?.generationMode !== 'progressive';
-  const retryCtaButtonBg = colors.accent;
-  const retryCtaButtonText = colors.background;
-  const btnText = retryCtaButtonText;
-  const retryCtaButtonBorder = colors.border;
 
   const canGoBack = viewingDay > 1;
   const canGoForward = viewingDay < availableDays;
@@ -2364,19 +2363,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={handleReaderBack}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              accessibilityHint="Closes this reading"
-              style={{ padding: Spacing['2'] }}
-            >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </PressScale>
-          </View>
+          <ScreenHeader onBack={handleReaderBack} />
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9] }}>
             <Text
               accessibilityRole="header"
@@ -2404,71 +2391,28 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 >
                   Check your connection and try again.
                 </Text>
-                <PressScale
-                  activeOpacity={PressOpacity.default}
+                <Button
+                  label="Try again"
+                  size="lg"
+                  style={{ minWidth: 200, marginBottom: Spacing['3'] }}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     retryMissingDevotionalPull(effectiveDevotionalId);
                   }}
-                  accessibilityRole="button"
                   accessibilityLabel="Try again"
                   accessibilityHint="Checks for this series again"
-                  style={{
-                    backgroundColor: retryCtaButtonBg,
-                    paddingVertical: Spacing[5],
-                    paddingHorizontal: Spacing['7'],
-                    borderRadius: Radius.card,
-                    borderWidth: 1,
-                    borderColor: retryCtaButtonBorder,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minWidth: 200,
-                    marginBottom: Spacing['3'],
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.uiSemiBold,
-                      fontSize: FontSize.subhead,
-                      color: btnText,
-                    }}
-                  >
-                    Try again
-                  </Text>
-                </PressScale>
+                />
               </>
             ) : null}
-            <PressScale
-              activeOpacity={PressOpacity.default}
+            <Button
+              label="Go to Today"
+              size="lg"
+              style={{ minWidth: 200 }}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.navigate('/(tabs)/(today)');
               }}
-              accessibilityRole="button"
               accessibilityLabel="Go to Today"
               accessibilityHint="Returns to the Today tab"
-              style={{
-                backgroundColor: retryCtaButtonBg,
-                paddingVertical: Spacing[5],
-                paddingHorizontal: Spacing['7'],
-                borderRadius: Radius.card,
-                borderWidth: 1,
-                borderColor: retryCtaButtonBorder,
-                alignItems: 'center',
-                justifyContent: 'center',
-                minWidth: 200,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: FontSize.subhead,
-                  color: btnText,
-                }}
-              >
-                Go to Today
-              </Text>
-            </PressScale>
+            />
           </View>
         </SafeAreaView>
       </View>
@@ -2644,18 +2588,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
           {/* Back header */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <PressScale activeOpacity={PressOpacity.default}
-              onPress={handleReaderBack}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              accessibilityHint="Return to home screen"
-              style={{ padding: Spacing['2'] }}
-            >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </PressScale>
-          </View>
+          <ScreenHeader onBack={handleReaderBack} />
 
           {/* Center content */}
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9], paddingBottom: fallbackBottomPadding * 0.35 }}>
@@ -2750,29 +2683,17 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           {!isRetrying && (
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
-                <PressScale
-                  activeOpacity={PressOpacity.default}
+                <Button
+                  label="Continue this series"
+                  size="lg"
+                  loading={isContinuingSeries}
+                  loadingLabel="Continuing…"
                   onPress={handleContinueSeries}
                   disabled={isContinuationDisabled}
-                  accessibilityRole="button"
                   accessibilityLabel="Continue this series"
                   accessibilityHint="Asks to make this your active series, keeping your saved progress"
                   accessibilityState={{ disabled: isContinuationDisabled, busy: isContinuingSeries }}
-                  style={{
-                    opacity: isContinuationDisabled ? 0.65 : 1,
-                    backgroundColor: retryCtaButtonBg,
-                    paddingVertical: Spacing['4'],
-                    borderRadius: Radius.card,
-                    borderWidth: 1,
-                    borderColor: retryCtaButtonBorder,
-                    alignItems: 'center',
-                    minHeight: 44,
-                  }}
-                >
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead, color: btnText }}>
-                    {isContinuingSeries ? 'Continuing…' : 'Continue this series'}
-                  </Text>
-                </PressScale>
+                />
               )}
               {needsActiveLookup && activeLookup?.error && (
                 <Text accessibilityRole="alert" style={{ fontFamily: FontFamily.ui, color: colors.textMuted, textAlign: 'center' }}>
@@ -2784,7 +2705,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {continuationError}
                 </Text>
               )}
-              <PressScale activeOpacity={PressOpacity.default}
+              <Button
+                label={primaryActionLabel}
+                size="lg"
+                loading={isCheckBusy}
+                loadingLabel={primaryActionLabel}
+                icon={isPausedSeriesDay ? <HouseIcon weight="light" /> : <ArrowsClockwiseIcon weight="light" />}
                 onPress={async () => {
                   if (isPausedSeriesDay) {
                     cancelContinuation();
@@ -2805,43 +2731,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   setCheckCooldown(syncCheckCooldown(Date.now()));
                 }}
                 disabled={isPrimaryActionDisabled}
-                accessibilityRole="button"
                 accessibilityLabel={isPausedSeriesDay ? 'Open Today' : needsActiveLookup ? 'Open active reading' : canRetryDailyJob ? `Try preparing day ${viewingDay} again` : `Check for day ${viewingDay}`}
                 accessibilityHint={isPausedSeriesDay ? 'Goes to your reading on Today' : needsActiveLookup ? 'Finds and opens the reading in your active series' : canRetryDailyJob ? 'Retries this failed reading job' : 'Checks the server for the latest devotional day'}
                 accessibilityState={{
                   disabled: isPrimaryActionDisabled,
                   busy: isCheckBusy,
                 }}
-                style={{
-                  backgroundColor: retryCtaButtonBg,
-                  paddingVertical: Spacing[5],
-                  borderRadius: Radius.card,
-                  borderWidth: 1,
-                  borderColor: retryCtaButtonBorder,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: Spacing['2.5'],
-                  opacity: isPrimaryActionDisabled ? 0.65 : 1,
-                }}
-              >
-                {isPausedSeriesDay ? (
-                  <HouseIcon size={IconSize.md} color={btnText} weight="light" />
-                ) : isCheckBusy ? (
-                  <ActivityIndicator color={colors.background} size="small" />
-                ) : (
-                  <ArrowsClockwiseIcon size={IconSize.md} color={btnText} weight="light" />
-                )}
-                <Text
-                  style={{
-                    fontFamily: FontFamily.uiSemiBold,
-                    fontSize: FontSize.subhead,
-                    color: btnText,
-                  }}
-                >
-                  {primaryActionLabel}
-                </Text>
-              </PressScale>
+              />
 
               {/* Generate button - secondary text-style escape hatch, only
                   offered once the primary check above has actually been
@@ -2860,7 +2756,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: Spacing[2],
-                    opacity: isCheckingForSyncedDay || readBudgetBlocked ? 0.65 : 1,
+                    opacity: isCheckingForSyncedDay || readBudgetBlocked ? DISABLED_OPACITY : 1,
                   }}
                 >
                   <ArrowsClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight="light" />
@@ -2878,35 +2774,16 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Go back to last renderable day before this one - same solid button style */}
               {fallbackDayNumber !== null && (
-                <PressScale activeOpacity={PressOpacity.default}
+                <Button
+                  label={`Go back to Day ${fallbackDayNumber}`}
+                  size="lg"
                   onPress={() => {
                     cancelContinuation();
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     setViewingDay(fallbackDayNumber);
                   }}
-                  accessibilityRole="button"
                   accessibilityLabel={`Go back to day ${fallbackDayNumber}`}
                   accessibilityHint="Return to the last available day"
-                  style={{
-                    backgroundColor: retryCtaButtonBg,
-                    paddingVertical: Spacing['4'],
-                    borderRadius: Radius.card,
-                    borderWidth: 1,
-                    borderColor: retryCtaButtonBorder,
-                    alignItems: 'center',
-                    opacity: 1,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: FontFamily.uiSemiBold,
-                      fontSize: FontSize.subhead,
-                      color: btnText,
-                    }}
-                  >
-                    Go back to Day {fallbackDayNumber}
-                  </Text>
-                </PressScale>
+                />
               )}
             </View>
           )}
@@ -3320,70 +3197,26 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             </Text>
                           </View>
                         ) : isPremium ? (
-                          <PressScale activeOpacity={PressOpacity.default}
-                            accessibilityRole="button"
+                          <Button
+                            label="Prepare remaining readings"
+                            size="lg"
+                            icon={<ArrowsClockwiseIcon weight="light" />}
+                            style={{ minWidth: 240 }}
                             onPress={handleGenerateMore}
                             disabled={readBudgetBlocked}
                             accessibilityState={{ disabled: readBudgetBlocked }}
-                            style={{
-                              backgroundColor: retryCtaButtonBg,
-                              paddingVertical: Spacing['4'],
-                              paddingHorizontal: Spacing['8'],
-                              borderRadius: Radius.card,
-                              borderWidth: 1,
-                              borderColor: retryCtaButtonBorder,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: Spacing['2.5'],
-                              opacity: readBudgetBlocked ? 0.65 : 1,
-                              minWidth: 240,
-                            }}
-                          >
-                            <ArrowsClockwiseIcon size={IconSize.md} color={retryCtaButtonText} weight="light" />
-                            <Text
-                              style={{
-                                fontFamily: FontFamily.uiSemiBold,
-                                fontSize: FontSize.subhead,
-                                color: retryCtaButtonText,
-                              }}
-                            >
-                              Prepare remaining readings
-                            </Text>
-                          </PressScale>
+                          />
                         ) : (
-                          <PressScale activeOpacity={PressOpacity.default}
-                            accessibilityRole="button"
+                          <Button
+                            label="Continue with Premium"
+                            size="lg"
+                            haptic="medium"
+                            style={{ minWidth: 240 }}
                             onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                               setPremiumFeature('series');
                               setShowPremiumSheet(true);
                             }}
-                            style={{
-                              backgroundColor: retryCtaButtonBg,
-                              paddingVertical: Spacing['4'],
-                              paddingHorizontal: Spacing['8'],
-                              borderRadius: Radius.card,
-                              borderWidth: 1,
-                              borderColor: retryCtaButtonBorder,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: Spacing['2.5'],
-                              opacity: 1,
-                              minWidth: 240,
-                            }}
-                          >
-                            <Text
-                              style={{
-                                fontFamily: FontFamily.uiSemiBold,
-                                fontSize: FontSize.subhead,
-                                color: retryCtaButtonText,
-                              }}
-                            >
-                              Continue with Premium
-                            </Text>
-                          </PressScale>
+                          />
                         )}
                       </View>
                   )}
@@ -3532,7 +3365,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
-            styles.toastContainer,
+            styles.toastContainer, elevated('md', isDark),
             { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
@@ -3546,7 +3379,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
-            styles.toastContainer,
+            styles.toastContainer, elevated('md', isDark),
             { backgroundColor: Fixed.toolbarDarkRaised }
           ]}
         >
@@ -3621,7 +3454,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             entering={reducedMotion ? undefined : SlideInDown.duration(Duration.slow).easing(Ease.out)}
             exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
             style={[
-              styles.bookmarkToastContainer,
+              styles.bookmarkToastContainer, elevated('lg', isDark),
               { backgroundColor: Fixed.toolbarDark },
             ]}
           >
@@ -3694,7 +3527,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
-    ...Shadow.md,
   },
   toastText: {
     color: Fixed.white,
@@ -3713,7 +3545,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    ...Shadow.lg,
     zIndex: 200,
   },
   bookmarkToastText: {

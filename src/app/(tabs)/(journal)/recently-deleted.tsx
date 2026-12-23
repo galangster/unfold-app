@@ -16,7 +16,7 @@ import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -91,7 +91,7 @@ export default function RecentlyDeletedScreen() {
               return (
                 <Animated.View
                   key={note.id}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Math.min(index, 6) * 60).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}
                 >
                   {marker ? (
                     <View style={styles.monthHeader} accessibilityRole="header">
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   monthCount: { ...Typography.cardMeta },
   noteRow: { minHeight: 122, paddingVertical: Spacing['4'], borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dateColumn: { minWidth: 34, alignItems: 'center' },
-  day: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[28] },
+  day: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30] },
   noteContent: { flex: 1, minWidth: 0 },
   noteTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24], marginBottom: Spacing['1'] },
   preview: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], marginBottom: Spacing['1.5'] },

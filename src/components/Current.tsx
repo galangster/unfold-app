@@ -24,6 +24,7 @@ import {
   TileMode,
   useClock,
 } from '@shopify/react-native-skia';
+import { Loop } from '@/constants/animations';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
 import type { SkImage, SkRect, SkRSXform } from '@shopify/react-native-skia';
@@ -169,7 +170,7 @@ function generateSeeds(config: ElementConfig): ParticleSeed[] {
     duration:
       config.durationRange[0] +
       Math.random() * (config.durationRange[1] - config.durationRange[0]),
-    delay: Math.random() * 4000,
+    delay: Math.random() * Loop.tide,
     size:
       config.sizeRange[0] +
       Math.random() * (config.sizeRange[1] - config.sizeRange[0]),

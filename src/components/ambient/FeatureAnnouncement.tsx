@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[38],
     marginBottom: Spacing[4],
   },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[26] },
+  body: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[24] },
   example: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -5,8 +5,9 @@ import { Delay, Duration, Loop, Narrative } from '@/constants/animations';
 import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { Shadow } from '@/constants/shadows';
 import { Spacing } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { LINE_HEIGHTS, Typography } from '@/constants/typography';
 
 jest.mock('react-native-reanimated', () => ({
   Easing: new Proxy({}, { get: () => () => (value: number) => value }),
@@ -40,6 +41,22 @@ describe('DESIGN.md tells the truth about the tokens', () => {
     expect(listed.sort()).toEqual(actual.sort());
   });
 
+  it('lists the line heights of every size', () => {
+    const heights = (family: Record<string, readonly number[]>, size: string) => family[size]?.join(', ') ?? 'none';
+    const sizes = Object.keys(FontSize).filter((size) => size in LINE_HEIGHTS.inter || size in LINE_HEIGHTS.display);
+    expect(table('Type size').sort()).toEqual(
+      sizes.map((size) => [size, heights(LINE_HEIGHTS.inter, size), heights(LINE_HEIGHTS.display, size)]).sort(),
+    );
+  });
+
+  it('lists every shadow', () => {
+    const actual = Object.entries(Shadow).map(([tier, shadow]) => {
+      const { shadowOffset, shadowOpacity, shadowRadius } = shadow as { shadowOffset: { height: number }; shadowOpacity: number; shadowRadius: number };
+      return [tier, shadowOffset.height, shadowOpacity, shadowRadius].map(String);
+    });
+    expect(table('Tier').map((row) => row.slice(0, 4)).sort()).toEqual(actual.sort());
+  });
+
   it('lists the accents, spacing and radii', () => {
     const accents = ACCENT_THEMES.map(({ name, dark, light }) => `| ${name} | \`${dark}\` | \`${light}\` |`);
     expect(accents.filter((row) => !doc.includes(row))).toEqual([]);
@@ -49,10 +66,21 @@ describe('DESIGN.md tells the truth about the tokens', () => {
   });
 
   it('quotes the theme colors as they are', () => {
-    for (const token of ['background', 'text', 'accent', 'error'] as const) {
-      expect(doc).toContain(DarkColors[token]);
-      expect(doc).toContain(LightColors[token]);
-    }
+    const rgba = (cell: string, text: string) => {
+      const faded = cell.match(/^(text|white) at alpha ([\d.]+)$/);
+      if (!faded) return cell;
+      const value = parseInt((faded[1] === 'white' ? '#FFFFFF' : text).slice(1), 16);
+      return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${Number(faded[2])})`;
+    };
+    const plain = (value: string) => value.replace(/[\d.]+(?=\))/, (alpha) => String(Number(alpha)));
+    const wrong = table('Token').flatMap(([token, dark, light]) => {
+      const key = token as keyof typeof DarkColors;
+      return [
+        [token, rgba(dark, DarkColors.text), plain(DarkColors[key] as string)],
+        [token, rgba(light, LightColors.text), plain(LightColors[key] as string)],
+      ].filter(([, listed, actual]) => listed !== actual);
+    });
+    expect(wrong).toEqual([]);
   });
 
   it('lists every duration', () => {

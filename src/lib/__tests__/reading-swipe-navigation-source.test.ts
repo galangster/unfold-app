@@ -72,7 +72,7 @@ describe('reading swipe navigation source contract', () => {
   it('uses authoritative day recovery for progressive series and keeps batch continuation separate', () => {
     expect(readingSource).toContain('await dailyGeneration.retry()');
     expect(readingSource).toContain('if (usesDailyRecovery) await dailyGeneration.checkAgain()');
-    expect(readingSource).toContain('backgroundColor: retryCtaButtonBg');
+    expect(readingSource).toContain('loadingLabel={primaryActionLabel}');
     expect(readingSource).toContain('setHasAttemptedSyncCheck(true)');
     expect(readingSource).toContain('!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError)');
     expect(readingSource).toContain('Prepare remaining readings');

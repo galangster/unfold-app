@@ -19,7 +19,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Shadow, Glow } from '@/constants/shadows';
+import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -68,7 +68,7 @@ export default function YouScreen() {
     transform: [{ translateY: canKeepProfileVisible ? Math.max(0, profileScrollY.value) : 0 }],
   }));
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const { section } = useLocalSearchParams<{ section?: string }>();
   const [settingsWrapperY, setSettingsWrapperY] = useState(0);
@@ -265,7 +265,7 @@ export default function YouScreen() {
                 borderRadius: Radius.lg,
                 borderWidth: 1,
                 borderColor: colors.border,
-                ...Shadow.sm,
+                ...elevated('sm', isDark),
                 overflow: 'hidden',
               }}
             >

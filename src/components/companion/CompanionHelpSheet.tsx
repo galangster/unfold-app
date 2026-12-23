@@ -14,6 +14,7 @@ import { Spacing } from '@/constants/spacing';
 import { CRISIS_LINKS } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
+import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
 function open(url: string) {
@@ -88,9 +89,7 @@ export function CompanionHelpSheet({ visible, onClose }: CompanionHelpSheetProps
 
 const styles = StyleSheet.create({
   heading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Typography.sheetTitle,
   },
   body: {
     fontFamily: FontFamily.ui,

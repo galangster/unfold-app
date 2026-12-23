@@ -47,7 +47,7 @@ import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Shadow } from '@/constants/shadows';
+import { elevated, Glow } from '@/constants/shadows';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
@@ -343,7 +343,7 @@ interface VerseNoteResultCardProps {
  * to the chapter instead of opening a Notebook editor.
  */
 function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reference = formatScriptureReference(
     highlight.bookName,
     highlight.chapter,
@@ -366,7 +366,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
     >
       <View
         style={[
-          verseNoteStyles.card,
+          verseNoteStyles.card, elevated('sm', isDark),
           {
             backgroundColor: colors.backgroundElevated,
             borderColor: colors.border,
@@ -407,7 +407,6 @@ const verseNoteStyles = StyleSheet.create({
     padding: Spacing['4'],
     marginBottom: Spacing['2.5'],
     borderWidth: 1,
-    ...Shadow.sm,
   },
   referenceRow: {
     flexDirection: 'row',
@@ -528,8 +527,7 @@ const fabStyles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    // Tier's offsets/opacity; shadowColor: colors.accent overrides inline at the usage site.
-    ...Shadow.lg,
+    ...Glow.action,
     zIndex: 100,
   },
   touchable: {
@@ -746,7 +744,7 @@ const folderSheetStyles = StyleSheet.create({
 
 export default function JournalHubScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
@@ -1766,7 +1764,7 @@ export default function JournalHubScreen() {
                           paddingHorizontal: Spacing['4'],
                           backgroundColor: colors.inputBackground,
                           borderRadius: Radius.md,
-                          ...Shadow.sm,
+                          ...elevated('sm', isDark),
                         }}
                       >
                         <ArrowBendDownRightIcon
@@ -2106,7 +2104,7 @@ const mainStyles = StyleSheet.create({
   headerTitle: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.hero,
-    lineHeight: Leading[40],
+    lineHeight: Leading[38],
     letterSpacing: Tracking.tight,
     flexShrink: 0,
     minWidth: 0,
@@ -2199,7 +2197,7 @@ const archiveStyles = StyleSheet.create({
   day: {
     fontFamily: FontFamily.display,
     fontSize: FontSize['2xl'],
-    lineHeight: Leading[28],
+    lineHeight: Leading[30],
   },
   entryContent: {
     flex: 1,

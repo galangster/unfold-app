@@ -12,6 +12,7 @@ import type { Devotional } from './store';
 import { pdfCoverSubtitle } from './series-length-copy';
 import { ACCENT_THEMES, LightColors } from '@/constants/colors';
 import { WebFontStack } from '@/constants/fonts';
+import { Radius } from '@/constants/radius';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from './display-font-base64';
 
 // Paper is white, so the book prints in the light theme's ink.
@@ -598,7 +599,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin: 0.3in 0;
           padding: 0.2in 0.3in;
           border: 1px solid ${accentBorder};
-          border-radius: 6px;
+          border-radius: ${Radius.tag}px;
           background-color: ${accentBg};
           page-break-inside: avoid;
         }
@@ -669,7 +670,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin: 0.25in 0;
           padding: 0.2in 0.25in;
           background-color: ${LightColors.fillSubtle};
-          border-radius: 4px;
+          border-radius: ${Radius.xs}px;
           page-break-inside: avoid;
         }
 
@@ -698,7 +699,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin-bottom: 0.15in;
           padding: 0.12in 0.15in;
           border: 1px solid ${accentBorder};
-          border-radius: 3px;
+          border-radius: ${Radius.xs}px;
           background-color: ${accentBg};
         }
 
@@ -731,7 +732,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin: 0.15in 0;
           padding: 0.12in 0.2in;
           border: 1px solid ${accentBorder};
-          border-radius: 3px;
+          border-radius: ${Radius.xs}px;
           background-color: transparent;
           page-break-inside: avoid;
         }
@@ -787,7 +788,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           padding: 0.08in 0.15in;
           border: 1px solid ${accentBorder};
           background-color: ${accentBg};
-          border-radius: 2px;
+          border-radius: ${Radius.bar}px;
         }
 
         .journal-response em {
@@ -834,7 +835,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           padding: 0.1in 0.15in;
           border: 1px solid ${accentBorder};
           background-color: ${accentBg};
-          border-radius: 2px;
+          border-radius: ${Radius.bar}px;
         }
 
         /* ===========================
@@ -960,7 +961,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           text-align: center;
           padding: 0.3in 0.45in;
           border: 2px solid ${accent};
-          border-radius: 8px;
+          border-radius: ${Radius.sm}px;
           background-color: ${accentBg};
         }
 
@@ -986,7 +987,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin: 0.35in 0;
           padding: 0.2in 0.25in;
           background-color: ${LightColors.fillSubtle};
-          border-radius: 4px;
+          border-radius: ${Radius.xs}px;
         }
 
         .journey-mood-summary h4 {

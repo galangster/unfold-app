@@ -19,7 +19,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { beat, Delay, Duration, Ease } from '@/constants/animations';
+import { beat, Duration, Ease } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -276,7 +276,7 @@ function TypewriterText({
         fontFamily: FontFamily.display,
         fontSize: FontSize.headline,
         color: colors.text,
-        lineHeight: Leading[38],
+        lineHeight: Leading[36],
         letterSpacing: Tracking.snug,
       }}
     >
@@ -814,7 +814,7 @@ export function DevotionalSegue({
               fontFamily: FontFamily.display,
               fontSize: FontSize.headline,
               color: colors.text,
-              lineHeight: Leading[38],
+              lineHeight: Leading[36],
               letterSpacing: Tracking.snug,
             }}
           >

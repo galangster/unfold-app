@@ -66,6 +66,15 @@ export const Ease = {
   drift: Easing.out(Easing.quad),
 } as const;
 
+/** `Ease.out` for text drawn by a web page. */
+export const EASE_OUT_CSS = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+/** Lists enter one item after another up to here; the rest come with the last. */
+export const STAGGER_LIMIT = 6;
+
+/** Entrance delay for item `index` of a list. */
+export const stagger = (index: number, step: number = Delay.xs) => Math.min(index, STAGGER_LIMIT) * step;
+
 /** How far a pressed control gives under the finger. */
 export const PRESS_SCALE = 0.97;
 

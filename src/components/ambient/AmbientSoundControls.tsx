@@ -75,6 +75,7 @@ import { AmbientMusicEntry } from './AmbientMusicEntry';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
 
 export { AmbientMusicEntry };
@@ -758,7 +759,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: Spacing[6],
   },
-  sheetTitle: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.base },
+  sheetTitle: { ...Typography.sheetTitle },
   actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
   note: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    lineHeight: Leading[20],
+    lineHeight: Leading[18],
     marginTop: Spacing[4],
   },
 });

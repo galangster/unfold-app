@@ -11,7 +11,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
@@ -363,7 +363,7 @@ export default function CheckInScheduleScreen() {
               return (
                 <Animated.View
                   key={day}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(i * 40).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(i)).easing(Ease.out)}
                 >
                   <View
                     style={{

@@ -25,6 +25,7 @@ import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { isHighlightColorFree } from '@/lib/premium-gating';
 import { useUnfoldStore, type BibleHighlightColor } from '@/lib/store';
 import { Radius } from '@/constants/radius';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Fixed } from '@/constants/colors';
 
 interface ScriptureTextStyle {
@@ -204,7 +205,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
                 accessibilityLabel={locked ? `${c.key} highlight color, premium only` : `${c.key} highlight color`}
                 accessibilityRole="button"
               >
-                <View style={[styles.colorDot, { backgroundColor: c.color, opacity: locked ? 0.4 : 1 }]}>
+                <View style={[styles.colorDot, { backgroundColor: c.color, opacity: locked ? DISABLED_OPACITY : 1 }]}>
                   {locked && <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />}
                 </View>
               </PressScale>

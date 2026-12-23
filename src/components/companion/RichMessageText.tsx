@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   header: {
     fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
     fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    lineHeight: Leading[26],
   },
   listItem: { flexDirection: 'row' },
   listItemGap: { marginTop: Spacing['2'] },
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   quoteWithReference: { paddingBottom: 0 },
-  quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[28] },
+  quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[30] },
   quoteReference: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center' },
   quoteReferenceLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
 });

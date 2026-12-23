@@ -12,6 +12,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName, resolveCompanionLabel } from '@/lib/support-clarity';
+import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
 /** "How Theo talks", or "How your companion talks" when it has no name. */
@@ -51,9 +52,7 @@ export function CompanionTalkSheet({ visible, onClose }: CompanionTalkSheetProps
 
 const styles = StyleSheet.create({
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Typography.sheetTitle,
   },
   note: {
     fontFamily: FontFamily.ui,

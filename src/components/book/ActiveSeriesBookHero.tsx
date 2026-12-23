@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   continueLabel: {
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
     textDecorationLine: 'underline',
     textDecorationStyle: 'solid',
   },

@@ -66,7 +66,7 @@ import {
 import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
 import { SpringConfig, Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
-import { Shadow } from '@/constants/shadows';
+import { elevated } from '@/constants/shadows';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 // ── Constants ─────────────────────────────────────────────────────────────
@@ -420,7 +420,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   onSearchQueryChange,
   hideHeading = false,
 }: CompanionDrawerProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarContentHeight = useTabBarContentHeight();
   const reducedMotion = useReducedMotion();
@@ -848,6 +848,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       <Animated.View
         style={[
           styles.drawer,
+          elevated('drawer', isDark),
           {
             width: drawerWidth,
             backgroundColor: colors.background,
@@ -883,7 +884,6 @@ const styles = StyleSheet.create({
     left: 0,
     bottom: 0,
     zIndex: 11,
-    ...Shadow.drawer,
   },
   docked: {
     flex: 1,
@@ -902,7 +902,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: Leading[26],
+    lineHeight: Leading[28],
   },
   headerClose: {
     minWidth: 44,
@@ -1042,7 +1042,7 @@ const styles = StyleSheet.create({
   actionButtonLabel: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.sm,
-    lineHeight: Leading[18],
+    lineHeight: Leading[20],
   },
   actionButtonMeta: {
     fontFamily: FontFamily.body,

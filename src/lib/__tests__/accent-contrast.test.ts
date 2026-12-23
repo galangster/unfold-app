@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { accentFillInk, contrastRatio } from '@/constants/bible-hub-category-palette';
+import { accentFillInk, contrastRatio } from '@/constants/contrast';
 import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 
 const AA = 4.5;
@@ -104,6 +104,15 @@ describe('icon-only grays', () => {
         if (words) offenders.push(`${path.relative(root, file)}: ${match[3].trim().slice(0, 40)}`);
       }
     }
+    expect(offenders).toEqual([]);
+  });
+
+  // Accent words hold 4.5:1 on a wash of up to 15%, so a stronger one is only a border.
+  it('never sit on an accent wash above 15%', () => {
+    const offenders = files.flatMap((file) =>
+      [...fs.readFileSync(file, 'utf-8').matchAll(/(?:backgroundColor|background): [^\n,]*?alpha\(colors\.accent, (0\.\d+)\)/g)]
+        .filter(([line, wash]) => Number(wash) > 0.15 && !line.includes('VOICE_WAVEFORM_BARS'))
+        .map(([line]) => `${path.relative(root, file)}: ${line}`));
     expect(offenders).toEqual([]);
   });
 

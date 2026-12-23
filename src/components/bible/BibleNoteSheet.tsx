@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 import { Input } from '@/components/ui/Input';
+import { elevated } from '@/constants/shadows';
 import { PressScale } from '@/components/ui/PressScale';
 
 interface BibleNoteSheetProps {
@@ -169,7 +170,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               accessibilityViewIsModal
               onAccessibilityEscape={handleDismiss}
               style={[
-                styles.sheet,
+                styles.sheet, elevated('sheet', isDark),
                 { marginLeft: placement.left, width: placement.width },
                 { backgroundColor: colors.backgroundElevated },
                 sheetMotionStyle,

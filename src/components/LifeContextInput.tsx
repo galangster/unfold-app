@@ -88,6 +88,6 @@ const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
   companion: { height: 126, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing[2] },
-  input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[26] },
+  input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[28] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
 });

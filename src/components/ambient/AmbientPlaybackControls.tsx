@@ -9,7 +9,7 @@ import { AMBIENT_TRACKS, formatTrackDuration } from '@/lib/ambient-audio-catalog
 import { seekAmbientSound, skipAmbientSound } from '@/lib/ambient-audio';
 import { AmbientText } from './AmbientText';
 import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
-import { FontSize } from '@/constants/fonts';
+import { FontSize, FontFamily } from '@/constants/fonts';
 
 export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) {
   const { colors } = useTheme();
@@ -69,10 +69,10 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
 
 const styles = StyleSheet.create({
   player: { paddingBottom: Spacing[4], marginBottom: Spacing[4], borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing[3] },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing[3] },
   slider: { width: '100%', height: 44 },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { fontSize: FontSize.footnote, fontVariant: ['tabular-nums'] },
+  time: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[7], marginTop: Spacing[2] },
   button: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });
