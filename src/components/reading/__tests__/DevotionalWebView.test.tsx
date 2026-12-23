@@ -2251,6 +2251,25 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     expect(added[0].context).toContain('Jesus said,');
   });
 
+  it('sets a quoted passage apart and keeps the pull quote away from it', async () => {
+    const verse = '“The Lord is near to the brokenhearted.” (Psalm 34:18)';
+    const day: DevotionalDay = {
+      ...pageDay,
+      quotableLine: 'PULLQUOTE LINE',
+      bodyText: ['One opens.', 'Two leads in.', verse, 'Four follows.', 'Five goes on.', 'Six ends.'].join('\n\n'),
+    };
+    let tree: any;
+    act(() => {
+      tree = renderer.create(<DevotionalWebView day={day} fontSize="medium" devotionalId="dev-1" dayNumber={1} />);
+    });
+    const page = await openPage(tree);
+    const passage = page.document.querySelectorAll('p.scripture-passage');
+    expect(passage).toHaveLength(1);
+    expect(passage[0].textContent.replace(/\s+/g, ' ')).toContain('near to the brokenhearted');
+    expect(passage[0].querySelector('.scripture-ref').dataset.ref).toBe('Psalm 34:18');
+    expect(page.document.querySelector('aside.pull-quote').previousElementSibling.textContent).toContain('Four');
+  });
+
   it('leaves the pull quote out of a selection that crosses it', async () => {
     const pullQuoteDay: DevotionalDay = {
       ...pageDay,

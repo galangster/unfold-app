@@ -33,7 +33,7 @@ import { READER_WORDS_PAGE_JS } from '@/lib/reader-words';
 import { formatSelectionShareText, unwrapQuotes } from '@/lib/selection-share';
 import { COPIED_MESSAGE, copyText } from '@/hooks/useCopyConfirmation';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
-import { escapeHtml, renderDevotionalInline } from './devotional-text-html';
+import { escapeHtml, isScripturePassage, renderDevotionalInline } from './devotional-text-html';
 import { Delay, EASE_OUT_CSS, Narrative, Duration } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -1873,7 +1873,8 @@ export function DevotionalWebView({
         return `<p class="section-header">${wrapEnding(escapeHtml(headerMatch[1]))}</p>`;
       }
       const inner = wrapEnding(renderDevotionalInline(p, day));
-      return isFirst ? `<p class="first-paragraph">${inner}</p>` : `<p>${inner}</p>`;
+      const names = [isFirst && 'first-paragraph', isScripturePassage(p, day) && 'scripture-passage'].filter(Boolean);
+      return names.length ? `<p class="${names.join(' ')}">${inner}</p>` : `<p>${inner}</p>`;
     };
 
     // Pull quote: surface the day's quotableLine inside the teaching, after
@@ -1882,12 +1883,16 @@ export function DevotionalWebView({
     // when the body is long enough to hold it (4+ paragraphs), and skipped
     // for method-structured days whose second paragraph is a section header.
     const pullQuoteLine = (day.quotableLine || '').trim();
+    // It waits for a gap between two paragraphs of prose, so it never sits
+    // against a quoted passage.
     const pullQuoteIndex =
       pullQuoteLine.length > 0 &&
       paragraphs.length >= 4 &&
       !/^\*\*([^*]+)\*\*$/.test(paragraphs[1]) &&
       !/^-{3,}$/.test(paragraphs[1])
-        ? 1
+        ? paragraphs.findIndex((p, i) =>
+          i >= 1 && i < paragraphs.length - 1
+          && [p, paragraphs[i + 1]].every((beside) => !isScripturePassage(beside, day)))
         : -1;
     const pullQuoteHtml = `<aside class="pull-quote" aria-hidden="true">${wrapEnding(escapeHtml(pullQuoteLine))}</aside>`;
 
@@ -2105,6 +2110,12 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
 
     p.first-paragraph {
       margin-top: ${Spacing['2']}px;
+    }
+
+    /* A verse quoted inside the teaching, set like the day's own passage */
+    p.scripture-passage {
+      line-height: 1.75;
+      margin: calc(var(--body-line-height) * 1.3) ${Spacing['4']}px;
     }
 
     /* The floating toolbar follows the final content block. */
