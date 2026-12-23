@@ -12,6 +12,7 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { useHasHydrated, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_INVITATION, LIFE_CONTEXT_QUESTION } from '@/lib/life-context';
