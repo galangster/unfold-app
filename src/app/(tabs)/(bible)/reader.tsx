@@ -340,7 +340,7 @@ const VerseItem = React.memo(function VerseItem({
     setTextLines(hasOverlay ? measuredLinesRef.current : EMPTY_LINES);
   }, [hasOverlay]);
 
-  const verseNumSize = Math.max(11, Math.round(fontSize * 0.55));
+  const verseNumSize = Math.max(FontSize.micro, Math.round(fontSize * 0.55));
 
   const headingSize = fontSize + HEADING_STEP;
 
@@ -426,7 +426,7 @@ const VerseItem = React.memo(function VerseItem({
           {hasNote && (
             <Text
               style={{
-                fontSize: Math.max(8, Math.round(fontSize * 0.5)),
+                fontSize: Math.max(FontSize.micro, Math.round(fontSize * 0.5)),
                 lineHeight,
                 fontFamily: FontFamily.uiMedium,
                 color: accentColor,
@@ -1674,7 +1674,7 @@ export default function BibleReaderScreen() {
               // palette) — chosen for max legibility under the action bar's
               // controls; alpha(colors.text, …) would tint it visibly warmer.
               backgroundColor: colors.backgroundElevated,
-              paddingBottom: showNoteInput && keyboardHeight > 0 ? Spacing[2] : Math.max(insets.bottom, 8),
+              paddingBottom: showNoteInput && keyboardHeight > 0 ? Spacing[2] : Math.max(insets.bottom, Spacing[2]),
               paddingLeft: insets.left,
               paddingRight: insets.right,
               bottom: showNoteInput && keyboardHeight > 0 ? keyboardHeight - insets.bottom + 12 : 0,

@@ -30,6 +30,7 @@ import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTER_LABELS = { all: 'All series', progress: 'In progress', completed: 'Completed' };
@@ -240,7 +241,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   };
   const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series in progress.';
   return <View style={{ flex: 1, backgroundColor: background }}>
-    <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 8) + (sideRail ? 0 : Spacing['14']) }}>
+    <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, Spacing[2]) + (sideRail ? 0 : Spacing['14']) }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <ScreenHeader
           title="Your library"
@@ -314,16 +315,16 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
               <TouchableOpacity activeOpacity={PressOpacity.default} onPress={navigateSelected} accessibilityRole="button" accessibilityLabel="Open book" testID="shelf-open-book" style={styles.action}>
                 <Text style={[styles.actionText, { color: colors.accent }]}>Open book</Text><CaretRightIcon size={IconSize.xl} color={colors.accent} weight="light" />
               </TouchableOpacity>
-              <Pressable cssInterop={false} onPress={() => setSharingBook(selected)} accessibilityRole="button" accessibilityLabel="Share cover" accessibilityHint="Previews an image of this book" testID="shelf-share-cover" style={({ pressed }) => [styles.share, { opacity: pressed ? 0.6 : 1 }]}>
+              <Pressable cssInterop={false} onPress={() => setSharingBook(selected)} accessibilityRole="button" accessibilityLabel="Share cover" accessibilityHint="Previews an image of this book" testID="shelf-share-cover" style={({ pressed }) => [styles.share, { opacity: pressed ? PressOpacity.default : 1 }]}>
                 <ExportIcon size={IconSize.lg} color={quietColor} /><Text style={[styles.meta, { color: quietColor }]}>Share cover</Text>
               </Pressable>
             </View>
             {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
             {hint && <Text style={[styles.hint, { color: quietColor }]}>{books.length > 1 ? 'Swipe to browse. Tap to open.' : 'Tap the cover to open your book.'}</Text>}
             {books.length > 1 && <View style={styles.pagination}>
-              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? 0.2 : 0.8 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? DISABLED_OPACITY : 1 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
               <Text style={[styles.position, { color: quietColor }]} accessibilityLiveRegion="polite">{index + 1} of {books.length}</Text>
-              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index + 1)} disabled={index === books.length - 1} accessibilityRole="button" accessibilityLabel="Next book" style={[styles.icon, { opacity: index === books.length - 1 ? 0.2 : 0.8 }]}><CaretRightIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index + 1)} disabled={index === books.length - 1} accessibilityRole="button" accessibilityLabel="Next book" style={[styles.icon, { opacity: index === books.length - 1 ? DISABLED_OPACITY : 1 }]}><CaretRightIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
             </View>}
           </View>
         </View>}

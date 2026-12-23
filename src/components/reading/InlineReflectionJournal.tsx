@@ -915,7 +915,6 @@ function ReflectionQuestionCard({
                 : colors.border,
               paddingTop: Spacing[2],
               paddingBottom: Spacing['2.5'],
-              opacity: editable ? 1 : 0.5,
             }}
           >
             <TextInput

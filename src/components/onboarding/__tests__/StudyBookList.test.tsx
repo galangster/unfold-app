@@ -8,9 +8,11 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
   impactAsync: jest.fn(),
 }));
-jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
+jest.mock('@/components/ui/utils', () => ({ alpha: (color: string) => color }));
+jest.mock('@/components/icons', () => ({ LockIcon: 'LockIcon' }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors }) }));
 jest.mock('@/components/ui/AppText', () => ({ AppText: 'Text' }));
-jest.mock('@/components/ui/PressScale', () => ({ PressScale: 'PressScale' }));
+jest.mock('../../ui/PressScale', () => ({ PressScale: 'PressScale' }));
 
 function render(selected?: string) {
   const onSelect = jest.fn();
@@ -30,7 +32,7 @@ describe('StudyBookList', () => {
     );
     expect(headings.map((node) => node.props.children)).toEqual(['Old Testament', 'New Testament']);
     expect(books).toHaveLength(BIBLE_BOOKS_FOR_STUDY.length);
-    expect(books[0].props.accessibilityLabel).toBe('Ruth, 4 chapters. Faithfulness and redemption');
+    expect(books[0].props.accessibilityLabel).toBe('Ruth, 4 chapters, Faithfulness and redemption');
   });
 
   it('picks a book, and lets the reader take the pick back', () => {
@@ -39,7 +41,7 @@ describe('StudyBookList', () => {
     expect(first.onSelect).toHaveBeenCalledWith('Ruth');
 
     const second = render('Ruth');
-    expect(second.books[0].props.accessibilityState).toEqual({ selected: true });
+    expect(second.books[0].props.accessibilityState).toEqual({ checked: true, disabled: false });
     second.books[0].props.onPress();
     expect(second.onSelect).toHaveBeenCalledWith(undefined);
   });

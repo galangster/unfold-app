@@ -313,7 +313,7 @@ export function FeatureAnnouncement({
             { marginLeft: placement.left, width: placement.width },
             {
               backgroundColor: colors.backgroundElevated,
-              paddingBottom: Math.max(insets.bottom, 20),
+              paddingBottom: Math.max(insets.bottom, Spacing['5']),
               maxHeight: height - insets.top - 16,
             },
             elevated('sheet', isDark),
@@ -399,8 +399,7 @@ export function FeatureAnnouncement({
                               width: 2,
                               height,
                               borderRadius: Radius.full,
-                              backgroundColor: heard ? colors.accent : colors.textMuted,
-                              opacity: heard ? 1 : 0.45,
+                              backgroundColor: heard ? colors.accent : colors.textHint,
                             }}
                           />
                         );

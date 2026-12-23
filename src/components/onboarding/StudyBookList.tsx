@@ -1,14 +1,10 @@
 import { View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
-import { PressScale } from '@/components/ui/PressScale';
-import { alpha } from '@/components/ui';
 import type { ColorTheme } from '@/constants/colors';
 import { BIBLE_BOOKS_FOR_STUDY } from '@/constants/devotional-types';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
+import { OptionCard } from '@/components/ui/OptionCard';
 
 interface StudyBookListProps {
   selected: string | undefined;
@@ -36,38 +32,14 @@ export function StudyBookList({ selected, onSelect, colors }: StudyBookListProps
           {BIBLE_BOOKS_FOR_STUDY.filter((book) => book.testament === testament).map((book) => {
             const isSelected = selected === book.name;
             return (
-              <PressScale
+              <OptionCard
                 key={book.name}
-                activeOpacity={PressOpacity.none}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${book.name}, ${book.chapters} chapters. ${book.description}`}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  onSelect(isSelected ? undefined : book.name);
-                }}
-              >
-                <View
-                  style={{
-                    backgroundColor: isSelected ? alpha(colors.accent, 0.1) : colors.inputBackground,
-                    paddingHorizontal: Spacing[5],
-                    paddingVertical: Spacing['3.5'],
-                    borderRadius: Radius.md,
-                    borderWidth: 1,
-                    borderColor: isSelected ? colors.accent : colors.border,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing[3] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{book.name}</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.xs, color: colors.textMuted }}>
-                      {book.chapters} chapters
-                    </Text>
-                  </View>
-                  <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[18] }}>
-                    {book.description}
-                  </Text>
-                </View>
-              </PressScale>
+                label={book.name}
+                detail={`${book.chapters} chapters`}
+                description={book.description}
+                selected={isSelected}
+                onPress={() => onSelect(isSelected ? undefined : book.name)}
+              />
             );
           })}
         </View>

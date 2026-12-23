@@ -73,6 +73,10 @@ const DESIGN_TOKEN_EXEMPT = [
   // Widgets run in their own JavaScript context and cannot import.
   // src/lib/__tests__/design-token-mirrors.test.ts pins their colors.
   "src/widgets/**",
+  // The one place that times a layout change.
+  "src/lib/ease-layout.ts",
+  // Moves with the keyboard, on the keyboard's own time and curve.
+  "src/hooks/useKeyboardFoldedPanes.ts",
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.

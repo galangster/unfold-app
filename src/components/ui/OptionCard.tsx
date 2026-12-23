@@ -1,7 +1,7 @@
 /**
  * Unfold Design System — OptionCard
  * One choice in a single-select list: a title, a description, an optional
- * example, and a radio mark. Announced as a radio button.
+ * example, icon and detail, and a radio mark. Announced as a radio button.
  */
 
 import React, { useCallback } from 'react';
@@ -11,9 +11,10 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
-import { PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from './utils';
+import { LockIcon } from '@/components/icons';
 
 interface OptionCardProps {
   label: string;
@@ -21,6 +22,15 @@ interface OptionCardProps {
   /** A sample of what this choice produces, shown in italics. */
   example?: string;
   selected: boolean;
+  /** Before the title, such as a study type's icon. */
+  icon?: React.ReactNode;
+  /** After the title, such as a time or a chapter count. */
+  detail?: string;
+  /** Half-width, in a grid: no radio mark. */
+  compact?: boolean;
+  /** Premium only. A tap still answers, so the reader learns why. */
+  locked?: boolean;
+  accessibilityLabel?: string;
   disabled?: boolean;
   /** `false` when `onPress` plays its own. */
   haptic?: boolean;
@@ -30,7 +40,7 @@ interface OptionCardProps {
 const MARK_SIZE = 20;
 const DOT_SIZE = 7;
 
-export function OptionCard({ label, description, example, selected, disabled = false, haptic = true, onPress }: OptionCardProps) {
+export function OptionCard({ label, description, example, selected, icon, detail, compact = false, locked = false, accessibilityLabel, disabled = false, haptic = true, onPress }: OptionCardProps) {
   const { colors } = useTheme();
 
   const handlePress = useCallback(() => {
@@ -45,24 +55,29 @@ export function OptionCard({ label, description, example, selected, disabled = f
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
-      accessibilityLabel={description ? `${label}, ${description}` : label}
+      accessibilityLabel={accessibilityLabel ?? [label, detail, description].filter(Boolean).join(', ')}
       accessibilityHint={example}
       style={[
         styles.card,
+        compact && styles.compact,
         {
           backgroundColor: selected ? alpha(colors.accent, 0.1) : colors.inputBackground,
           borderColor: selected ? colors.accent : colors.border,
         },
       ]}
     >
-      <View style={styles.copy}>
-        <Text style={[styles.label, { color: selected ? colors.accent : colors.text }]}>{label}</Text>
+      {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, 0.1) }]}>{icon}</View> : null}
+      <View style={[styles.copy, compact && styles.compactCopy]}>
+        <View style={styles.titleRow}>
+          <Text style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
+          {detail ? <Text style={[styles.detail, { color: selected ? colors.accent : colors.textMuted }]}>{detail}</Text> : null}
+        </View>
         {description ? (
           <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
         ) : null}
         {example ? <Text style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
       </View>
-      <View
+      {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight="light" /> : compact ? null : <View
         style={[
           styles.mark,
           {
@@ -72,7 +87,7 @@ export function OptionCard({ label, description, example, selected, disabled = f
         ]}
       >
         {selected && <View style={[styles.dot, { backgroundColor: colors.background }]} />}
-      </View>
+      </View>}
     </PressScale>
   );
 }
@@ -87,7 +102,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     borderWidth: 1.5,
   },
+  compact: { width: '48%', minHeight: 72, alignItems: 'flex-start', paddingVertical: Spacing[3], paddingHorizontal: Spacing['3.5'] },
+  icon: { width: 40, height: 40, borderRadius: Radius.chip, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
   copy: { flex: 1, marginRight: Spacing[3] },
+  compactCopy: { marginRight: 0 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing[3] },
+  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16] },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
   description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
   example: { fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },

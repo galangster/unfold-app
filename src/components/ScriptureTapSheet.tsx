@@ -581,6 +581,7 @@ const s = StyleSheet.create({
   errorText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     textAlign: 'center',
   },
   errorWrap: {

@@ -4,7 +4,6 @@ import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
-import { DISABLED_OPACITY } from '@/components/ui/utils/constants';
 
 interface RecoveryButtonProps {
   label: string;
@@ -30,7 +29,8 @@ export function RecoveryButton({
   subtle = false,
   disabled = false,
 }: RecoveryButtonProps) {
-  const textColor = subtle ? colors.textMuted : primary ? colors.accent : colors.text;
+  // Words such as "Resetting…" stay readable while the button waits.
+  const textColor = disabled || subtle ? colors.textMuted : primary ? colors.accent : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,7 +48,6 @@ export function RecoveryButton({
               backgroundColor: pressed ? colors.buttonBackgroundPressed : colors.buttonBackground,
               borderColor: primary ? colors.accent : pressed ? colors.borderFocused : colors.border,
             },
-        disabled ? styles.buttonDisabled : null,
       ]}
     >
       <Text style={[styles.buttonText, { color: textColor }]}>{label}</Text>
@@ -70,9 +69,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: 'transparent',
     paddingVertical: Spacing['2'],
-  },
-  buttonDisabled: {
-    opacity: DISABLED_OPACITY,
   },
   buttonText: {
     fontFamily: FontFamily.uiSemiBold,

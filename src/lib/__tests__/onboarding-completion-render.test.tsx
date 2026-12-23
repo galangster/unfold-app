@@ -363,9 +363,9 @@ describe('new series from Today', () => {
   function selectedLengthCards(): string[] {
     // The touchable and its host view both carry the props: count each label once.
     return [...new Set<string>(tree.root.findAll(
-      (node: { props?: { accessibilityRole?: string; accessibilityState?: { selected?: boolean }; onPress?: unknown } }) =>
+      (node: { props?: { accessibilityRole?: string; accessibilityState?: { checked?: boolean }; onPress?: unknown } }) =>
         node.props?.accessibilityRole === 'radio'
-        && node.props?.accessibilityState?.selected === true
+        && node.props?.accessibilityState?.checked === true
         && typeof node.props?.onPress === 'function',
     ).map((node: { props: { accessibilityLabel: string } }) => node.props.accessibilityLabel))];
   }

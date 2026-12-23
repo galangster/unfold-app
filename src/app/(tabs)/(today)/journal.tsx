@@ -84,6 +84,7 @@ import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { Button } from '@/components/ui/Button';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
   {
@@ -162,6 +163,11 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
     </Animated.View>
   );
 }
+
+const MODE_TABS = [
+  { id: 'freewrite', label: 'Free write' },
+  { id: 'soap', label: 'SOAP' },
+] as const satisfies readonly { id: JournalMode; label: string }[];
 
 export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const router = useRouter();
@@ -999,34 +1005,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           </View>
 
           {/* Mode Selector */}
-          <View style={jStyles.modeSelector}>
-            {([
-              { mode: 'freewrite' as JournalMode, label: 'Free write' },
-              { mode: 'soap' as JournalMode, label: 'SOAP' },
-            ]).map(({ mode, label }) => (
-              <TouchableOpacity
-                key={mode}
-                onPress={() => handleModeSwitch(mode)}
-                hitSlop={{ top: 6, bottom: 6 }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: activeMode === mode }}
-                activeOpacity={PressOpacity.default}
-                style={[jStyles.modeTab, { borderBottomColor: activeMode === mode ? colors.accent : 'transparent' }]}
-              >
-                <Text
-                  style={[
-                    jStyles.modeTabText,
-                    {
-                      fontFamily: activeMode === mode ? FontFamily.uiMedium : FontFamily.ui,
-                      color: activeMode === mode ? colors.text : colors.textMuted,
-                    },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <SegmentTabs tabs={MODE_TABS} value={activeMode} onChange={handleModeSwitch} haptic={false} inset={false} style={jStyles.modeSelector} />
           </View>
 
           {/* Content */}
@@ -1438,23 +1417,7 @@ const jStyles = StyleSheet.create({
   doneButton: { minHeight: 44, minWidth: 44, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
   saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
-  modeSelector: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing['6'],
-    marginBottom: Spacing['2'],
-    gap: 0,
-  },
-  modeTab: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: Spacing['2'],
-    paddingHorizontal: Spacing['4'],
-    borderBottomWidth: 2,
-  },
-  modeTabText: {
-    fontSize: FontSize.footnote,
-    letterSpacing: Tracking.wide,
-  },
+  modeSelector: { marginHorizontal: Spacing['6'], marginBottom: Spacing['2'] },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing['6'],

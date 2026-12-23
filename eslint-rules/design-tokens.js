@@ -43,6 +43,7 @@ const TOKENS = {
   spring: "Spring or SpringConfig in constants/animations",
   untimed: "a duration from constants/animations: the library's own is not ours",
   curve: "a curve from Ease in constants/animations: the library's own is not ours",
+  layout: "easeLayout() in lib/ease-layout: it keeps to our timing and to reduced motion",
   weight: "a FontFamily: each weight is its own font",
   disabled: "DISABLED_OPACITY in components/ui/utils",
   tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
@@ -52,6 +53,8 @@ const TOKENS = {
 };
 
 const DISABLED = /disabled|isSending|isSaving|isPurchasing|isLoading|canSend|canSave|locked/i;
+/** `opacity: ready ? 1 : 0.45` fades the words inside, whatever the condition is called. */
+const fades = (node) => node.type === "Literal" && node.value > 0 && node.value < 1;
 const isOne = (node) => node.type === "Literal" && node.value === 1;
 
 function kindOf(name) {
@@ -91,6 +94,7 @@ function literals(node) {
       return literals(node.expression);
     case "CallExpression":
       // alpha('#fff', 0.1) is still a typed-in color.
+      if (node.callee.type === "MemberExpression" && node.callee.object.name === "Math" && /^(max|min)$/.test(node.callee.property.name)) return node.arguments.flatMap(literals);
       return node.callee.type === "Identifier" && node.callee.name === "alpha" ? literals(node.arguments[0]) : [];
     default:
       return [];
@@ -152,7 +156,7 @@ module.exports = {
     const check = (name, value) => {
       if (kindOf(name) === "delay") return checkDelay(name, value);
       // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
-      if (name === "opacity" && value?.type === "ConditionalExpression" && DISABLED.test(context.sourceCode.getText(value.test))) {
+      if (name === "opacity" && value?.type === "ConditionalExpression" && (DISABLED.test(context.sourceCode.getText(value.test)) || (isOne(value.consequent) && fades(value.alternate)) || (isOne(value.alternate) && fades(value.consequent)))) {
         return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
       }
       if (name === "shadowOffset" && value?.type === "ObjectExpression") {
@@ -227,6 +231,9 @@ module.exports = {
       "JSXAttribute[name.name=/^(entering|exiting|layout)$/]"(node) {
         const text = node.value ? context.sourceCode.getText(node.value) : "";
         if (/\b(Fade|Slide|Zoom|LinearTransition)/.test(text) && !text.includes(".duration(")) report("untimed", text, node);
+      },
+      "MemberExpression[object.name='LayoutAnimation'][property.name='configureNext']"(node) {
+        report("layout", context.sourceCode.getText(node), node);
       },
       "MemberExpression[object.name='Shadow']"(node) {
         report("tier", context.sourceCode.getText(node), node);

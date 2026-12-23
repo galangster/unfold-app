@@ -94,7 +94,7 @@ export function ReadDevotionalStep({
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + Spacing['8'], 40) }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + Spacing['8'], Spacing['10']) }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Devotional content. The top padding separates the title from the

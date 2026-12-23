@@ -18,7 +18,7 @@ import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
 import { Ease, Duration, Spring } from '@/constants/animations';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 
 type PlayerDisplay = {
@@ -243,5 +243,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.65 },
+  pressed: { opacity: PressOpacity.default },
 });

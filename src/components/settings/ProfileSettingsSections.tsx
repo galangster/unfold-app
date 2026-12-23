@@ -156,7 +156,6 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
                 paddingHorizontal: Spacing['4'],
                 flexDirection: 'row',
                 alignItems: 'center',
-                opacity: isDeletingAccount ? 0.6 : 1,
               }}
             >
               {isDeletingAccount ? (

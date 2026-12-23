@@ -682,7 +682,7 @@ export function AmbientSoundSheet({
         <ScrollView
           contentContainerStyle={[
             styles.sheetContent,
-            { paddingBottom: Math.max(insets.bottom, 24) },
+            { paddingBottom: Math.max(insets.bottom, Spacing['6']) },
           ]}
         >
           <SheetEndedNote />
@@ -738,7 +738,7 @@ export function AmbientSoundSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { opacity: 0.65 },
+  pressed: { opacity: PressOpacity.default },
   iconButton: {
     minWidth: 44,
     minHeight: 44,

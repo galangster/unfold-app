@@ -136,7 +136,6 @@ const TOTAL_PAGES_NO_TRIAL = 2;
 // plan is selected and dims to this opacity when the user focuses monthly.
 // paywall.tsx hardcodes the same value; keep them in lockstep so the SAVE
 // badge behaves identically across both paywall surfaces.
-const SAVE_BADGE_DIMMED_OPACITY = 0.45;
 
 // Screens 1 and 2 follow the finger through the rubber-band in
 // computePaywallDragOffset and spring back with this on release.
@@ -927,11 +926,10 @@ function ScreenPricing({
               style={[
                 styles.saveBadge,
                 {
-                  backgroundColor: colors.accent,
-                  // Shared SAVE-badge dim rule (must match paywall.tsx): full
-                  // strength on the selected yearly plan, dimmed when the user
+                  backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,
+                  // Shared SAVE-badge rule (must match paywall.tsx): gold on
+                  // the selected yearly plan, gray when the user
                   // has moved focus to monthly so the badge stops shouting.
-                  opacity: selectedPlan === 'yearly' ? 1 : SAVE_BADGE_DIMMED_OPACITY,
                 },
               ]}
               accessibilityElementsHidden
@@ -940,7 +938,7 @@ function ScreenPricing({
               <Text
                 style={[
                   styles.saveBadgeText,
-                  { color: colors.background },
+                  { color: selectedPlan === 'yearly' ? colors.background : colors.textMuted },
                 ]}
               >
                 Save {savings}%
@@ -1086,7 +1084,8 @@ function GlowingCTA({
           styles.ctaShadow,
           { backgroundColor: colors.accent, shadowColor: colors.accent },
           shadowStyle,
-          disabled && styles.ctaButtonInert,
+          // Without a spinner: the pending block above already shows one.
+          disabled && { backgroundColor: colors.buttonBackground, ...Glow.none },
         ]}
       >
         {isLoading ? (
@@ -1096,7 +1095,7 @@ function GlowingCTA({
             style={{
               fontFamily: FontFamily.uiSemiBold,
               fontSize: FontSize.base,
-              color: colors.background,
+              color: disabled ? colors.textMuted : colors.background,
               letterSpacing: Tracking.wide,
             }}
           >
@@ -2093,10 +2092,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-  },
-  // Disabled without a spinner: the pending block above already shows one.
-  ctaButtonInert: {
-    opacity: 0.5,
   },
   // iOS native shadow produces a true GPU-blurred colored halo that
   // actually feathers at the edges. Combined with the sin-wave animated

@@ -86,7 +86,6 @@ type PlanChoice = 'yearly' | 'monthly';
 // plan is selected and dims to this opacity when the user focuses monthly.
 // ThreeStepPaywall.tsx hardcodes the same value; keep them in lockstep so the
 // SAVE badge behaves identically across both paywall surfaces.
-const SAVE_BADGE_DIMMED_OPACITY = 0.45;
 
 // Wide enough to keep the Companion limit on two lines.
 const FREE_COLUMN_WIDTH = 72;
@@ -1067,7 +1066,7 @@ export default function PaywallScreen() {
           paddingLeft: columnGutter + insets.left,
           paddingRight: columnGutter + insets.right,
           paddingTop: Spacing['3.5'],
-          paddingBottom: Math.max(insets.bottom, 16) + Spacing['1'],
+          paddingBottom: Math.max(insets.bottom, Spacing['4']) + Spacing['1'],
           backgroundColor: colors.background,
         }}
       >
@@ -1110,21 +1109,20 @@ export default function PaywallScreen() {
               </Text>
               {/* Shared SAVE-badge dim rule (must match ThreeStepPaywall): the
                   badge is full strength while the yearly plan is selected and
-                  dims to SAVE_BADGE_DIMMED_OPACITY when the user focuses monthly
+                  turns gray when the user focuses monthly
                   so it stops shouting from the de-emphasized card. */}
               {savingsPercent > 0 && (
                 <View
                   style={{
-                    backgroundColor: colors.accent,
+                    backgroundColor: selectedPlan === 'yearly' ? colors.accent : colors.buttonBackground,
                     paddingHorizontal: Spacing['1.5'],
                     paddingVertical: Spacing['0.5'],
                     borderRadius: Radius.xs,
-                    opacity: selectedPlan === 'yearly' ? 1 : SAVE_BADGE_DIMMED_OPACITY,
                   }}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.background }}>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: selectedPlan === 'yearly' ? colors.background : colors.textMuted }}>
                     Save {savingsPercent}%
                   </Text>
                 </View>
@@ -1315,10 +1313,11 @@ export default function PaywallScreen() {
             activeOpacity={PressOpacity.default}
             onPress={handleRestore}
             disabled={isPurchasing}
+            accessibilityState={{ disabled: isPurchasing }}
             accessibilityLabel="Restore purchases"
             accessibilityRole="button"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            style={{ padding: Spacing['1.5'], opacity: isPurchasing ? DISABLED_OPACITY : 1 }}
+            style={{ padding: Spacing['1.5'] }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               Restore

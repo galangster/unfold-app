@@ -10,6 +10,8 @@ exports[`unfold/design-tokens pins the exempt files 1`] = `
   "src/components/qa/**",
   "src/components/settings/QaToolsSection.tsx",
   "src/widgets/**",
+  "src/lib/ease-layout.ts",
+  "src/hooks/useKeyboardFoldedPanes.ts",
   "src/lib/ambient-audio-catalog.ts",
   "src/components/EmberSystem.tsx",
   "src/components/SparkleBurst.tsx",

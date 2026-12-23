@@ -21,7 +21,7 @@ import {
   CaretLeftIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import {
@@ -33,7 +33,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -46,6 +46,7 @@ import {
 import { Input } from '@/components/ui/Input';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { PressScale } from '@/components/ui/PressScale';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -65,8 +66,11 @@ interface BookChapterNavigatorProps {
 /** Books with only 1 chapter — tap skips straight to chapter selection */
 const SINGLE_CHAPTER_BOOK_IDS = new Set([31, 57, 63, 64, 65]);
 
-const TAB_LABELS = ['Book', 'Chapter', 'Verse'] as const;
-const TAB_PADDING = Spacing['1'];
+const STEP_TABS = [
+  { id: 'book', label: 'Book' },
+  { id: 'chapter', label: 'Chapter' },
+  { id: 'verse', label: 'Verse' },
+] as const;
 
 const EMPTY_NUMBERS: number[] = [];
 
@@ -77,55 +81,6 @@ function buildNumberRange(length: number): number[] {
 }
 
 // No animations — navigator appears instantly, content swaps instantly
-
-// ─── Animated Tab Indicator ─────────────────────────────────────────────────
-
-const StepTabs = React.memo(function StepTabs({
-  activeIndex,
-  onTabPress,
-  colors,
-  isDark,
-}: {
-  activeIndex: number;
-  onTabPress: (index: number) => void;
-  colors: any;
-  isDark: boolean;
-}) {
-  const trackBg = colors.inputBackgroundFocused;
-  const pillBg = colors.fillSelected;
-
-  return (
-    <View style={[styles.tabBar, { backgroundColor: trackBg, padding: TAB_PADDING }]}>
-      {TAB_LABELS.map((label, i) => {
-        const isActive = i === activeIndex;
-        return (
-          <TouchableOpacity
-            key={label}
-            onPress={() => onTabPress(i)}
-            activeOpacity={PressOpacity.default}
-            style={[
-              styles.tabItem,
-              isActive && { backgroundColor: pillBg, borderRadius: Radius.sm },
-            ]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${label} tab`}
-          >
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: isActive ? colors.text : colors.textMuted },
-                isActive && { fontFamily: FontFamily.uiMedium },
-              ]}
-            >
-              {label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-});
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -614,7 +569,7 @@ export function BookChapterNavigator({
       {renderSearchBar()}
 
       {/* Step tabs (below search) */}
-      <StepTabs activeIndex={tabIndex} onTabPress={handleTabPress} colors={colors} isDark={isDark} />
+      <SegmentTabs tabs={STEP_TABS} value={STEP_TABS[tabIndex].id} onChange={(id) => handleTabPress(STEP_TABS.findIndex((tab) => tab.id === id))} haptic={false} inset={false} style={styles.tabs} />
 
       {/* Content — instant swap */}
       <View style={styles.contentArea}>
@@ -659,26 +614,7 @@ const styles = StyleSheet.create({
   },
 
   // Step tabs
-  tabBar: {
-    flexDirection: 'row',
-    borderRadius: Radius.chip,
-    marginBottom: Spacing['3'],
-    position: 'relative',
-  },
-  tabItem: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing['2'],
-    zIndex: 1,
-  },
-  tabLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
-    letterSpacing: Tracking.wide,
-  },
+  tabs: { marginBottom: Spacing['3'] },
 
   // Search bar
   searchBarContainer: { marginBottom: Spacing[3] },

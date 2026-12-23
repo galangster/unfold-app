@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
@@ -10,7 +10,7 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 
-export type SegmentTab<T extends string> = { id: T; label: string };
+export type SegmentTab<T extends string> = { id: T; label: string; /** How many it holds. */ count?: number };
 
 interface SegmentTabsProps<T extends string> {
   tabs: readonly SegmentTab<T>[];
@@ -19,6 +19,9 @@ interface SegmentTabsProps<T extends string> {
   testID?: string;
   /** `false` when the row around it already keeps the page's margin. */
   inset?: boolean;
+  /** `false` when `onChange` plays its own. */
+  haptic?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Text stops growing here inside the tabs' own measurement. */
@@ -31,7 +34,7 @@ const LETTER_WIDTH = 0.58;
  * Tabs on a hairline rule. The accent line under the selected one slides to the
  * next. At large text sizes the tabs stack, each with its own line.
  */
-function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset = true }: SegmentTabsProps<T>) {
+function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset = true, haptic = true, style }: SegmentTabsProps<T>) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const { fontScale } = useWindowDimensions();
@@ -59,7 +62,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
       accessibilityRole="tablist"
       testID={testID}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.row, inset && styles.inset, stacked && styles.rowStacked, { borderBottomColor: colors.border }]}
+      style={[styles.row, inset && styles.inset, stacked && styles.rowStacked, { borderBottomColor: colors.border }, style]}
     >
       {tabWidth > 0 && !stacked && <Animated.View style={[styles.line, { backgroundColor: colors.accent }, lineStyle]} />}
       {tabs.map((tab, index) => {
@@ -69,17 +72,18 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
             key={tab.id}
             onPress={() => {
               if (selected) return;
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onChange(tab.id);
             }}
             activeOpacity={PressOpacity.default}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${tab.label} tab, ${index + 1} of ${tabs.length}`}
+            accessibilityLabel={`${tab.label} tab, ${tab.count === undefined ? '' : `${tab.count} ${tab.count === 1 ? 'item' : 'items'}, `}${index + 1} of ${tabs.length}`}
             style={[styles.tab, stacked && styles.tabStacked, stacked && { borderBottomColor: selected ? colors.accent : 'transparent' }]}
           >
             <Text numberOfLines={2} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>
               {tab.label}
+              {tab.count === undefined ? null : <Text style={{ color: colors.textMuted }}>{`  ${tab.count}`}</Text>}
             </Text>
           </TouchableOpacity>
         );

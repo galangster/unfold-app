@@ -300,8 +300,8 @@ export default function GiftsScreen() {
             </View>
           )}
 
-          {error && <Text accessibilityRole="alert" style={{ color: colors.error, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginBottom: Spacing['4'] }}>{error}</Text>}
-          {notice && <Text accessibilityRole="text" style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginBottom: Spacing['4'] }}>{notice}</Text>}
+          {error && <Text accessibilityRole="alert" style={{ color: colors.error, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], marginBottom: Spacing['4'] }}>{error}</Text>}
+          {notice && <Text accessibilityRole="text" style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], marginBottom: Spacing['4'] }}>{notice}</Text>}
           {busy && (
             <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'], marginBottom: Spacing['4'] }}>
               <ActivityIndicator color={colors.accent} />

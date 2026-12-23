@@ -33,7 +33,6 @@ import {
   BookOpenIcon,
   MagnifyingGlassIcon,
   ArrowBendDownRightIcon,
-  CheckIcon,
   XIcon,
   PlusIcon,
   NotepadIcon,
@@ -465,23 +464,12 @@ function FolderActionsSheet({
             accessibilityHint="Edit the folder name, then tap the save button"
             wrapperStyle={folderSheetStyles.renameInput}
           />
-          <PressScale
+          <Button
             onPress={handleSubmitRename}
             disabled={!isRenameEnabled}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
+            label="Save"
             accessibilityLabel="Save folder name"
-            accessibilityState={{ disabled: !isRenameEnabled }}
-            style={[
-              folderSheetStyles.saveButton,
-              {
-                backgroundColor: colors.accent,
-                opacity: isRenameEnabled ? 1 : 0.4,
-              },
-            ]}
-          >
-            <CheckIcon size={IconSize.xl} color={colors.background} weight="bold" />
-          </PressScale>
+          />
         </View>
       ) : (
         <View style={folderSheetStyles.actions}>
@@ -566,13 +554,6 @@ const folderSheetStyles = StyleSheet.create({
     gap: Spacing['3'],
   },
   renameInput: { flex: 1 },
-  saveButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
 
 // ============================================================================
