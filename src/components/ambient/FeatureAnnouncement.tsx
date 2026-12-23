@@ -346,7 +346,7 @@ export function FeatureAnnouncement({
             <>
               {page.kind === 'bookshelf' ? (
                 <View style={styles.visual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <BooksIcon size={88} color={colors.accent} weight="light" />
+                  <BooksIcon size={IconSize['7xl']} color={colors.accent} weight="light" />
                 </View>
               ) : null}
               {page.kind === 'companion' ? <CompanionVisual accent={colors.accent} /> : null}

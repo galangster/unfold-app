@@ -572,7 +572,7 @@ export function BookChapterNavigator({
         {
           // Dark matches colors.background exactly; light matches colors.backgroundPure.
           backgroundColor: isDark ? colors.background : colors.backgroundPure,
-          paddingTop: insets.top + 4,
+          paddingTop: insets.top + Spacing['1'],
           paddingBottom: insets.bottom,
         },
       ]}

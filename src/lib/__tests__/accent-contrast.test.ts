@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { accentFillInk, contrastRatio } from '@/lib/bible-hub-category-palette';
+import { accentFillInk, contrastRatio } from '@/constants/bible-hub-category-palette';
 import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 
 const AA = 4.5;

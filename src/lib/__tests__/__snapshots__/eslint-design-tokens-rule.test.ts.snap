@@ -3,6 +3,7 @@
 exports[`unfold/design-tokens pins the exempt files 1`] = `
 [
   "src/constants/**",
+  "src/components/ui/utils/alpha.ts",
   "src/**/__tests__/**",
   "src/app/dev/**",
   "src/app/qa-*.tsx",
@@ -10,7 +11,6 @@ exports[`unfold/design-tokens pins the exempt files 1`] = `
   "src/components/settings/QaToolsSection.tsx",
   "src/widgets/**",
   "src/lib/ambient-audio-catalog.ts",
-  "src/app/how-it-works.tsx",
   "src/app/unfolded.tsx",
   "src/components/CompanionOrb.tsx",
   "src/components/EmberSystem.tsx",

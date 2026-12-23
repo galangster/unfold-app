@@ -41,7 +41,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Narrative } from '@/constants/animations';
+import { Duration, Ease, Narrative, beat } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   SKY_INTRO_MS,
@@ -241,17 +241,17 @@ export function EveningCelebration({
 
       // Message text fades in after stars have populated
       textOpacity.value = withDelay(
-        2400,
+        beat(12),
         withTiming(1, { duration: Narrative.linger, easing: Ease.drift })
       );
       textTranslateY.value = withDelay(
-        2400,
+        beat(12),
         withTiming(0, { duration: Narrative.linger, easing: Ease.drift })
       );
 
       // Dismiss hint
       hintOpacity.value = withDelay(
-        3600,
+        beat(18),
         withTiming(1, { duration: Narrative.reveal })
       );
     } else {

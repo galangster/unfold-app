@@ -168,7 +168,7 @@ export function PremiumNudgeCard({
         ) : null}
         <View style={styles.headerRow}>
           <View style={[styles.iconContainer, { backgroundColor: alpha(colors.accent, 0.11), borderColor: alpha(colors.accent, 0.18) }]}>
-            <IconComponent size={18} color={colors.accent} weight="light" />
+            <IconComponent size={IconSize.lg} color={colors.accent} weight="light" />
           </View>
 
           <View style={styles.headingGroup}>

@@ -22,7 +22,7 @@ import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/bible-hub-category-palette';
 import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 
 // ---------------------------------------------------------------------------

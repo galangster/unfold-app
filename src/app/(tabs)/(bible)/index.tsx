@@ -30,7 +30,7 @@ import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/b
 import {
   bibleHubBookChrome,
   bibleHubContrastInk,
-} from '@/lib/bible-hub-category-palette';
+} from '@/constants/bible-hub-category-palette';
 import {
   BIBLE_HUB_OVERVIEW_MIN_TILE,
   BIBLE_HUB_OVERVIEW_TILE_BORDER,

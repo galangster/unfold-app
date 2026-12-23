@@ -299,7 +299,7 @@ export default function YouScreen() {
                         marginRight: Spacing['3.5'],
                       }}
                     >
-                      <item.icon size={18} color={colors.text} weight="light" />
+                      <item.icon size={IconSize.lg} color={colors.text} weight="light" />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text

@@ -388,7 +388,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
           style={[
             smStyles.cardContainer,
             adaptiveSafeGutterStyle(insets.left, insets.right),
-            { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + Spacing['10'], paddingBottom: insets.bottom + Spacing['5'] },
           ]}
           pointerEvents="box-none"
         >

@@ -13,7 +13,7 @@ import {
   bibleHubBookChrome,
   bibleHubContrastInk,
   contrastRatio,
-} from '@/lib/bible-hub-category-palette';
+} from '@/constants/bible-hub-category-palette';
 import {
   BIBLE_HUB_OVERVIEW_TILE_BORDER,
   BIBLE_HUB_OVERVIEW_TILE_PADDING_X,

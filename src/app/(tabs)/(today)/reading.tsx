@@ -164,6 +164,9 @@ import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideR
 import { PressScale } from '@/components/ui/PressScale';
 import { useSideRail } from '@/hooks/useSideRail';
 
+/** How long Undo stays on screen after a highlight. */
+const UNDO_TOAST_MS = 5000;
+
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
 const AUTO_RETRY_BASE_DELAY_MS = 15000;
 const LIBRARY_TARGET_TOP_INSET = 220;
@@ -253,24 +256,24 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
       style={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['10'] }}
     >
       {/* Display title — two lines, matches display-serif title rhythm */}
-      <ReaderSkeletonBlock width="86%" height={30} color={block} pulse={pulse} marginBottom={12} />
-      <ReaderSkeletonBlock width="58%" height={30} color={block} pulse={pulse} marginBottom={28} />
+      <ReaderSkeletonBlock width="86%" height={30} color={block} pulse={pulse} marginBottom={Spacing['3']} />
+      <ReaderSkeletonBlock width="58%" height={30} color={block} pulse={pulse} marginBottom={Spacing['7']} />
 
       {/* Scripture reference chip — accent-toned, like the live ref row */}
-      <ReaderSkeletonBlock width={132} height={16} color={accentBlock} pulse={pulse} marginBottom={18} />
+      <ReaderSkeletonBlock width={132} height={16} color={accentBlock} pulse={pulse} marginBottom={Spacing['4']} />
 
       {/* Scripture block — three lines of body rhythm */}
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={12} />
-      <ReaderSkeletonBlock width="94%" height={15} color={block} pulse={pulse} marginBottom={12} />
-      <ReaderSkeletonBlock width="70%" height={15} color={block} pulse={pulse} marginBottom={28} />
+      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
+      <ReaderSkeletonBlock width="94%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
+      <ReaderSkeletonBlock width="70%" height={15} color={block} pulse={pulse} marginBottom={Spacing['7']} />
 
       {/* Divider rhythm */}
       <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: alpha(colors.textMuted, 0.4), marginBottom: Spacing[7] }} />
 
       {/* Body paragraph — four lines */}
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={12} />
-      <ReaderSkeletonBlock width="97%" height={15} color={block} pulse={pulse} marginBottom={12} />
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={12} />
+      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
+      <ReaderSkeletonBlock width="97%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
+      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
       <ReaderSkeletonBlock width="64%" height={15} color={block} pulse={pulse} marginBottom={0} />
     </View>
   );
@@ -3592,7 +3595,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         message={highlightToast?.message ?? ''}
         onUndo={highlightToast?.undo ?? (() => {})}
         onDismiss={() => setHighlightToast(null)}
-        duration={5000}
+        duration={UNDO_TOAST_MS}
       />
 
       {/* Bookmark saved toast — entire toast is tappable */}

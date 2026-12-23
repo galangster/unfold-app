@@ -30,7 +30,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/bible-hub-category-palette';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';

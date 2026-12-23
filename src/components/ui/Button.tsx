@@ -14,7 +14,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/bible-hub-category-palette';
 import { logger } from '@/lib/logger';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';

@@ -35,7 +35,7 @@ describe('reduce-motion loop coverage', () => {
     const fnStart = src.indexOf('export function CardAnimation');
     expect(fnStart).toBeGreaterThan(-1);
     const gate = src.indexOf('if (reducedMotion) return null;', fnStart);
-    const firstCase = src.indexOf("case 'dots'", fnStart);
+    const firstCase = src.indexOf("case 'pencil'", fnStart);
     expect(gate).toBeGreaterThan(fnStart);
     expect(gate).toBeLessThan(firstCase);
   });

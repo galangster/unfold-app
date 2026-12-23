@@ -195,7 +195,7 @@ export default function GeneratingScreen() {
   const { colors: themeColors, isDark } = useTheme();
   const { entering, exiting } = useAccessibleAnimation();
 
-  const colors = resolveGeneratingPalette(themeColors, isDark);
+  const colors = resolveGeneratingPalette(themeColors);
 
   const user = useUnfoldStore((s) => s.user);
   const hasUser = user != null;

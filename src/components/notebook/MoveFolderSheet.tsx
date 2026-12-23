@@ -261,7 +261,7 @@ export function MoveFolderSheet({
               sheetFrameStyle,
               {
                 backgroundColor: colors.backgroundElevated,
-                paddingBottom: insets.bottom + 16,
+                paddingBottom: insets.bottom + Spacing['4'],
                 maxHeight: sheetMaxHeight,
               },
             ]}

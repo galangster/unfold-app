@@ -13,8 +13,9 @@ import { stripOuterQuotes } from '@/lib/cn';
 import { isStructuredWordStudy, normalizeWordStudy } from '@/lib/word-study';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from '@/lib/display-font-base64';
 import { RANGY_BUNDLE } from './rangy-bundle';
+import { alpha } from '@/components/ui/utils/alpha';
 import { DarkColors, Fixed, LightColors } from '@/constants/colors';
-import { WebFontStack } from '@/constants/fonts';
+import { FontSize as TypeSize, WebFontStack } from '@/constants/fonts';
 import { HIGHLIGHT_COLORS, highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
 import { parseWebViewLayoutGeneration, parseWebViewParagraphYs, WEBVIEW_COLLECT_PARAGRAPH_YS_JS } from '@/lib/reader-scroll-anchor';
 import { useDevotionalWebFont } from '@/lib/devotional-web-fonts';
@@ -2173,7 +2174,7 @@ export function DevotionalWebView({
     }
 
     .divider-dots {
-      font-size: 14px;
+      font-size: ${TypeSize.sm}px;
       color: var(--muted);
       opacity: 0.35;
       letter-spacing: 4px;
@@ -2193,7 +2194,7 @@ export function DevotionalWebView({
     .deco-quote {
       display: block;
       font-family: ${displayFontStack};
-      font-size: 57px;
+      font-size: ${TypeSize['5xl']}px;
       line-height: 28px;
       color: var(--accent);
       opacity: 0.12;
@@ -2211,7 +2212,7 @@ export function DevotionalWebView({
 
     blockquote cite {
       font-family: ${uiFontStack};
-      font-size: 12px;
+      font-size: ${TypeSize.xs}px;
       color: var(--muted);
       font-style: normal;
       letter-spacing: 0;
@@ -2232,7 +2233,7 @@ export function DevotionalWebView({
     
     h3 {
       font-family: ${uiFontStack};
-      font-size: 13px;
+      font-size: ${TypeSize.footnote}px;
       color: var(--muted);
       letter-spacing: 0;
       text-transform: none;
@@ -2305,7 +2306,7 @@ export function DevotionalWebView({
       border-radius: 24px;
       background: var(--toolbar-bg);
       color: var(--toolbar-fg);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      box-shadow: 0 4px 20px ${alpha(Fixed.black, 0.3)};
       font-family: ${uiFontStack};
       opacity: 0;
       visibility: hidden;
@@ -2374,7 +2375,7 @@ export function DevotionalWebView({
       box-shadow: inset 0 0 0 2px var(--accent);
     }
     #highlight-toolbar .lbl {
-      font-size: 11px;
+      font-size: ${TypeSize.micro}px;
       line-height: 1;
       white-space: nowrap;
       pointer-events: none;
@@ -2404,7 +2405,7 @@ export function DevotionalWebView({
       gap: 8px;
       min-height: 48px;
       padding: 0 12px 0 10px;
-      font-size: 14px;
+      font-size: ${TypeSize.sm}px;
       line-height: 1.2;
       white-space: nowrap;
     }
@@ -2431,8 +2432,8 @@ export function DevotionalWebView({
     .color-btn:active .dot,
     .color-btn.pressed .dot {
       transform: scale(0.96);
-      border-color: rgba(255,255,255,0.9);
-      box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+      border-color: ${alpha(Fixed.white, 0.9)};
+      box-shadow: 0 0 0 2px ${alpha(Fixed.white, 0.3)};
     }
 
     ${HIGHLIGHT_COLORS.map(({ key, color }) => `.color-btn.${key} .dot { background: ${color}; }`).join('\n    ')}
@@ -2449,9 +2450,9 @@ export function DevotionalWebView({
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 22px;
+      font-size: ${TypeSize.xl}px;
       font-weight: 600;
-      color: rgba(0, 0, 0, 0.75);
+      color: ${alpha(Fixed.black, 0.75)};
       line-height: 1;
       pointer-events: none;
     }

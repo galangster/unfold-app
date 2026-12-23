@@ -129,7 +129,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
           <TypewriterNumber
             text="62%"
             startDelay={200}
-            fontSize={72}
+            fontSize={FontSize['6xl']}
             colors={colors}
           />
           <AnimatedText
@@ -152,7 +152,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
           <TypewriterNumber
             text="31%"
             startDelay={3000}
-            fontSize={72}
+            fontSize={FontSize['6xl']}
             colors={colors}
           />
           <AnimatedText

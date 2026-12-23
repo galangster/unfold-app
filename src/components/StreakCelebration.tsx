@@ -77,14 +77,14 @@ const SparkleParticle = React.memo(function SparkleParticle({
       delay,
       withSequence(
         withTiming(1, { duration: Duration.normal }),
-        withDelay(600, withTiming(0, { duration: Narrative.settle }))
+        withDelay(beat(3), withTiming(0, { duration: Narrative.settle }))
       )
     );
     particleScale.value = withDelay(
       delay,
       withSequence(
         withSpring(1, Spring.gentle),
-        withDelay(400, withTiming(0.2, { duration: Narrative.settle }))
+        withDelay(beat(2), withTiming(0.2, { duration: Narrative.settle }))
       )
     );
     particleTranslateX.value = withDelay(
@@ -250,7 +250,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
                 entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: 28 + (milestoneScale - 1) * 18,
+                  fontSize: FontSize.headline + (milestoneScale - 1) * FontSize.lg,
                   color: colors.accent,
                   marginTop: Spacing['4'],
                   textAlign: 'center',

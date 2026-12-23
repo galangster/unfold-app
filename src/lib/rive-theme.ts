@@ -1,4 +1,4 @@
-import { DarkColors, LightColors } from '@/constants/colors';
+import { DarkColors, LightColors, Fixed } from '@/constants/colors';
 import { darken, hexToRgb, lighten } from '@/lib/ember-system';
 
 export const RIVE_ACCENT_NUMBER_PROPERTIES = [
@@ -74,7 +74,7 @@ function normalizeHex(hex: string | null | undefined, fallback: string): string 
 }
 
 export function withAlpha(hex: string, alpha: number): string {
-  const normalized = normalizeHex(hex, '#000000').slice(1);
+  const normalized = normalizeHex(hex, Fixed.black).slice(1);
   const a = Math.max(0, Math.min(255, Math.round(alpha * 255)));
   return `#${normalized}${a.toString(16).padStart(2, '0').toUpperCase()}`;
 }

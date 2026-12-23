@@ -703,7 +703,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           accessibilityRole="button"
           accessibilityLabel="Start new conversation"
         >
-          <PlusCircle size={20} color={colors.accent} weight="light" />
+          <PlusCircle size={IconSize.xl} color={colors.accent} weight="light" />
           <Text style={[styles.newChatLabel, { color: colors.accent }]}>
             New Chat
           </Text>

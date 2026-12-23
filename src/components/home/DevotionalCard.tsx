@@ -28,7 +28,7 @@ import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, PRESS_SCALE, Ease, Delay } from '@/constants/animations';
+import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -274,7 +274,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
         </AnimatedText>
       </HeroGround>
 
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
+      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + beat(2)).easing(Ease.out))}>
         <PressScale
           activeOpacity={PressOpacity.default}
           onPress={onCreateNew}

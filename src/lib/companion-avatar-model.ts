@@ -21,14 +21,7 @@ export const COMPANION_EXPRESSIONS = [
 
 export type CompanionExpression = (typeof COMPANION_EXPRESSIONS)[number];
 
-export const PEARL = {
-  lit: '#FFF9F0',
-  mid: '#E6D7C2',
-  dark: '#9C866D',
-  eye: '#493D32',
-  eyeDeep: '#211B17',
-  halo: '#D0AA5F',
-} as const;
+export { PEARL } from '@/constants/palettes';
 
 /** Approved morph: whole character becomes three equal spheres. */
 export const COMPANION_MORPH_MS = 520;

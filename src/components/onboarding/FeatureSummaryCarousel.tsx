@@ -37,7 +37,6 @@ const SWIPE_VELOCITY = 500;
 const COMPANION_CARD: FeatureCard & { type: 'companion' } = {
   headline: 'Meet your companion',
   body: COMPANION_INTRO_BODY,
-  animation: 'orb',
   type: 'companion',
 };
 

@@ -279,7 +279,7 @@ export function AudioPlayerSheet() {
             </Text>
             {isPreparing ? (
               <View style={styles.preparingRow}>
-                <ActivityIndicator size={12} color={colors.accent} />
+                <ActivityIndicator size={IconSize.xs} color={colors.accent} />
                 <Text style={[styles.seriesText, { color: colors.textMuted }]}>
                   Preparing audio — this may take a minute or two...
                 </Text>
@@ -338,7 +338,7 @@ export function AudioPlayerSheet() {
             accessibilityRole="button"
           >
             {isPreparing ? (
-              <ActivityIndicator size={26} color={colors.backgroundElevated} />
+              <ActivityIndicator size={IconSize['3xl']} color={colors.backgroundElevated} />
             ) : isPlaying ? (
               <PauseIcon
                 size={IconSize['2xl']}

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   clearQaMethodReadingReturn,
@@ -58,7 +58,7 @@ export function QaMethodReadingReturnBar() {
       >
         <TouchableOpacity
           onPress={handleContinue}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Return to sample. Opens the sample reading."
           testID="qa-method-reading-return-continue"
@@ -70,13 +70,13 @@ export function QaMethodReadingReturnBar() {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={handleClose}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Dismiss return to sample"
           testID="qa-method-reading-return-close"
           style={styles.close}
         >
-          <XIcon size={18} color={colors.text} weight="light" />
+          <XIcon size={IconSize.lg} color={colors.text} weight="light" />
         </TouchableOpacity>
       </View>
     </View>

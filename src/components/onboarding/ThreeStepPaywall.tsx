@@ -20,6 +20,7 @@ import Animated, {
   withSpring,
   withRepeat,
   withTiming,
+  interpolate,
   runOnJS,
   Easing,
   cancelAnimation,
@@ -80,6 +81,9 @@ import {
 } from '@/lib/paywall-guardrails';
 import { DarkColors } from '@/constants/colors';
 import { Glow } from '@/constants/shadows';
+
+/** The halo behind the action breathes between this and full. */
+const HALO_REST = 0.55;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1059,7 +1063,7 @@ function GlowingCTA({
     'worklet';
     const sine = (Math.sin(phase.value * Math.PI * 2 - Math.PI / 2) + 1) / 2;
     return {
-      shadowOpacity: 0.55 + sine * 0.45,
+      shadowOpacity: interpolate(sine, [0, 1], [HALO_REST, 1]),
     };
   });
 

@@ -15,7 +15,7 @@ import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat, Delay } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
   flushUnfoldStorePersistAsync,
@@ -751,7 +751,7 @@ export function InlineReflectionJournal({
       })}
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(questions.length * 100 + 200)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(questions.length * Delay.sm + beat(1))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
         <Pressable

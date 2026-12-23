@@ -9,7 +9,7 @@ import {
   bibleHubCategoryFill,
   bibleHubCategoryText,
   contrastRatio,
-} from '../bible-hub-category-palette';
+} from '@/constants/bible-hub-category-palette';
 
 const CATEGORIES = Object.keys(BIBLE_HUB_CATEGORY_TEXT_DARK) as BibleCategory[];
 

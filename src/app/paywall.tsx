@@ -24,7 +24,7 @@ import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import {Delay, Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease, beat } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOfferings,
@@ -895,7 +895,7 @@ export default function PaywallScreen() {
               return (
                 <Animated.View
                   key={benefit.title}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(150 + index * 70).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(beat(1) + index * Delay.sm).easing(Ease.out)}
                   style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3.5'] }}
                 >
                   <View
@@ -1062,7 +1062,7 @@ export default function PaywallScreen() {
           paddingLeft: columnGutter + insets.left,
           paddingRight: columnGutter + insets.right,
           paddingTop: Spacing['3.5'],
-          paddingBottom: Math.max(insets.bottom, 16) + 4,
+          paddingBottom: Math.max(insets.bottom, 16) + Spacing['1'],
           backgroundColor: colors.background,
         }}
       >
