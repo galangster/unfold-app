@@ -35,7 +35,7 @@ export default function SettingsScreen() {
           key={fontScale}
           ref={scrollViewRef}
           onLayout={handleScrollLayout}
-          contentContainerStyle={{ paddingBottom: Spacing[24] }}
+          contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom: Spacing[24] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={settingsFrameStyle}>

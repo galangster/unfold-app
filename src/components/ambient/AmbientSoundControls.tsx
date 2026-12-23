@@ -41,9 +41,10 @@ import {
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Duration, Ease, Spring } from '@/constants/animations';
+import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, shouldDismissSheet } from '@/components/ui/sheet-motion';
 import {
   AMBIENT_TRACKS,
   formatTrackDuration,
@@ -484,6 +485,7 @@ export function AmbientSoundSheet({
   const reducedMotion = useReducedMotion();
   const translateY = useSharedValue(height);
   const animationGeneration = useRef(0);
+  const grabbedAt = useRef(0);
   const title = useRef<View>(null);
   const [timerPanel, setTimerPanel] = useState(initialPanel === 'timer');
   const [selectedDuration, setSelectedDuration] = useState(15);
@@ -547,7 +549,7 @@ export function AmbientSoundSheet({
       focusTitle();
       return;
     }
-    translateY.value = withTiming(0, { duration: Duration.normal, easing: Ease.out }, (finished) => {
+    translateY.value = withTiming(0, SHEET_SLIDE_IN, (finished) => {
       if (finished) runOnJS(finishOpen)(generation);
     });
   }, [finishOpen, focusTitle, height, reducedMotion, translateY]);
@@ -569,15 +571,22 @@ export function AmbientSoundSheet({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_, gesture) =>
           gesture.dy > 5 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-        onPanResponderGrant: () => cancelAnimation(translateY),
+        onPanResponderGrant: () => {
+          cancelAnimation(translateY);
+          grabbedAt.current = translateY.value;
+        },
         onPanResponderMove: (_, gesture) => {
-          translateY.value = Math.max(0, gesture.dy);
+          const next = grabbedAt.current + gesture.dy;
+          translateY.value = next > 0 ? next : next * SHEET_RUBBER_BAND;
         },
         onPanResponderRelease: (_, gesture) => {
-          if ((Math.abs(gesture.dx) < 4 && Math.abs(gesture.dy) < 4) || gesture.dy > 85 || (gesture.vy > 0.65 && gesture.dy > 28)) close();
+          const tapped = Math.abs(gesture.dx) < 4 && Math.abs(gesture.dy) < 4;
+          // PanResponder speeds are points per millisecond.
+          const velocity = gesture.vy * 1000;
+          if (tapped || shouldDismissSheet(gesture.dy, velocity)) close();
           else if (reducedMotion) translateY.value = 0;
           else
-            translateY.value = withSpring(0, Spring.press);
+            translateY.value = withSpring(0, { ...SHEET_RETURN, velocity });
         },
         onPanResponderTerminate: () => {
           translateY.value = 0;

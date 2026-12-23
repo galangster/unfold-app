@@ -57,7 +57,9 @@ import {
 import { copyVariationFor } from '@/lib/copy-variation';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -857,6 +859,15 @@ export function CheckInSheet({
     onClose();
   }, [notSaved, onClose]);
 
+  const sheetMotion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
+  const { translateY } = sheetMotion;
+  const handleDragDismiss = useCallback(() => {
+    // The sheet may still have to ask about unsaved words, so it returns to rest first.
+    if (notSaved?.words && !notSaved.copied) translateY.value = 0;
+    handleClose();
+  }, [handleClose, notSaved, translateY]);
+  const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss);
+
   return (
     <Modal
       visible={visible}
@@ -865,6 +876,7 @@ export function CheckInSheet({
       statusBarTranslucent
       onRequestClose={handleClose}
     >
+      <GestureHandlerRootView style={styles.modalContainer}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}
@@ -888,7 +900,7 @@ export function CheckInSheet({
 
         {/* Sheet */}
         {visible && (
-          <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
+          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={handleClose}
@@ -906,7 +918,9 @@ export function CheckInSheet({
               },
             ]}
           >
-            <SheetHandle />
+            <GestureDetector gesture={dragGesture}>
+              <SheetHandle />
+            </GestureDetector>
 
             {/* Header row: back + step dots + close button. The steps are over once an answer was not saved. */}
             <View style={styles.headerRow}>
@@ -986,10 +1000,11 @@ export function CheckInSheet({
               </ScrollView>
             )}
           </Animated.View>
-          </View>
+          </Animated.View>
         )}
         </View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
