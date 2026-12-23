@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { alignItems: 'flex-end', paddingHorizontal: Spacing[3] },
   content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: Spacing[6], paddingBottom: Spacing[8], gap: Spacing[5] },
-  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  eyebrow: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
   title: { fontFamily: FontFamily.display, fontSize: FontSize.hero, lineHeight: Leading[38] },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[28] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center' },

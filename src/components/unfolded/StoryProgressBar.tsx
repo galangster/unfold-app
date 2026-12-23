@@ -88,7 +88,7 @@ function ProgressFill({
       return;
     }
     if (!isActive) {
-      width.value = withTiming(0, { duration: Duration.normal });
+      width.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
       return;
     }
     if (duration === 0) {

@@ -7,20 +7,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { CaretLeftIcon, MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { Radius } from '@/constants/radius';
+import { MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
+import { alpha } from '@/components/ui/utils/alpha';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
-import { PressScale } from '@/components/ui/PressScale';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
@@ -50,6 +50,7 @@ interface SearchEmptyStateProps {
  * a soft accent icon, a serif display headline, warm body copy, and a clear next action.
  */
 function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   const isNoResults = mode === 'noResults';
@@ -63,20 +64,30 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
       entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
       style={styles.emptyContainer}
     >
-      <EmptyState icon={isNoResults ? MagnifyingGlassIcon : BookOpenTextIcon} title={headline} message={description}>
-        <View style={styles.suggestionRow} accessibilityRole="menu">
-          {SUGGESTED_SEARCHES.map((term) => (
-            <Chip
-              key={term}
-              variant="suggestion"
-              size="touch"
-              label={term}
-              onPress={() => onSuggest(term)}
-              accessibilityLabel={`Search for ${term}`}
-            />
-          ))}
-        </View>
-      </EmptyState>
+      <View style={[styles.emptyIconWrap, { backgroundColor: alpha(colors.accent, 0.15) }]}>
+        <BookOpenTextIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
+      </View>
+
+      <Text accessibilityRole="header" style={[styles.emptyHeadline, { color: colors.text }]}>
+        {headline}
+      </Text>
+
+      <Text style={[styles.emptyDescription, { color: colors.textMuted }]}>
+        {description}
+      </Text>
+
+      <View style={styles.suggestionRow} accessibilityRole="menu">
+        {SUGGESTED_SEARCHES.map((term) => (
+          <Chip
+            key={term}
+            variant="suggestion"
+            size="touch"
+            label={term}
+            onPress={() => onSuggest(term)}
+            accessibilityLabel={`Search for ${term}`}
+          />
+        ))}
+      </View>
     </Animated.View>
   );
 }
@@ -121,16 +132,7 @@ export default function BibleSearchScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Header */}
-      <View style={[PAGE_FRAME, styles.header]}>
-        <PressScale
-          onPress={guardedBack}
-          style={styles.backButton}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
-        </PressScale>
-
+      <ScreenHeader onBack={guardedBack}>
         <Input
           ref={inputRef}
           value={query}
@@ -145,9 +147,8 @@ export default function BibleSearchScreen() {
           icon={<MagnifyingGlassIcon />}
           clearable
           clearLabel="Clear search"
-          wrapperStyle={styles.searchInput}
         />
-      </View>
+      </ScreenHeader>
 
       {/* Results */}
       {isSearching && query.length > 0 ? (
@@ -179,20 +180,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2'],
-    gap: Spacing['2'],
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchInput: { flex: 1 },
   centerContent: {
     flex: 1,
     alignItems: 'center',

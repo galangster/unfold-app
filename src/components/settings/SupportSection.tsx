@@ -227,7 +227,7 @@ export function SupportSection() {
             </View>
             <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
               <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{detail}</Text>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>{detail}</Text>
             </View>
             <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
@@ -307,7 +307,7 @@ export function SupportSection() {
                 elevated('md', isDark),
               ]}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, letterSpacing: Tracking.wide, color: Fixed.white }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, lineHeight: Leading[18], letterSpacing: Tracking.wide, color: Fixed.white }}>
                 {COPIED_MESSAGE}
               </Text>
             </Animated.View>
@@ -345,10 +345,10 @@ export function SupportSection() {
             )}
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], color: colors.text }}>
               {isExportingData ? 'Sending report...' : 'Report a bug'}
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {isExportingData ? 'Please wait...' : 'Send diagnostics report'}
             </Text>
           </View>

@@ -18,7 +18,7 @@ import Animated, {
 import { Duration, Ease, stagger } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -262,8 +262,8 @@ function DayRow({
       // emphasis briefly instead of animating opacity.
       return;
     }
-    pulse.value = withSequence(withTiming(0.45, { duration: Duration.instant }), withTiming(1, { duration: Duration.normal }));
-    captionEmphasis.value = withSequence(withTiming(0.45, { duration: Duration.instant }), withTiming(1, { duration: Duration.slow }));
+    pulse.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.normal, easing: Ease.out }));
+    captionEmphasis.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.slow, easing: Ease.out }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- retrigger on every tap via tapToken
   }, [tapToken]);
 
@@ -355,7 +355,7 @@ function DayRow({
               style={[
                 {
                   fontFamily: FontFamily.body,
-                  fontSize: FontSize.xs,
+                  fontSize: FontSize.xs, lineHeight: Leading[16],
                   color: colors.textMuted,
                   marginTop: Spacing['0.5'],
                 },

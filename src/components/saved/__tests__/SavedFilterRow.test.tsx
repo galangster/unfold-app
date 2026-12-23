@@ -5,6 +5,7 @@ import { SavedSegment } from '../SavedSegment';
 
 let mockState: Record<string, unknown> = {};
 
+jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (value: number) => value }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },

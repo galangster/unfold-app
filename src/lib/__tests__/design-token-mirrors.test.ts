@@ -18,6 +18,14 @@ const rgb = (hex: string) => {
 
 const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldReadingSession'];
 
+describe('notes editor type', () => {
+  it('only uses the sizes of the app', () => {
+    const sizes = [...read('modules/unfold-editor/ios/UnfoldFonts.swift').matchAll(/(?:size: |ofSize: |CGFloat = )(\d+)/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(8);
+    expect(sizes.filter((size) => !(Object.values(FontSize) as number[]).includes(size))).toEqual([]);
+  });
+});
+
 describe('widget copies of the design tokens', () => {
   const allowedHex = [DarkColors, LightColors].flatMap((theme) => [theme.background, theme.text, theme.accent]);
   const allowedRgb = allowedHex.map(rgb);

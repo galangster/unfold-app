@@ -6,7 +6,6 @@ import {
   ListRenderItemInfo,
   TextInput,
   StyleSheet,
-  LayoutChangeEvent,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Share,
@@ -47,7 +46,7 @@ import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
@@ -82,6 +81,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -95,7 +95,7 @@ function isSegment(value: unknown): value is Segment {
   return SEGMENTS.some((segment) => segment.id === value);
 }
 
-const JOURNAL_UNDO_MS = 5000;
+const JOURNAL_UNDO_MS = Hold.undo;
 const JOURNAL_SWIPE_ACTIVE_OFFSET = 18;
 
 // Stable empty list for the reflections segment — the notebook rows are the
@@ -110,169 +110,6 @@ const JOURNAL_SWIPE_RESET_CONFIG = {
   easing: Ease.out,
 };
 const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
-
-// ============================================================================
-// Segmented Control Component
-// ============================================================================
-
-interface SegmentedControlProps {
-  activeSegment: Segment;
-  onSegmentChange: (segment: Segment) => void;
-  fontScale: number;
-}
-
-function SegmentedControl({ activeSegment, onSegmentChange, fontScale }: SegmentedControlProps) {
-  const { colors } = useTheme();
-  const { reducedMotion } = useAccessibleAnimation();
-  const [containerWidth, setContainerWidth] = useState(0);
-
-  const activeIndex = Math.max(0, SEGMENTS.findIndex((segment) => segment.id === activeSegment));
-  const segmentWidth = containerWidth > 0 ? containerWidth / SEGMENTS.length : 0;
-  const minimumLabelWidth = Math.ceil(14 * Math.min(fontScale, 1.8) * 0.58 * 11) + 16;
-  const stacked = segmentWidth > 0 && segmentWidth < minimumLabelWidth;
-
-  const indicatorTranslateX = useSharedValue(activeIndex * segmentWidth);
-
-  // Update animation when segment changes — fast ease-out, no bounce.
-  // Keep shared-value writes out of render to avoid Reanimated runtime warnings.
-  const prevIndex = useRef(activeIndex);
-  useEffect(() => {
-    if (prevIndex.current !== activeIndex && segmentWidth > 0) {
-      indicatorTranslateX.value = reducedMotion
-        ? activeIndex * segmentWidth
-        : withTiming(activeIndex * segmentWidth, {
-            duration: Duration.normal,
-            easing: Ease.out,
-          });
-      prevIndex.current = activeIndex;
-    }
-  }, [activeIndex, indicatorTranslateX, reducedMotion, segmentWidth]);
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: indicatorTranslateX.value }],
-    width: segmentWidth,
-  }));
-
-  const handleLayout = useCallback((e: LayoutChangeEvent) => {
-    const width = e.nativeEvent.layout.width;
-    setContainerWidth(width);
-  }, []);
-
-  // When containerWidth changes and we know the index, set position without animation.
-  const containerWidthRef = useRef(0);
-  useEffect(() => {
-    if (containerWidth > 0 && containerWidthRef.current !== containerWidth) {
-      containerWidthRef.current = containerWidth;
-      indicatorTranslateX.value = activeIndex * (containerWidth / SEGMENTS.length);
-    }
-  }, [activeIndex, containerWidth, indicatorTranslateX]);
-
-  const handlePress = useCallback(
-    (segment: Segment) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onSegmentChange(segment);
-    },
-    [onSegmentChange],
-  );
-
-  return (
-    <View
-      onLayout={handleLayout}
-      style={[
-        segStyles.container,
-        stacked && segStyles.containerStacked,
-        {
-          backgroundColor: 'transparent',
-          borderColor: colors.border,
-        },
-      ]}
-    >
-      {/* Sliding indicator */}
-      {segmentWidth > 0 && !stacked && (
-        <Animated.View
-          style={[
-            segStyles.indicator,
-            {
-              backgroundColor: colors.accent,
-            },
-            indicatorStyle,
-          ]}
-        />
-      )}
-
-      {SEGMENTS.map((segment, index) => {
-        const isActive = activeSegment === segment.id;
-        return (
-          <TouchableOpacity
-            key={segment.id}
-            onPress={() => handlePress(segment.id)}
-            style={[
-              segStyles.segment,
-              stacked && segStyles.segmentStacked,
-              stacked && { borderBottomColor: isActive ? colors.accent : 'transparent' },
-            ]}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${segment.label} tab, ${index + 1} of ${SEGMENTS.length}`}
-          >
-            <Text
-              key={fontScale}
-              numberOfLines={1}
-              style={[
-                segStyles.segmentText,
-                {
-                  fontFamily: FontFamily.uiMedium,
-                  color: isActive ? colors.text : colors.textMuted,
-                },
-              ]}
-            >
-              {segment.label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-}
-
-const segStyles = StyleSheet.create({
-  containerStacked: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  container: {
-    minHeight: 44,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  indicator: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    height: 2,
-    borderRadius: Radius.full,
-  },
-  segment: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    zIndex: 1,
-  },
-  segmentText: {
-    fontSize: FontSize.sm,
-    letterSpacing: Tracking.wide,
-  },
-  segmentStacked: {
-    flex: 0,
-    alignItems: 'flex-start',
-    paddingVertical: Spacing[2],
-    borderBottomWidth: 2,
-  },
-});
 
 function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
   const { colors } = useTheme();
@@ -549,8 +386,8 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         translateY.value = 0;
         opacity.value = visible ? 1 : 0;
       } else {
-        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal });
-        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal });
+        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal, easing: Ease.out });
+        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal, easing: Ease.out });
       }
       prevVisible.current = visible;
     }
@@ -562,11 +399,11 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
   }));
 
   const handlePressIn = useCallback(() => {
-    scale.value = withTiming(0.96, { duration: Duration.instant });
+    scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
   }, [scale]);
 
   const handlePressOut = useCallback(() => {
-    scale.value = withTiming(1.0, { duration: Duration.fast });
+    scale.value = withTiming(1.0, { duration: Duration.fast, easing: Ease.out });
   }, [scale]);
 
   const handlePress = useCallback(() => {
@@ -1667,11 +1504,7 @@ export default function JournalHubScreen() {
           {/* Segmented Control */}
           <GestureDetector gesture={segmentedSwipeGesture}>
             <View style={mainStyles.segmentContainer}>
-              <SegmentedControl
-                activeSegment={activeSegment}
-                onSegmentChange={setActiveSegment}
-                fontScale={adaptiveLayout.fontScale}
-              />
+              <SegmentTabs tabs={SEGMENTS} value={activeSegment} onChange={setActiveSegment} inset={false} />
             </View>
           </GestureDetector>
 
@@ -1865,7 +1698,7 @@ export default function JournalHubScreen() {
                           style={{
                             flex: 1,
                             fontFamily: FontFamily.ui,
-                            fontSize: FontSize.footnote,
+                            fontSize: FontSize.footnote, lineHeight: Leading[18],
                             color: colors.textMuted,
                           }}
                         >

@@ -3,7 +3,7 @@
  * share cards, the companion's face. They do not follow the theme. Anything a
  * reader reads or presses uses `useTheme().colors`.
  */
-import { DarkColors } from './colors';
+import { LightColors, DarkColors } from './colors';
 
 /** Cover cloths, in the order that gives each series its cover. Never reorder. */
 export const BOOK_CLOTH = [
@@ -41,8 +41,8 @@ export const BOOK_PAGE = {
 
 /** Backgrounds for a shared verse. */
 export const VERSE_CARD = {
-  midnight: '#0A0A0A',
-  cream: '#FAF7F2',
+  midnight: DarkColors.background,
+  cream: LightColors.background,
   parchment: '#F5EEE0',
   ocean: '#0A1628',
   forest: '#0D1A0D',
@@ -109,3 +109,9 @@ export const CARD_ACCENTS = [
   '#D98B4B',                   // Streak: ember orange
   DarkColors.accent,                // Closing: gold
 ] as const;
+
+/** Light and shade on a drawn book cover, laid over its cloth. */
+export const BOOK_SHADING = {
+  cloth: ['#00000030', '#FFFFFF0A', '#00000008', '#00000040'],
+  spine: ['#00000055', '#FFFFFF42', '#0000000A', '#00000080', '#FFFFFF0C'],
+} as const;

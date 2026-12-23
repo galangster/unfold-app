@@ -126,7 +126,7 @@ The source gives two rules in its comments:
 | `lg` | 18 | `6xl` | 60 |
 | `7xl` | 80 | `8xl` | 108 |
 
-Line heights in points (`Leading`): even steps from 12 to 40, then 48 and 56.
+Line heights in points (`Leading`): even steps from 12 to 40, then 48, 56, 96 and 128. Leave the line height out only for a label that stays on one line.
 HTML pages (the reading page, the notes page, the printed book) take their families from `WebFontStack`.
 Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, wider 0.5, label 1.2, ornament 4.
 
@@ -234,7 +234,8 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000 | One half-cycle of a repeating loop |
+| `Hold` | streak 1700, milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
 | `stagger(i, step)` | i x step, up to 6 items | List items that enter one after another |
@@ -246,6 +247,7 @@ Source: `src/constants/animations.ts`.
 | `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
 | `Ease.drift` | Particles, sparks and rings that coast to a stop |
 
+Every timed animation names its curve; the library's own is never used.
 There is no ease-in. It starts slowly, which is the moment the reader is watching.
 A pressed control shrinks to `PRESS_SCALE` (0.97) on touch down.
 Content does not wait on an entrance: outside onboarding and celebrations, delays stay within `Delay`.
@@ -260,14 +262,15 @@ Source: `src/components/ui`.
 
 | Component | Use |
 | --- | --- |
-| `Button` | Every filled action. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls |
+| `Button` | Filled actions. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls. Until it can be used it is gray with readable words, never faded. Three stay their own: the paywall's lit action, the answer that could not be saved in `CheckInSheet` (its width holds while the label changes) and round icon buttons |
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
 | `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out, such as Skip or Not now: it turns gray, so it never competes with the main action |
 | `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
-| `ScreenHeader` | Back button and serif title on every screen opened from another one |
+| `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
+| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control in its title row |
 | `SegmentButton` | One of a few settings side by side, such as theme or translation |
-| `OptionCard` | One choice in a single-select list |
+| `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
 | `Sheet` | A bottom sheet with standard layout |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |

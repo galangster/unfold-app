@@ -799,7 +799,7 @@ describe('reader swipe cancellation', () => {
     });
 
     expect(readerSnapshot(tree)).toEqual(expectedDay3Draft());
-    expect(mockWithTiming).toHaveBeenCalledWith(0, { duration: 250 });
+    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 250 }));
     act(() => tree.unmount());
   });
 
@@ -813,7 +813,7 @@ describe('reader swipe cancellation', () => {
     });
 
     expect(readerSnapshot(tree).dayLabel).toBe('Day 3 of 7');
-    expect(mockWithTiming).toHaveBeenCalledWith(0, { duration: 250 });
+    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 250 }));
     act(() => tree.unmount());
   });
 

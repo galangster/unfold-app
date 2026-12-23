@@ -82,7 +82,7 @@ function AnimatedChip({
   }));
 
   return (
-    <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast)}>
+    <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}>
       <PressScale
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"

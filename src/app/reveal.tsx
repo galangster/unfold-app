@@ -461,7 +461,7 @@ export default function RevealScreen() {
   return (
     <GestureDetector gesture={panGesture}>
     <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Narrative.reveal)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Narrative.reveal).easing(Ease.out)}
         style={[
           styles.container,
           {

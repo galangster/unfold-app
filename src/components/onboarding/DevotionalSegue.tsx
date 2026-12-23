@@ -19,7 +19,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { beat, Duration, Ease } from '@/constants/animations';
+import { Loop, beat, Duration, Ease } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -109,7 +109,7 @@ const ORBIT_RADIUS = 28;
 /** Dot size (px). */
 const DOT_SIZE = 5;
 /** Full orbital rotation period (ms). */
-const ORBIT_PERIOD_MS = 3000;
+const ORBIT_PERIOD_MS = Loop.orbit;
 
 const POLL_INTERVAL_MS = 3000;
 // The onboarding sample can take a few minutes when the backend retries an LLM

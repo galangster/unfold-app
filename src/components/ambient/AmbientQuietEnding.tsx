@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     marginTop: Spacing['2.5'],
   },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, textAlign: 'center' },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
   finish: { minHeight: 48, justifyContent: 'center', marginTop: Spacing[5] },
   primary: { width: '100%', maxWidth: 360 },
 });

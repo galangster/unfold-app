@@ -1271,7 +1271,7 @@ export default function PaywallScreen() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.text, textAlign: 'center' }}>
               {PAYWALL_ENTITLEMENT_PENDING_CUE}
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, textAlign: 'center' }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, textAlign: 'center' }}>
               {entitlementPendingMessage}
             </Text>
           </View>

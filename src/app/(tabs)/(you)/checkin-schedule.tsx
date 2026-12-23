@@ -257,7 +257,7 @@ export default function CheckInScheduleScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
+                fontSize: FontSize.subhead, lineHeight: Leading[22],
                 color: colors.text,
               }}
             >

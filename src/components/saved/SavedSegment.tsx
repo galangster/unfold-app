@@ -35,8 +35,9 @@ import {
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { Hold } from '@/constants/animations';
 
-const UNDO_DURATION_MS = 5000;
+const UNDO_DURATION_MS = Hold.undo;
 
 const SOURCE_CHIPS: { id: Exclude<SavedSourceFilter, 'all'>; label: string }[] = [
   { id: 'devotional', label: 'Devotional' },

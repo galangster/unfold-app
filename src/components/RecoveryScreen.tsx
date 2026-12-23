@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xl,
+    fontSize: FontSize.xl, lineHeight: Leading[24],
     marginBottom: Spacing['3'],
     textAlign: 'center',
   },

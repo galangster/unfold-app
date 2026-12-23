@@ -377,7 +377,7 @@ function getIconMap(accent: string): Record<string, React.ReactNode> {
 const HOOK_HEADLINE = 'Ever open your Bible and not know where to start?';
 
 /** Bottom padding of the standard scrolling step layout. */
-const STANDARD_STEP_BOTTOM_PADDING = 120;
+const STANDARD_STEP_BOTTOM_PADDING = Spacing['24'] + Spacing['6'];
 /** Height of the fade above the pinned mirror-back actions. */
 const MIRROR_BACK_FADE_HEIGHT = 48;
 
@@ -1400,7 +1400,7 @@ function OnboardingFlow() {
   // Handle typewriter animation complete
   const handleTypewriterComplete = () => {
     setShowInput(true);
-    inputOpacity.value = withTiming(1, { duration: Duration.slow });
+    inputOpacity.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
   };
 
   // Save all onboarding data to the store (without navigating).
@@ -2266,7 +2266,7 @@ function OnboardingFlow() {
           >
             {/* Personal pivot — first time the app uses their name */}
             <AnimatedText
-              entering={FadeIn.duration(Narrative.linger)}
+              entering={FadeIn.duration(Narrative.linger).easing(Ease.out)}
               style={{
                 ...Typography.onboardingHeadline,
                 color: colors.text,
@@ -2277,7 +2277,7 @@ function OnboardingFlow() {
             </AnimatedText>
 
             <AnimatedText
-              entering={FadeIn.delay(beat(3)).duration(Narrative.reveal)}
+              entering={FadeIn.delay(beat(3)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
@@ -2290,7 +2290,7 @@ function OnboardingFlow() {
             </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
-            <Animated.View entering={FadeIn.delay(beat(7)).duration(Narrative.settle)}>
+            <Animated.View entering={FadeIn.delay(beat(7)).duration(Narrative.settle).easing(Ease.out)}>
               <GrowthGraph
                 colors={colors}
                 animationDelay={600}
@@ -2302,7 +2302,7 @@ function OnboardingFlow() {
 
             {/* Graph narration copy */}
             <AnimatedText
-              entering={FadeIn.delay(beat(16)).duration(Narrative.reveal)}
+              entering={FadeIn.delay(beat(16)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.body,
@@ -2316,7 +2316,7 @@ function OnboardingFlow() {
 
             {/* Closer */}
             <AnimatedText
-              entering={FadeIn.delay(beat(19)).duration(Narrative.reveal)}
+              entering={FadeIn.delay(beat(19)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.sm,
@@ -2329,7 +2329,7 @@ function OnboardingFlow() {
             </AnimatedText>
 
             {/* Tap anywhere */}
-            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle)} style={{ marginTop: Spacing['8'] }}>
+            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['8'] }}>
               <PulsingText
                 text="Tap anywhere to continue"
                 style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.textMuted }}
@@ -2484,7 +2484,7 @@ function OnboardingFlow() {
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: FontSize.footnote,
+                  fontSize: FontSize.footnote, lineHeight: Leading[18],
                   color: data.selectedThemes.length >= 3 ? colors.accent : colors.textMuted,
                 }}
               >
@@ -3160,7 +3160,7 @@ function OnboardingFlow() {
               accessibilityRole="text"
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: FontSize.sm,
+                fontSize: FontSize.sm, lineHeight: Leading[20],
                 // textMuted, not textMuted: the caption is the only sighted
                 // explanation for the locked chips, and textMuted sits at
                 // 2.0:1 dark / 2.5:1 light, under WCAG AA (WR-21 rule).
@@ -3442,7 +3442,7 @@ function OnboardingFlow() {
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : isLockedOption ? colors.textMuted : colors.text }}>{option.label}</Text>
                         {'description' in option && option.description && (
-                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
+                          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
                         )}
                       </View>
                       {option.time ? (
@@ -3501,7 +3501,7 @@ function OnboardingFlow() {
 
           <View style={{ gap: Spacing['8'] }}>
             {/* Opening reflection */}
-            <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(1))}>
+            <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(1))}>
               <Text style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.lg,
@@ -3515,7 +3515,7 @@ function OnboardingFlow() {
             {/* Scripture verse — framed by accent hairlines above/below with a
                 faint wash, matching the reader's blockquote (no left sliver) */}
             <Animated.View
-              entering={FadeIn.duration(Narrative.linger).delay(beat(4))}
+              entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(4))}
               style={{
                 paddingVertical: Spacing['4'],
                 paddingHorizontal: Spacing['4'],
@@ -3545,7 +3545,7 @@ function OnboardingFlow() {
             </Animated.View>
 
             {/* Anticipation */}
-            <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(6))}>
+            <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(6))}>
               <Text style={{
                 fontFamily: FontFamily.body,
                 fontSize: FontSize.base,
@@ -3560,7 +3560,7 @@ function OnboardingFlow() {
                 for ratification. Visually distinct from the reflection above it:
                 italic, quieter — not another poetic beat. */}
             {displayContent.workingRead && (
-              <Animated.View entering={FadeIn.duration(Narrative.linger).delay(beat(7))}>
+              <Animated.View entering={FadeIn.duration(Narrative.linger).easing(Ease.out).delay(beat(7))}>
                 <Text style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.base,
@@ -3589,11 +3589,11 @@ function OnboardingFlow() {
           {/* CTA buttons. The confirm pair is pinned below the scroll
               (renderMirrorBackActions); this spacer lets the last line
               scroll clear of it. */}
-          <Animated.View entering={FadeIn.duration(Narrative.reveal).delay(beat(9))} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
+          <Animated.View entering={FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(9))} style={{ marginTop: Spacing['4'], gap: Spacing['3'] }}>
             {!showMirrorCorrection ? (
               <View testID="mirror-back-scroll-spacer" style={{ height: Math.max(0, mirrorBackActionsHeight - STANDARD_STEP_BOTTOM_PADDING) }} />
             ) : (
-              <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ gap: Spacing['3'] }}>
+              <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ gap: Spacing['3'] }}>
                 <View style={{
                   backgroundColor: colors.inputBackground,
                   borderRadius: Radius.xl,
@@ -3796,7 +3796,7 @@ function OnboardingFlow() {
           <View>
             {/* Gold accent line */}
             <Animated.View
-              entering={FadeIn.delay(beat(1)).duration(Narrative.reveal)}
+              entering={FadeIn.delay(beat(1)).duration(Narrative.reveal).easing(Ease.out)}
               style={{
                 width: 40,
                 height: 1.5,
@@ -3810,7 +3810,7 @@ function OnboardingFlow() {
             {/* The note */}
             <View style={{ gap: Spacing['4'] }}>
               <AnimatedText
-                entering={FadeIn.delay(beat(2)).duration(Narrative.linger)}
+                entering={FadeIn.delay(beat(2)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
@@ -3822,7 +3822,7 @@ function OnboardingFlow() {
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(beat(4)).duration(Narrative.linger)}
+                entering={FadeIn.delay(beat(4)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
@@ -3834,7 +3834,7 @@ function OnboardingFlow() {
               </AnimatedText>
 
               <AnimatedText
-                entering={FadeIn.delay(beat(5)).duration(Narrative.linger)}
+                entering={FadeIn.delay(beat(5)).duration(Narrative.linger).easing(Ease.out)}
                 style={{
                   fontFamily: FontFamily.bodyItalic,
                   fontSize: FontSize.body,
@@ -3848,7 +3848,7 @@ function OnboardingFlow() {
 
             {/* Signature */}
             <Animated.View
-              entering={FadeIn.delay(beat(7)).duration(Narrative.linger)}
+              entering={FadeIn.delay(beat(7)).duration(Narrative.linger).easing(Ease.out)}
               style={{ marginTop: Spacing['5'] }}
             >
               <Text
@@ -4053,7 +4053,7 @@ function OnboardingFlow() {
     && !(isLoadingMirrorBack && !aiMirrorBack);
   const renderMirrorBackActions = () => (
     <Animated.View
-      entering={FadeIn.duration(Narrative.reveal).delay(beat(9))}
+      entering={FadeIn.duration(Narrative.reveal).easing(Ease.out).delay(beat(9))}
       testID="mirror-back-actions"
       onLayout={(e) => setMirrorBackActionsHeight(Math.ceil(e.nativeEvent.layout.height))}
       pointerEvents="box-none"
@@ -4175,7 +4175,7 @@ function OnboardingFlow() {
 
       {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
-        <Animated.View entering={FadeIn.duration(Narrative.hold)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
+        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
           <LinearGradient
             colors={['transparent', alpha(colors.accent, 0.13), alpha(colors.accent, 0.25)]}
             style={{ height: 350 }}
@@ -4237,8 +4237,8 @@ function OnboardingFlow() {
 
           <Animated.View
             key={`${currentStepId}-${currentStepId === 'diagnosticRound' ? diagnosticIndex : JSON.stringify(adaptedSteps[currentStepId] || {})}`}
-            entering={FadeIn.duration(Duration.fast)}
-            exiting={FadeOut.duration(Duration.instant)}
+            entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
+            exiting={FadeOut.duration(Duration.instant).easing(Ease.out)}
             style={{ flex: 1 }}
           >
             {/* Full-screen steps that bypass the TypewriterText + showInput layout */}
@@ -4263,7 +4263,7 @@ function OnboardingFlow() {
                     />
                   </View>
                   {showInput && (
-                    <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
+                    <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
                       <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                         {baseStep?.type === 'themeType' && themeSelectionMode === 'theme'
                           ? "Select up to 3 themes that resonate with where you are."
@@ -4357,7 +4357,7 @@ function OnboardingFlow() {
                           style={{ ...Typography.onboardingHeadline, color: colors.text }}
                         />
                         {showInput && (
-                          <Animated.View entering={FadeIn.duration(Duration.slow)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
+                          <Animated.View entering={FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
                             <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
                               {getStepSubtext()}
                             </Text>

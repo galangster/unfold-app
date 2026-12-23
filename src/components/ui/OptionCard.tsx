@@ -8,7 +8,7 @@ import React, { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { PressOpacity, Spacing } from '@/constants/spacing';
@@ -21,26 +21,30 @@ interface OptionCardProps {
   /** A sample of what this choice produces, shown in italics. */
   example?: string;
   selected: boolean;
+  disabled?: boolean;
+  /** `false` when `onPress` plays its own. */
+  haptic?: boolean;
   onPress: () => void;
 }
 
 const MARK_SIZE = 20;
 const DOT_SIZE = 7;
 
-export function OptionCard({ label, description, example, selected, onPress }: OptionCardProps) {
+export function OptionCard({ label, description, example, selected, disabled = false, haptic = true, onPress }: OptionCardProps) {
   const { colors } = useTheme();
 
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
-  }, [onPress]);
+  }, [haptic, onPress]);
 
   return (
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handlePress}
+      disabled={disabled}
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
       accessibilityLabel={description ? `${label}, ${description}` : label}
       accessibilityHint={example}
       style={[
@@ -84,9 +88,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   copy: { flex: 1, marginRight: Spacing[3] },
-  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, marginTop: Spacing['0.5'] },
-  example: { fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, marginTop: Spacing['1.5'] },
+  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
+  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
+  example: { fontFamily: FontFamily.bodyItalic, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
   mark: {
     width: MARK_SIZE,
     height: MARK_SIZE,

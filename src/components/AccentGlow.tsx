@@ -44,7 +44,7 @@ export function AccentGlow({
         true,
       );
     } else {
-      progress.value = withTiming(0, { duration: Narrative.settle });
+      progress.value = withTiming(0, { duration: Narrative.settle, easing: Ease.out });
     }
   }, [active, reducedMotion, progress]);
 

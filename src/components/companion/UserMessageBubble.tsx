@@ -28,7 +28,7 @@ import type { CompanionMessage } from '@/lib/companion-chat-store';
  * ───────────────────────────────────────────────────────── */
 
 const ENTERING = FadeInDown.duration(Duration.normal).easing(Ease.out);
-const USER_BUBBLE_TAIL_WIDTH = 10;
+const USER_BUBBLE_TAIL_WIDTH = Spacing['2.5'];
 const USER_BUBBLE_TAIL_HEIGHT = 20;
 const USER_BUBBLE_RADIUS = {
   topLeft: 20,

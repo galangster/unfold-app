@@ -18,8 +18,8 @@ import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 
 type Book = SeriesBookCoverProps['devotional'];
-const BACKGROUND_GAP = 22;
-const CONTENT_BOTTOM_PADDING = 20;
+const BACKGROUND_GAP = Spacing['6'];
+const CONTENT_BOTTOM_PADDING = Spacing['5'];
 const BACKGROUND_KEY = 'unfold.book-share-background.v1';
 const BACKGROUNDS = [
   { id: 'parchment', name: 'Parchment', colors: COVER_CARD.parchment },

@@ -37,6 +37,16 @@ export const Loop = {
   drift: 1800,
   float: 2800,
   tide: 4000,
+  /** One turn of the dots while a series is being written. */
+  orbit: 3000,
+} as const;
+
+/** How long something stays before it leaves by itself (ms). */
+export const Hold = {
+  streak: 1700,
+  milestone: 2200,
+  /** Time to undo a delete. */
+  undo: 5000,
 } as const;
 
 /** One step of entrance choreography (ms). */

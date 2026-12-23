@@ -7,7 +7,7 @@ import { compositeHex } from './contrast';
  * 4.5:1 on an 8% fill composited over LightColors.background.
  */
 export const BIBLE_HUB_FILL_ALPHA = 0.08;
-export const BIBLE_HUB_SELECTED_FILL_ALPHA = 0.16;
+export const BIBLE_HUB_SELECTED_FILL_ALPHA = 0.15;
 
 export const BIBLE_HUB_CATEGORY_TEXT_DARK: Record<BibleCategory, string> = {
   pentateuch: '#F59378',

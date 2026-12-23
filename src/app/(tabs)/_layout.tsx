@@ -23,7 +23,7 @@ import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
-import { Duration } from '@/constants/animations';
+import { Ease, Duration } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
@@ -72,7 +72,7 @@ function NoteDraftDock() {
   useEffect(() => {
     dockTranslateY.value = reducedMotion
       ? dockOffset.translateY
-      : withTiming(dockOffset.translateY, { duration: Duration.fast });
+      : withTiming(dockOffset.translateY, { duration: Duration.fast, easing: Ease.out });
   }, [dockOffset.translateY, dockTranslateY, reducedMotion]);
 
   const dockAnimatedStyle = useAnimatedStyle(() => ({
@@ -96,8 +96,8 @@ function NoteDraftDock() {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal)}
-      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast)}
+      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
       pointerEvents="box-none"
       style={[
         styles.draftDockWrap,
@@ -203,10 +203,10 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
         // Was instant-hidden, now showing via slide → slide up from bottom
         translateY.value = 100;
         opacity.value = 1;
-        translateY.value = withTiming(0, { duration: Duration.normal });
+        translateY.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
       } else {
         opacity.value = 1;
-        translateY.value = withTiming(tabBarHidden ? 100 : 0, { duration: Duration.normal });
+        translateY.value = withTiming(tabBarHidden ? 100 : 0, { duration: Duration.normal, easing: Ease.out });
       }
     }
     lastModeRef.current = tabBarHideMode;

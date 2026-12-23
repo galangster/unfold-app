@@ -16,7 +16,7 @@ import { SunIcon, SparkleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize } from '@/constants/spacing';
-import { Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
+import { Hold, Duration, Ease, Narrative, Spring, beat } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
@@ -76,15 +76,15 @@ const SparkleParticle = React.memo(function SparkleParticle({
     particleOpacity.value = withDelay(
       delay,
       withSequence(
-        withTiming(1, { duration: Duration.normal }),
-        withDelay(beat(3), withTiming(0, { duration: Narrative.settle }))
+        withTiming(1, { duration: Duration.normal, easing: Ease.out }),
+        withDelay(beat(3), withTiming(0, { duration: Narrative.settle, easing: Ease.out }))
       )
     );
     particleScale.value = withDelay(
       delay,
       withSequence(
         withSpring(1, Spring.gentle),
-        withDelay(beat(2), withTiming(0.2, { duration: Narrative.settle }))
+        withDelay(beat(2), withTiming(0.2, { duration: Narrative.settle, easing: Ease.out }))
       )
     );
     particleTranslateX.value = withDelay(
@@ -132,7 +132,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
   const milestoneScale = getMilestoneScale(streak);
 
   // Longer hold time for bigger milestones
-  const holdDuration = isMilestone ? 2200 : 1700;
+  const holdDuration = isMilestone ? Hold.milestone : Hold.streak;
 
   useEffect(() => {
     if (reducedMotion) {
@@ -141,7 +141,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       scale.value = milestoneScale;
       opacity.value = withDelay(
         holdDuration,
-        withTiming(0, { duration: Duration.slow }, (finished) => {
+        withTiming(0, { duration: Duration.slow, easing: Ease.out }, (finished) => {
           if (finished && onComplete) {
             runOnJS(onComplete)();
           }
@@ -150,13 +150,13 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       return;
     }
     // Fade in
-    opacity.value = withTiming(1, { duration: Duration.normal });
+    opacity.value = withTiming(1, { duration: Duration.normal, easing: Ease.out });
     // Critically-damped scale — no bounce
     scale.value = withSpring(milestoneScale, Spring.gentle);
     // After hold, fade out and call onComplete
     opacity.value = withDelay(
       holdDuration,
-      withTiming(0, { duration: Duration.slow }, (finished) => {
+      withTiming(0, { duration: Duration.slow, easing: Ease.out }, (finished) => {
         if (finished && onComplete) {
           runOnJS(onComplete)();
         }

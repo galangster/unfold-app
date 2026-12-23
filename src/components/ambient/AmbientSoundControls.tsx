@@ -76,6 +76,7 @@ import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
+import { elevated } from '@/constants/shadows';
 
 export { AmbientMusicEntry };
 
@@ -481,7 +482,7 @@ export function AmbientSoundSheet({
   contained?: boolean;
   returnFocusRef?: React.RefObject<View | null>;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const placement = useSheetPlacement();
@@ -630,6 +631,7 @@ export function AmbientSoundSheet({
           borderTopLeftRadius: Radius['2xl'],
           borderTopRightRadius: Radius['2xl'],
           overflow: 'hidden',
+          ...elevated('sheet', isDark),
         }}
       >
         <View style={styles.sheetChrome}>
@@ -752,7 +754,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[6],
   },
   sheetTitle: { ...Typography.sheetTitle },
-  actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
     flexDirection: 'row',

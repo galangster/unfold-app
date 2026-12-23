@@ -131,11 +131,11 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
       return;
     }
     if (isAnswered) {
-      fillProgress.value = withTiming(1, { duration: Duration.slow });
+      fillProgress.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
       checkScale.value = withDelay(Delay.sm, withSpring(1, Spring.press));
     } else {
-      fillProgress.value = withTiming(0, { duration: Duration.normal });
-      checkScale.value = withTiming(0, { duration: Duration.fast });
+      fillProgress.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+      checkScale.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
     }
   }, [isAnswered, reducedMotion, fillProgress, checkScale]);
 
@@ -1356,26 +1356,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         Cancel
                       </Text>
                     </TouchableOpacity>
-                    <PressScale
-                      onPress={handleAddPrayer}
-                      activeOpacity={PressOpacity.default}
-                      disabled={!newPrayerText.trim()}
-                      hitSlop={8}
-                      style={{
-                        backgroundColor: newPrayerText.trim() ? colors.accent : alpha(colors.accent, 0.15),
-                        paddingHorizontal: Spacing['5'],
-                        paddingVertical: Spacing['2'],
-                        borderRadius: Radius.lg,
-                        opacity: newPrayerText.trim() ? 1 : 0.5,
-                      }}
-                      accessibilityLabel="Add prayer"
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: !newPrayerText.trim() }}
-                    >
-                      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.background }}>
-                        Add prayer
-                      </Text>
-                    </PressScale>
+                    <Button label="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                   </View>
                 </Animated.View>
               ) : (

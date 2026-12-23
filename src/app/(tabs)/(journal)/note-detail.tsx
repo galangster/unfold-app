@@ -19,7 +19,6 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
-  CaretLeftIcon,
   DotsThreeIcon,
   TrashIcon,
   ArrowUpRightIcon,
@@ -111,6 +110,7 @@ import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -1310,17 +1310,7 @@ export default function NoteDetailScreen() {
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
         <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, styles.headerAnchor]}>
-          <View style={styles.header}>
-            <PressScale
-              onPress={exitToJournal}
-              style={styles.headerButton}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </PressScale>
-          </View>
+          <ScreenHeader onBack={exitToJournal} />
           </View>
           <MissingNote />
         </SafeAreaView>
@@ -1339,19 +1329,9 @@ export default function NoteDetailScreen() {
           style={[clusterFrameStyle, styles.headerAnchor]}
           onLayout={handleHeaderLayout}
         >
-        <View style={styles.header}>
-          <PressScale
-            onPress={handleBack}
-            style={styles.headerButton}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </PressScale>
-
-          <View style={styles.headerRight}>
+        <ScreenHeader
+          onBack={handleBack}
+          right={<View style={styles.headerRight}>
             {isKeyboardUp && (
               <>
                 <TouchableOpacity
@@ -1430,8 +1410,8 @@ export default function NoteDetailScreen() {
             >
               <DotsThreeIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </PressScale>
-          </View>
-        </View>
+          </View>}
+        />
         </View>
 
         <View style={[readableFrameStyle, styles.editorColumn]}>
@@ -1942,13 +1922,6 @@ const styles = StyleSheet.create({
   },
   headerAnchor: {
     position: 'relative',
-  },
-  header: {
-    height: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing['4'],
   },
   editorColumn: {
     flex: 1,

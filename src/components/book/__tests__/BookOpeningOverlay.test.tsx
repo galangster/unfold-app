@@ -116,7 +116,7 @@ it('crossfades the interior only after the reader snapshot arrives', () => {
   act(() => useBookOpening.setState({
     session: { ...session, readerImage: { width: () => 390, height: () => 844 } as BookOpeningSession['readerImage'] },
   }));
-  expect(mockTiming).toHaveBeenCalledWith(1, { duration: 120 });
+  expect(mockTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 120 }));
 });
 
 it('clears the hardcover overlay straight onto the reader when its snapshot is under the board', () => {

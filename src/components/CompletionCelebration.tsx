@@ -139,11 +139,11 @@ export function CompletionCelebration({
       subtitleTranslateY.value = withDelay(beat(4), withSpring(0, Spring.gentle));
 
       // Dismiss hint appears last
-      hintOpacity.value = withDelay(beat(6), withTiming(1, { duration: Narrative.linger }));
+      hintOpacity.value = withDelay(beat(6), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     } else {
-      overlayOpacity.value = withTiming(0, { duration: Duration.slow });
-      titleOpacity.value = withTiming(0, { duration: Duration.normal });
-      subtitleOpacity.value = withTiming(0, { duration: Duration.normal });
+      overlayOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
+      titleOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+      subtitleOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
       hintOpacity.value = 0;
       titleTranslateY.value = 18;
       subtitleTranslateY.value = 14;

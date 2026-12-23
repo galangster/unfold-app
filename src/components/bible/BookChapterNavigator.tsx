@@ -65,7 +65,7 @@ interface BookChapterNavigatorProps {
 const SINGLE_CHAPTER_BOOK_IDS = new Set([31, 57, 63, 64, 65]);
 
 const TAB_LABELS = ['Book', 'Chapter', 'Verse'] as const;
-const TAB_PADDING = 3;
+const TAB_PADDING = Spacing['1'];
 
 const EMPTY_NUMBERS: number[] = [];
 
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[1],
   },
   suggestionIcon: { marginRight: Spacing['2.5'] },
-  suggestionText: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flex: 1 },
+  suggestionText: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], flex: 1 },
 
   // Search results
   searchResultRow: {

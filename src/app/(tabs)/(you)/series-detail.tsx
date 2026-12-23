@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
+import { CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -27,7 +27,7 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Button } from '@/components/ui/Button';
 import { MissingContent } from '@/components/MissingContent';
-import { PressScale } from '@/components/ui/PressScale';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -85,7 +85,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
-          : <PressScale accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={[styles.backButton, styles.backAlone]}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></PressScale>}
+          : <ScreenHeader onBack={handleBack} />}
         {chrome !== 'tabRoot' ? <MissingContent
           title="This series isn’t here"
           message="It may have been deleted, or it hasn’t synced to this device yet."
@@ -114,11 +114,9 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   return <View style={{ flex: 1, backgroundColor: chrome === 'tabRoot' ? colors.background : paper }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
-        {chrome !== 'tabRoot' && <View style={styles.header}>
-          <PressScale onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></PressScale>
+        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
-          <Text style={{ marginLeft: 'auto', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
-        </View>}
+        </ScreenHeader>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Spacing[6], paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
           {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: 1, borderColor: alpha(cover.gold, 0.4), paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
@@ -139,9 +137,6 @@ export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
   spreadEdge: { marginHorizontal: Spacing[6] },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[4], paddingVertical: Spacing['1.5'], gap: Spacing[1] },
-  backAlone: { alignSelf: 'flex-start' },
-  backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading[36] },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },

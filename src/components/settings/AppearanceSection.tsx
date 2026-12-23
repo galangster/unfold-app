@@ -371,7 +371,7 @@ export function AppearanceSection({ onPremiumFeature }: AppearanceSectionProps) 
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: FontSize.footnote,
+                  fontSize: FontSize.footnote, lineHeight: Leading[18],
                   color: colors.textMuted,
                   flexShrink: 1,
                   minWidth: 0,
