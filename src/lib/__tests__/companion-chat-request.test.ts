@@ -33,18 +33,18 @@ describe('buildCompanionRequestMessages', () => {
 
   it('keeps a long current turn once and bounds the complete request', () => {
     const text = 'a'.repeat(3500);
-    const messages = Array.from({ length: 30 }, (_, index) =>
+    const messages = Array.from({ length: 80 }, (_, index) =>
       message(`old-${index}`, index % 2 ? 'companion' : 'user', 'complete', `old-${index}`),
     );
     messages.push(message('current', 'user', 'sent', text));
     messages.push(message('reply', 'companion', 'streaming', ''));
     const request = buildCompanionRequestMessages(messages, { userText: text, sanitize, maxChars: 4000 });
-    expect(request).toHaveLength(20);
+    expect(request).toHaveLength(60);
     expect(request.filter((turn) => turn.content.startsWith('aaa'))).toEqual([{ role: 'user', content: text }]);
   });
 
-  it('still sends what the reader said at the start of a ten-exchange chat', () => {
-    const messages = Array.from({ length: 19 }, (_, index) =>
+  it('still sends what the reader said at the start of a thirty-exchange chat', () => {
+    const messages = Array.from({ length: 59 }, (_, index) =>
       message(`m${index}`, index % 2 ? 'companion' : 'user', 'complete', index === 0 ? 'My sister is called Wren.' : `m${index}`),
     );
     const request = buildCompanionRequestMessages(messages, { userText: 'What should I say to her?', sanitize, maxChars: 4000 });
@@ -60,8 +60,10 @@ describe('buildCompanionRequestMessages', () => {
       sanitize,
       maxChars: COMPANION_MESSAGE_MAX_CHARS,
     });
-    expect(request).toHaveLength(20);
     expect(request.reduce((total, turn) => total + turn.content.length, 0)).toBeLessThanOrEqual(50_000);
+    // The current message and the 22 before it: the beginning is what goes.
+    expect(request).toHaveLength(23);
+    expect(request.at(-1)?.content).toBe('a'.repeat(COMPANION_MESSAGE_MAX_CHARS));
   });
 
   it('includes the part of a stopped reply the reader saw, and never an error message', () => {

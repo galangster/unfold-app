@@ -3,7 +3,7 @@
  * them without pulling the streaming chat stack (expo/fetch) into their
  * module graph.
  *
- * Backend accepts 50k chars TOTAL across up to 20 messages; history is
- * client-clipped at 2000/message, so 4000 + 19x2000 = 42k stays safely under.
+ * The backend accepts 50k characters in total; the request keeps itself under
+ * that (see companion-chat-request.ts), so this only limits one message.
  */
 export const COMPANION_MESSAGE_MAX_CHARS = 4000;

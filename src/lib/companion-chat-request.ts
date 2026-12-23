@@ -1,11 +1,13 @@
 import type { CompanionMessage } from './companion-chat-store';
 
 /**
- * Messages sent with each turn, the current one included. This is all the
- * companion knows of the chat, so anything earlier is forgotten. 20 is the most
- * the server accepts; it refuses a longer request.
+ * Messages sent with each turn, the current one included, and their total
+ * length. This is all the companion knows of the chat, so anything earlier is
+ * forgotten. The server refuses more than 60 messages or 50,000 characters;
+ * the length stops short of that so the two counts never have to agree exactly.
  */
-export const COMPANION_REQUEST_HISTORY_LIMIT = 20;
+export const COMPANION_REQUEST_HISTORY_LIMIT = 60;
+export const COMPANION_REQUEST_MAX_TOTAL_CHARS = 48_000;
 
 /**
  * A reply that was stopped or cut off with text on the screen. The reader has
@@ -50,13 +52,17 @@ export function buildCompanionRequestMessages(
     ? durableMessages.slice(0, -1)
     : durableMessages;
 
-  return [
-    ...history.slice(-(COMPANION_REQUEST_HISTORY_LIMIT - 1)).map((message) => ({
-      role: message.role === 'user' ? ('user' as const) : ('assistant' as const),
-      content: options.sanitize(message.content),
-    })),
-    { role: 'user' as const, content: options.sanitize(options.userText, options.maxChars) },
-  ];
+  const current = { role: 'user' as const, content: options.sanitize(options.userText, options.maxChars) };
+  // Newest first, so a chat that is too long loses its beginning.
+  const sent: { role: 'user' | 'assistant'; content: string }[] = [current];
+  let total = current.content.length;
+  for (let index = history.length - 1; index >= 0 && sent.length < COMPANION_REQUEST_HISTORY_LIMIT; index -= 1) {
+    const content = options.sanitize(history[index].content);
+    total += content.length;
+    if (total > COMPANION_REQUEST_MAX_TOTAL_CHARS) break;
+    sent.unshift({ role: history[index].role === 'user' ? 'user' : 'assistant', content });
+  }
+  return sent;
 }
 
 export function nearestPrecedingUserMessage(
