@@ -398,6 +398,7 @@ export default function BibleHomeScreen() {
               <Text style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found. Check the reference, or try a word or phrase.</Text>
             ) : results.map((result) => (
               <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 key={`${result.translation}-${result.bookId}-${result.chapter}-${result.verse}`}
                 onPress={() => handleSearchResultPress(result)}
                 style={[styles.searchResult, { borderBottomColor: colors.border }]}

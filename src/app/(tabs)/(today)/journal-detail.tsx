@@ -232,7 +232,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                     >
                       <JournalText
                         style={{
-                          fontFamily: FontFamily.bodyItalic,
+                          fontFamily: FontFamily.body,
                           fontSize: FontSize.sm,
                           color: colors.textMuted,
                           lineHeight: Leading[22],

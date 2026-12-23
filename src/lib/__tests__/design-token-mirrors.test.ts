@@ -39,6 +39,16 @@ describe('widget copies of the design tokens', () => {
     expect(tints.filter((value) => !allowedRgb.includes(value))).toEqual([]);
   });
 
+  it.each(WIDGETS)('%s writes in the two grays of the app', (name) => {
+    const plain = (value: string) => value.replace(/\s/g, '');
+    const inks = [DarkColors.text, LightColors.text].map(rgb);
+    const grays = [DarkColors.textMuted, LightColors.textMuted].map(plain);
+    // The mark of a day that isn't read yet is a shape, not a word.
+    const source = read(`src/widgets/ios/${name}.tsx`).replace(/glyphIdle: '[^']*'/g, '');
+    const tints = (source.match(/rgba\([^)]*\)/g) ?? []).map(plain).filter((value) => inks.some((ink) => value.startsWith(`rgba(${ink},`)));
+    expect(tints.filter((value) => !grays.includes(value))).toEqual([]);
+  });
+
   it.each([...WIDGETS, 'UnfoldVerse'])('%s only sets type in the sizes and families of the app', (name) => {
     const source = read(`src/widgets/ios/${name}.tsx`);
     const sizes = [...source.matchAll(/font\(\{ family: F\.\w+, size: ([\d.]+)/g)].map((m) => Number(m[1]));

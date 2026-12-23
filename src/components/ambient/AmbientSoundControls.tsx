@@ -456,19 +456,17 @@ function SheetTimerPanel({
         style={styles.primary}
       />
       {timerStatus === 'running' ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <Button
+          variant="ghost"
+          quiet
+          haptic={false}
+          label="Cancel timer"
           onPress={() => {
             setAmbientTimer(0);
             close();
           }}
-          accessibilityRole="button"
           style={styles.silence}
-        >
-          <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
-            Cancel timer
-          </AmbientText>
-        </TouchableOpacity>
+        />
       ) : null}
     </>
   );
@@ -701,19 +699,17 @@ export function AmbientSoundSheet({
               <SheetSoundsList choose={choose} />
               <SheetShuffleRow />
               <AmbientVolumeControl />
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <Button
+                variant="ghost"
+                quiet
+                haptic={false}
+                label="Turn sound off"
                 onPress={() => {
                   stopAmbientSound();
                   close();
                 }}
-                accessibilityRole="button"
                 style={styles.silence}
-              >
-                <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
-                  Turn sound off
-                </AmbientText>
-              </TouchableOpacity>
+              />
             </>
           )}
         </ScrollView>
@@ -796,9 +792,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing[2],
   },
   silence: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: Spacing[2],
   },
   timerOption: {

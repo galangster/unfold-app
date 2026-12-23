@@ -847,7 +847,6 @@ const dcStyles = StyleSheet.create({
   },
   crossRefItem: {
     marginBottom: Spacing['5'],
-    paddingLeft: Spacing[1],
   },
   crossRefReference: {
     ...Typography.cardMeta,

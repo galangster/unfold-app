@@ -87,20 +87,14 @@ const DashboardWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // Dark = original shipped values; light mirrors src/constants/colors.ts
-  // LightColors with ink alphas raised so all words hold 4.5:1. Unknown scheme → dark.
+  // LightColors: words are text or textMuted. Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
         bg: '#FAF7F2',
         text: '#1C1710',
-        t75: 'rgba(28,23,16,0.85)',
-        t65: 'rgba(28,23,16,0.78)',
-        t45: 'rgba(28,23,16,0.65)',
-        t40: 'rgba(28,23,16,0.62)',
-        t35: 'rgba(28,23,16,0.62)',
-        t30: 'rgba(28,23,16,0.62)',
-        t25: 'rgba(28,23,16,0.62)',
-        t15: 'rgba(28,23,16,0.18)',
+        textMuted: 'rgba(28,23,16,0.68)',
+        glyphIdle: 'rgba(28,23,16,0.18)',
         accent: '#78602B',
         accentSoft: '#78602B',
         accentFill: 'rgba(120, 96, 43,0.10)',
@@ -108,15 +102,8 @@ const DashboardWidget = (
     : {
         bg: '#0A0A0A',
         text: '#F5F0EB',
-        // Floors raised 2026-09-09: nothing at ≤11pt sits below 0.5 ink.
-        t75: 'rgba(245,240,235,0.8)',
-        t65: 'rgba(245,240,235,0.7)',
-        t45: 'rgba(245,240,235,0.6)',
-        t40: 'rgba(245,240,235,0.55)',
-        t35: 'rgba(245,240,235,0.5)',
-        t30: 'rgba(245,240,235,0.5)',
-        t25: 'rgba(245,240,235,0.5)',
-        t15: 'rgba(245,240,235,0.2)',
+        textMuted: 'rgba(245,240,235,0.6)',
+        glyphIdle: 'rgba(245,240,235,0.2)',
         accent: '#C8A55C',
         accentSoft: 'rgba(200,165,92,0.7)',
         accentFill: 'rgba(200,165,92,0.1)',
@@ -143,7 +130,7 @@ const DashboardWidget = (
           <Text
             modifiers={[
               font({ family: F.ui, size: 11 }),
-              foregroundStyle(c.t40),
+              foregroundStyle(c.textMuted),
             ]}
           >
             {seriesTitle}
@@ -163,7 +150,7 @@ const DashboardWidget = (
             <Text
               modifiers={[
                 font({ family: F.ui, size: 11 }),
-                foregroundStyle(c.t40),
+                foregroundStyle(c.textMuted),
                 padding({ top: 2 }),
               ]}
             >
@@ -212,7 +199,7 @@ const DashboardWidget = (
           <Text
             modifiers={[
               font({ family: F.serif, size: 14 }),
-              foregroundStyle(c.t75),
+              foregroundStyle(c.text),
               lineLimit(5),
               truncationMode('tail'),
               lineSpacing(3),
@@ -243,7 +230,7 @@ const DashboardWidget = (
           <Text
             modifiers={[
               font({ family: F.serif, size: 14 }),
-              foregroundStyle(c.t65),
+              foregroundStyle(c.textMuted),
               lineLimit(3),
               truncationMode('tail'),
               lineSpacing(3),
@@ -267,8 +254,8 @@ const DashboardWidget = (
           const read = weekBits[i];
           const isToday = i === todayIndex;
           const glyph = read ? 'checkmark.circle.fill' : isToday ? 'circle.dotted' : 'circle';
-          const glyphColor = read ? c.accent : isToday ? c.accentSoft : c.t15;
-          const labelColor = read ? c.accentSoft : isToday ? c.text : c.t25;
+          const glyphColor = read ? c.accent : isToday ? c.accentSoft : c.glyphIdle;
+          const labelColor = read ? c.accentSoft : isToday ? c.text : c.textMuted;
           return (
             <VStack key={dayLabel + i} modifiers={[frame({ maxWidth: Infinity })]}>
               <Image systemName={glyph} size={14} color={glyphColor} />
@@ -294,12 +281,12 @@ const DashboardWidget = (
           <Image
             systemName="clock"
             size={11}
-            color={c.t35}
+            color={c.textMuted}
           />
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 11 }),
-              foregroundStyle(c.t35),
+              foregroundStyle(c.textMuted),
               padding({ leading: 2 }),
             ]}
           >
@@ -314,7 +301,7 @@ const DashboardWidget = (
             <Text
               modifiers={[
                 font({ family: F.ui, size: 11 }),
-                foregroundStyle(c.t30),
+                foregroundStyle(c.textMuted),
               ]}
             >
               Next:{' '}
@@ -322,7 +309,7 @@ const DashboardWidget = (
             <Text
               modifiers={[
                 font({ family: F.uiMedium, size: 11 }),
-                foregroundStyle(c.t45),
+                foregroundStyle(c.textMuted),
                 lineLimit(1),
                 truncationMode('tail'),
               ]}

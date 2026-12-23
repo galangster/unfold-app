@@ -34,7 +34,7 @@ function Probe() {
 }
 
 describe('useReadingFont', () => {
-  it('returns the selected upright reading face for body and bodyItalic', () => {
+  it('returns the selected upright reading face and offers no italic one', () => {
     let tree: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(React.createElement(Probe));
@@ -45,9 +45,8 @@ describe('useReadingFont', () => {
     );
 
     expect(readingFont.body).toBe('EBGaramond_400Regular');
-    expect(readingFont.bodyItalic).toBe('EBGaramond_400Regular');
-    expect(readingFont.bodyItalic).not.toMatch(/Italic/i);
-    expect(readingFont.displayItalic).toBe(FontFamily.display);
+    expect(readingFont.display).toBe(FontFamily.display);
+    expect(Object.values(readingFont).join(' ')).not.toMatch(/Italic/i);
 
     act(() => tree!.unmount());
   });

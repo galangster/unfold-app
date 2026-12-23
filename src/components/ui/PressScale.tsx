@@ -15,10 +15,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Duration, Ease, PRESS_SCALE } from '@/constants/animations';
+import { PressOpacity } from '@/constants/spacing';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
-export function PressScale({ onPressIn, onPressOut, style, ...rest }: TouchableOpacityProps & { ref?: Ref<View> }) {
+export function PressScale({ activeOpacity = PressOpacity.default, onPressIn, onPressOut, style, ...rest }: TouchableOpacityProps & { ref?: Ref<View> }) {
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
 
@@ -27,6 +28,7 @@ export function PressScale({ onPressIn, onPressOut, style, ...rest }: TouchableO
   return (
     <AnimatedTouchable
       {...rest}
+      activeOpacity={activeOpacity}
       onPressIn={(event) => {
         if (!reducedMotion) {
           scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });

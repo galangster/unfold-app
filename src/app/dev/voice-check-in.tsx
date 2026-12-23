@@ -12,7 +12,7 @@ import { alpha } from '@/components/ui';
 import { DarkColors, LightColors } from '@/constants/colors';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { seedVoiceCheckInDraftFromUrl } from '@/lib/voice-check-ins';
@@ -84,6 +84,7 @@ export default function VoiceCheckInPrototypeScreen() {
 
           <View style={styles.controlGroup}>
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/(tabs)/(today)', params: { voiceCheckInPrototype: '1', voiceCheckInDemo: '1' } })}
               style={styles.routeClose}
@@ -115,6 +116,7 @@ export default function VoiceCheckInPrototypeScreen() {
               <Text style={[styles.controlLabel, { color: colors.textMuted }]}>REAL QA TRANSPORT</Text>
               <Text style={[styles.todayBody, { color: colors.textMuted }]}>Loads a synthetic local recording into the persisted draft flow. Send uses the configured backend.</Text>
               <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 accessibilityRole="button"
                 accessibilityLabel="Load synthetic recording fixture"
                 disabled={!fixtureUrl || fixtureStatus === 'Loading fixture…'}

@@ -967,6 +967,7 @@ function ReflectionQuestionCard({
             >
               {saveState === 'error' ? (
                 <TouchableOpacity
+                  activeOpacity={PressOpacity.default}
                   onPress={() => onRetrySave(index)}
                   accessibilityRole="button"
                   accessibilityLabel="Save failed. Tap to retry."

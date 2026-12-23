@@ -64,29 +64,20 @@ const TodayWidget = (
   const deepLink = 'unfold://(tabs)/(today)';
 
   // Dark = original shipped values; light mirrors src/constants/colors.ts
-  // LightColors with ink alphas raised so all words hold 4.5:1. Unknown scheme → dark.
+  // LightColors: words are text or textMuted. Unknown scheme → dark.
   const isLight = environment.colorScheme === 'light';
   const c = isLight
     ? {
         bg: '#FAF7F2',
         text: '#1C1710',
-        t55: 'rgba(28,23,16,0.68)',
-        t45: 'rgba(28,23,16,0.65)',
-        t40: 'rgba(28,23,16,0.62)',
-        t35: 'rgba(28,23,16,0.62)',
-        t30: 'rgba(28,23,16,0.62)',
+        textMuted: 'rgba(28,23,16,0.68)',
         accent: '#78602B',
         accentSoft: '#78602B',
       }
     : {
         bg: '#0A0A0A',
         text: '#F5F0EB',
-        // Floors raised 2026-09-09: nothing at ≤11pt sits below 0.5 ink.
-        t55: 'rgba(245,240,235,0.65)',
-        t45: 'rgba(245,240,235,0.6)',
-        t40: 'rgba(245,240,235,0.55)',
-        t35: 'rgba(245,240,235,0.5)',
-        t30: 'rgba(245,240,235,0.5)',
+        textMuted: 'rgba(245,240,235,0.6)',
         accent: '#C8A55C',
         accentSoft: 'rgba(200,165,92,0.8)',
       };
@@ -131,7 +122,7 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ family: F.uiMedium, size: 11 }),
-            foregroundStyle(hasRead ? c.accentSoft : c.t45),
+            foregroundStyle(hasRead ? c.accentSoft : c.textMuted),
           ]}
         >
           {hasRead ? 'day streak' : 'not read yet'}
@@ -143,7 +134,7 @@ const TodayWidget = (
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 11 }),
-              foregroundStyle(c.t30),
+              foregroundStyle(c.textMuted),
             ]}
           >
             {day}/{total}
@@ -168,7 +159,7 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle(c.t55),
+            foregroundStyle(c.textMuted),
           ]}
         >
           {seriesTitle}
@@ -190,7 +181,7 @@ const TodayWidget = (
           <Text
             modifiers={[
               font({ family: F.serif, size: 11 }),
-              foregroundStyle(c.t55),
+              foregroundStyle(c.textMuted),
               padding({ top: 2 }),
             ]}
           >
@@ -204,7 +195,7 @@ const TodayWidget = (
           <Text
             modifiers={[
               font({ family: F.ui, size: 11 }),
-              foregroundStyle(c.t40),
+              foregroundStyle(c.textMuted),
               lineLimit(2),
               truncationMode('tail'),
               lineSpacing(2),
@@ -218,12 +209,12 @@ const TodayWidget = (
           <Image
             systemName="clock"
             size={10}
-            color={c.t35}
+            color={c.textMuted}
           />
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 11 }),
-              foregroundStyle(c.t35),
+              foregroundStyle(c.textMuted),
               padding({ leading: 2 }),
             ]}
           >

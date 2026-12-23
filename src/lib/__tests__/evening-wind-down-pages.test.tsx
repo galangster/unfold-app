@@ -86,6 +86,7 @@ const mockStoreState: {
   markEveningWindDownCompleted: jest.fn(),
   beginRitualSession: jest.fn(),
 };
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'Body' }) }));
 jest.mock('@/lib/store', () => {
   const useUnfoldStore = (selector: (s: typeof mockStoreState) => unknown) => selector(mockStoreState);
   useUnfoldStore.getState = () => mockStoreState;

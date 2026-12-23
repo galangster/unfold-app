@@ -260,7 +260,7 @@ const verseNoteStyles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   verseText: {
-    fontFamily: FontFamily.bodyItalic,
+    fontFamily: FontFamily.body,
     fontSize: FontSize.xs,
     lineHeight: Leading[18],
   },

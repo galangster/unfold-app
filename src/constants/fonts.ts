@@ -69,15 +69,13 @@ export const SourceSerifFontFamily = {
 } as const;
 
 export const FontFamily = {
-  // Primary serif (PP Editorial New Light) for display/headings. Nick prefers no
-  // serif italics, so displayItalic intentionally aliases the regular face.
+  // Primary serif (PP Editorial New Light) for display/headings. No serif
+  // italics, on purpose.
   display: 'PPEditorialNew-Light',
-  displayItalic: 'PPEditorialNew-Light',
 
   // Secondary sans (Inter) for body + UI. App-owned presentation stays upright;
   // user journal marks and CSS still use true italic independently.
   body: InterFontFamily.regular,
-  bodyItalic: InterFontFamily.regular,
   bodyMedium: InterFontFamily.medium,
   bodyBold: InterFontFamily.bold,
 

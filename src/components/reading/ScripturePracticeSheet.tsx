@@ -18,7 +18,7 @@ import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
@@ -337,6 +337,7 @@ export function ScripturePracticeSheet({
           ]}
         >
           <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             onPress={() => onOpenBible(reference)}
             disabled={!canOpenAssignedBible}
             accessibilityRole="link"
@@ -414,6 +415,7 @@ export function ScripturePracticeSheet({
                 </View>
               ) : null}
               <TouchableOpacity
+                activeOpacity={PressOpacity.default}
                 onPress={openPicker}
                 accessibilityRole="button"
                 accessibilityLabel="Preview another method. Does not change the assigned day method."
@@ -431,6 +433,7 @@ export function ScripturePracticeSheet({
                 const selected = item.id === methodId;
                 return (
                   <TouchableOpacity
+                    activeOpacity={PressOpacity.default}
                     key={item.id}
                     onPress={() => { onChangeMethod(item.id); setPickerOpen(false); }}
                     accessibilityRole="button"
@@ -464,17 +467,15 @@ export function ScripturePracticeSheet({
             },
           ]}
         >
-          <TouchableOpacity
-            onPress={skip}
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            quiet
+            haptic={false}
+            label="Skip"
             accessibilityLabel={onIntro ? 'Skip practice and return to the reading' : 'Skip this step'}
+            onPress={skip}
             testID="scripture-practice-skip"
-            style={styles.footerGhost}
-          >
-            <Text style={[styles.footerGhostLabel, { color: colors.textMuted }]}>
-              Skip
-            </Text>
-          </TouchableOpacity>
+          />
           <Button
             size="lg"
             shape="pill"
@@ -547,6 +548,7 @@ function IntroBody({
       />
       {onReadChapter && chapterReference ? (
         <TouchableOpacity
+          activeOpacity={PressOpacity.default}
           onPress={onReadChapter}
           accessibilityRole="button"
           accessibilityLabel={`Read the surrounding chapter, ${chapterReference}`}
@@ -634,6 +636,7 @@ function StepBody({
           />
           {primaryState === 'ready' ? (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               onPress={onTogglePassage}
               accessibilityRole="button"
               accessibilityLabel={passageHidden ? 'Show words' : 'Hide words'}
@@ -711,6 +714,7 @@ function StepBody({
             </Text>
           ) : crossReferences.map((item) => (
             <TouchableOpacity
+              activeOpacity={PressOpacity.default}
               key={item.reference}
               onPress={() => onOpenBible(item.reference)}
               accessibilityRole="link"
@@ -999,16 +1003,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['5'],
     paddingTop: Spacing['3'],
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerGhost: {
-    minHeight: 44,
-    minWidth: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing['3'],
-  },
-  footerGhostLabel: {
-    ...Typography.uiLg,
   },
   footerPrimary: { flex: 1 },
 });

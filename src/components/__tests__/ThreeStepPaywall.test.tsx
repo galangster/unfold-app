@@ -134,6 +134,7 @@ jest.mock('@/components/ExclusiveOfferSheet', () => ({
     return null;
   },
 }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }) }));
 jest.mock('@/components/icons', () => ({ CheckIcon: () => null }));
 
 // @/components/ui re-exports Button -> theme -> expo-system-ui (untransformed
@@ -616,7 +617,7 @@ describe('ThreeStepPaywall decide-later exit', () => {
     const tree = await render(baseProps({ offeringsReady: false }));
     await pressPrimaryCTA(tree);
 
-    expect(findByLabel(tree, 'Tap to retry loading plans')).toHaveLength(1);
+    expect(findByLabel(tree, 'Try loading the plans again')).toHaveLength(1);
     expect(findByLabel(tree, DECIDE_LATER_LABEL)).toHaveLength(1);
   });
 
@@ -625,11 +626,9 @@ describe('ThreeStepPaywall decide-later exit', () => {
     await pressPrimaryCTA(tree);
 
     const control = findByLabel(tree, DECIDE_LATER_LABEL)[0];
-    const flat = [control.props.style].flat(Infinity).filter(Boolean);
-    for (const entry of flat) {
-      expect(entry).not.toHaveProperty('backgroundColor');
-      expect(entry).not.toHaveProperty('borderWidth');
-    }
+    const style = Object.assign({}, ...[control.props.style].flat(Infinity).filter(Boolean));
+    expect(style.backgroundColor ?? 'transparent').toBe('transparent');
+    expect(style.borderWidth ?? 0).toBe(0);
 
     const usesMutedInk = control
       .findAllByType(require('react-native').Text)
@@ -637,7 +636,7 @@ describe('ThreeStepPaywall decide-later exit', () => {
         [node.props.style]
           .flat(Infinity)
           .filter(Boolean)
-          .some((entry: any) => entry.color === colors.textMuted),
+          .some((entry: any) => entry.color === require('@/constants/colors').DarkColors.textMuted),
       );
     expect(usesMutedInk).toBe(true);
   });

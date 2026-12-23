@@ -291,7 +291,8 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
-- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`.
+- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
+- A `TouchableOpacity` always says its `activeOpacity`; `PressScale` already has the default. The library's own press fades to 0.2.
 
 ## Not defined
 

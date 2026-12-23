@@ -1293,20 +1293,15 @@ export default function PaywallScreen() {
             {/* This loads the prices again. After a failed purchase or restore the
                 prices are there, and the button for that action is the way to retry. */}
             {offeringsReady ? null : (
-            <TouchableOpacity
-              accessibilityRole="button"
-              activeOpacity={PressOpacity.default}
+            <Button
+              variant="ghost"
+              haptic={false}
+              label="Try again"
               onPress={() => {
                 setSubscribeError('');
                 refetchOfferings();
               }}
-              hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-              style={{ paddingVertical: Spacing[1], paddingHorizontal: Spacing[3] }}
-            >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.accent }}>
-                Tap to retry
-              </Text>
-            </TouchableOpacity>
+            />
             )}
           </View>
         ) : null}

@@ -58,7 +58,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))} style={{ flex: 1, minWidth: 0 }}>
         <Text
           style={{
-            fontFamily: FontFamily.bodyItalic,
+            fontFamily: FontFamily.body,
             fontSize: FontSize.subhead,
             color: colors.textMuted,
             marginBottom: Spacing['1.5'],
