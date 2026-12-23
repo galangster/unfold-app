@@ -156,3 +156,34 @@ describe('preprocessMarkdown — list handling', () => {
     expect(out).toBe('__HEADER__Title__HEADER__\n\nBody text.');
   });
 });
+
+describe('preprocessMarkdown — quotes and headings', () => {
+  it('keeps a quote and its reference together, without a stray >', () => {
+    expect(preprocessMarkdown('> You are the God who sees me.\n> — Genesis 16:13')).toBe(
+      '> You are the God who sees me.\n— Genesis 16:13',
+    );
+    expect(preprocessMarkdown('> First.\n>\n> Second.')).toBe('> First.\nSecond.');
+  });
+
+  it('ends the quote where the words around it begin', () => {
+    expect(preprocessMarkdown('He says:\n> Be still.\nThat is all.')).toBe('He says:\n\n> Be still.\n\nThat is all.');
+  });
+
+  it('keeps a sentence that opens in bold as one sentence', () => {
+    expect(preprocessMarkdown('**Trust** is a slow word.')).toBe('**Trust** is a slow word.');
+    expect(preprocessMarkdown('**When you are angry:** read it aloud.')).toBe(
+      '__HEADER__When you are angry:__HEADER__\n\nread it aloud.',
+    );
+  });
+
+  it('reads the less common marks too', () => {
+    expect(preprocessMarkdown('_One_ and __two__ and ***three***')).toBe('*One* and **two** and **three**');
+    expect(preprocessMarkdown('Say `Abba`, see [this](https://example.com/a).')).toBe('Say Abba, see this.');
+    expect(preprocessMarkdown('1) One\n2) Two\n\n* * *\n\nAfter')).toBe('1. One\n2. Two\n\nAfter');
+  });
+
+  it('leaves blanks to fill in and names with underscores alone', () => {
+    const text = 'Lord, help me with ____ and ____. See snake_case_name.';
+    expect(preprocessMarkdown(text)).toBe(text);
+  });
+});

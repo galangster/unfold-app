@@ -148,3 +148,17 @@ describe('RichMessageText list items', () => {
     expect(visibleText(tree.toJSON())).not.toContain('*');
   });
 });
+
+describe('RichMessageText headings and quotes', () => {
+  it('opens a passage named in a heading, with no brackets around it', () => {
+    const tree = render('## Read [Psalm 13] first');
+    const pill = tree.root.findAllByType(Text).find((node: any) => node.props.accessibilityRole === 'button');
+    expect(pill.props.accessibilityLabel).toBe('Open Psalm 13');
+    expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe('Read Psalm 13 first');
+  });
+
+  it('shows a quoted verse without its marks', () => {
+    const tree = render('> You are the God who sees me.\n> — [Genesis 16:13]');
+    expect(visibleText(tree.toJSON())).not.toMatch(/[>[\]]/);
+  });
+});

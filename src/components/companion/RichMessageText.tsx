@@ -50,6 +50,11 @@ const BULLET = '\u2022';
 const LIST_LINE = /^(\u2022|\d+\.) ([\s\S]*)$/;
 
 const styles = StyleSheet.create({
+  header: {
+    fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
+  },
   listItem: { flexDirection: 'row' },
   listItemGap: { marginTop: Spacing['2'] },
   listMarker: {
@@ -64,15 +69,33 @@ const styles = StyleSheet.create({
 
 // ── Pre-process full text: strip markdown line-level syntax ──────────────
 
+/** Less common markdown, rewritten as the bold and italic the parser reads. */
+function normalizeInlineMarks(line: string): string {
+  return line
+    .replace(/\[([^\]]+)\]\(https?:[^)\s]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '**$1**')
+    // Words must touch the marks, so a blank to fill in ("____") stays as it is.
+    .replace(/(^|\W)__([^\s_](?:[^_]*[^\s_])?)__(?!\w)/g, '$1**$2**')
+    .replace(/(^|\W)_([^\s_](?:[^_]*[^\s_])?)_(?!\w)/g, '$1*$2*');
+}
+
 export function preprocessMarkdown(text: string): string {
   // Process line by line, building paragraphs. Headers and blank lines create paragraph breaks.
   const lines = text.split('\n');
   const paragraphs: string[] = [];
   let currentLines: string[] = [];
+  let quoteLines: string[] = [];
 
   const isListLine = (line: string) => /^(• |\d+\. )/.test(line);
 
   const flushCurrent = () => {
+    if (quoteLines.length > 0) {
+      // Each line keeps its place: verse is set in lines, and the reference
+      // often stands on its own under the words.
+      paragraphs.push(`> ${quoteLines.join('\n')}`);
+      quoteLines = [];
+    }
     if (currentLines.length > 0) {
       // Prose lines reflow into one line; list items keep their own line so
       // consecutive bullets don't collapse into a single run-on sentence.
@@ -85,13 +108,22 @@ export function preprocessMarkdown(text: string): string {
   };
 
   for (const line of lines) {
-    const trimmed = line.trim();
+    const trimmed = normalizeInlineMarks(line.trim());
 
     // Blank line = paragraph break
     if (!trimmed) {
       flushCurrent();
       continue;
     }
+
+    // Quotes: consecutive > lines are one quote, and anything else ends it.
+    if (trimmed.startsWith('>')) {
+      if (quoteLines.length === 0) flushCurrent();
+      const quoted = trimmed.replace(/^(>\s*)+/, '');
+      if (quoted) quoteLines.push(quoted);
+      continue;
+    }
+    if (quoteLines.length > 0) flushCurrent();
 
     // Markdown headers (# Header) become their own paragraph block
     if (/^#{1,6}\s+/.test(trimmed)) {
@@ -109,17 +141,18 @@ export function preprocessMarkdown(text: string): string {
       continue;
     }
 
-    // Lines starting with bold (**Header:** body text) — split into header + body
-    const boldStartMatch = trimmed.match(/^\*\*([^*]+)\*\*\s*(.+)/);
-    if (boldStartMatch) {
+    // A bold label (**Header:** body text) splits into header + body. Without
+    // the colon the bold is part of the sentence, so it stays in it.
+    const boldLabelMatch = trimmed.match(/^\*\*([^*]+:)\*\*\s*(.+)/) ?? trimmed.match(/^\*\*([^*]+)\*\*:\s*(.+)/);
+    if (boldLabelMatch) {
       flushCurrent();
-      paragraphs.push(`__HEADER__${boldStartMatch[1]}__HEADER__`);
-      currentLines.push(boldStartMatch[2]);
+      paragraphs.push(`__HEADER__${boldLabelMatch[1]}__HEADER__`);
+      currentLines.push(boldLabelMatch[2]);
       continue;
     }
 
-    // Horizontal rules
-    if (/^[-*_]{3,}\s*$/.test(trimmed)) {
+    // Horizontal rules, spaced ones ("* * *") included
+    if (/^(?:[-*_]\s*){3,}$/.test(trimmed)) {
       flushCurrent();
       continue;
     }
@@ -131,7 +164,7 @@ export function preprocessMarkdown(text: string): string {
     }
 
     // Numbered lists: 1. item -- preserve the ordinal marker instead of flattening to a bullet
-    const numberedMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+    const numberedMatch = trimmed.match(/^(\d+)[.)]\s+(.*)$/);
     if (numberedMatch) {
       currentLines.push(`${numberedMatch[1]}. ${numberedMatch[2]}`);
       continue;
@@ -284,10 +317,12 @@ function InlineText({
   text,
   onVersePress,
   isBlockquote,
+  isHeader,
 }: {
   text: string;
   onVersePress: (ref: string) => void;
   isBlockquote?: boolean;
+  isHeader?: boolean;
 }) {
   const { colors } = useTheme();
   const [flashKey, setFlashKey] = useState<string | null>(null);
@@ -318,6 +353,7 @@ function InlineText({
             onVersePress={handleVersePress}
             flashKey={flashKey}
             isBlockquote={isBlockquote}
+            isHeader={isHeader}
             colors={colors}
           />
         );
@@ -348,6 +384,7 @@ function MessageLine({
   onVersePress,
   flashKey,
   isBlockquote,
+  isHeader,
   colors,
 }: {
   text: string;
@@ -355,6 +392,7 @@ function MessageLine({
   onVersePress: (key: string, reference: string) => void;
   flashKey: string | null;
   isBlockquote?: boolean;
+  isHeader?: boolean;
   colors: { text: string; textMuted: string; accent: string };
 }) {
   const segments = useMemo(() => parseSegments(text), [text]);
@@ -366,6 +404,7 @@ function MessageLine({
         fontFamily: isBlockquote ? FontFamily.bodyMedium : FontFamily.body,
         color: colors.text,
         fontStyle: 'normal',
+        ...(isHeader && styles.header),
       }}
     >
       {segments.map((seg, i) => {
@@ -472,14 +511,7 @@ export const RichMessageText = memo(function RichMessageText({ text, onVersePres
         if (block.type === 'header') {
           return (
             <View key={i} style={{ marginTop: i > 0 ? Spacing['5'] : 0, marginBottom: Spacing['2'] }}>
-              <Text style={{
-                fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
-                fontSize: FontSize.lg,
-                lineHeight: Leading[24],
-                color: colors.text,
-              }}>
-                {block.content}
-              </Text>
+              <InlineText text={block.content} onVersePress={onVersePress} isHeader />
             </View>
           );
         }
