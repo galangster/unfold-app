@@ -494,3 +494,54 @@ describe('CheckInSheet answer that was not saved', () => {
     expect(source).not.toMatch(/console\./);
   });
 });
+
+describe('CheckInSheet crisis help', () => {
+  const HELP = 'Call or text 988';
+  let tree: renderer.ReactTestRenderer;
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+
+  const write = (words: string) => act(async () => {
+    tree.root.findByType(TextInput).props.onChangeText(words);
+  });
+
+  it('shows help for a typed answer, through the note and after saving', async () => {
+    tree = await open({ onComplete: jest.fn(() => true) });
+    await press(tree, 'Struggling');
+    await press(tree, 'Type my own answer');
+    expect(shownText(tree)).not.toContain(HELP);
+    await write('I want to die');
+    expect(shownText(tree)).toContain(HELP);
+
+    await press(tree, 'Submit answer');
+    expect(shownText(tree)).toContain(HELP);
+
+    await press(tree, 'Skip this step');
+    expect(shownText(tree)).toContain(HELP);
+    expect(shownText(tree)).not.toContain('Tap anywhere to continue');
+  });
+
+  it('shows help for a note, and hides it when the words are gone', async () => {
+    tree = await open();
+    await press(tree, 'Struggling');
+    await press(tree, 'Work stress');
+    await write('I feel suicidal');
+    expect(shownText(tree)).toContain(HELP);
+    await write('Work is heavy this week');
+    expect(shownText(tree)).not.toContain(HELP);
+  });
+
+  it('keeps help on screen when the check-in could not be saved', async () => {
+    tree = await open({ onComplete: jest.fn(() => false) });
+    await press(tree, 'Struggling');
+    await press(tree, 'Work stress');
+    await write('I feel suicidal');
+    await press(tree, 'Submit note');
+    expect(shownText(tree)).toContain('Check-in not saved');
+    expect(shownText(tree)).toContain(HELP);
+  });
+});

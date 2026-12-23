@@ -59,6 +59,8 @@ import {
 import { copyVariationFor } from '@/lib/copy-variation';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
+import { crisisMentions, namesCrisis } from '@/lib/crisis-words';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 
 // iOS may update glyph sizes before invalidating native text measurements.
@@ -411,17 +413,21 @@ function QuestionStep({
           </CheckInText>
         </TouchableOpacity>
       )}
+      <CrisisHelp words={typedAnswer} />
     </Animated.View>
   );
 }
 
 /** Step 3 -- Freeform note */
 function NoteStep({
+  typedAnswer,
   onSubmit,
   onSkip,
   colors,
   isDark,
 }: {
+  /** What the reader typed on the question step, so its help stays in view. */
+  typedAnswer?: string;
   onSubmit: (text: string) => void;
   onSkip: () => void;
   colors: ReturnType<typeof useTheme>['colors'];
@@ -540,6 +546,7 @@ function NoteStep({
           </CheckInText>
         </TouchableOpacity>
       </View>
+      <CrisisHelp words={[typedAnswer, noteText]} />
     </Animated.View>
   );
 }
@@ -758,6 +765,7 @@ function NotSavedPanel({
               </CheckInText>
             </View>
           )}
+          <CrisisHelp words={words} />
         </Animated.View>
       </ScrollView>
 
@@ -825,6 +833,8 @@ export function CheckInSheet({
   // A typed answer is the reader's own words. A tapped suggestion is not.
   const [answer, setAnswer] = useState<{ text: string; typed: boolean } | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
+  /** The reader's saved words, kept only to decide whether help shows. */
+  const [savedWords, setSavedWords] = useState('');
   // Set when the caller could not save the answer, with the words the reader
   // wrote: a typed answer and the note. `copied` is true after a copy of them
   // that succeeded.
@@ -867,6 +877,7 @@ export function CheckInSheet({
     } else {
       setAnswer(null);
       setNotSaved(null);
+      setSavedWords('');
     }
   }, [clearAdvanceTimer, visible]);
 
@@ -898,12 +909,14 @@ export function CheckInSheet({
     (data: { mood: MoodValue; moodLabel: string; chipAnswer?: string; freeText?: string }) => {
       // An answer that was not saved is no success: no haptic, no celebration.
       // The sheet says why and keeps the words the reader wrote.
+      const words = [answer?.typed ? answer.text : undefined, data.freeText].filter(Boolean).join('\n\n');
       if (onComplete(data) === false) {
         Keyboard.dismiss();
-        setNotSaved({ words: [answer?.typed ? answer.text : undefined, data.freeText].filter(Boolean).join('\n\n'), copied: false });
+        setNotSaved({ words, copied: false });
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSavedWords(words);
       setShowCelebration(true);
     },
     [answer, onComplete]
@@ -1047,7 +1060,10 @@ export function CheckInSheet({
             ) : (
               <ScrollView key={showCelebration ? 'celebration' : currentStep} style={{ flex: 1 }} contentContainerStyle={[styles.stepContainer, { paddingBottom: 24 + insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
                 {showCelebration ? (
-                  <CheckInCelebration colors={colors} onDismiss={handleClose} />
+                  // Help stays on screen after saving, in place of the celebration.
+                  namesCrisis(crisisMentions(savedWords))
+                    ? <CrisisHelp words={savedWords} />
+                    : <CheckInCelebration colors={colors} onDismiss={handleClose} />
                 ) : (
                   <>
                     {currentStep === 0 && (
@@ -1068,6 +1084,7 @@ export function CheckInSheet({
                     )}
                     {currentStep === 2 && (
                       <NoteStep
+                        typedAnswer={answer?.typed ? answer.text : undefined}
                         onSubmit={handleNoteSubmit}
                         onSkip={handleNoteSkip}
                         colors={colors}

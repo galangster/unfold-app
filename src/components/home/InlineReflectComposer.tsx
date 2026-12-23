@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 
 import { FontFamily, FontSize } from '@/constants/fonts';
@@ -144,6 +145,7 @@ export function InlineReflectComposer({
           ]}
         />
       </GlassSurface>
+      <CrisisHelp words={text} />
       <View style={styles.linksRow}>
         <TouchableOpacity
           activeOpacity={0.7}

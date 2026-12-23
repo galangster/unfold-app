@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
@@ -863,6 +864,7 @@ export function OnboardingVoiceAnswerSheet({
             This answer is over the {maxLength}-character limit. Shorten it to use it.
           </Text>
         ) : null}
+        <CrisisHelp words={draft} />
       </View>
       <View style={[styles.reviewActions, fontScale > 1.3 && styles.stackedActions]}>
         <TouchableOpacity

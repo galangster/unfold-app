@@ -157,7 +157,8 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chainable(),
     FadeOut: chainable(),
     FadeOutDown: chainable(),
-    Easing: { bezier: jest.fn(() => 'bezier') },
+    Easing: { bezier: jest.fn(() => 'bezier'), in: () => 'in', out: () => 'out', inOut: () => 'inOut', cubic: 'cubic' },
+    useReducedMotion: () => false,
   };
 });
 
@@ -409,6 +410,17 @@ describe('OnboardingVoiceAnswerSheet', () => {
     });
 
     expect(onAccept).toHaveBeenCalledWith('I am a dad. I want quieter mornings.');
+  });
+
+  it('shows crisis help when the reviewed words name self-harm', async () => {
+    const tree = await renderSheet({
+      demoMode: true,
+      initialDemoPhase: 'transcript',
+      demoTranscript: 'I feel suicidal.',
+    });
+
+    expect(flattenText(tree.root)).toContain('Call or text 988');
+    expect(findByLabel(tree.root, 'Use this answer')?.props?.disabled).toBe(false);
   });
 
   it('preserves existing typed text until explicit acceptance', async () => {
