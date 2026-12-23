@@ -118,6 +118,12 @@ export default function StayScreen() {
     else dismissOr(router, '/(tabs)/(today)');
   };
 
+  // Says what this is, for someone who comes back to a device left standing.
+  const kind = day ? (
+    <Text testID="stay-kind" style={[styles.kind, !panes && day.title ? styles.kindAboveTitle : null, { color: colors.text }]}>
+      {`${focus === 'prayer' ? 'Prayer' : 'Passage'} for Day ${dayNumber}`}
+    </Text>
+  ) : null;
   const label = day?.title ? (
     <Text accessibilityRole="header" numberOfLines={2} style={[styles.label, { color: colors.textMuted }]}>
       {day.title}
@@ -169,6 +175,7 @@ export default function StayScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={adaptiveFrameStyle(ADAPTIVE_READABLE_MEASURE)}>
+        {kind}
         {panes ? null : label}
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
           {readerText(focus, true)}
@@ -242,6 +249,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['10'],
   },
+  kind: { ...Typography.cardMeta, marginBottom: Spacing['6'] },
+  kindAboveTitle: { marginBottom: Spacing['1'] },
   label: {
     ...Typography.cardMeta,
     marginBottom: Spacing['6'],
