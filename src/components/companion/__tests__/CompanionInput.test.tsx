@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextInput } from 'react-native';
+import { Linking, Text, TextInput } from 'react-native';
 import { COMPANION_INPUT_PLACEHOLDERS, companionInputPlaceholder } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
 
@@ -17,11 +17,16 @@ jest.mock('phosphor-react-native', () => ({
   MicrophoneIcon: () => null,
 }));
 
-let mockVoiceProps: { onChangeText: (text: string) => void } | null = null;
+type MockVoiceProps = {
+  onChangeText: (text: string) => void;
+  onEnded: (outcome: 'empty' | 'failed') => void;
+  onPermissionDenied: () => void;
+};
+let mockVoiceProps: MockVoiceProps | null = null;
 jest.mock('@/components/VoiceInputBar', () => {
   const { createElement } = jest.requireActual('react');
   return {
-    VoiceInputBar: (props: { onChangeText: (text: string) => void }) => {
+    VoiceInputBar: (props: MockVoiceProps) => {
       mockVoiceProps = props;
       return createElement('VoiceInputBar');
     },
@@ -305,5 +310,47 @@ describe('CompanionInput placeholder', () => {
     const { placeholder } = tree.root.findByType(TextInput).props;
     expect(COMPANION_INPUT_PLACEHOLDERS).toContain(placeholder);
     expect(placeholder).toBe(companionInputPlaceholder(copyVariationFor(new Date())));
+  });
+});
+
+describe('CompanionInput after a recording that added nothing', () => {
+  const startRecording = (tree: any) => act(() => {
+    tree.root.findByProps({ accessibilityLabel: 'Voice input' }).props.onPress();
+  });
+  const alerts = (tree: any) => tree.root
+    .findAll((node: any) => node.type === Text && node.props.accessibilityRole === 'alert')
+    .map((node: any) => node.props.children);
+
+  it.each([
+    ['empty', 'I didn’t hear anything. Tap the mic to try again.'],
+    ['failed', 'Voice input stopped. Tap the mic to try again, or type instead.'],
+  ] as const)('says why it was %s and lets the mic record again', (outcome, line) => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onEnded(outcome));
+    expect(tree.root.findAllByType('VoiceInputBar')).toHaveLength(0);
+    expect(alerts(tree)).toEqual([line]);
+
+    startRecording(tree);
+    expect(tree.root.findAllByType('VoiceInputBar')).toHaveLength(1);
+    expect(alerts(tree)).toEqual([]);
+  });
+
+  it('clears the line once the reader types', () => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onEnded('empty'));
+    enterText(tree, 'I will type it');
+    expect(alerts(tree)).toEqual([]);
+  });
+
+  it('offers Settings when microphone access is off', () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined as never);
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => mockVoiceProps!.onPermissionDenied());
+    act(() => tree.root.findByProps({ label: 'Open Settings' }).props.onPress());
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
   });
 });

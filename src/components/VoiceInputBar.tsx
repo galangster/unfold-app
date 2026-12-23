@@ -143,6 +143,9 @@ function WaveBar({
   );
 }
 
+/** `empty`: nothing was heard. `failed`: the recognizer or microphone stopped. */
+export type VoiceInputOutcome = 'empty' | 'failed';
+
 // ── Props ────────────────────────────────────────────────
 interface VoiceInputBarProps {
   value: string;
@@ -157,10 +160,13 @@ interface VoiceInputBarProps {
   /** Called when the mic permission is denied — lets parent exit voice mode
    * and explain, instead of silently doing nothing */
   onPermissionDenied?: () => void;
+  /** Called when a recording ends on its own with no words to add, so the
+   * parent can leave voice mode and say why. */
+  onEnded?: (outcome: VoiceInputOutcome) => void;
 }
 
 // ── Component ────────────────────────────────────────────
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied }: VoiceInputBarProps) {
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
@@ -182,10 +188,12 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   const startGenerationRef = useRef(0);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChangeText);
+  const onEndedRef = useRef(onEnded);
 
   // Keep refs in sync
   useEffect(() => { valueRef.current = value; }, [value]);
   useEffect(() => { onChangeRef.current = onChangeText; }, [onChangeText]);
+  useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
 
   const commitCurrentSegment = useCallback(() => {
     const transcript = (finalTranscriptRef.current || interimTranscriptRef.current).trim();
@@ -212,7 +220,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     if (e.error !== 'no-speech') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
-    resetRecordingState();
+    finishRecording(e.error === 'no-speech' ? 'empty' : 'failed');
   });
 
   useSpeechRecognitionEvent('end', () => {
@@ -230,7 +238,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
           maxAlternatives: 1,
           continuous: true,
         });
-      }).catch(() => resetRecordingState());
+      }).catch(() => finishRecording('failed'));
     }
   });
 
@@ -265,7 +273,9 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     setElapsedSeconds(0);
   }, [clearTimer]);
 
-  const doCommit = useCallback(() => {
+  /** Ends the recording. Words already heard always reach the field; with none,
+   * the parent hears why. */
+  const finishRecording = useCallback((outcome: VoiceInputOutcome) => {
     const transcript = joinTranscriptParts(
       committedSegmentsRef.current,
       finalTranscriptRef.current || interimTranscriptRef.current,
@@ -274,10 +284,16 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       const base = valueRef.current;
       const separator = base.trim() ? ' ' : '';
       onChangeRef.current(base + separator + transcript);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (outcome !== 'failed') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     resetRecordingState();
+    if (!transcript && mountedRef.current) onEndedRef.current?.(outcome);
   }, [resetRecordingState]);
+
+  /** The flush after ✓. An error during it may already have ended the recording. */
+  const doCommit = useCallback(() => {
+    if (isRecordingRef.current) finishRecording('empty');
+  }, [finishRecording]);
 
   // ── Lifecycle ────────────────────────────────────────────
   useEffect(() => {
@@ -302,7 +318,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   // ── Start ────────────────────────────────────────────────
   const startRecording = useCallback(async () => {
     const generation = ++startGenerationRef.current;
-    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    let granted: boolean;
+    try {
+      ({ granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync());
+    } catch {
+      if (mountedRef.current && generation === startGenerationRef.current) onEndedRef.current?.('failed');
+      return;
+    }
     // The permission prompt can outlive this field: an unmounted bar must not
     // claim the recognizer, start it, or leak the elapsed-time interval.
     if (!mountedRef.current || generation !== startGenerationRef.current) return;
@@ -333,10 +355,11 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       if (activeRecorder === owner && isRecordingRef.current) {
         ExpoSpeechRecognitionModule.stop();
       }
-      if (activeRecorder === owner) resetRecordingState();
+      if (activeRecorder === owner) finishRecording('failed');
     });
     if (!lease) {
       if (activeRecorder === owner) resetRecordingState();
+      onEndedRef.current?.('failed');
       return;
     }
 
@@ -351,11 +374,16 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     try {
       const ready = await lease.configure();
       if (!ready || !lease.isActive() || !mountedRef.current || generation !== startGenerationRef.current || activeRecorder !== instanceId.current) {
+        const superseded = !mountedRef.current
+          || generation !== startGenerationRef.current
+          || activeRecorder !== instanceId.current;
         resetRecordingState();
+        if (!superseded) onEndedRef.current?.('failed');
         return;
       }
     } catch {
       resetRecordingState();
+      onEndedRef.current?.('failed');
       return;
     }
 
@@ -384,7 +412,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
         return next;
       });
     }, 1000);
-  }, [doCommit, resetRecordingState, onPermissionDenied]);
+  }, [doCommit, finishRecording, resetRecordingState, onPermissionDenied]);
 
   // ── Auto-start on mount (when rendered from CompanionInput voice mode) ──
   const autoStartedRef = useRef(false);
