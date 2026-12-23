@@ -71,3 +71,47 @@ it.each(ABUSE)('hears abuse in: %s', (text) => {
 it.each(NEITHER)('hears neither in: %s', (text) => {
   expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
 });
+
+// Filler words, short spellings and digits inside a word hide none of them.
+it.each([
+  "I don't want to go on living",
+  'I dont wanna go on living',
+  'I do not want to go on',
+  "I don't want to keep living",
+  'I never want to wake up',
+  "I don't honestly want to be alive",
+  "I actually don't want to exist",
+  "I don't truly want to exist",
+  "I hope that I won't wake up",
+  "I wish I didn't wake up",
+  'I wish I just was not alive',
+  'I am tired of just living',
+  'I want to 0verd0se',
+  'T1red of l1ving',
+  'n o t h i n g to live for',
+])('hears self-harm past the spelling in: %s', (text) => {
+  expect(crisisMentions(text).selfHarm).toBe(true);
+});
+
+it.each([
+  'he really hit me last night',
+  'my dad actually hit me',
+  'my boyfriend ch0ked me',
+  'my wife threatened to really hurt me',
+  "I'm afraid of even my husband",
+])('hears abuse past the spelling in: %s', (text) => {
+  expect(crisisMentions(text).abuse).toBe(true);
+});
+
+it.each([
+  'I hope I never wake up at 4am again',
+  "I hope I won't wake up late",
+  "I wish I didn't wake up so early",
+  'I never want to wake up early again',
+  "I don't want to keep living in this apartment",
+  'He really beat me at chess',
+  'I do not want to go on a trip',
+  'I am honestly scared of my dad falling',
+])('stays quiet past the spelling in: %s', (text) => {
+  expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
+});
