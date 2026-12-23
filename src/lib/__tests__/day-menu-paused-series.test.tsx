@@ -91,7 +91,18 @@ it('keeps the next day of the current series in preparation', () => {
   const view = render(<DayMenuScreen />);
 
   expect(view.getByText('Being prepared…')).toBeTruthy();
-  expect(view.getAllByText('Unlocks as you continue your reading')).toHaveLength(3);
+  // Day 2 keeps its own row; days 3 and 4 share one.
+  expect(view.getAllByText('Unlocks as you continue your reading')).toHaveLength(2);
+  expect(view.getByText('Days 3 to 4')).toBeTruthy();
+});
+
+it('puts the unwritten days at the end of the series in one row', () => {
+  mockCurrentDevotionalId = 'series-1';
+  mockDevotionals = [{ ...series, totalDays: 28, seriesStartDate: mockNow.toISOString() } as Devotional];
+  const view = render(<DayMenuScreen />);
+
+  expect(view.queryByText('Coming soon')).toBeNull();
+  expect(view.getByLabelText(/^Days \d+ to 28\. Unlocks as you continue your reading$/)).toBeTruthy();
 });
 
 it('marks the missing days of a paused series not prepared, with no unlock promise', () => {
