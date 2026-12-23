@@ -177,7 +177,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         },
       ]}
     >
-      <TouchableOpacity
+      <PressScale
         activeOpacity={PressOpacity.default}
         onPress={() => onSelect(conversation, excerpt?.messageId)}
         onLongPress={handleLongPress}
@@ -205,8 +205,8 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
           </Text>
         )}
         <Text style={[styles.convDate, { color: colors.textMuted }]}>{dateLabel}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
+      </PressScale>
+      <PressScale
         activeOpacity={PressOpacity.default}
         onPress={() => onOpenActions(conversation)}
         style={styles.conversationOptions}
@@ -215,7 +215,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         accessibilityHint="Star, rename, or delete this conversation"
       >
         <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
-      </TouchableOpacity>
+      </PressScale>
     </View>
   );
 }
@@ -601,6 +601,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       if (item.type === 'header') {
         return (
           <Text
+            accessibilityRole="header"
             style={[styles.sectionHeader, { color: colors.textMuted }]}
           >
             {item.label}
