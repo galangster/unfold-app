@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import {
   ArrowCounterClockwiseIcon,
   MicrophoneIcon,
@@ -172,7 +172,8 @@ export function VoicePlayback({
     <>
       <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>READY TO REVIEW</Text>
       <Text style={[voiceSheetStyles.timer, { color: colors.text }]}>{formatRecordingTime(isPlaying ? playbackMs : durationMs)}</Text>
-      <Pressable
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause recording playback' : 'Play recording'}
         onPress={onToggle}
@@ -197,7 +198,7 @@ export function VoicePlayback({
           ))}
         </View>
         <Text style={[voiceSheetStyles.playbackTime, { color: colors.textMuted }]}>{formatRecordingTime(durationMs)}</Text>
-      </Pressable>
+      </TouchableOpacity>
     </>
   );
 }

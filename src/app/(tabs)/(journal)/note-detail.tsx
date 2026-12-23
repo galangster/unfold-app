@@ -1379,7 +1379,7 @@ export default function NoteDetailScreen() {
                   onPress={handleMinimize}
                   style={styles.headerButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={PressOpacity.none}
+                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
@@ -1390,7 +1390,7 @@ export default function NoteDetailScreen() {
                 <TouchableOpacity
                   onPress={handleDismissKeyboard}
                   style={styles.actionButton}
-                  activeOpacity={PressOpacity.none}
+                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Done editing"
                 >

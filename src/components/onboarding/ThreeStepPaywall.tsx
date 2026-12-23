@@ -33,6 +33,7 @@ import LottieView from 'lottie-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -835,7 +836,7 @@ function ScreenPricing({
       {/* Plans share a row when their text fits, then wrap as whole cards. */}
       <View style={styles.pricingRow}>
         {/* Monthly */}
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.none}
           onPress={() => onSelectPlan('monthly')}
           accessibilityLabel={`Monthly plan, ${monthlyPrice} per month`}
@@ -899,7 +900,7 @@ function ScreenPricing({
           ) : (
             <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
           )}
-        </TouchableOpacity>
+        </PressScale>
 
         {/* Yearly -- with SAVE badge on top border */}
         <View style={[styles.yearlyCardWrapper, planSizing]}>
@@ -929,7 +930,7 @@ function ScreenPricing({
               </Text>
             </View>
           )}
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => onSelectPlan('yearly')}
             accessibilityLabel={`Yearly plan, ${yearlyPrice} per year${savings > 0 ? `, save ${savings} percent` : ''}`}
@@ -993,7 +994,7 @@ function ScreenPricing({
             ) : (
               <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
             )}
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </View>
     </ScrollView>

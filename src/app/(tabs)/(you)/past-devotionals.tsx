@@ -1,5 +1,5 @@
 import { forwardRef, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, TouchableOpacity, View, type ScrollViewProps } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +24,7 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
@@ -54,7 +54,7 @@ const ShelfBook = memo(function ShelfBook({ book, index, scroll, stride, width, 
   });
   return <View style={{ width: stride, height: height + 28, justifyContent: 'flex-end', paddingBottom: Spacing['3.5'] }}>
     <Animated.View style={[{ width, transformOrigin: 'center bottom' }, style]}>
-      <Pressable onPress={() => {
+      <TouchableOpacity activeOpacity={PressOpacity.soft} onPress={() => {
         if (!selected) { onSelect(index); return; }
         if (!ref.current) { onOpen(book); return; }
         ref.current.measureInWindow((x, y, w, h) => onOpen(book, w > 0 && h > 0 ? { x, y, width: w, height: h } : undefined));
@@ -65,7 +65,7 @@ const ShelfBook = memo(function ShelfBook({ book, index, scroll, stride, width, 
         <View ref={ref} cssInterop={false} collapsable={false} style={{ width, height }}>
           <SeriesBookCover devotional={book} width={width} height={height} />
         </View>
-      </Pressable>
+      </TouchableOpacity>
     </Animated.View>
   </View>;
 });
@@ -231,30 +231,30 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 8) + 52 }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <View style={styles.header}>
-          <Pressable onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.icon}><CaretLeftIcon size={IconSize['2xl']} color={quietColor} /></Pressable>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.icon}><CaretLeftIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
           <Text accessibilityRole="header" style={[styles.heading, { color: textColor }]}>Your library</Text>
-          <Pressable onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></Pressable>
-          <Pressable onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</Pressable>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
         </View>
         <View style={styles.filterRow}>
-          <Pressable onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
             <Text style={[styles.meta, { color: quietColor }]}>{FILTER_LABELS[filter]}</Text><CaretDownIcon size={IconSize.sm} color={quietColor} />
-          </Pressable>
-          {selected && <Pressable onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></Pressable>}
+          </TouchableOpacity>
+          {selected && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
         </View>
         {searchVisible && <View style={[styles.search, { borderColor: colors.border }]}>
           <TextInput autoFocus ref={searchInput} defaultValue={query} onChangeText={setQuery} placeholder="Title, reading, or scripture" placeholderTextColor={quietColor} style={[styles.input, { color: textColor }]} accessibilityLabel="Search series" autoCorrect={false} autoCapitalize="none" returnKeyType="search" onSubmitEditing={Keyboard.dismiss} />
-          {query ? <Pressable onPress={() => { searchInput.current?.clear(); setQuery(''); }} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.icon}><XIcon size={IconSize.xl} color={quietColor} /></Pressable> : null}
+          {query ? <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { searchInput.current?.clear(); setQuery(''); }} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.icon}><XIcon size={IconSize.xl} color={quietColor} /></TouchableOpacity> : null}
         </View>}
         {books.length === 0 ? <View style={styles.empty}>
           <BookOpenIcon size={IconSize['5xl']} color={quietColor} weight="light" /><Text style={[styles.emptyTitle, { color: textColor }]}>{empty}</Text>
-          <Pressable style={styles.action} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} accessibilityRole="button">
+          <TouchableOpacity activeOpacity={PressOpacity.default} style={styles.action} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} accessibilityRole="button">
             <Text style={[styles.actionText, { color: colors.accent }]}>{devotionals.length ? 'Show all series' : 'Go to Today'}</Text>
-          </Pressable>
-        </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <Pressable accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
+          </TouchableOpacity>
+        </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <TouchableOpacity activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
           <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact />
           {firstReadingLabel(item) ? <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{firstReadingLabel(item)}</Text> : null}
-        </Pressable>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
+        </TouchableOpacity>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
           <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2] }}>
             <AnimatedShelfScrollView ref={list} horizontal
               showsHorizontalScrollIndicator={false} snapToInterval={stride} decelerationRate="fast" disableIntervalMomentum
@@ -281,9 +281,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             {selected && firstReadingLabel(selected) ? <Text style={[styles.meta, { color: quietColor, marginBottom: Spacing[2] }]}>{firstReadingLabel(selected)}</Text> : null}
             <Text style={[styles.status, { color: quietColor }]}>{stateLabel}</Text>
             <View style={styles.actions}>
-              <Pressable onPress={navigateSelected} accessibilityRole="button" accessibilityLabel="Open book" testID="shelf-open-book" style={styles.action}>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={navigateSelected} accessibilityRole="button" accessibilityLabel="Open book" testID="shelf-open-book" style={styles.action}>
                 <Text style={[styles.actionText, { color: colors.accent }]}>Open book</Text><CaretRightIcon size={IconSize.xl} color={colors.accent} weight="light" />
-              </Pressable>
+              </TouchableOpacity>
               <Pressable cssInterop={false} onPress={() => setSharingBook(selected)} accessibilityRole="button" accessibilityLabel="Share cover" accessibilityHint="Previews an image of this book" testID="shelf-share-cover" style={({ pressed }) => [styles.share, { opacity: pressed ? 0.6 : 1 }]}>
                 <ExportIcon size={IconSize.lg} color={quietColor} /><Text style={[styles.meta, { color: quietColor }]}>Share cover</Text>
               </Pressable>
@@ -291,9 +291,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             {exportingId && <ActivityIndicator color={colors.accent} size="small" accessibilityLabel="Exporting book" />}
             {hint && <Text style={[styles.hint, { color: quietColor }]}>{books.length > 1 ? 'Swipe to browse. Tap to open.' : 'Tap the cover to open your book.'}</Text>}
             {books.length > 1 && <View style={styles.pagination}>
-              <Pressable onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? 0.2 : 0.8 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></Pressable>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index - 1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous book" style={[styles.icon, { opacity: index === 0 ? 0.2 : 0.8 }]}><CaretLeftIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
               <Text style={[styles.position, { color: quietColor }]} accessibilityLiveRegion="polite">{index + 1} of {books.length}</Text>
-              <Pressable onPress={() => selectIndex(index + 1)} disabled={index === books.length - 1} accessibilityRole="button" accessibilityLabel="Next book" style={[styles.icon, { opacity: index === books.length - 1 ? 0.2 : 0.8 }]}><CaretRightIcon size={IconSize.md} color={quietColor} /></Pressable>
+              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => selectIndex(index + 1)} disabled={index === books.length - 1} accessibilityRole="button" accessibilityLabel="Next book" style={[styles.icon, { opacity: index === books.length - 1 ? 0.2 : 0.8 }]}><CaretRightIcon size={IconSize.md} color={quietColor} /></TouchableOpacity>
             </View>}
           </View>
         </View>}

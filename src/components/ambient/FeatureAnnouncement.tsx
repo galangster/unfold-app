@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { createAudioPlayer } from 'expo-audio';
@@ -29,7 +30,7 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
@@ -305,14 +306,15 @@ export function FeatureAnnouncement({
             },
           ]}
         >
-          <Pressable
+          <TouchableOpacity
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Close announcement"
             onPress={() => finish()}
             style={styles.close}
           >
             <XIcon size={IconSize.xl} color={colors.textMuted} />
-          </Pressable>
+          </TouchableOpacity>
           {pages.length > 0 ? (
             <AmbientText
               accessibilityRole="text"
@@ -357,7 +359,8 @@ export function FeatureAnnouncement({
                     </AmbientText>
                   </View>
                   <View style={styles.tasteControls}>
-                    <Pressable
+                    <TouchableOpacity
+                      activeOpacity={PressOpacity.default}
                       accessibilityRole="button"
                       accessibilityLabel={previewLabel}
                       accessibilityState={{ busy: status === 'loading' }}
@@ -369,7 +372,7 @@ export function FeatureAnnouncement({
                       ) : (
                         <PlayIcon size={IconSize['2xl']} color={colors.background} />
                       )}
-                    </Pressable>
+                    </TouchableOpacity>
                     <View style={styles.waveform} accessibilityElementsHidden>
                       {MUSIC_ANNOUNCEMENT.waveform.map((height, waveIndex) => {
                         const heard = waveIndex / MUSIC_ANNOUNCEMENT.waveform.length < progress;

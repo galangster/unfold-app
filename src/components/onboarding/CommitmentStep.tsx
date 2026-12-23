@@ -1,5 +1,6 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { PressScale } from '@/components/ui/PressScale';
+import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
@@ -71,7 +72,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
         {/* Choice rows */}
         <View style={{ gap: Spacing['3'] }}>
           {COMMITMENT_OPTIONS.map((option) => (
-            <TouchableOpacity
+            <PressScale
               key={option.value}
               activeOpacity={PressOpacity.none}
               onPress={() => {
@@ -99,7 +100,7 @@ export function CommitmentStep({ step, commitmentLevel, onSelect, onContinue, co
               >
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           ))}
         </View>
 
