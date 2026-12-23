@@ -16,6 +16,7 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
@@ -78,7 +79,7 @@ function withActs(over: Partial<Devotional> = {}): Devotional {
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date() }));
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ canGoBack: () => true, push: mockPush, back: jest.fn(), navigate: jest.fn() }),
+  useRouter: () => ({ canGoBack: () => true, push: mockPush, replace: mockReplace, back: jest.fn(), navigate: jest.fn() }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
   useLocalSearchParams: () => mockParams,
@@ -509,4 +510,14 @@ it('labels a paused series day not prepared and leaves the check to the reader',
   const button = tree.root.findAllByProps({ testID: 'book-continue-reading' })[0];
   act(() => { button.props.onPress(); });
   expect(mockPush.mock.calls[0][0].params).toMatchObject({ devotionalId: 'devo-1', dayNumber: '4', readOnly: '1' });
+});
+
+it('takes a reader from a missing series to the library in the same tab', () => {
+  mockParams = { id: 'gone' };
+  mockDevotionals = [];
+  let tree!: ReactTestRenderer;
+  act(() => { tree = renderer.create(<SeriesArcScreen hostTab="(today)" />); });
+  const action = tree.root.findAll((n) => n.props.label === 'Open your library')[0];
+  act(() => action.props.onPress());
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/(today)/past-devotionals' });
 });

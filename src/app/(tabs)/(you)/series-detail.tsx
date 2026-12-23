@@ -26,6 +26,7 @@ import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Button } from '@/components/ui/Button';
+import { MissingContent } from '@/components/MissingContent';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -84,21 +85,24 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
           : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>}
-        <View style={styles.emptyState}>
-          <Text style={[styles.seriesTitle, { color: colors.text }]}>{chrome === 'tabRoot' ? 'No series in progress.' : 'Not Found'}</Text>
-          {chrome === 'tabRoot' && <>
-            <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin a series on Today and its whole arc appears here.</Text>
-            <Button
-              size="lg"
-              shape="pill"
-              haptic={false}
-              label="Go to Today"
-              onPress={() => router.navigate('/(tabs)/(today)')}
-              style={styles.emptyCta}
-            />
-            <PastSeriesLink onPress={openPastSeries} />
-          </>}
-        </View>
+        {chrome !== 'tabRoot' ? <MissingContent
+          title="This series isn’t here"
+          message="It may have been deleted, or it hasn’t synced to this device yet."
+          actionLabel="Open your library"
+          onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
+        /> : <View style={styles.emptyState}>
+          <Text style={[styles.seriesTitle, { color: colors.text }]}>No series in progress.</Text>
+          <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin a series on Today and its whole arc appears here.</Text>
+          <Button
+            size="lg"
+            shape="pill"
+            haptic={false}
+            label="Go to Today"
+            onPress={() => router.navigate('/(tabs)/(today)')}
+            style={styles.emptyCta}
+          />
+          <PastSeriesLink onPress={openPastSeries} />
+        </View>}
       </View>
     </SafeAreaView>
   </View>;
