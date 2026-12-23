@@ -512,15 +512,14 @@ export function DevotionalContent({
         />
       ) : null}
       {displayScripture && onStayWithPassage ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={onStayWithPassage}
-          accessibilityRole="button"
-          accessibilityHint="Opens this passage on its own, full screen"
+        <Button
+          variant="ghost"
+          haptic={false}
+          label="Stay with this passage"
           style={dcStyles.stayButton}
-        >
-          <Text style={[dcStyles.stayLabel, { color: colors.accent }]}>Stay with this passage</Text>
-        </TouchableOpacity>
+          onPress={onStayWithPassage}
+          accessibilityHint="Opens this passage on its own, full screen"
+        />
       ) : null}
 
       {/* Section divider: scripture -> body */}
@@ -689,18 +688,15 @@ export function DevotionalContent({
                   label="I did it"
                   onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onActOutcome('done'); }}
                 />
-                <PressScale
-                  activeOpacity={PressOpacity.default}
-                  accessibilityRole="button"
-                  accessibilityLabel="Not today"
+                <Button
+                  variant="secondary"
+                  size="md"
+                  shape="pill"
+                  label="Not today"
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     onActOutcome('skipped');
                   }}
-                  style={[dcStyles.actOutcomeButton, { borderColor: colors.border }]}
-                >
-                  <Text style={[dcStyles.actOutcomeButtonText, { color: colors.textMuted }]}>Not today</Text>
-                </PressScale>
+                />
               </View>
             )
           )}
@@ -732,15 +728,14 @@ export function DevotionalContent({
         </View>
       )}
       {day.closingPrayer && onStayWithPrayer ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={onStayWithPrayer}
-          accessibilityRole="button"
-          accessibilityHint="Opens this prayer on its own, full screen"
+        <Button
+          variant="ghost"
+          haptic={false}
+          label="Stay with this prayer"
           style={dcStyles.stayButton}
-        >
-          <Text style={[dcStyles.stayLabel, { color: colors.accent }]}>Stay with this prayer</Text>
-        </TouchableOpacity>
+          onPress={onStayWithPrayer}
+          accessibilityHint="Opens this prayer on its own, full screen"
+        />
       ) : null}
 
       {/* Carry line — what leaves the page with the reader */}
@@ -769,18 +764,6 @@ const dcStyles = StyleSheet.create({
     gap: Spacing['2.5'],
     paddingHorizontal: Spacing[4],
     marginTop: Spacing[5],
-  },
-  actOutcomeButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing[5],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  actOutcomeButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSizeTokens.sm,
   },
   actOutcomeNote: {
     fontFamily: FontFamily.ui,
@@ -900,6 +883,5 @@ const dcStyles = StyleSheet.create({
   prayerSection: {
     marginTop: Spacing['12'],
   },
-  stayButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: Spacing['3'] },
-  stayLabel: { ...Typography.uiMd },
+  stayButton: { alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 44, justifyContent: 'center', marginTop: Spacing['3'] },
 });

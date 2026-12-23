@@ -1065,11 +1065,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 {/* Error state */}
                 {deeperError && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.errorWrapper}>
-                    <TouchableOpacity accessibilityRole="button" onPress={handleGoDeeper} activeOpacity={PressOpacity.default}>
-                      <Text style={[jStyles.errorText, { color: colors.textMuted }]}>
-                        Couldn't generate prompts. Tap to try again.
-                      </Text>
-                    </TouchableOpacity>
+                    <Button
+                      variant="ghost"
+                      haptic={false}
+                      label="Couldn’t load the questions. Try again."
+                      onPress={handleGoDeeper}
+                    />
                   </Animated.View>
                 )}
 
@@ -1506,11 +1507,6 @@ const jStyles = StyleSheet.create({
   errorWrapper: {
     marginTop: Spacing['6'],
     alignItems: 'center',
-  },
-  errorText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    textAlign: 'center',
   },
   deeperPromptsSection: {
     marginTop: Spacing['8'],

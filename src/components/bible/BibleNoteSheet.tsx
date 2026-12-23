@@ -31,7 +31,7 @@ import * as Haptics from 'expo-haptics';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
@@ -41,7 +41,6 @@ import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 import { Input } from '@/components/ui/Input';
 import { elevated } from '@/constants/shadows';
-import { PressScale } from '@/components/ui/PressScale';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -209,16 +208,17 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
             </ScrollView>
 
               <View style={styles.actionRow}>
-                <PressScale
-                  accessibilityRole="button"
+                <Button
+                  variant="destructive"
+                  destructiveStyle="outline"
+                  size="lg"
+                  haptic={false}
+                  label="Delete"
+                  icon={<TrashIcon />}
+                  style={styles.saveButton}
                   onPress={handleDelete}
-                  style={[styles.actionButton, { borderColor: colors.border }]}
-                  activeOpacity={PressOpacity.default}
                   accessibilityLabel="Delete note"
-                >
-                  <TrashIcon size={IconSize.lg} color={colors.error} weight="regular" />
-                  <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
-                </PressScale>
+                />
 
                 {isEditing ? (
                   <Button
@@ -230,17 +230,17 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                     style={styles.saveButton}
                   />
                 ) : (
-                  <PressScale
-                    accessibilityRole="button"
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    haptic={false}
+                    label="Edit"
+                    icon={<PencilSimpleIcon />}
+                    style={styles.saveButton}
                     onPress={() => setIsEditing(true)}
-                    style={[styles.actionButton, { borderColor: colors.border }]}
-                    activeOpacity={PressOpacity.default}
-                    testID="bible-note-edit"
                     accessibilityLabel="Edit note"
-                  >
-                    <PencilSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
-                    <Text style={[styles.actionText, { color: colors.text }]}>Edit</Text>
-                  </PressScale>
+                    testID="bible-note-edit"
+                  />
                 )}
               </View>
           </Animated.View>
@@ -297,20 +297,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing[2],
-    paddingVertical: Spacing[3],
-    borderRadius: Radius.card,
-    borderWidth: 1,
-  },
-  actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
   saveButton: { flex: 1 },
 });

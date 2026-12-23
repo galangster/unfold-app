@@ -840,27 +840,28 @@ export function VoiceCheckInSheet({
           )}
           <CrisisHelp words={isEditingTranscript ? transcript : selectedCheckIn.transcript} />
           <View style={styles.savedActions}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={isEditingTranscript ? 'Save transcript changes' : 'Edit saved transcript'}
+            <Button
+              variant="secondary"
+              haptic={false}
+              label={isEditingTranscript ? 'Save changes' : 'Edit'}
+              icon={<PencilSimpleIcon />}
+              style={styles.savedAction}
               disabled={isBusy}
               onPress={() => isEditingTranscript ? void saveTranscriptEdit() : setIsEditingTranscript(true)}
-              style={[voiceSheetStyles.secondaryButton, { borderColor: colors.border }]}
-            >
-              <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="regular" />
-              <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.textMuted }]}>{isEditingTranscript ? 'Save changes' : 'Edit'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Delete saved voice check-in"
-              accessibilityHint="Deletes this transcript from future context"
+              accessibilityLabel={isEditingTranscript ? 'Save transcript changes' : 'Edit saved transcript'}
+            />
+            <Button
+              variant="destructive"
+              destructiveStyle="outline"
+              haptic={false}
+              label="Delete"
+              icon={<TrashIcon />}
+              style={styles.savedAction}
               disabled={isBusy}
               onPress={() => void removeSavedCheckIn()}
-              style={[voiceSheetStyles.secondaryButton, { borderColor: colors.border }]}
-            >
-              <TrashIcon size={IconSize.md} color={colors.error} weight="regular" />
-              <Text style={[voiceSheetStyles.secondaryButtonText, { color: colors.error }]}>Delete</Text>
-            </TouchableOpacity>
+              accessibilityLabel="Delete saved voice check-in"
+              accessibilityHint="Deletes this transcript from future context"
+            />
           </View>
           <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Deleting removes this transcript from future Companion and reading context. It does not change text already generated.</Text>
         </View>
@@ -969,6 +970,7 @@ const styles = StyleSheet.create({
   historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
+  savedAction: { flex: 1 },
   retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
   transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
   transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },

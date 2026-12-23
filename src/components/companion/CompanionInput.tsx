@@ -12,7 +12,6 @@ import { memo, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   Platform,
   Linking,
