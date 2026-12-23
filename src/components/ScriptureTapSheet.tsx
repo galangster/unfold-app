@@ -18,8 +18,8 @@ import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useUnfoldStore } from '@/lib/store';
-import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
-import { referenceToRoute } from '@/lib/bible-constants';
+import { fetchVerse, fetchCitationLocal, type VerseResult } from '@/lib/bible-api';
+import { MAX_SHEET_CHAPTERS, parseCitationSpans } from '@/lib/bible-constants';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { Fixed } from '@/constants/colors';
@@ -41,14 +41,17 @@ interface ScriptureTapSheetProps {
 }
 
 
-/** Parse "Romans 8:28" into { bookId, chapter, verse } for Bible reader navigation */
+/** Where a citation opens in the Bible reader: at its first verse. */
 function parseReferenceForNav(reference: string): { bookId: number; chapter: number; verse: number } | null {
-  // referenceToRoute's alias table resolves citation forms ("Psalm 46:10")
-  // to the book entry named "Psalms" — exact-name matching silently dropped
-  // the Read in Bible affordance for the most common Psalm references.
-  const parsed = referenceToRoute(reference);
-  if (!parsed) return null;
-  return { bookId: parsed.bookId, chapter: parsed.chapter, verse: parsed.verse ?? 1 };
+  const start = parseCitationSpans(reference)?.[0];
+  if (!start) return null;
+  return { bookId: start.bookId, chapter: start.chapter, verse: start.verse ?? 1 };
+}
+
+/** "Genesis 37-50" is a sitting's reading, not something to fit in a sheet. */
+function isTooLongForSheet(reference: string): boolean {
+  const spans = parseCitationSpans(reference);
+  return spans !== null && spans[spans.length - 1].chapter - spans[0].chapter >= MAX_SHEET_CHAPTERS;
 }
 
 export function ScriptureTapSheet({
@@ -134,9 +137,13 @@ export function ScriptureTapSheet({
         });
         return;
       }
+      if (isTooLongForSheet(reference)) {
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const fetchFn = ['BSB', 'KJV'].includes(translation.toUpperCase())
-        ? () => fetchVerseLocal(reference, translation.toUpperCase() as 'BSB' | 'KJV')
+        ? () => fetchCitationLocal(reference, translation.toUpperCase() as 'BSB' | 'KJV')
             .then((local) => local ?? fetchVerse(reference, 'web'))
         : () => fetchVerse(reference, ['web', 'kjv'].includes(translation.toLowerCase()) ? translation.toLowerCase() : 'web');
       // A reference change or close re-runs this effect; the previous fetch
@@ -212,6 +219,22 @@ export function ScriptureTapSheet({
   };
 
   if (!visible) return null;
+
+  // Also offered when the passage itself can't be shown here.
+  const readInBible = canNavigate ? (
+    <TouchableOpacity
+      activeOpacity={PressOpacity.default}
+      onPress={handleReadInBible}
+      accessibilityRole="button"
+      style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
+    >
+      <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
+      <Text style={[s.readCtaText, { color: colors.accent }]}>
+        Read in Bible
+      </Text>
+      <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+    </TouchableOpacity>
+  ) : null;
 
   return (
     <>
@@ -352,21 +375,15 @@ export function ScriptureTapSheet({
                   <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
                 </TouchableOpacity>
 
-                {/* Read in Bible — primary CTA */}
-                {canNavigate && (
-                  <TouchableOpacity
-                    activeOpacity={PressOpacity.default}
-                    onPress={handleReadInBible}
-                    style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
-                  >
-                    <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
-                    <Text style={[s.readCtaText, { color: colors.accent }]}>
-                      Read in Bible
-                    </Text>
-                    <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
-                  </TouchableOpacity>
-                )}
+                {readInBible}
               </>
+            ) : isTooLongForSheet(reference) ? (
+              <View style={s.errorWrap}>
+                <Text style={[s.errorText, { color: colors.textMuted }]}>
+                  This is a longer passage. Open it in the Bible.
+                </Text>
+                {readInBible}
+              </View>
             ) : (
               <View style={s.errorWrap}>
                 <Text accessibilityRole="alert" style={[s.errorText, { color: colors.textMuted }]}>
@@ -379,6 +396,7 @@ export function ScriptureTapSheet({
                   label="Try again"
                   onPress={() => setAttempt((count) => count + 1)}
                 />
+                {readInBible}
               </View>
             )}
           </ScrollView>
@@ -537,6 +555,7 @@ const s = StyleSheet.create({
 
   // ─── Read CTA ───────────────────────────────────
   readCta: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],

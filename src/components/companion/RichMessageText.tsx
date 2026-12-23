@@ -19,6 +19,7 @@ import { Typography } from '@/constants/typography';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
+import { parseCitationSpans } from '@/lib/bible-constants';
 import { smartQuotes } from '@/lib/smart-quotes';
 
 interface Props {
@@ -152,7 +153,7 @@ export function preprocessMarkdown(text: string): string {
  * citation split across markers (`**Read Acts** 5:27-32`) still chips.
  */
 export function parseSegments(text: string): TextSegment[] {
-  const inline = parseInlineMarkdown(text);
+  const inline = parseInlineMarkdown(openMixedBrackets(text));
   const concatenated = inline.map((seg) => seg.content).join('');
   const refs = extractVerseRefs(concatenated);
   if (refs.length === 0) return inline;
@@ -195,6 +196,16 @@ export function parseSegments(text: string): TextSegment[] {
   return chunks;
 }
 
+/**
+ * Brackets that hold more than one citation, or words around one, lose the
+ * brackets. "[Psalm 13:1; Psalm 22:1]" as a single pill names no passage that
+ * can open; as two pills, each does.
+ */
+function openMixedBrackets(text: string): string {
+  return text.replace(/\[([^\]]+)\]/g, (bracketed, inner: string) =>
+    !parseCitationSpans(inner) && parseScriptureReferences(inner).length > 0 ? inner : bracketed);
+}
+
 function extractVerseRefs(text: string): ScriptureRef[] {
   const bracketRefs: ScriptureRef[] = [];
   const bracketRegex = /\[([^\]]+)\]/g;
@@ -202,8 +213,8 @@ function extractVerseRefs(text: string): ScriptureRef[] {
 
   while ((match = bracketRegex.exec(text)) !== null) {
     const inner = match[1];
-    const parsed = parseScriptureReferences(inner);
-    if (parsed.length > 0) {
+    // The resolver also knows short names ("Rom 8:28") the scanner does not.
+    if (parseCitationSpans(inner) || parseScriptureReferences(inner).length > 0) {
       bracketRefs.push({
         reference: inner,
         startIndex: match.index,
