@@ -25,26 +25,9 @@ describe('Today tab motion guardrails', () => {
   const seriesCarouselSource = readSource('components/home/SeriesCarousel.tsx');
   const yourSeriesSectionSource = readSource('components/home/YourSeriesSection.tsx');
 
-  it('suppresses the My Library initial cross-tab content slide without disabling later tab transitions', () => {
-    expect(myContentSource).toContain("const isHomeEntry = params.from === 'home';");
-    expect(myContentSource).toContain('suppressInitialContentMotion');
-    expect(myContentSource).toContain('setSuppressInitialContentMotion(false);');
-    expect(myContentSource).toContain('function getInitialTab(tab?: string): Tab {');
-    expect(myContentSource).toContain('const [activeTab, setActiveTab] = useState<Tab>(() => getInitialTab(params.tab));');
-    expect(myContentSource).toContain('const libraryContentEntering =');
-    expect(myContentSource).toContain('suppressInitialContentMotion || reducedMotion');
-    expect(myContentSource).toContain('entering={libraryContentEntering}');
-  });
-
-  it('honors reduced motion for the My Library empty-state icon pulse', () => {
-    const pulseStart = myContentSource.indexOf('const iconPulse = useSharedValue(1);');
-    const repeatStart = myContentSource.indexOf('iconPulse.value = withRepeat(', pulseStart);
-    const reducedMotionGuard = myContentSource.indexOf('if (reducedMotion) {', pulseStart);
-
-    expect(pulseStart).toBeGreaterThan(-1);
-    expect(reducedMotionGuard).toBeGreaterThan(pulseStart);
-    expect(reducedMotionGuard).toBeLessThan(repeatStart);
-    expect(myContentSource).toContain('cancelAnimation(iconPulse);');
+  it('shows My library without a content slide of its own, so it never slides twice when opened', () => {
+    expect(myContentSource).not.toContain('FadeInRight');
+    expect(myContentSource).not.toContain('withRepeat');
   });
 
   it('orders Today section entrances from hero to context to streak to bento', () => {

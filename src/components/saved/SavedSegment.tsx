@@ -32,6 +32,7 @@ import {
   bookmarkAccessibilityLabel,
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
+import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -119,24 +120,57 @@ function SavedFilterRow({
   onChange: (source: SavedSourceFilter, type: SavedTypeFilter) => void;
 }) {
   const unfiltered = source === 'all' && type === 'all';
+  const selectedKey = source !== 'all' ? source : type;
+  const rowRef = useRef<ScrollView>(null);
+  const row = useRef({ x: 0, width: 0 });
+  const chips = useRef<Record<string, { x: number; width: number }>>({});
+
+  // A link can choose a filter that starts past the edge. Move only as far as
+  // it takes to show the whole chip, so a tapped one stays under the finger.
+  const reveal = useCallback((key: string) => {
+    const target = chips.current[key];
+    const { x, width } = row.current;
+    if (!target || width === 0) return;
+    const end = target.x + target.width + Spacing['6'];
+    if (end > x + width) rowRef.current?.scrollTo({ x: end - width, animated: false });
+    else if (target.x < x) rowRef.current?.scrollTo({ x: Math.max(0, target.x - Spacing['6']), animated: false });
+  }, []);
+  useEffect(() => reveal(selectedKey), [reveal, selectedKey]);
+
   const types = TYPE_CHIPS.filter(({ id }) => counts.byType[id] > 0 || type === id);
   const sources = SOURCE_CHIPS.filter(({ id }) => counts.bySource[id] > 0 || source === id);
   const chip = (key: string, label: string, count: number, selected: boolean, onPress: () => void) => (
-    <Chip
+    <View
       key={key}
-      haptic={false}
-      label={label}
-      count={count}
-      selected={selected}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${itemCount(count)}`}
-      accessibilityState={{ selected }}
-    />
+      onLayout={({ nativeEvent: { layout } }) => {
+        chips.current[key] = { x: layout.x, width: layout.width };
+        if (key === selectedKey) reveal(key);
+      }}
+    >
+      <Chip
+        haptic={false}
+        label={label}
+        count={count}
+        selected={selected}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${itemCount(count)}`}
+        accessibilityState={{ selected }}
+      />
+    </View>
   );
   return (
     <ScrollView
+      ref={rowRef}
       horizontal
+      scrollEventThrottle={16}
+      onScroll={({ nativeEvent }) => {
+        row.current.x = nativeEvent.contentOffset.x;
+      }}
+      onLayout={({ nativeEvent }) => {
+        row.current.width = nativeEvent.layout.width;
+        reveal(selectedKey);
+      }}
       showsHorizontalScrollIndicator={false}
       style={styles.filters}
       contentContainerStyle={styles.chipRow}
@@ -163,25 +197,14 @@ function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: 
   return { title: 'Nothing saved yet.', body: 'Highlights, notes and bookmarks from your reading all land here.' };
 }
 
-interface SavedSegmentProps {
-  searchQuery: string;
-  onRemove: (entry: SavedEntry) => void;
-}
-
-/**
- * Journal › Saved. Rendered inside the hub's list header (the hub's FlatList
- * is typed over notebook notes), so rows here are not virtualized; saved
- * collections are small and rows are memoised.
- */
-export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }: SavedSegmentProps) {
-  const router = useRouter();
-  const { colors, isDark } = useTheme();
+/** What is saved, filtered: one source for Journal › Saved and My library. */
+export function useSavedList(searchQuery: string, initial?: { source?: SavedSourceFilter; type?: SavedTypeFilter }) {
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const devotionals = useUnfoldStore((s) => s.devotionals);
-  const [source, setSource] = useState<SavedSourceFilter>('all');
-  const [type, setType] = useState<SavedTypeFilter>('all');
+  const [source, setSource] = useState<SavedSourceFilter>(initial?.source ?? 'all');
+  const [type, setType] = useState<SavedTypeFilter>(initial?.type ?? 'all');
 
   const entries = useMemo(
     () => buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals),
@@ -190,17 +213,70 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
   const filter = useMemo(() => ({ source, type, query: searchQuery }), [source, type, searchQuery]);
   const visible = useMemo(() => filterSavedEntries(entries, filter), [entries, filter]);
   const counts = useMemo(() => countSavedEntries(entries, filter), [entries, filter]);
-
   const total = useMemo(
     () => filterSavedEntries(entries, { source: 'all', type: 'all', query: searchQuery }).length,
     [entries, searchQuery],
   );
 
-  const changeFilter = useCallback((nextSource: SavedSourceFilter, nextType: SavedTypeFilter) => {
-    Haptics.selectionAsync();
+  const setFilter = useCallback((nextSource: SavedSourceFilter, nextType: SavedTypeFilter) => {
     setSource(nextSource);
     setType(nextType);
   }, []);
+
+  return { entries, visible, counts, total, source, type, setFilter };
+}
+
+type SavedList = ReturnType<typeof useSavedList>;
+
+/** The filter row, left out while there is nothing to filter. */
+export function SavedFilters({ list }: { list: SavedList }) {
+  const { entries, source, type, total, counts, setFilter } = list;
+  if (entries.length === 0) return null;
+  return (
+    <SavedFilterRow
+      source={source}
+      type={type}
+      total={total}
+      counts={counts}
+      onChange={(nextSource, nextType) => {
+        Haptics.selectionAsync();
+        setFilter(nextSource, nextType);
+      }}
+    />
+  );
+}
+
+export function SavedEmpty({ list, searching }: { list: SavedList; searching: boolean }) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const empty = emptyCopy(list.source, list.type, searching);
+  return (
+    <View style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
+        <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
+      <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
+      {list.entries.length === 0 && !searching ? (
+        <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={styles.emptyAction} />
+      ) : null}
+    </View>
+  );
+}
+
+/** One saved thing: tap to go back to where it was saved, swipe to remove it. */
+export const SavedEntryRow = memo(function SavedEntryRow({
+  entry,
+  onRemove,
+  hostTab = '(today)',
+}: {
+  entry: SavedEntry;
+  onRemove: (entry: SavedEntry) => void;
+  /** The tab whose own reader opens, so Back returns to this list. */
+  hostTab?: TabGroup;
+}) {
+  const router = useRouter();
+  const { colors, isDark } = useTheme();
 
   const openSavedItem = useCallback(
     (item: SavedItem) => {
@@ -208,7 +284,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
       if (item.source === 'devotional') {
         const h = item.raw as Highlight;
         router.push({
-          pathname: '/(tabs)/(today)/reading',
+          pathname: resolveStackRoute(hostTab, 'reading'),
           params: { devotionalId: h.devotionalId, dayNumber: String(h.dayNumber), highlightId: h.id },
         });
         return;
@@ -224,14 +300,14 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
         },
       });
     },
-    [router],
+    [hostTab, router],
   );
 
   const openBookmark = useCallback(
     (item: SavedBookmarkItem) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.push({
-        pathname: '/(tabs)/(today)/reading',
+        pathname: resolveStackRoute(hostTab, 'reading'),
         params: {
           devotionalId: item.raw.devotionalId,
           dayNumber: String(item.raw.dayNumber),
@@ -239,55 +315,46 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
         },
       });
     },
-    [router],
+    [hostTab, router],
   );
 
-  const searching = searchQuery.trim().length > 0;
-  const empty = emptyCopy(source, type, searching);
+  const isBookmark = entry.kind === 'bookmark';
+  return (
+    <SwipeToDeleteRow
+      accessibilityLabel={isBookmark ? bookmarkAccessibilityLabel(entry) : savedItemAccessibilityLabel(entry)}
+      cardGap={SAVED_CARD_GAP}
+      cardRadius={SAVED_CARD_RADIUS}
+      onPress={() => (isBookmark ? openBookmark(entry) : openSavedItem(entry))}
+      onDelete={() => onRemove(entry)}
+    >
+      {isBookmark ? (
+        <BookmarkRow item={entry} colors={colors} onPress={openBookmark} accessibilityElementsHidden />
+      ) : (
+        <SavedRow item={entry} colors={colors} isDark={isDark} onPress={openSavedItem} accessibilityElementsHidden />
+      )}
+    </SwipeToDeleteRow>
+  );
+});
 
+interface SavedSegmentProps {
+  searchQuery: string;
+  onRemove: (entry: SavedEntry) => void;
+}
+
+/**
+ * Journal › Saved. Rendered inside the hub's list header (the hub's FlatList
+ * is typed over notebook notes), so rows here are not virtualized; saved
+ * collections are small and rows are memoised.
+ */
+export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }: SavedSegmentProps) {
+  const list = useSavedList(searchQuery);
   return (
     <View style={styles.container}>
-      {entries.length > 0 && (
-        <SavedFilterRow source={source} type={type} total={total} counts={counts} onChange={changeFilter} />
-      )}
-
-      {visible.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
-            <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
-          </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
-          <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
-          {entries.length === 0 && !searching ? (
-            <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={styles.emptyAction} />
-          ) : null}
-        </View>
+      <SavedFilters list={list} />
+      {list.visible.length === 0 ? (
+        <SavedEmpty list={list} searching={searchQuery.trim().length > 0} />
       ) : (
-        visible.map((entry) =>
-          entry.kind === 'bookmark' ? (
-            <SwipeToDeleteRow
-              key={savedEntryKey(entry)}
-              accessibilityLabel={bookmarkAccessibilityLabel(entry)}
-              cardGap={SAVED_CARD_GAP}
-              cardRadius={SAVED_CARD_RADIUS}
-              onPress={() => openBookmark(entry)}
-              onDelete={() => onRemove(entry)}
-            >
-              <BookmarkRow item={entry} colors={colors} onPress={openBookmark} accessibilityElementsHidden />
-            </SwipeToDeleteRow>
-          ) : (
-            <SwipeToDeleteRow
-              key={savedEntryKey(entry)}
-              accessibilityLabel={savedItemAccessibilityLabel(entry)}
-              cardGap={SAVED_CARD_GAP}
-              cardRadius={SAVED_CARD_RADIUS}
-              onPress={() => openSavedItem(entry)}
-              onDelete={() => onRemove(entry)}
-            >
-              <SavedRow item={entry} colors={colors} isDark={isDark} onPress={openSavedItem} accessibilityElementsHidden />
-            </SwipeToDeleteRow>
-          ),
-        )
+        list.visible.map((entry) => <SavedEntryRow key={savedEntryKey(entry)} entry={entry} onRemove={onRemove} />)
       )}
     </View>
   );
