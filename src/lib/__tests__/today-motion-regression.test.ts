@@ -96,7 +96,7 @@ describe('Today tab motion guardrails', () => {
     expect(dailyBridgeCardSource).toContain('TodayCompanionBubble');
     expect(todayCompanionBubbleSource).toContain('CompanionOrb');
     expect(todayCompanionBubbleSource).toContain('styles.bubble');
-    expect(todayCompanionBubbleSource).toContain('Companion says:');
+    expect(todayCompanionBubbleSource).toContain('${companionLabel} says:');
     expect(todayCompanionBubbleSource).toContain('XIcon size={IconSize.sm}');
     expect(todayCompanionBubbleSource).not.toContain('DismissCircleButton');
     expect(companionDismissStyle).not.toContain('borderRadius');

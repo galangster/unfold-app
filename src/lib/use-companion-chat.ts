@@ -26,7 +26,7 @@ import { generateConversationTitle } from './companion-service';
 import { companionReplyAnnouncement } from '@/lib/companion-announcements';
 import { pickRegenerateTarget } from './companion-regenerate';
 import { buildCompanionRequestMessages } from './companion-chat-request';
-import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
 import { conversationCrisis, CRISIS_REPLY, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
 import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
@@ -772,7 +772,7 @@ export function useCompanionChat() {
             if (isStreamConversationVisible()) {
               setError(`${serverErrorMessage} Your reply may be incomplete.`);
             }
-            announceWithCrisisLines(crisis.spoken, `Companion reply interrupted. ${serverErrorMessage}`);
+            announceWithCrisisLines(crisis.spoken, `${companionName ?? COMPANION_FALLBACK_NAME}’s reply was interrupted. ${serverErrorMessage}`);
             return 'cut';
           }
           if (failReply({
@@ -781,7 +781,7 @@ export function useCompanionChat() {
           }).kind === 'reply') return 'crisis';
           if (isStreamConversationVisible()) setError(serverErrorMessage);
           AccessibilityInfo.announceForAccessibility(
-            `Companion reply failed. ${serverErrorMessage}`,
+            `${companionName ?? COMPANION_FALLBACK_NAME} couldn’t reply. ${serverErrorMessage}`,
           );
           return 'error';
         }
@@ -930,7 +930,7 @@ export function useCompanionChat() {
           }).kind === 'reply') return 'crisis';
           if (isStreamConversationVisible()) setError(userFriendlyMessage);
           AccessibilityInfo.announceForAccessibility(
-            `Companion reply failed. ${userFriendlyMessage}`,
+            `${companionName ?? COMPANION_FALLBACK_NAME} couldn’t reply. ${userFriendlyMessage}`,
           );
           return 'error';
         }

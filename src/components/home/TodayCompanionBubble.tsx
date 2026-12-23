@@ -22,6 +22,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
@@ -82,6 +83,7 @@ export function TodayCompanionBubble({
 }: Props) {
   const { isDark } = useTheme();
   const isFocused = useIsFocused();
+  const companionLabel = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
   const companionPersonality = useUnfoldStore((state) => resolveCompanionPersonality(state.user?.companionPersonality));
   const mode = isDark ? 'dark' : 'light';
   const tailFill = alpha(
@@ -177,7 +179,7 @@ export function TodayCompanionBubble({
           <View
             accessible
             accessibilityRole="text"
-            accessibilityLabel={accessibilityLabel ?? `Companion says: ${text}`}
+            accessibilityLabel={accessibilityLabel ?? `${companionLabel} says: ${text}`}
           >
             {bubbleContent}
           </View>
