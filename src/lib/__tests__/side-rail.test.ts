@@ -1,4 +1,4 @@
-import { resolveSideRail } from '@/lib/side-rail';
+import { foldsSideRail, resolveSideRail } from '@/lib/side-rail';
 import { getNoteDraftDockOffset } from '@/lib/note-draft-dock';
 
 const window = (width: number, height: number, insets: Partial<Record<'insetLeft' | 'insetRight' | 'insetBottom', number>> = {}) =>
@@ -29,5 +29,15 @@ describe('note dock beside the side rail', () => {
     for (const tabBarHidden of [false, true]) {
       expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden, tabBarContentHeight: 0 })).toEqual({ bottom: 46, translateY: 0 });
     }
+  });
+});
+
+describe('foldsSideRail', () => {
+  it.each(['reading', 'reader', 'journal', 'entry', 'note-detail', 'evening-wind-down'])('folds the tabs on %s', (screen) => {
+    expect(foldsSideRail(['(tabs)', '(today)', screen])).toBe(true);
+  });
+
+  it.each([[['(tabs)', '(journal)']], [['(tabs)', '(today)', 'day-menu']], [[]]])('keeps the tabs open on %j', (segments) => {
+    expect(foldsSideRail(segments)).toBe(false);
   });
 });

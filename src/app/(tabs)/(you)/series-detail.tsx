@@ -83,7 +83,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
-          : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>}
+          : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={[styles.backButton, styles.backAlone]}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>}
         <View style={styles.emptyState}>
           <Text style={[styles.seriesTitle, { color: colors.text }]}>{chrome === 'tabRoot' ? 'No series in progress.' : 'Not Found'}</Text>
           {chrome === 'tabRoot' && <>
@@ -135,6 +135,7 @@ export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 const styles = StyleSheet.create({
   spreadEdge: { marginHorizontal: Spacing[6] },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[4], paddingVertical: Spacing['1.5'], gap: Spacing[1] },
+  backAlone: { alignSelf: 'flex-start' },
   backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], lineHeight: Leading[36] },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },

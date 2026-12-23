@@ -244,6 +244,9 @@ export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
   };
 }
 
+/** A page that only needs its width capped: it fills a phone and centers on an open iPhone Duo or iPad. */
+export const PAGE_FRAME = adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE);
+
 export function adaptiveSafeGutterStyle(insetLeft: number, insetRight: number): {
   paddingLeft: number;
   paddingRight: number;

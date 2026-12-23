@@ -25,9 +25,6 @@ export const useUIState = create<{
   /** The tab bar's measured row, so overlays can point at the real tabs. */
   tabBarRowRect: TabBarRowRect | null;
   setTabBarRowRect: (rect: TabBarRowRect) => void;
-  /** A reading screen is in front, so the side rail shows one Menu button instead of five tabs. */
-  sideRailFolded: boolean;
-  setSideRailFolded: (folded: boolean) => void;
   /** True while transitioning from reveal → reading. Home screen renders a ripple loader. */
   revealTransitioning: boolean;
   setRevealTransitioning: (value: boolean) => void;
@@ -82,8 +79,6 @@ export const useUIState = create<{
   setTabBarHidden: (hidden, mode = 'slide') => set({ tabBarHidden: hidden, tabBarHideMode: mode }),
   tabBarRowRect: null,
   setTabBarRowRect: (rect) => set({ tabBarRowRect: rect }),
-  sideRailFolded: false,
-  setSideRailFolded: (folded) => set({ sideRailFolded: folded }),
   revealTransitioning: false,
   setRevealTransitioning: (value) => set({ revealTransitioning: value }),
   debugForceTrialExpired: false,

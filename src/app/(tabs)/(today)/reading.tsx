@@ -163,7 +163,6 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
-import { useFoldedSideRail } from '@/hooks/useFoldedSideRail';
 import { useSideRail } from '@/hooks/useSideRail';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
@@ -592,7 +591,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const reflectionPlacement = hasReflectionQuestions && (wantsReflectionFacing || reflectionFacing) ? 'facing' : 'inline';
   const facingScrollRef = useRef<ScrollView | null>(null);
   const sideRail = useSideRail();
-  useFoldedSideRail();
   const readerPaneWidth = facingPanes?.axis === 'row' ? facingPanes.first : adaptiveLayout.width;
   // Below 440pt (382pt on a closed iPhone Duo) "Day 12 of 14" only fits on one line without the empty countdown slot.
   const readerHeaderStacks = adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375;

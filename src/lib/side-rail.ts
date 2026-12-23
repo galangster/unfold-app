@@ -48,3 +48,10 @@ export function resolveSideRail(input: {
     width: SIDE_RAIL_WIDTH,
   };
 }
+
+const FOLDED_SCREENS = new Set(['reading', 'reader', 'journal', 'entry', 'note-detail', 'evening-wind-down']);
+
+/** Screens for reading or writing, where the rail's tabs fold into one Menu button. */
+export function foldsSideRail(segments: readonly string[]): boolean {
+  return FOLDED_SCREENS.has(segments[segments.length - 1] ?? '');
+}

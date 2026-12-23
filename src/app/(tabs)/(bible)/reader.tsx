@@ -58,7 +58,6 @@ import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
-import { useFoldedSideRail } from '@/hooks/useFoldedSideRail';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
@@ -482,7 +481,6 @@ export default function BibleReaderScreen() {
   const insets = useSafeAreaInsets();
   const [measuredHeaderHeight, setMeasuredHeaderHeight] = useState(0);
   const sideRail = useSideRail();
-  useFoldedSideRail();
   const tabBarHeight = useTabBarContentHeight() + insets.bottom;
   const readingFont = useReadingFont();
   const book = useMemo(() => BIBLE_BOOKS.find((b) => b.id === bookId), [bookId]);

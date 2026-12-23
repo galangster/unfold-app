@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, Switch, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
@@ -183,7 +184,7 @@ export default function StreakSettingsScreen() {
   return (
     <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
-      <View style={ssStyles.header}>
+      <View style={[PAGE_FRAME, ssStyles.header]}>
         <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={ssStyles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
           <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
         </TouchableOpacity>
@@ -192,7 +193,7 @@ export default function StreakSettingsScreen() {
         </Text>
       </View>
 
-      <ScrollView style={ssStyles.flex1} contentContainerStyle={ssStyles.scrollContent}>
+      <ScrollView style={ssStyles.flex1} contentContainerStyle={[PAGE_FRAME, ssStyles.scrollContent]}>
         {/* Streak Society Tier Card */}
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
@@ -631,6 +632,7 @@ const ssStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing['4'],
   },
   amnestyTitle: {
     fontFamily: FontFamily.uiSemiBold,

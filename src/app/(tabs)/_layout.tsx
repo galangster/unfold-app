@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, Platform, View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -7,6 +7,7 @@ import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiv
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { SideRailTabs } from '@/components/SideRailTabs';
+import { foldsSideRail } from '@/lib/side-rail';
 import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
 import Animated, {
   useSharedValue,
@@ -144,7 +145,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
   const sideRail = useSideRail();
-  const sideRailFolded = useUIState((s) => s.sideRailFolded);
+  const sideRailFolded = foldsSideRail(useSegments());
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.

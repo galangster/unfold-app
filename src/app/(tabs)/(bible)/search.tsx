@@ -3,6 +3,7 @@ import { View, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator } from
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { CaretLeftIcon, MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
@@ -120,7 +121,7 @@ export default function BibleSearchScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Header */}
-      <View style={styles.header}>
+      <View style={[PAGE_FRAME, styles.header]}>
         <TouchableOpacity
           onPress={guardedBack}
           style={styles.backButton}
@@ -158,18 +159,21 @@ export default function BibleSearchScreen() {
       ) : results.length === 0 ? (
         <SearchEmptyState mode="noResults" query={query} onSuggest={handleSuggest} />
       ) : (
+        <View style={[PAGE_FRAME, styles.results]}>
         <FlashList
           data={results}
           renderItem={renderResult}
           keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
           contentContainerStyle={{ paddingBottom: Spacing[24] }}
         />
+        </View>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  results: { flex: 1 },
   container: {
     flex: 1,
   },

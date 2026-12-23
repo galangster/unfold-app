@@ -1246,7 +1246,7 @@ export default function GeneratingScreen() {
             accessibilityState={{ disabled: isGenerating }}
             accessibilityLabel="Go home"
             accessibilityRole="button"
-            style={[genStyles.startOverButton, genStyles.startAligned, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
+            style={[genStyles.startOverButton, { opacity: isGenerating ? 0.6 : 1, marginTop: Spacing['2'] }]}
           >
             <Text style={[genStyles.startOverText, { color: colors.textMuted }]}>
               Go home
@@ -1771,10 +1771,6 @@ const genStyles = StyleSheet.create({
   startOverText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-  },
-  startAligned: {
-    justifyContent: 'flex-start',
-    alignSelf: 'flex-start',
   },
   waitingActions: {
     width: '100%',

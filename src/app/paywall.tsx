@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
+import { useWindowDimensions, View, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
+import { ADAPTIVE_READABLE_MEASURE } from '@/lib/adaptive-layout';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
@@ -124,6 +125,9 @@ export default function PaywallScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  // An open iPhone Duo or iPad keeps the offer in a centered column.
+  const columnGutter = Spacing['7'] + Math.max(0, (windowWidth - insets.left - insets.right - ADAPTIVE_READABLE_MEASURE) / 2);
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>('yearly');
   const chapteredSeriesEnabled = useChapteredSeriesEnabled();
   const [showExclusiveOffer, setShowExclusiveOffer] = useState(false);
@@ -841,7 +845,7 @@ export default function PaywallScreen() {
         contentContainerStyle={{ paddingBottom: Spacing['6'], paddingTop: Spacing[5] }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ paddingLeft: Spacing['7'] + insets.left, paddingRight: Spacing['7'] + insets.right, paddingTop: Spacing['6'] }}>
+        <View style={{ paddingLeft: columnGutter + insets.left, paddingRight: columnGutter + insets.right, paddingTop: Spacing['6'] }}>
           {/* Unfold icon row (close button is now sticky at the sheet corner) */}
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['6'] }}>
             <ExpoImage
@@ -1050,8 +1054,8 @@ export default function PaywallScreen() {
       {/* ─── Sticky footer: plans + CTA + legal ─── */}
       <View
         style={{
-          paddingLeft: Spacing['7'] + insets.left,
-          paddingRight: Spacing['7'] + insets.right,
+          paddingLeft: columnGutter + insets.left,
+          paddingRight: columnGutter + insets.right,
           paddingTop: Spacing['3.5'],
           paddingBottom: Math.max(insets.bottom, 16) + 4,
           backgroundColor: colors.background,
