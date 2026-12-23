@@ -87,7 +87,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         onPress={handlePress}
         hitSlop={STREAK_HIT_SLOP}
         accessibilityRole="button"
-        accessibilityLabel="Start streak"
+        accessibilityLabel="Read to start a streak"
         accessibilityHint="Opens streak settings"
       >
         <Animated.View
@@ -110,7 +110,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
               color: colors.textMuted,
             }}
           >
-            Start streak
+            Read to start a streak
           </Text>
         </Animated.View>
       </PressScale>

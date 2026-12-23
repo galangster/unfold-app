@@ -228,6 +228,6 @@ export function savedUndoMessage(actions: SavedUndoAction[]): string {
 
 /** The You tab's line under "the Saved page": the same items that screen lists. */
 export function libraryCountLabel(count: number): string {
-  if (count === 0) return 'Nothing saved yet';
+  if (count === 0) return 'Highlights, notes and bookmarks';
   return `${count} saved ${count === 1 ? 'item' : 'items'}`;
 }

@@ -109,7 +109,7 @@ export default function YouScreen() {
       icon: BookOpenIcon,
       label: 'Past devotionals',
       subtitle: devotionals.length === 0
-        ? 'None yet'
+        ? 'Every series you start stays here'
         : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
       route: '/(tabs)/(you)/past-devotionals',
     },
