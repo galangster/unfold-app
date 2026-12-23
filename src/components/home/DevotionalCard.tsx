@@ -268,7 +268,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
 
         <AnimatedText
           entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime).easing(Ease.out))}
-          style={[styles.emptySubtitle, { color: alpha(colors.accent, 0.72) }, textCap]}
+          style={[styles.emptySubtitle, { color: colors.accent }, textCap]}
         >
           Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
         </AnimatedText>

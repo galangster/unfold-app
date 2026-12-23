@@ -4,7 +4,7 @@
  * stay the source hue instead of falling back to black.
  *
  * Usage: alpha('#C8A55C', 0.08) → 'rgba(200, 165, 92, 0.08)'
- *        alpha('rgba(204, 25, 38, 0.9)', 0.1) → 'rgba(204, 25, 38, 0.1)'
+ *        alpha('rgba(184, 18, 30, 0.95)', 0.1) → 'rgba(184, 18, 30, 0.1)'
  */
 const CSS_RGB = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i;
 

@@ -10,12 +10,15 @@ import { MAX_RELATED_VERSES, scriptureWords } from '@/lib/scripture-words';
 import { unwrapQuotes } from '@/lib/selection-share';
 import type { Devotional } from './store';
 import { pdfCoverSubtitle } from './series-length-copy';
+import { ACCENT_THEMES, LightColors } from '@/constants/colors';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from './display-font-base64';
 
-const DEFAULT_ACCENT = '#5B8DEF';
-const BODY_COLOR = '#2A2A2E';
-const MUTED_COLOR = '#8E8E93';
-const HEADING_COLOR = '#1C1C1E';
+// Paper is white, so the book prints in the light theme's ink.
+const DEFAULT_ACCENT = LightColors.accent;
+const BODY_COLOR = LightColors.text;
+const MUTED_COLOR = LightColors.textMuted;
+const HEADING_COLOR = LightColors.text;
+const RULE_COLOR = LightColors.border;
 
 /** Escape HTML special characters to prevent injection in the generated PDF */
 function escapeHTML(str: string): string {
@@ -27,9 +30,15 @@ function escapeHTML(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Validate that a string is a valid hex color; fall back to default */
+/**
+ * Validate that a string is a valid hex color; fall back to default. In dark
+ * mode the reader's accent is the bright one, too pale to read on paper, so
+ * the book prints with its light-mode partner.
+ */
 function safeAccentColor(color: string | undefined): string {
   if (!color) return DEFAULT_ACCENT;
+  const bright = ACCENT_THEMES.find((theme) => theme.dark === color);
+  if (bright) return bright.light;
   return /^#[0-9A-Fa-f]{6}$/.test(color) ? color : DEFAULT_ACCENT;
 }
 
@@ -433,7 +442,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           font-size: 11pt;
           line-height: 1.7;
           color: ${BODY_COLOR};
-          background: #ffffff;
+          background: ${LightColors.backgroundPure};
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
           orphans: 3;
@@ -453,7 +462,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
            =========================== */
 
         .cover {
-          background-color: #ffffff;
+          background-color: ${LightColors.backgroundPure};
           margin: -0.75in;
           padding: 2in 1.2in 1.2in 1.2in;
           min-height: 100vh;
@@ -609,7 +618,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           font-family: Georgia, 'Times New Roman', serif;
           font-style: normal;
           font-size: 11pt;
-          color: #3A3A3C;
+          color: ${BODY_COLOR};
           line-height: 1.8;
         }
 
@@ -639,8 +648,8 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           margin: 0.35in 0.4in;
           padding: 0.25in 0;
           text-align: center;
-          border-top: 1px solid #E5E5EA;
-          border-bottom: 1px solid #E5E5EA;
+          border-top: 1px solid ${RULE_COLOR};
+          border-bottom: 1px solid ${RULE_COLOR};
           page-break-inside: avoid;
         }
 
@@ -658,7 +667,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .section {
           margin: 0.25in 0;
           padding: 0.2in 0.25in;
-          background-color: #FAFAFA;
+          background-color: ${LightColors.fillSubtle};
           border-radius: 4px;
           page-break-inside: avoid;
         }
@@ -671,7 +680,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           color: ${MUTED_COLOR};
           margin-bottom: 0.12in;
           padding-bottom: 0.06in;
-          border-bottom: 1px solid #EBEBEB;
+          border-bottom: 1px solid ${RULE_COLOR};
         }
 
         .section p {
@@ -709,7 +718,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .ref-text {
           font-style: normal;
           font-size: 10pt;
-          color: #555;
+          color: ${MUTED_COLOR};
           line-height: 1.6;
         }
 
@@ -729,7 +738,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         blockquote p {
           font-style: normal;
           font-size: 10pt;
-          color: #444;
+          color: ${BODY_COLOR};
           line-height: 1.6;
         }
 
@@ -783,7 +792,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .journal-response em {
           font-size: 10pt;
           line-height: 1.55;
-          color: #555;
+          color: ${MUTED_COLOR};
         }
 
         /* ===========================
@@ -797,7 +806,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
 
         .writing-line {
           height: 0.32in;
-          border-bottom: 1px solid #E0E0E0;
+          border-bottom: 1px solid ${RULE_COLOR};
         }
 
         .writing-space-large .writing-line {
@@ -819,7 +828,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .my-reflections .journal-text {
           font-size: 10pt;
           line-height: 1.6;
-          color: #555;
+          color: ${MUTED_COLOR};
           margin-bottom: 0.12in;
           padding: 0.1in 0.15in;
           border: 1px solid ${accentBorder};
@@ -841,7 +850,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           font-family: Helvetica, Arial, sans-serif;
           font-size: 10pt;
           color: ${BODY_COLOR};
-          background-color: #F0F0F0;
+          background-color: ${LightColors.border};
           padding: 0.04in 0.12in;
           border-radius: 0.1in;
           display: inline-block;
@@ -854,7 +863,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .my-prayer {
           background-color: transparent;
           border: none;
-          border-top: 1px solid #E5E5EA;
+          border-top: 1px solid ${RULE_COLOR};
           border-radius: 0;
           padding-top: 0.2in;
           page-break-inside: avoid;
@@ -884,7 +893,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .prayer {
           background-color: transparent;
           border: none;
-          border-top: 1px solid #E5E5EA;
+          border-top: 1px solid ${RULE_COLOR};
           border-radius: 0;
           padding-top: 0.2in;
           page-break-inside: avoid;
@@ -895,7 +904,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           font-style: normal;
           font-size: 11pt;
           line-height: 1.75;
-          color: #555;
+          color: ${MUTED_COLOR};
           text-align: left;
         }
 
@@ -906,12 +915,12 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .page-footer {
           margin-top: 0.5in;
           padding-top: 0.1in;
-          border-top: 1px solid #E5E5EA;
+          border-top: 1px solid ${RULE_COLOR};
           display: flex;
           justify-content: space-between;
           font-family: Helvetica, Arial, sans-serif;
           font-size: 7pt;
-          color: #C7C7CC;
+          color: ${MUTED_COLOR};
         }
 
         .page-footer .footer-brand {
@@ -975,7 +984,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .journey-mood-summary {
           margin: 0.35in 0;
           padding: 0.2in 0.25in;
-          background-color: #FAFAFA;
+          background-color: ${LightColors.fillSubtle};
           border-radius: 4px;
         }
 
@@ -987,7 +996,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           color: ${MUTED_COLOR};
           margin-bottom: 0.12in;
           padding-bottom: 0.06in;
-          border-bottom: 1px solid #EBEBEB;
+          border-bottom: 1px solid ${RULE_COLOR};
         }
 
         .mood-grid {
@@ -1001,7 +1010,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           align-items: center;
           gap: 0.06in;
           padding: 0.05in 0.12in;
-          background-color: #F0F0F0;
+          background-color: ${LightColors.border};
           border-radius: 0.1in;
         }
 
@@ -1025,7 +1034,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         .final-reflection .reflection-prompt {
           font-family: 'PP Editorial New', Georgia, serif;
           font-size: 10pt;
-          color: #555;
+          color: ${MUTED_COLOR};
           margin-bottom: 0.2in;
           line-height: 1.6;
         }
@@ -1041,7 +1050,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           }
 
           .cover {
-            background-color: #ffffff !important;
+            background-color: ${LightColors.backgroundPure} !important;
           }
 
           .scripture {

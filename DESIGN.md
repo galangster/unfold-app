@@ -89,7 +89,7 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `accent` | `#C8A55C` | `#78602B` | Warm gold, for minimal use. The light value has 5.6 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
 | `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 5.6 to 1 light |
 | `success` | `rgba(74, 222, 128, 0.9)` | `rgba(34, 197, 94, 0.9)` | Status |
-| `error` | `rgba(248, 113, 113, 0.9)` | `rgba(204, 25, 38, 0.9)` | Status. The light value has 4.70 to 1 on cream |
+| `error` | `rgba(248, 113, 113, 0.9)` | `rgba(184, 18, 30, 0.95)` | Status. The light value has 5.9 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
 
 `src/lib/__tests__/accent-contrast.test.ts` measures the text, error and accent ratios.
 `Fixed` in the same file holds colors that do not follow the theme: scrims, ink on photos, red letters.
@@ -97,7 +97,7 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 ### Accent themes
 
 Source: `src/constants/colors.ts`, the constant `ACCENT_THEMES`.
-Each value holds 4.5 to 1 as text on the page, as text on a 10% wash of itself, and as a button fill.
+Each value holds 4.5 to 1 as text on the page, as text on a 15% wash of itself, and as a button fill.
 
 | Theme | Dark | Light |
 | --- | --- | --- |

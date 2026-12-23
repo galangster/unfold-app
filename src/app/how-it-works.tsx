@@ -295,7 +295,7 @@ function WeekCircles({ accent }: { accent: string }) {
         {DAYS.map((day, i) => (
           <View key={i} style={{ alignItems: 'center', gap: Spacing['1.5'] }}>
             <WeekCircleDay accent={accent} delay={i * 400} resetKey={resetKey} />
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: accent, opacity: 0.5 }}>{day}</Text>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: accent }}>{day}</Text>
           </View>
         ))}
       </View>

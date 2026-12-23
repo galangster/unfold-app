@@ -53,7 +53,7 @@ export function NoteDetailSaveIndicator({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={styles.indicator}
         >
-          <Text testID="note-detail-save-indicator-saving-label" style={[styles.text, { color: textColor, opacity: 0.6 }]}>
+          <Text testID="note-detail-save-indicator-saving-label" style={[styles.text, { color: textColor }]}>
             Saving…
           </Text>
         </Animated.View>

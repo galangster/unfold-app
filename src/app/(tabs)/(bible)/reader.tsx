@@ -193,6 +193,7 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter,
   isDark,
   textColor,
+  numberColor,
   accentColor,
   contentKey,
   layoutKey,
@@ -222,6 +223,8 @@ const VerseItem = React.memo(function VerseItem({
   isRedLetter: boolean;
   isDark: boolean;
   textColor: string;
+  /** Verse numbers: quieter than the words, still readable. */
+  numberColor: string;
   accentColor: string;
   contentKey: string;
   layoutKey: string;
@@ -424,8 +427,7 @@ const VerseItem = React.memo(function VerseItem({
             fontSize: verseNumSize,
             lineHeight,
             fontFamily: FontFamily.uiMedium,
-            color: displayText,
-            opacity: isSelected ? 0.6 : 0.5,
+            color: isSelected ? displayText : numberColor,
           }}>
             {verse.verse}{' '}
           </Text>
@@ -1594,6 +1596,7 @@ export default function BibleReaderScreen() {
                 isRedLetter={isRedLetterVerse(bookId, chapter, v.verse)}
                 isDark={isDark}
                 textColor={colors.text}
+                numberColor={colors.textMuted}
                 accentColor={colors.accent}
                 contentKey={readerContentKey}
                 layoutKey={readerLayoutKey}

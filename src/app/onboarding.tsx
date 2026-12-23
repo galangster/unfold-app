@@ -2652,7 +2652,6 @@ function OnboardingFlow() {
                     borderRadius: Radius.md,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    opacity: 0.7,
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
