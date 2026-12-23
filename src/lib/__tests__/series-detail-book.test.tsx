@@ -21,6 +21,7 @@ const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
 let mockCurrentDevotionalId: string | null = 'devo-1';
+let mockKept: { highlights: object[]; bookmarks: object[]; journalEntries: object[] } = { highlights: [], bookmarks: [], journalEntries: [] };
 let mockFontScale = 1;
 let mockPairedLayout: object | null = null;
 
@@ -92,6 +93,7 @@ jest.mock('@/lib/store', () => ({
       devotionals: mockDevotionals,
       currentDevotionalId: mockCurrentDevotionalId,
       setCurrentDevotional: mockSetCurrentDevotional,
+      ...mockKept,
     }),
 }));
 
@@ -448,6 +450,50 @@ describe('Book of Seasons tab root', () => {
     });
     expect(mockPush.mock.calls[0][0].params.dayNumber).toBe('4');
     expect(mockPush.mock.calls[0][0].params.readOnly).toBeUndefined();
+  });
+
+  describe('a finished series opened from the library', () => {
+    const finished = withActs({
+      totalDays: 2,
+      currentDay: 2,
+      seriesArc: undefined,
+      days: [day(1, { isRead: true, readAt: start }), day(2, { isRead: true, readAt: start })],
+    });
+    const open = () => {
+      mockDevotionals = [finished];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      return tree;
+    };
+    afterEach(() => { mockKept = { highlights: [], bookmarks: [], journalEntries: [] }; mockCurrentDevotionalId = 'devo-1'; });
+
+    it('says it is finished and what was kept, and starts again from Day 1', () => {
+      mockKept = { highlights: [{ devotionalId: 'devo-1' }, { devotionalId: 'devo-1' }, { devotionalId: 'other' }], bookmarks: [{ devotionalId: 'devo-1' }], journalEntries: [] };
+      const tree = open();
+      const text = allRenderedText(tree);
+      expect(text).toContain('You finished this series on');
+      expect(text).toContain('You kept 2 highlights and 1 bookmark from it.');
+      expect(tree.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
+      act(() => { tree.root.findAll((n) => n.props.label === 'Read again from Day 1')[0].props.onPress(); });
+      expect(mockPush.mock.calls.at(-1)?.[0].params.dayNumber).toBe('1');
+    });
+
+    it('offers a new series, and says nothing about saves when there are none', () => {
+      const text = allRenderedText(open());
+      expect(text).toContain('Start a new series');
+      expect(text).not.toContain('You kept');
+    });
+
+    it('offers the series in progress instead when there is one', () => {
+      mockCurrentDevotionalId = 'devo-2';
+      mockDevotionals = [finished, withActs({ id: 'devo-2', title: 'Second' })];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      expect(allRenderedText(tree)).toContain('Continue your current series');
+      expect(allRenderedText(tree)).not.toContain('Start a new series');
+    });
   });
 
   it('shows a completed series without inventing a next season', () => {

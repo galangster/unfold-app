@@ -17,6 +17,7 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { BookOfSeasonsView } from '@/components/book/BookOfSeasonsView';
+import { FinishedSeries } from '@/components/book/FinishedSeries';
 import { StartSeriesAction } from '@/components/home/StartSeriesAction';
 import { markShelfContentsReady } from '@/lib/shelf-opening';
 import { getSeriesCover } from '@/lib/series-cover';
@@ -118,6 +119,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
+            finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} onOpenDay={handleDayPress} /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton testID="study-profile-button" /> : undefined} />
           {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: alpha(cover.gold, 0.4), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
             <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.lg, color: colors.textMuted }}>Unfold</Text>

@@ -105,6 +105,9 @@ jest.mock('@/lib/store', () => ({
       devotionals: mockDevotionals,
       currentDevotionalId: mockCurrentDevotionalId,
       setCurrentDevotional: jest.fn(),
+      highlights: [],
+      bookmarks: [],
+      journalEntries: [],
     }),
 }));
 
