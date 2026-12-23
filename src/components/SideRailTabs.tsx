@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
-    width: 208,
+    minWidth: 208, // Grows with large text, so a long name never pushes into its icon.
     borderRadius: Radius.xl,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
@@ -219,5 +219,5 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
     paddingHorizontal: Spacing['3'],
   },
-  menuLabel: { flex: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
+  menuLabel: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
 });

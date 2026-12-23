@@ -1197,7 +1197,8 @@ export default function GeneratingScreen() {
       && displayError.toLowerCase().includes('connection');
     return (
       <View style={genStyles.transparentFlex}>
-        <SafeAreaView style={genStyles.errorSafeArea}>
+        <SafeAreaView style={genStyles.transparentFlex}>
+          <ScrollView contentContainerStyle={genStyles.errorContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
           {/* Error icon */}
           <View style={genStyles.errorIcon}>
             <WarningCircleIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
@@ -1252,6 +1253,7 @@ export default function GeneratingScreen() {
               Go home
             </Text>
           </TouchableOpacity>
+          </ScrollView>
         </SafeAreaView>
       </View>
     );
@@ -1723,11 +1725,13 @@ const genStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
   },
-  errorSafeArea: {
-    flex: 1,
+  // Centered while it fits, scrolling when large text makes it taller than the screen.
+  errorContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing['8'],
+    paddingVertical: Spacing['4'],
   },
   errorIcon: {
     width: 64,
@@ -1771,6 +1775,7 @@ const genStyles = StyleSheet.create({
   startOverText: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
+    textAlign: 'center',
   },
   waitingActions: {
     width: '100%',
