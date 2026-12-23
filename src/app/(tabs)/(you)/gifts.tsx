@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Alert, Platform, Share, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -38,6 +39,9 @@ import { Input } from '@/components/ui/Input';
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 /** Gifts are sold through the App Store only; Android readers can still claim one. */
 const canBuyGifts = Platform.OS === 'ios';
+
+type GiftTab = 'give' | 'claim';
+const TABS = [{ id: 'give', label: 'Give' }, { id: 'claim', label: 'Claim' }] as const;
 
 type GiftAction = 'signin' | 'buy' | 'claim' | 'restore' | 'refresh' | 'delete-account';
 type GiftSection = 'signin' | 'buy' | 'gifts' | 'claim';
@@ -107,6 +111,8 @@ export default function GiftsScreen() {
   const { colors, isDark } = useTheme();
   const params = useLocalSearchParams<{ code?: string | string[] }>();
   const linkCode = Array.isArray(params.code) ? params.code[0] : params.code;
+  // A gift link brings its reader here to claim.
+  const [tab, setTab] = useState<GiftTab>(linkCode ? 'claim' : 'give');
   const [code, setCode] = useState(linkCode ?? '');
   const [signedIn, setSignedIn] = useState(false);
   const [gifts, setGifts] = useState<GiftPurchase[]>([]);
@@ -225,6 +231,7 @@ export default function GiftsScreen() {
   });
 
   const claim = () => run('claim', async () => {
+    if (!code.trim()) throw new Error('Enter the code you received.');
     const claimed = await claimGiftCode(code);
     setCode('');
     setNotice(await giftAccessNotice(claimed, 'claim'));
@@ -280,12 +287,12 @@ export default function GiftsScreen() {
     label: string,
     action: GiftAction | null,
     onPress: () => void,
-    { disabled = false, variant = 'primary' }: { disabled?: boolean; variant?: 'primary' | 'secondary' | 'ghost' } = {},
+    { disabled = false, variant = 'primary', quiet = false }: { disabled?: boolean; variant?: 'primary' | 'ghost'; quiet?: boolean } = {},
   ) => (
     <Button
       size="lg"
       variant={variant}
-      quiet={variant === 'ghost'}
+      quiet={quiet}
       haptic={false}
       label={label}
       loading={action !== null && busy === action}
@@ -297,7 +304,7 @@ export default function GiftsScreen() {
   const smallText = { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] };
 
   // A reader who has just signed in, or out, no longer sees the section that asked.
-  const shownSection = feedbackSection === 'signin' && signedIn ? 'gifts' : feedbackSection === 'gifts' && !signedIn ? 'signin' : feedbackSection;
+  const shownSection = feedbackSection === 'signin' && signedIn ? (tab === 'claim' ? 'claim' : 'gifts') : feedbackSection === 'gifts' && !signedIn ? 'signin' : feedbackSection;
   const feedback = (section: GiftSection) => section !== shownSection || !(error || notice) ? null : (
     <Text
       accessibilityRole={error ? 'alert' : 'text'}
@@ -309,7 +316,7 @@ export default function GiftsScreen() {
   );
 
   // Signing in is the first step of buying or claiming, so it stands where that
-  // button will be. Nothing on the page is a gray button waiting for another one.
+  // button will be. Each tab has one filled button, for the next thing to do.
   const signInStep = (reason: string) => (
     <>
       <Text style={[smallText, { color: colors.textMuted }]}>{reason}</Text>
@@ -329,7 +336,6 @@ export default function GiftsScreen() {
 
   const claimSection = (
     <>
-      <SettingsSectionHeader label="Claim a gift" />
       <View style={getSettingsCardStyle(colors)}>
         <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
           {showCode ? (
@@ -345,67 +351,22 @@ export default function GiftsScreen() {
                 onChangeText={setCode}
                 placeholder="UNFOLD-…"
               />
-              {signedIn ? button('Claim gift', 'claim', claim, { disabled: !code.trim() }) : null}
+              {signedIn ? button('Claim gift', 'claim', claim) : null}
             </>
           ) : null}
           {signedIn ? null : Platform.OS !== 'ios' ? (
             <Text style={[smallText, { color: colors.textMuted }]}>Gifts can be claimed on iPhone.</Text>
-          ) : linkCode ? (
-            signInStep('Sign in with Apple to claim it. That keeps your gift on a new device.')
-          ) : (
-            <Text style={[smallText, { color: colors.textMuted }]}>
-              {showCode ? 'Sign in with Apple above to claim.' : 'Have a code? Sign in with Apple above, then enter it here.'}
-            </Text>
-          )}
+          ) : signInStep(showCode
+            ? 'Sign in with Apple to claim it. That keeps your gift on a new device.'
+            : 'Have a code? Sign in with Apple, then enter it here. That keeps your gift on a new device.')}
           {feedback('claim')}
-          {signedIn && button('Restore a claimed gift', 'restore', restore, { variant: 'ghost' })}
+          {signedIn && button('Restore a claimed gift', 'restore', restore, { variant: 'ghost', quiet: true })}
         </View>
       </View>
     </>
   );
 
-  const buyStep = !giftPackage ? (
-    <>
-      {!giftLoading && (
-        <Text style={[smallText, { color: colors.text }]}>
-          Gifts can’t be bought right now. Try again in a moment.
-        </Text>
-      )}
-      <Button
-        size="lg"
-        variant="secondary"
-        label="Try again"
-        loading={giftLoading}
-        loadingLabel="Getting the price"
-        onPress={retryGiftPackage}
-      />
-    </>
-  ) : signedIn ? (
-    // A gift already waiting to be shared comes first, so this one steps back.
-    button(`Buy gift · ${giftPackage.product.priceString}`, 'buy', buy, {
-      disabled: pendingPurchase,
-      variant: gifts.some((gift) => gift.status === 'available') ? 'secondary' : 'primary',
-    })
-  ) : null;
-
-  const buySection = (
-    <>
-      <SettingsSectionHeader label="Buy a gift" />
-      <View style={getSettingsCardStyle(colors)}>
-        <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
-          <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>
-            {signedIn || !giftPackage ? 'One year of Premium' : `One year of Premium · ${giftPackage.product.priceString}`}
-          </Text>
-          <Text style={[smallText, { color: colors.textMuted }]}>
-            You receive a code to share after the App Store confirms your purchase.
-          </Text>
-          {buyStep}
-          {signedIn ? null : signInStep('Sign in with Apple first. That keeps your gift on a new device.')}
-          {feedback('buy')}
-        </View>
-      </View>
-    </>
-  );
+  const giftToShare = gifts.some((gift) => gift.status === 'available');
 
   // Nothing bought and nothing pending leaves nothing to show or refresh.
   const giftsFeedback = feedback('gifts');
@@ -428,38 +389,83 @@ export default function GiftsScreen() {
               {gift.status === 'available' && button('Share gift code', null, () => share(gift))}
             </View>
           ))}
-          {button('Refresh gifts', 'refresh', refresh, { variant: 'ghost' })}
+          {button('Refresh gifts', 'refresh', refresh, pendingPurchase && !giftToShare ? {} : { variant: 'ghost', quiet: true })}
           {giftsFeedback}
         </View>
       </View>
     </>
   ) : null;
 
+  const buyStep = !giftPackage ? (
+    <>
+      {!giftLoading && (
+        <Text style={[smallText, { color: colors.text }]}>
+          Gifts can’t be bought right now. Try again in a moment.
+        </Text>
+      )}
+      <Button
+        size="lg"
+        variant="secondary"
+        label="Try again"
+        loading={giftLoading}
+        loadingLabel="Getting the price"
+        onPress={retryGiftPackage}
+      />
+    </>
+  ) : signedIn ? (
+    // A gift already waiting to be shared comes first, so this one steps back.
+    button(`Buy ${giftToShare ? 'another' : 'gift'} · ${giftPackage.product.priceString}`, 'buy', buy, {
+      disabled: pendingPurchase,
+      variant: giftToShare ? 'ghost' : 'primary',
+    })
+  ) : null;
+
+  const buySection = (
+    <>
+      {/* Alone on the tab, the card needs no heading. */}
+      {giftsSection ? <SettingsSectionHeader label={giftToShare ? 'Give another' : 'Buy a gift'} /> : null}
+      <View style={getSettingsCardStyle(colors)}>
+        <View style={{ padding: Spacing['4'], gap: Spacing['3'] }}>
+          <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body }}>
+            {signedIn || !giftPackage ? 'One year of Premium' : `One year of Premium · ${giftPackage.product.priceString}`}
+          </Text>
+          <Text style={[smallText, { color: colors.textMuted }]}>
+            You receive a code to share after the App Store confirms your purchase.
+          </Text>
+          {buyStep}
+          {signedIn ? null : signInStep('Sign in with Apple first. That keeps your gift on a new device.')}
+          {feedback('buy')}
+        </View>
+      </View>
+    </>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="gifts-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
         <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingBottom: Spacing[24] }]}>
-          {/* The page is already titled, so the invitation is a line, not a second title. A gift link's news is one. */}
-          <Text
-            accessibilityRole={linkCode ? 'header' : 'text'}
-            style={{ color: colors.text, fontFamily: linkCode ? FontFamily.display : FontFamily.uiMedium, fontSize: linkCode ? FontSize.headline : FontSize.lg, marginTop: Spacing['5'] }}
-          >
-            {linkCode ? 'A year of Unfold is yours.' : 'Give them a year to unfold.'}
-          </Text>
-          <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
-            {linkCode
+          {/* Giving and claiming are two visits, rarely made by the same reader. */}
+          <SegmentTabs tabs={TABS} value={tab} onChange={setTab} inset={false} style={{ marginTop: Spacing['2'] }} />
+          {tab === 'claim' && linkCode ? (
+            <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['5'] }}>
+              A year of Unfold is yours.
+            </Text>
+          ) : null}
+          <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['5'], marginBottom: Spacing['6'] }}>
+            {tab === 'claim'
               ? 'Twelve months of Premium from the day you claim it. No renewal and no payment details.'
-              : 'One purchase. Twelve months of Premium from the day they claim it. No renewal and no payment details for them.'}
+              : 'Give them a year of Premium, from the day they claim it. One purchase, with no renewal and no payment details for them.'}
           </Text>
 
-          {/* A gift link brings its reader here to claim, so that comes first, and buying waits until they have signed in. */}
-          {linkCode ? claimSection : null}
-          {giftsSection}
-          {canBuyGifts ? (signedIn || !linkCode ? buySection : null) : (
-            <Text style={[smallText, { color: colors.textMuted }]}>Annual gifts are available on iPhone.</Text>
+          {tab === 'claim' ? claimSection : (
+            <>
+              {giftsSection}
+              {canBuyGifts ? buySection : (
+                <Text style={[smallText, { color: colors.textMuted }]}>Annual gifts are available on iPhone.</Text>
+              )}
+            </>
           )}
-          {linkCode ? null : claimSection}
 
           {signedIn && (
             <Button

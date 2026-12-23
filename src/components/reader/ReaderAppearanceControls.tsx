@@ -1,17 +1,12 @@
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
-import {
-  LockSimpleIcon,
-  SunDimIcon,
-  TextAaIcon,
-} from '@/components/icons';
+import { LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
-import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import { SegmentButton } from '@/components/ui/SegmentButton';
 import {
@@ -71,72 +66,48 @@ export function ReaderAppearanceControls({
   isPremium,
   onLockedFontPress,
 }: ReaderAppearanceControlsProps) {
-  const { colors, isDark } = useTheme();
-  const surfaceColor = colors.fillSubtle;
-  const selectedColor = colors.fillSelected;
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const sliderValue = brightness ?? 0.5;
 
-  const renderSegment = <T extends string>({
-    label,
-    value,
-    accessibilityLabel,
-    selected,
-    onPress,
-  }: {
-    label: string;
-    value: T;
-    accessibilityLabel: string;
-    selected: boolean;
-    onPress: (value: T) => void;
-  }) => (
-    <SegmentButton
-      key={value}
-      label={label}
-      selected={selected}
-      onPress={() => onPress(value)}
-      accessibilityLabel={accessibilityLabel}
-      style={styles.segment}
-    />
+  // One line for each control and no boxes around them, so the page being
+  // changed stays in view above the sheet.
+  const textSizeRow = (stepper: ReactNode) => (
+    <View style={styles.row}>
+      <Text style={[styles.label, { color: colors.text }]}>Text size</Text>
+      {stepper}
+    </View>
   );
 
   return (
     <View style={styles.container}>
-      <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>Theme</Text>
-        <View style={styles.segmentRow}>
-          {THEME_OPTIONS.map((option) =>
-            renderSegment({
-              ...option,
-              selected: themeMode === option.value,
-              onPress: onThemeModeChange,
-            }),
-          )}
-        </View>
-      </View>
+      {fontSizeKind && onFontSizeKindChange
+        ? textSizeRow(
+            <TextSizeStepper
+              sizes={READING_BODY_SIZES}
+              value={FONT_SIZE_VALUES[fontSizeKind].body}
+              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body))}
+            />,
+          )
+        : null}
 
-      <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionLabelRow}>
-            <SunDimIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
-            <Text style={[styles.label, { color: colors.textMuted }]}>Brightness</Text>
-          </View>
-          {onResetBrightness ? (
-            <TouchableOpacity
-              style={styles.resetButton}
-              onPress={onResetBrightness}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
-              accessibilityLabel="Reset reader brightness to system level"
-              accessibilityState={{ disabled: false }}
-            >
-              <Text style={[styles.resetText, { color: colors.accent }]}>Reset</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+      {bibleFontSize != null && onBibleFontSizeChange
+        ? textSizeRow(
+            <TextSizeStepper
+              sizes={BIBLE_FONT_SIZES}
+              value={bibleFontSize}
+              onChange={onBibleFontSizeChange}
+              name="Bible text size"
+            />,
+          )
+        : null}
 
+      <View style={styles.row}>
+        <Text style={[styles.label, { color: colors.text }]}>Brightness</Text>
         {brightnessAvailable ? (
           <Slider
             testID="reader-brightness-slider"
+            style={styles.slider}
             value={sliderValue}
             minimumValue={0.15}
             maximumValue={1}
@@ -152,75 +123,52 @@ export function ReaderAppearanceControls({
         ) : (
           <Text style={[styles.helperText, { color: colors.textMuted }]}>Brightness is not available on this device.</Text>
         )}
+        {brightnessAvailable && onResetBrightness ? (
+          <TouchableOpacity
+            style={styles.resetButton}
+            onPress={onResetBrightness}
+            activeOpacity={PressOpacity.default}
+            accessibilityRole="button"
+            accessibilityLabel="Reset reader brightness to system level"
+            accessibilityState={{ disabled: false }}
+          >
+            <Text style={[styles.resetText, { color: colors.accent }]}>Reset</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
-      {fontSizeKind && onFontSizeKindChange ? (
-        <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionLabelRow}>
-              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
-              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
-            </View>
-            <TextSizeStepper
-              sizes={READING_BODY_SIZES}
-              value={FONT_SIZE_VALUES[fontSizeKind].body}
-              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body))}
+      <View style={styles.group}>
+        <Text style={[styles.label, { color: colors.text }]}>Theme</Text>
+        <View style={styles.choices}>
+          {THEME_OPTIONS.map(({ label, value, accessibilityLabel }) => (
+            <SegmentButton
+              key={value}
+              label={label}
+              selected={themeMode === value}
+              onPress={() => onThemeModeChange(value)}
+              accessibilityLabel={accessibilityLabel}
+              style={styles.segment}
             />
-          </View>
+          ))}
         </View>
-      ) : null}
+      </View>
 
-      {bibleFontSize != null && onBibleFontSizeChange ? (
-        <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionLabelRow}>
-              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
-              <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
-            </View>
-            <TextSizeStepper
-              sizes={BIBLE_FONT_SIZES}
-              value={bibleFontSize}
-              onChange={onBibleFontSizeChange}
-              name="Bible text size"
-            />
-          </View>
-        </View>
-      ) : null}
-
-      <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>Reading font</Text>
-        <View style={styles.fontList}>
+      <View style={styles.group}>
+        <Text style={[styles.label, { color: colors.text }]}>Reading font</Text>
+        <View style={styles.choices}>
           {READING_FONTS.map((font) => {
-            const selected = readingFont === font.id;
             const locked = !isPremium && font.id !== FREE_READING_FONT_ID;
             return (
-              <PressScale
+              <SegmentButton
                 key={font.id}
-                style={[
-                  styles.fontRow,
-                  {
-                    backgroundColor: selected ? selectedColor : 'transparent',
-                    borderColor: selected ? colors.borderStrong : colors.border,
-                  },
-                ]}
-                activeOpacity={PressOpacity.default}
-                onPress={() => {
-                  if (locked) {
-                    onLockedFontPress();
-                    return;
-                  }
-                  onReadingFontChange(font.id);
-                }}
-                accessibilityRole="button"
+                label={font.name}
+                selected={readingFont === font.id}
+                icon={locked ? <LockSimpleIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.firm} /> : undefined}
+                onPress={() => (locked ? onLockedFontPress() : onReadingFontChange(font.id))}
                 accessibilityLabel={`${font.name} reading font${locked ? ', Premium locked' : ''}`}
-                accessibilityState={{ selected }}
-              >
-                <View style={styles.fontCopy}>
-                  <Text style={[styles.fontName, { color: colors.text }]}>{font.name}</Text>
-                  <Text style={[styles.fontPreview, { color: colors.textMuted }]}>{font.preview}</Text>
-                </View>
-                {locked ? <LockSimpleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} /> : null}
-              </PressScale>
+                accessibilityHint={font.preview}
+                style={fontScale > 1.15 ? styles.fontHalf : styles.fontThird}
+              />
             );
           })}
         </View>
@@ -233,71 +181,43 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacing['3'],
   },
-  block: {
-    gap: Spacing['3'],
-    borderWidth: Stroke.hair,
-    borderRadius: Corner.cardPanel,
-    padding: Spacing['3.5'],
-  },
-  sectionHeaderRow: {
+  row: {
     minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing['3'],
   },
-  sectionLabelRow: {
-    minHeight: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
+  group: {
     gap: Spacing['2'],
   },
   label: {
     fontFamily: FontFamily.uiMedium,
     fontSize: TypeSize.sm,
   },
-  segmentRow: {
+  choices: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing['2'],
   },
   segment: { flex: 1 },
+  slider: { flex: 1 },
+  // Three fonts to a line, or two once the letters are larger.
+  fontThird: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: Spacing['1'] },
+  fontHalf: { flexGrow: 1, flexBasis: '45%' },
   resetButton: {
     minHeight: Size.touch,
     justifyContent: 'center',
-    paddingHorizontal: Spacing['2'],
+    paddingLeft: Spacing['2'],
   },
   resetText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: TypeSize.sm,
   },
   helperText: {
+    flex: 1,
     fontFamily: FontFamily.ui,
     fontSize: TypeSize.sm,
     lineHeight: Leading[20],
-  },
-  fontList: {
-    gap: Spacing['2'],
-  },
-  fontRow: {
-    minHeight: Size.field,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['3'],
-    borderWidth: Stroke.hair,
-    borderRadius: Corner.card,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2'],
-  },
-  fontCopy: {
-    flex: 1,
-    gap: Spacing['0.5'],
-  },
-  fontName: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.sm,
-  },
-  fontPreview: {
-    fontFamily: FontFamily.ui,
-    fontSize: TypeSize.xs,
   },
 });

@@ -473,6 +473,11 @@ export default function EveningWindDownScreen() {
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
+                {readiness === 'unread' ? (
+                  <Text style={{ ...Typography.displayMd, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+                    {currentDay?.title || 'Day ' + eveningDayNumber}
+                  </Text>
+                ) : null}
                 <Text
                   style={{
                     fontFamily: FontFamily.body,
@@ -485,8 +490,7 @@ export default function EveningWindDownScreen() {
                 >
                   {readiness === 'preparing'
                     ? "Let's open today's reading first. Your evening reflection will be here when you're ready."
-                    : "Tonight's reflection looks back on the day's reading.\nYou haven't finished"
-                      + (currentDay?.title ? ' ' + currentDay.title : ' Day ' + eveningDayNumber) + ' yet.'}
+                    : "You haven't finished this reading yet.\nTonight's reflection looks back on it."}
                 </Text>
                 <Button
                   size="lg"

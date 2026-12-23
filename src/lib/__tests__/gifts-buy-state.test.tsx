@@ -4,6 +4,16 @@ import GiftsScreen from '@/app/(tabs)/(you)/gifts';
 
 const mockGetOfferings = jest.fn();
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: () => ({}),
+  useSharedValue: (value: number) => ({ value }),
+  withTiming: (value: number) => value,
+}));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
+jest.mock('@/constants/animations', () => ({ Duration: {}, Ease: {} }));
 jest.mock('react-native-gesture-handler', () => ({
   TouchableOpacity: jest.requireActual('react-native').TouchableOpacity,
 }));
@@ -78,13 +88,13 @@ describe('claiming', () => {
 
   it('says why a code cannot be claimed before signing in', async () => {
     const view = render(<GiftsScreen />);
-    await waitFor(() => view.getByText('One year of Premium · $59.99'));
-    expect(view.getByText('Have a code? Sign in with Apple above, then enter it here.')).toBeTruthy();
+    fireEvent.press(await waitFor(() => view.getByText('Claim')));
+    expect(view.getByText(/^Have a code\? Sign in with Apple, then enter it here/)).toBeTruthy();
     expect(view.queryByLabelText('Gift code')).toBeNull();
     expect(view.queryByText('Claim gift')).toBeNull();
   });
 
-  it('puts claiming first, with the code filled in, for a reader who opened a gift link', async () => {
+  it('opens on claiming, with the code filled in, for a reader who opened a gift link', async () => {
     mockParams = { code: 'UNFOLD-1234' };
     const view = render(<GiftsScreen />);
     await waitFor(() => view.getByText('A year of Unfold is yours.'));
@@ -101,13 +111,14 @@ describe('claiming', () => {
     const view = render(<GiftsScreen />);
     await waitFor(() => view.getByText('Share gift code'));
     const texts = order(view);
-    expect(texts.indexOf('Your gifts')).toBeLessThan(texts.indexOf('Buy a gift'));
+    expect(texts.indexOf('Your gifts')).toBeLessThan(texts.indexOf('Give another'));
+    expect(view.getByText('Buy another · $59.99')).toBeTruthy();
   });
 
   it('has no list of gifts before there is one', async () => {
     mockSignedIn = true;
     const view = render(<GiftsScreen />);
-    await waitFor(() => view.getByText('Claim gift'));
+    await waitFor(() => view.getByText('Buy gift · $59.99'));
     expect(view.queryByText('Your gifts')).toBeNull();
     expect(view.queryByText('Refresh gifts')).toBeNull();
   });
@@ -116,7 +127,11 @@ describe('claiming', () => {
     mockSignedIn = true;
     mockClaim.mockRejectedValueOnce(new Error('That code was not found.'));
     const view = render(<GiftsScreen />);
+    fireEvent.press(view.getByText('Claim'));
     await waitFor(() => view.getByText('Claim gift'));
+    fireEvent.press(view.getByText('Claim gift'));
+    await waitFor(() => view.getByText('Enter the code you received.'));
+    expect(mockClaim).not.toHaveBeenCalled();
     fireEvent.changeText(view.getByLabelText('Gift code'), 'UNFOLD-0000');
     fireEvent.press(view.getByText('Claim gift'));
     await waitFor(() => view.getByText('That code was not found.'));

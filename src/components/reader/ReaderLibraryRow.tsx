@@ -3,7 +3,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
@@ -25,13 +25,12 @@ export function ReaderLibraryRow({
   testID = 'reader-library-row',
   icon,
 }: ReaderLibraryRowProps) {
-  const { colors, isDark } = useTheme();
-  const backgroundColor = colors.fillSubtle;
+  const { colors } = useTheme();
 
   return (
     <TouchableOpacity
       testID={testID}
-      style={[styles.row, { backgroundColor, borderColor: colors.border }]}
+      style={[styles.row, { borderTopColor: colors.border }]}
       activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
@@ -56,10 +55,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
-    paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['3'],
-    borderWidth: Stroke.hair,
-    borderRadius: Corner.card,
+    borderTopWidth: Stroke.hair,
   },
   label: {
     flex: 1,
