@@ -1,7 +1,7 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -94,6 +94,18 @@ const STATUS_CYCLE_MS = STATUS_FADE_MS + STATUS_HOLD_MS + STATUS_FADE_MS;
 
 /** Delay before first status line appears (after typewriter). */
 const STATUS_START_DELAY_MS = 2800;
+
+/**
+ * Once the lines above have played, the wait keeps words on screen until the
+ * reading arrives. The second line follows if it is still not here: the job
+ * runs on the server and is picked up again after a relaunch.
+ */
+const WAIT_LINE = 'Still writing. This can take a few minutes.';
+const WAIT_LEAVE_LINE =
+  'You can leave Unfold if you like. Your reading will be here when you come back.';
+const WAIT_LEAVE_DELAY_MS = 20_000;
+/** Room for both wait lines from the start, so the heading above never moves. */
+const WAIT_MIN_HEIGHT = Leading[22] * 3 + Spacing['2'];
 
 /** Minimum theatrical duration before allowing the ready reveal. */
 const MIN_THEATRICAL_MS =
@@ -332,12 +344,13 @@ function CyclingStatusLines({
     };
   }, [currentIndex, onAllComplete]);
 
-  if (currentIndex < 0 || currentIndex >= STATUS_LINES.length) {
-    return <View style={{ minHeight: 24 }} />;
+  if (currentIndex >= STATUS_LINES.length) return <WaitLines colors={colors} />;
+  if (currentIndex < 0) {
+    return <View style={{ minHeight: WAIT_MIN_HEIGHT, marginTop: Spacing['4'] }} />;
   }
 
   return (
-    <View style={{ minHeight: 24, marginTop: Spacing['4'] }}>
+    <View style={{ minHeight: WAIT_MIN_HEIGHT, marginTop: Spacing['4'] }}>
       {visible && (
         <AnimatedText
           key={`status-${currentIndex}`}
@@ -353,6 +366,36 @@ function CyclingStatusLines({
           {STATUS_LINES[currentIndex]}
         </AnimatedText>
       )}
+    </View>
+  );
+}
+
+/** What the reader sees while the reading is still being written. */
+function WaitLines({ colors }: { colors: ColorTheme }) {
+  const reducedMotion = useReducedMotion();
+  const [canLeave, setCanLeave] = useState(false);
+
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(WAIT_LINE);
+    const timer = setTimeout(() => {
+      setCanLeave(true);
+      AccessibilityInfo.announceForAccessibility(WAIT_LEAVE_LINE);
+    }, WAIT_LEAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const entering = reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out);
+  const lineStyle = {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.subhead,
+    color: colors.textMuted,
+    lineHeight: Leading[22],
+  };
+
+  return (
+    <View style={{ minHeight: WAIT_MIN_HEIGHT, marginTop: Spacing['4'], gap: Spacing['2'] }}>
+      <AnimatedText entering={entering} style={lineStyle}>{WAIT_LINE}</AnimatedText>
+      {canLeave && <AnimatedText entering={entering} style={lineStyle}>{WAIT_LEAVE_LINE}</AnimatedText>}
     </View>
   );
 }
@@ -627,7 +670,7 @@ export function DevotionalSegue({
             stopWithIssue({
               kind: 'timeout',
               title: 'This is taking longer than expected.',
-              message: 'Your devotional may still be finishing. Tap below and we’ll keep checking instead of leaving you on a spinner.',
+              message: 'Your devotional may still be finishing. Keep checking, or come back later and it will be waiting.',
               actionLabel: 'Keep checking',
               canRetry: true,
             });

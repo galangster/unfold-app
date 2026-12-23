@@ -71,8 +71,8 @@ export function ReadDevotionalStep({
             Still preparing your reading.
           </Text>
           <Text style={[styles.recoveryText, { color: colors.textMuted }]}>
-            This should only take a moment. Try again so we can reconnect the
-            devotional instead of leaving you on a spinner.
+            It is taking longer than usual to open. Try again to pick it up
+            where it was.
           </Text>
           {onRetry && (
             <Button size="lg" label="Try again" onPress={onRetry} style={styles.retryButton} />
@@ -85,7 +85,7 @@ export function ReadDevotionalStep({
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.accent} />
         <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-          Preparing your reading...
+          Opening your reading…
         </Text>
       </View>
     );
