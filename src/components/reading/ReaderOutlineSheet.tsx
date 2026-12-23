@@ -96,7 +96,7 @@ export function ReaderOutlineSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} contentPadding={Spacing['5']} bottomPadding={Spacing['6']}>
+    <Sheet visible={visible} onClose={onClose} bottomPadding={Spacing['6']}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{day?.title ?? 'This reading'}</Text>
       {day?.scriptureReference ? (
         <Text style={[styles.subtitle, { color: colors.textMuted }]}>{day.scriptureReference}</Text>

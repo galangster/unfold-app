@@ -40,8 +40,10 @@ jest.mock('@/lib/auto-trial-telemetry', () => ({
 jest.mock('@/components/ui/Sheet', () => {
   const { View } = require('react-native');
   return {
-    Sheet: ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
-      <View testID="notify-sheet" onAccessibilityEscape={onClose}>{children}</View>
+    Sheet: ({ children, onClose }: { children: React.ReactNode | ((dismiss: () => void) => React.ReactNode); onClose: () => void }) => (
+      <View testID="notify-sheet" onAccessibilityEscape={onClose}>
+        {typeof children === 'function' ? children(onClose) : children}
+      </View>
     ),
   };
 });

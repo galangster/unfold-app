@@ -24,10 +24,6 @@ import {
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInDown,
-  SlideOutDown,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -36,14 +32,13 @@ import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { BibleHighlight } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
-import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { Input } from '@/components/ui/Input';
 import { PressScale } from '@/components/ui/PressScale';
 
@@ -65,9 +60,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
   const [displayed, setDisplayed] = useState<BibleHighlight | null>(highlight);
 
   const visible = !!highlight;
-  // The surface plays its own entrance; this adds drag-to-dismiss.
-  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion), enterFrom: 0 });
-  const { sheetMotionStyle } = sheetMotion;
+  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion) });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
 
   useEffect(() => {
     if (highlight) {
@@ -97,8 +91,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
     commitDraft();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Keyboard.dismiss();
-    onClose();
-  }, [commitDraft, onClose]);
+    slideOut(onClose);
+  }, [commitDraft, onClose, slideOut]);
 
   // Backdrop tap / hardware back: commit-then-close; light haptic on successful
   // save only (matches the Notebook components' save haptic).
@@ -107,8 +101,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     Keyboard.dismiss();
-    onClose();
-  }, [commitDraft, onClose]);
+    slideOut(onClose);
+  }, [commitDraft, onClose, slideOut]);
 
   const panGesture = useSheetDrag(sheetMotion, dismiss);
 
@@ -140,7 +134,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
           onPress: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             onDelete(active.id);
-            onClose();
+            slideOut(onClose);
           },
         },
       ],
@@ -160,11 +154,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       onRequestClose={handleDismiss}
     >
       <GestureHandlerRootView style={styles.gestureRoot}>
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={styles.backdrop}
-        />
+        <SheetScrim motion={sheetMotion} />
 
         <KeyboardAvoidingView
           style={styles.avoidingView}
@@ -174,8 +164,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
           <Pressable accessibilityLabel="Close note" accessibilityRole="button" style={styles.dismissArea} onPress={handleDismiss} />
 
           <Animated.View
-              entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+              onLayout={sheetMotion.onSheetLayout}
               testID="bible-note-sheet"
               accessibilityViewIsModal
               onAccessibilityEscape={handleDismiss}
@@ -191,7 +180,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
             </GestureDetector>
 
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-              <Text style={[styles.reference, { color: colors.accent }]}>
+              <Text accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
                 {refStr} ({active.translation})
               </Text>
               <Text style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
@@ -263,10 +252,6 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
 const styles = StyleSheet.create({
   gestureRoot: {
     flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: Fixed.scrim,
   },
   avoidingView: {
     flex: 1,

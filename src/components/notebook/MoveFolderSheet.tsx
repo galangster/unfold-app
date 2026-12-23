@@ -254,6 +254,7 @@ export function MoveFolderSheet({
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={dismissSheet}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               styles.sheet,
               sheetMotionStyle,
@@ -269,7 +270,7 @@ export function MoveFolderSheet({
 
             <View style={styles.content}>
               {/* Header */}
-              <Text style={[styles.title, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {title}
               </Text>
 
@@ -695,14 +696,15 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.lg,
     lineHeight: Leading[28],
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     marginBottom: Spacing['4'],
   },
   list: {
     flexGrow: 0,
   },
   listContent: {
-    paddingHorizontal: Spacing['3'],
+    // With the row's own padding, a folder's name starts at the title's margin.
+    paddingHorizontal: Spacing['2'],
     paddingBottom: Spacing['2'],
   },
   folderRow: {
@@ -756,7 +758,7 @@ const styles = StyleSheet.create({
   breadcrumbRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingBottom: Spacing['3'],
   },
   backButton: {

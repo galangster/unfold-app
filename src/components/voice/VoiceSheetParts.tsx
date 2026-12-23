@@ -81,7 +81,7 @@ export function VoiceSheetHeader({
       <SheetHandle style={voiceSheetStyles.sheetHandle} />
       <View style={voiceSheetStyles.sheetHeader}>
         <View>
-          <Text style={[voiceSheetStyles.sheetEyebrow, { color: colors.textMuted }]}>{title}</Text>
+          <Text accessibilityRole="header" style={[voiceSheetStyles.sheetEyebrow, { color: colors.textMuted }]}>{title}</Text>
           {demoMode ? (
             <Text style={[voiceSheetStyles.demoLabel, { color: colors.accent }]}>Demo · microphone off</Text>
           ) : null}

@@ -102,6 +102,7 @@ export function ReaderBottomSheet({
 
         <Animated.View
           testID="reader-bottom-sheet-surface"
+          onLayout={motion.onSheetLayout}
           accessibilityLabel={accessibilityLabel}
           accessibilityViewIsModal
           onAccessibilityEscape={closeSheet}
@@ -164,15 +165,15 @@ const styles = StyleSheet.create({
     ...Shadow.sheet,
   },
   dragRegion: {
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
   },
   content: {
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingBottom: Spacing['5'],
   },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['5'],
+    paddingHorizontal: Spacing['6'],
     paddingVertical: Spacing['4'],
   },
 });

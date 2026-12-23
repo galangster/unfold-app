@@ -311,6 +311,7 @@ export function ScriptureSearchSheet({
             <Animated.View
               accessibilityViewIsModal
               onAccessibilityEscape={dismissSheet}
+              onLayout={sheetMotion.onSheetLayout}
               style={[
                 sheetStyles.sheet,
                 sheetMotionStyle,
@@ -329,7 +330,7 @@ export function ScriptureSearchSheet({
 
                 <View style={[sheetStyles.header, sheetStyles.headerPad]}>
                   <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
-                  <Text style={[sheetStyles.headerTitle, { color: colors.text }]}>
+                  <Text accessibilityRole="header" style={[sheetStyles.headerTitle, { color: colors.text }]}>
                     Insert Scripture
                   </Text>
                   <PressScale

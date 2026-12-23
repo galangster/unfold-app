@@ -1841,7 +1841,7 @@ export default function BibleReaderScreen() {
         onClose={() => setShowChapterNotes(false)}
         bottomPadding={24}
       >
-        <Text style={[styles.chapterNotesTitle, { color: colors.text }]} numberOfLines={1}>
+        <Text accessibilityRole="header" style={[styles.chapterNotesTitle, { color: colors.text }]} numberOfLines={1}>
           Notes on {book?.name ?? ''} {chapter}
         </Text>
         {chapterNotebookNotes.map((n) => {

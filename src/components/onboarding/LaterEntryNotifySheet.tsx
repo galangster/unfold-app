@@ -69,6 +69,8 @@ export function LaterEntryNotifySheet() {
 
   return (
     <Sheet visible onClose={hide} bottomPadding={Spacing['4']}>
+      {(dismiss) => (
+      <>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
       <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textMuted }]}>{body}</Text>
       <View style={styles.actions}>
@@ -93,8 +95,10 @@ export function LaterEntryNotifySheet() {
             }}
           />
         )}
-        <Button variant="ghost" label={unavailable ? 'Close' : 'Not now'} onPress={hide} />
+        <Button variant="ghost" label={unavailable ? 'Close' : 'Not now'} onPress={dismiss} />
       </View>
+      </>
+      )}
     </Sheet>
   );
 }

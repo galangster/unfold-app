@@ -22,7 +22,9 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/components/ui/Sheet', () => {
   const { Modal } = require('react-native');
   return {
-    Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => <Modal visible={visible}>{children}</Modal>,
+    Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode | ((dismiss: () => void) => React.ReactNode) }) => (
+      <Modal visible={visible}>{typeof children === 'function' ? children(onClose) : children}</Modal>
+    ),
   };
 });
 
@@ -624,10 +626,11 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(source).toContain('react-native-gesture-handler');
     expect(source).toContain('GestureHandlerRootView');
     expect(source).toContain('GestureDetector');
-    expect(source).toContain('useSheetDrag(motion, dismissBySwipe, { verticalOnly: true })');
+    expect(source).toContain('useSheetDrag(motion, dismiss, { verticalOnly: true })');
     expect(source).toContain('testID="scripture-sheet-swipe-dismiss-region"');
-    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{\[s\.sheetShell, placement\]\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetMotionStyle,/);
-    expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetMotionStyle,/s);
+    // One thing moves the sheet: its shared motion, not a layout animation as well.
+    expect(source).toMatch(/style=\{\[s\.sheetShell, placement\]\}[\s\S]*style=\{\[s\.sheet, sheetMotionStyle,/);
+    expect(source).not.toContain('entering={');
     expect(source).toMatch(/<GestureDetector gesture=\{panGesture\}>[\s\S]*scripture-sheet-swipe-dismiss-region[\s\S]*<\/GestureDetector>[\s\S]*<ScrollView/);
   });
 });

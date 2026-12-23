@@ -21,8 +21,6 @@ import Animated, {
   withTiming,
   withDelay,
   FadeIn,
-  SlideInDown,
-  SlideOutDown,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
@@ -62,7 +60,7 @@ import { crisisMentions, namesCrisis } from '@/lib/crisis-words';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
-import { Fixed } from '@/constants/colors';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
@@ -606,13 +604,13 @@ const COPIED_MS = 2000;
 function NotSavedPanel({
   words,
   onCopied,
-  onClose,
+  onLeave,
   colors,
   bottomInset,
 }: {
   words: string;
   onCopied: () => void;
-  onClose: () => void;
+  onLeave: () => void;
   colors: ReturnType<typeof useTheme>['colors'];
   bottomInset: number;
 }) {
@@ -707,7 +705,7 @@ function NotSavedPanel({
             colors={colors}
           />
         )}
-        <NotSavedButton label="Close" primary={!holdsWords} onPress={onClose} colors={colors} />
+        <NotSavedButton label="Close" primary={!holdsWords} onPress={onLeave} colors={colors} />
       </View>
     </>
   );
@@ -760,21 +758,6 @@ export function CheckInSheet({
   // wrote: a typed answer and the note. `copied` is true after a copy of them
   // that succeeded.
   const [notSaved, setNotSaved] = useState<{ words: string; copied: boolean } | null>(null);
-
-  // Animated backdrop opacity
-  const backdropOpacity = useSharedValue(0);
-
-  useEffect(() => {
-    if (visible) {
-      backdropOpacity.value = withTiming(1, { duration: Duration.slow });
-    } else {
-      backdropOpacity.value = withTiming(0, { duration: Duration.normal });
-    }
-  }, [visible]);
-
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: backdropOpacity.value,
-  }));
 
   // Auto-advance timer. Retained so a close/reopen inside the 300ms window
   // (or an unmount) cannot advance the freshly reset sheet.
@@ -870,6 +853,9 @@ export function CheckInSheet({
     setNotSaved((state) => (state && !state.copied ? { ...state, copied: true } : state));
   }, []);
 
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const { slideOut, translateY } = sheetMotion;
+
   // Every way to close that the reader has. Words that are not copied exist
   // only in this sheet, so it asks before it drops them.
   const handleClose = useCallback(() => {
@@ -877,15 +863,13 @@ export function CheckInSheet({
     if (notSaved?.words && !notSaved.copied) {
       Alert.alert(CHECKIN_CLOSE_WITHOUT_WORDS.title, CHECKIN_CLOSE_WITHOUT_WORDS.message, [
         { text: CHECKIN_CLOSE_WITHOUT_WORDS.stay, style: 'cancel' },
-        { text: CHECKIN_CLOSE_WITHOUT_WORDS.close, style: 'destructive', onPress: onClose },
+        { text: CHECKIN_CLOSE_WITHOUT_WORDS.close, style: 'destructive', onPress: () => slideOut(onClose) },
       ]);
       return;
     }
-    onClose();
-  }, [notSaved, onClose]);
+    slideOut(onClose);
+  }, [notSaved, onClose, slideOut]);
 
-  const sheetMotion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
-  const { translateY } = sheetMotion;
   const handleDragDismiss = useCallback(() => {
     // The sheet may still have to ask about unsaved words, so it returns to rest first.
     if (notSaved?.words && !notSaved.copied) translateY.value = 0;
@@ -902,6 +886,7 @@ export function CheckInSheet({
       onRequestClose={handleClose}
     >
       <GestureHandlerRootView style={styles.modalContainer}>
+      <SheetScrim motion={sheetMotion} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}
@@ -915,15 +900,7 @@ export function CheckInSheet({
           activeOpacity={PressOpacity.none}
           style={StyleSheet.absoluteFill}
           onPress={notSaved?.words ? undefined : handleClose}
-        >
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: alpha(Fixed.black, 0.5) },
-              backdropStyle,
-            ]}
-          />
-        </TouchableOpacity>
+        />
 
         {/* Sheet */}
         {visible && (
@@ -931,8 +908,7 @@ export function CheckInSheet({
           <Animated.View
             accessibilityViewIsModal
             onAccessibilityEscape={handleClose}
-            entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               styles.sheet,
               adaptiveFrameStyle(sheetMaxWidth),
@@ -988,7 +964,7 @@ export function CheckInSheet({
               <NotSavedPanel
                 words={notSaved.words}
                 onCopied={handleWordsCopied}
-                onClose={handleClose}
+                onLeave={handleClose}
                 colors={colors}
                 bottomInset={insets.bottom}
               />

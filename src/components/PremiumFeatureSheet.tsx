@@ -17,10 +17,6 @@ import { FREE_COMPANION_DAILY_LIMIT } from '@/lib/premium-gating';
 import { premiumLengthDescription } from '@/lib/series-length-copy';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, adaptiveViewportMaxHeight } from '@/lib/adaptive-layout';
 import Animated, {
-  FadeIn,
-  SlideInDown,
-  SlideOutDown,
-  FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -44,11 +40,10 @@ import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
-import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { SheetScrim } from '@/components/ui/SheetScrim';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -182,9 +177,8 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
   const paywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // The surface plays its own entrance; this adds drag-to-dismiss.
-  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion), enterFrom: 0 });
-  const { sheetMotionStyle } = sheetMotion;
+  const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion) });
+  const { slideOut, sheetMotionStyle } = sheetMotion;
 
   useEffect(() => {
     return () => {
@@ -201,15 +195,10 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
     onClose();
   };
 
-  const handleMaybeLater = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  };
-
   const dismissSheet = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onClose();
-  }, [onClose]);
+    slideOut(onClose);
+  }, [onClose, slideOut]);
 
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
@@ -221,17 +210,12 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={dismissSheet}
     >
       <GestureHandlerRootView style={pfStyles.gestureRoot}>
         {/* Backdrop — tap to dismiss */}
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={pfStyles.backdrop}
-        >
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
-        </Animated.View>
+        <SheetScrim motion={sheetMotion} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismissSheet} accessible={false} />
 
         {/* The handle owns dismissal so the body can scroll. */}
         <View
@@ -242,8 +226,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
             ]}
           >
           <Animated.View
-            entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+            onLayout={sheetMotion.onSheetLayout}
             style={[
               pfStyles.sheet,
               sheetFrameStyle,
@@ -294,7 +277,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
               {/* Maybe later */}
               <TouchableOpacity activeOpacity={PressOpacity.default}
-                onPress={handleMaybeLater}
+                onPress={dismissSheet}
                 accessibilityRole="button"
                 accessibilityLabel="Maybe later"
                 style={pfStyles.maybeLaterButton}
@@ -315,10 +298,6 @@ const pfStyles = StyleSheet.create({
   gestureRoot: {
     flex: 1,
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: Fixed.scrim,
-  },
   sheetGutter: {
     position: 'absolute',
     bottom: 0,
@@ -331,7 +310,7 @@ const pfStyles = StyleSheet.create({
     borderTopRightRadius: Radius['2xl'],
   },
   content: {
-    paddingHorizontal: Spacing['7'],
+    paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['2'],
   },
   centerContent: {
