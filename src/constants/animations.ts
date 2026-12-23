@@ -51,12 +51,23 @@ export const Delay = {
   md: 120,
 } as const;
 
-// Easing presets
+/**
+ * Easing. There is no ease-in: it starts slowly, which is the moment the
+ * reader is watching.
+ */
 export const Ease = {
-  out: Easing.out(Easing.cubic),
-  in: Easing.in(Easing.cubic),
-  inOut: Easing.inOut(Easing.cubic),
+  /** Anything that enters, leaves or answers a touch. Most of the move is done early. */
+  out: Easing.bezier(0.23, 1, 0.32, 1),
+  /** Bottom sheets. Matches the iOS sheet curve. */
+  sheet: Easing.bezier(0.32, 0.72, 0, 1),
+  /** Repeating motion that breathes: pulses, shimmers, waveforms. */
+  loop: Easing.inOut(Easing.ease),
+  /** Particles, sparks and rings that coast to a stop. */
+  drift: Easing.out(Easing.quad),
 } as const;
+
+/** How far a pressed control gives under the finger. */
+export const PRESS_SCALE = 0.97;
 
 // Spring configs — critically-damped only (no bounce)
 export const Spring = {

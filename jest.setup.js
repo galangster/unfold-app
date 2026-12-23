@@ -77,3 +77,11 @@ jest.mock('expo-audio', () => ({
   useAudioRecorderState: jest.fn(() => ({ isRecording: false })),
   RecordingPresets: { HIGH_QUALITY: {} },
 }));
+
+// Press feedback is a visual layer over TouchableOpacity. Suites that mock only
+// part of Reanimated render the plain touchable; PressScale.test.tsx covers the
+// real one.
+jest.mock('@/components/ui/PressScale', () => {
+  const { TouchableOpacity } = require('react-native');
+  return { PressScale: TouchableOpacity };
+});

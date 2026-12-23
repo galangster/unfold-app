@@ -113,7 +113,7 @@ jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   const makePan = () => {
     const gesture: Record<string, jest.Mock> = {};
-    ['activeOffsetY', 'failOffsetX', 'onUpdate', 'onEnd'].forEach((name) => {
+    ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd'].forEach((name) => {
       gesture[name] = jest.fn(() => gesture);
     });
     return gesture;

@@ -10,7 +10,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  Easing,
   FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
@@ -35,7 +34,7 @@ import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 
-const EASE_OUT = Easing.out(Easing.cubic);
+const EASE_OUT = Ease.out;
 
 interface Props {
   onSelectStarter: (text: string) => void;

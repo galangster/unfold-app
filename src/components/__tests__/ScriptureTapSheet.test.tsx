@@ -74,6 +74,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/constants/animations', () => ({
+  SpringConfig: { smooth: { duration: 340, dampingRatio: 1 } },
   Duration: { instant: 100, fast: 150, normal: 250, slow: 340 },
   Ease: { out: jest.fn() },
 }));
@@ -103,7 +104,7 @@ jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   const makePan = () => {
     const gesture: Record<string, jest.Mock> = {};
-    ['activeOffsetY', 'failOffsetX', 'onUpdate', 'onEnd'].forEach((name) => {
+    ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd'].forEach((name) => {
       gesture[name] = jest.fn(() => gesture);
     });
     return gesture;

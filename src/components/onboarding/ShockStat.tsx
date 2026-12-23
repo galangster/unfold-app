@@ -7,7 +7,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  Easing,
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
@@ -27,7 +26,7 @@ function StatChar({ char, delay, fontSize, colors }: {
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
     return () => {
       cancelAnimation(opacity);
     };

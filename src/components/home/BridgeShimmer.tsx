@@ -7,7 +7,6 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
-  Easing,
   interpolate,
   cancelAnimation,
 } from 'react-native-reanimated';
@@ -38,7 +37,7 @@ export function BridgeShimmer({ colors, active = true }: Props) {
       return;
     }
     shimmer.value = withRepeat(
-      withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1, { duration: Loop.drift, easing: Ease.loop }),
       -1,
       true,
     );

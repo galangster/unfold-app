@@ -15,6 +15,7 @@ import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { PressScale } from '@/components/ui/PressScale';
 
 function PageEngraving({ color }: { color: string }) {
   return (
@@ -109,7 +110,7 @@ export function OpenReadingPage({
           </Text>
         ) : null}
         {actionLabel && page.canOpen ? (
-          <TouchableOpacity
+          <PressScale
             testID="book-continue-reading"
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
@@ -123,7 +124,7 @@ export function OpenReadingPage({
 
             </View>
             {statusLine ? <Text style={[styles.savedPlace, { color: paper.muted }]}>{statusLine}</Text> : null}
-          </TouchableOpacity>
+          </PressScale>
         ) : null}
         {(!actionLabel || !page.canOpen) && statusLine ? <Text style={[styles.place, { color: paper.muted }]}>{statusLine}</Text> : null}
       </View>

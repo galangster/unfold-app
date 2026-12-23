@@ -19,7 +19,7 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View: ReactNative.View },
     cancelAnimation: (...args: unknown[]) => mockCancelAnimation(...args),
-    Easing: { linear: 'linear', out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, linear: 'linear', out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: number) => ({ value }),
     withDelay: (_delay: number, value: unknown) => value,

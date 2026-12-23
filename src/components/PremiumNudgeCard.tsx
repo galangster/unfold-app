@@ -22,7 +22,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
@@ -144,7 +144,7 @@ export function PremiumNudgeCard({
   return (
     <>
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         style={[
           styles.container,

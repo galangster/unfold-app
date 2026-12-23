@@ -8,12 +8,14 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
-import { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Duration, Ease, SpringConfig } from '@/constants/animations';
 
 /** Far enough below the screen edge to hide the tallest sheet's leading edge. */
 export const SHEET_OFFSCREEN = 500;
-export const SHEET_SLIDE_IN = { duration: Duration.slow, easing: Ease.out };
+export const SHEET_SLIDE_IN = { duration: Duration.slow, easing: Ease.sheet };
+/** The surface going back to rest after a drag. It settles without a bounce. */
+const SHEET_RETURN = SpringConfig.smooth;
 export const SHEET_DISMISS_MS = Duration.fast;
 
 const DISMISS_DISTANCE = 80;
@@ -53,7 +55,7 @@ export function useSheetMotion({
         after();
         return;
       }
-      translateY.value = withTiming(SHEET_OFFSCREEN, { duration: SHEET_DISMISS_MS });
+      translateY.value = withTiming(SHEET_OFFSCREEN, { duration: SHEET_DISMISS_MS, easing: Ease.out });
       setTimeout(after, SHEET_DISMISS_MS);
     },
     [reducedMotion, translateY],
@@ -76,30 +78,39 @@ interface SheetDragOptions {
 
 /**
  * Drag the surface down to dismiss it. `onDismiss` runs once the drag passes the
- * dismiss distance or speed; call `slideOut` from it.
+ * dismiss distance or speed; call `slideOut` from it. A flick back up always
+ * keeps the sheet, and the surface returns at the speed the finger left it.
  */
 export function useSheetDrag(
   { translateY, reducedMotion }: Pick<ReturnType<typeof useSheetMotion>, 'translateY' | 'reducedMotion'>,
   onDismiss: () => void,
   { verticalOnly = false }: SheetDragOptions = {},
 ) {
+  // Where the surface was when the finger landed, so catching it mid-slide does not jump.
+  const grabbedAt = useSharedValue(0);
+
   return useMemo(
     () => {
       const pan = Gesture.Pan();
       if (verticalOnly) pan.activeOffsetY([-8, 8]).failOffsetX([-28, 28]);
       return pan
+        .onStart(() => {
+          grabbedAt.value = translateY.value;
+        })
         .onUpdate((event) => {
-          translateY.value =
-            event.translationY > 0 ? event.translationY : event.translationY * RUBBER_BAND;
+          const next = grabbedAt.value + event.translationY;
+          translateY.value = next > 0 ? next : next * RUBBER_BAND;
         })
         .onEnd((event) => {
-          if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
+          const flickedUp = event.velocityY < -DISMISS_VELOCITY;
+          const flickedDown = event.velocityY > DISMISS_VELOCITY;
+          if (flickedDown || (event.translationY > DISMISS_DISTANCE && !flickedUp)) {
             runOnJS(onDismiss)();
             return;
           }
-          translateY.value = reducedMotion ? 0 : withTiming(0, SHEET_SLIDE_IN);
+          translateY.value = reducedMotion ? 0 : withSpring(0, { ...SHEET_RETURN, velocity: event.velocityY });
         });
     },
-    [onDismiss, reducedMotion, translateY, verticalOnly],
+    [grabbedAt, onDismiss, reducedMotion, translateY, verticalOnly],
   );
 }

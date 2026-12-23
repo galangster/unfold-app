@@ -7,7 +7,7 @@ import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -123,7 +123,7 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
     : hasReadToday ? 'Today is complete.' : 'Today is not complete yet.';
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
       <TouchableOpacity
         activeOpacity={PressOpacity.default}
         onPress={onPress}

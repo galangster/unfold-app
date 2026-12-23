@@ -12,7 +12,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    Easing: { out: () => 'out', linear: 'linear', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', linear: 'linear', cubic: 'cubic' },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (value: unknown) => ({ value }),
     withTiming: (v: unknown) => v,

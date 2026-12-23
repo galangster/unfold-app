@@ -32,6 +32,8 @@ describe('unfold/design-tokens', () => {
     ['a shadow', 'export const s = { shadowOpacity: 0.12 };'],
     ['an animation length', 'export const s = { duration: 300 };'],
     ['an entrance length', 'export const s = FadeIn.duration(400);'],
+    ['an animation curve', 'export const s = Easing.bezier(0.2, 0, 0, 1);'],
+    ['a nested curve, once', 'export const s = Easing.out(Easing.back(2));'],
     ['an icon color', 'export const s = <Icon color="#ffffff" />;'],
     ['className', 'export const s = <View className="p-4" />;'],
   ])('rejects %s', (_name, code) => {
@@ -43,7 +45,7 @@ describe('unfold/design-tokens', () => {
       reports(`export const s = {
         color: colors.text, backgroundColor: 'transparent', borderColor: alpha(colors.accent, 0.2),
         fontSize: FontSize.base, padding: 0, marginTop: insets.top + Spacing[2], borderRadius: Radius.md,
-        duration: Duration.fast, width: 44, height: 44, borderWidth: 1,
+        duration: Duration.fast, easing: Ease.out, spin: Easing.linear, width: 44, height: 44, borderWidth: 1,
       };`),
     ).toEqual([]);
   });

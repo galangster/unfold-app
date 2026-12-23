@@ -29,7 +29,6 @@ import Animated, {
   withRepeat,
   withSequence,
   withDelay,
-  Easing,
   FadeIn,
   FadeOut,
   useReducedMotion,
@@ -43,7 +42,7 @@ import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Duration, Loop, Narrative, beat } from '@/constants/animations';
+import { beat, Duration, Ease, Loop, Narrative } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -169,6 +168,7 @@ import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { OptionCard } from '@/components/ui/OptionCard';
+import { PressScale } from '@/components/ui/PressScale';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
 // the quiet layers legible: welcome letter copy + "Tap anywhere", and the
@@ -198,8 +198,8 @@ function PulsingText({ text, style }: { text: string; style: any }) {
     }
     opacity.value = withRepeat(
       withSequence(
-        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
+        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Ease.loop }),
+        withTiming(1, { duration: Loop.drift, easing: Ease.loop }),
       ),
       -1,
       false,
@@ -305,24 +305,14 @@ interface ThemePillProps {
 }
 
 function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: ThemePillProps) {
-  const [isPressed, setIsPressed] = useState(false);
-
   return (
-    <TouchableOpacity activeOpacity={PressOpacity.none}
-      onPress={onPress}
-      onPressIn={() => setIsPressed(true)}
-      onPressOut={() => setIsPressed(false)}
-    >
+    <PressScale activeOpacity={PressOpacity.none} onPress={onPress}>
       <View
         style={[
           obStyles.themePillContainer,
           {
-            backgroundColor: isSelected
-              ? selectedAccentSurface(colors.accent)
-              : isPressed
-                ? selectedAccentSurface(colors.accent)
-                : colors.inputBackground,
-            borderColor: isSelected ? colors.accent : isPressed ? alpha(colors.accent, 0.65) : colors.border,
+            backgroundColor: isSelected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
+            borderColor: isSelected ? colors.accent : colors.border,
           },
         ]}
       >
@@ -338,7 +328,7 @@ function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: Theme
           </View>
         )}
       </View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -602,7 +592,7 @@ function ProgressIndicator({
   const width = useSharedValue(progress);
 
   useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Easing.out(Easing.ease) });
+    width.value = reducedMotion ? progress : withTiming(progress, { duration: Duration.normal, easing: Ease.out });
   }, [progress, reducedMotion, width]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -897,10 +887,10 @@ function OnboardingFlow() {
       // Screen 3: wait a beat, then gently wake particles and drift upward
       // Delay prevents the visual "jump" at transition
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Ease.out });
       }, 600);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Ease.out });
       }, 1200);
     } else if (currentStepId === 'hook') {
       // Reset everything for Screen 1
@@ -908,19 +898,19 @@ function OnboardingFlow() {
       chaosDrift.value = 0;
     } else if (currentStepId === 'shockStat') {
       // Shock stat: particles slow to near-still immediately, drift stops
-      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Ease.out });
+      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Ease.out });
       // When 11% reveals (~3000ms), freeze particles completely
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
+        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Ease.out });
       }, 3000);
     } else if (currentStepId === 'growthGraph') {
       // Screen 10: hope arriving — particles begin slow warm drift upward
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Ease.out });
       }, 800);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Ease.out });
       }, 1500);
     }
   }, [currentStepId]);
@@ -1154,17 +1144,17 @@ function OnboardingFlow() {
     }
 
     ripple1.value = withRepeat(
-      withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }),
+      withTiming(1, { duration: Loop.drift, easing: Ease.out }),
       -1,
       false
     );
     ripple2.value = withDelay(
       550,
-      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
     ripple3.value = withDelay(
       1100,
-      withRepeat(withTiming(1, { duration: Loop.drift, easing: Easing.out(Easing.ease) }), -1, false)
+      withRepeat(withTiming(1, { duration: Loop.drift, easing: Ease.out }), -1, false)
     );
   }, [isLoadingAdaptive, reducedMotion, ripple1, ripple2, ripple3]);
 
@@ -1869,8 +1859,8 @@ function OnboardingFlow() {
       });
 
       // Reset particle + animation state when navigating back
-      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
-      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Easing.out(Easing.cubic) });
+      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Ease.out });
+      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Ease.out });
       setShowStillWord(false);
       setScreenReady(false);
 
@@ -2086,11 +2076,11 @@ function OnboardingFlow() {
                 lastWordPause={800}
                 onLastWordStart={() => {
                   // Pause starts — slow particles down as tension builds
-                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Easing.out(Easing.cubic) });
+                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Ease.out });
                   // Freeze + haptic when "still." actually appears (after the pause + a beat)
                   setTimeout(() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
+                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Ease.out });
                   }, 1800); // well after lastWordPause so "still." is fully visible when freeze hits
                 }}
                 onComplete={() => {
@@ -2338,7 +2328,7 @@ function OnboardingFlow() {
         return (
           <View style={{ gap: Spacing['0'] }}>
             {/* Theme/Topic option */}
-            <TouchableOpacity activeOpacity={PressOpacity.none}
+            <PressScale activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2375,10 +2365,10 @@ function OnboardingFlow() {
                   </View>
                 </View>
               </View>
-            </TouchableOpacity>
+            </PressScale>
 
             {/* Study Type option */}
-            <TouchableOpacity activeOpacity={PressOpacity.none}
+            <PressScale activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2415,10 +2405,10 @@ function OnboardingFlow() {
                   </View>
                 </View>
               </View>
-            </TouchableOpacity>
+            </PressScale>
 
             {/* Just guide me option */}
-            <TouchableOpacity activeOpacity={PressOpacity.none}
+            <PressScale activeOpacity={PressOpacity.none}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2452,7 +2442,7 @@ function OnboardingFlow() {
                   </View>
                 </View>
               </View>
-            </TouchableOpacity>
+            </PressScale>
           </View>
         );
       }
@@ -2595,7 +2585,7 @@ function OnboardingFlow() {
                   const needsSubject = TYPES_WITH_SUBJECT_SELECTION.includes(type.id);
 
                   return (
-                    <TouchableOpacity activeOpacity={PressOpacity.none}
+                    <PressScale activeOpacity={PressOpacity.none}
                       key={type.id}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2626,7 +2616,7 @@ function OnboardingFlow() {
                               <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'], lineHeight: Leading[18] }}>{type.description}</Text>
                             </View>
                           </View>
-                    </TouchableOpacity>
+                    </PressScale>
                   );
                 })}
 
@@ -2667,7 +2657,7 @@ function OnboardingFlow() {
             {characters.map((char) => {
               const isSelected = data.selectedStudySubject === char.name;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.none}
+                <PressScale activeOpacity={PressOpacity.none}
                   key={char.name}
                   style={{ width: '48%' }}
                   onPress={() => {
@@ -2690,7 +2680,7 @@ function OnboardingFlow() {
                     <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: isSelected ? colors.accent : colors.text }} numberOfLines={1}>{char.name}</Text>
                     <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[16] }} numberOfLines={3}>{char.description}</Text>
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </View>
@@ -2725,7 +2715,7 @@ function OnboardingFlow() {
               {subjects.map((subject) => {
                 const isSelected = data.selectedStudySubject === subject.id;
                 return (
-                  <TouchableOpacity activeOpacity={PressOpacity.none}
+                  <PressScale activeOpacity={PressOpacity.none}
                     key={subject.id}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2746,7 +2736,7 @@ function OnboardingFlow() {
                           <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: isSelected ? colors.accent : colors.text }}>{subject.name}</Text>
                           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing[1], lineHeight: Leading[18] }}>{subject.description}</Text>
                         </View>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>
@@ -2832,7 +2822,7 @@ function OnboardingFlow() {
               {chips.map((chip) => {
                 const isChipSelected = currentChips.includes(chip);
                 return (
-                  <TouchableOpacity activeOpacity={PressOpacity.none}
+                  <PressScale activeOpacity={PressOpacity.none}
                     key={chip}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2863,7 +2853,7 @@ function OnboardingFlow() {
                     }}>
                       {chip}
                     </Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>
@@ -2985,7 +2975,7 @@ function OnboardingFlow() {
               {currentQuestion.chips.map((chip) => {
                 const isChipSelected = diagnosticDraft === chip;
                 return (
-                  <TouchableOpacity activeOpacity={PressOpacity.none}
+                  <PressScale activeOpacity={PressOpacity.none}
                     key={chip}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -3007,7 +2997,7 @@ function OnboardingFlow() {
                     }}>
                       {chip}
                     </Text>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>
@@ -3054,7 +3044,7 @@ function OnboardingFlow() {
             onChangeText={setDiagnosticDraft}
           />
 
-          <TouchableOpacity activeOpacity={PressOpacity.none}
+          <PressScale activeOpacity={PressOpacity.none}
             onPress={submitDiagnosticAnswer}
             disabled={!diagnosticDraft.trim()}
             style={{ marginTop: Spacing['5'] }}
@@ -3074,7 +3064,7 @@ function OnboardingFlow() {
                 Continue
               </Text>
             </View>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       );
     }
@@ -3154,7 +3144,7 @@ function OnboardingFlow() {
               const isActive = count > 0;
               const chipA11y = keyPersonChipAccessibility(relationship, count, people.length);
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.none}
+                <PressScale activeOpacity={PressOpacity.none}
                   key={relationship}
                   onPress={() => addPerson(relationship)}
                   disabled={chipA11y.disabled}
@@ -3181,7 +3171,7 @@ function OnboardingFlow() {
                   }}>
                     {keyPersonChipLabel(relationship, count)}
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </View>
@@ -3217,14 +3207,14 @@ function OnboardingFlow() {
                       }}>
                         {label}
                       </Text>
-                      <TouchableOpacity activeOpacity={PressOpacity.none}
+                      <PressScale activeOpacity={PressOpacity.none}
                         onPress={() => removePerson(person.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${label}`}
                         hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
                       >
                         <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-                      </TouchableOpacity>
+                      </PressScale>
                     </View>
                     <TextInput
                       value={person.name}
@@ -3255,7 +3245,7 @@ function OnboardingFlow() {
             </View>
           )}
 
-          <TouchableOpacity activeOpacity={PressOpacity.none}
+          <PressScale activeOpacity={PressOpacity.none}
             onPress={handleNext}
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
@@ -3265,7 +3255,7 @@ function OnboardingFlow() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip
             </Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       );
     }
@@ -3312,7 +3302,7 @@ function OnboardingFlow() {
               const chipDate = resolveQuickDateChip(chip.id);
               const isSelected = event.date === chipDate;
               return (
-                <TouchableOpacity activeOpacity={PressOpacity.none}
+                <PressScale activeOpacity={PressOpacity.none}
                   key={chip.id}
                   onPress={() => setEventDate(chipDate)}
                   style={{
@@ -3331,12 +3321,12 @@ function OnboardingFlow() {
                   }}>
                     {chip.label}
                   </Text>
-                </TouchableOpacity>
+                </PressScale>
               );
             })}
           </View>
 
-          <TouchableOpacity activeOpacity={PressOpacity.none}
+          <PressScale activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setShowUpcomingDatePicker((prev) => !prev);
@@ -3360,7 +3350,7 @@ function OnboardingFlow() {
             <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>
               {event.date ? formatDateOnlyForDisplay(event.date) : 'Choose'}
             </Text>
-          </TouchableOpacity>
+          </PressScale>
 
           {showUpcomingDatePicker && (
             <DateTimePicker
@@ -3376,7 +3366,7 @@ function OnboardingFlow() {
             />
           )}
 
-          <TouchableOpacity activeOpacity={PressOpacity.none}
+          <PressScale activeOpacity={PressOpacity.none}
             onPress={handleNext}
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
@@ -3386,7 +3376,7 @@ function OnboardingFlow() {
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip
             </Text>
-          </TouchableOpacity>
+          </PressScale>
         </View>
       );
     }
@@ -3411,7 +3401,7 @@ function OnboardingFlow() {
             const isLockedOption = false;
 
             return (
-              <TouchableOpacity activeOpacity={PressOpacity.none}
+              <PressScale activeOpacity={PressOpacity.none}
                 key={option.value}
                 onPress={() => {
                   if (isLockedOption) {
@@ -3488,7 +3478,7 @@ function OnboardingFlow() {
                         </View>
                       )}
                     </View>
-              </TouchableOpacity>
+              </PressScale>
             );
           })}
         </View>
@@ -3657,7 +3647,7 @@ function OnboardingFlow() {
                   />
                 </View>
 
-                <TouchableOpacity activeOpacity={PressOpacity.none}
+                <PressScale activeOpacity={PressOpacity.none}
                   disabled={!mirrorCorrectionDraft.trim()}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -3680,9 +3670,9 @@ function OnboardingFlow() {
                       Continue
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </PressScale>
 
-                <TouchableOpacity activeOpacity={PressOpacity.none}
+                <PressScale activeOpacity={PressOpacity.none}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handleBack();
@@ -3702,7 +3692,7 @@ function OnboardingFlow() {
                       Take me back to my answers instead
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               </Animated.View>
             )}
           </Animated.View>
@@ -4131,7 +4121,7 @@ function OnboardingFlow() {
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
-        <TouchableOpacity activeOpacity={PressOpacity.none}
+        <PressScale activeOpacity={PressOpacity.none}
           accessibilityRole="button"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -4158,9 +4148,9 @@ function OnboardingFlow() {
               Yes, this feels right
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressScale>
 
-        <TouchableOpacity activeOpacity={PressOpacity.none}
+        <PressScale activeOpacity={PressOpacity.none}
           accessibilityRole="button"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -4181,7 +4171,7 @@ function OnboardingFlow() {
               Let me adjust something
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressScale>
       </View>
     </Animated.View>
   );
@@ -4262,7 +4252,7 @@ function OnboardingFlow() {
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: 52 }}>
             {currentStepIndex > 0 ? (
-              <TouchableOpacity activeOpacity={PressOpacity.none}
+              <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
@@ -4270,9 +4260,9 @@ function OnboardingFlow() {
                 accessibilityRole="button"
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-              </TouchableOpacity>
+              </PressScale>
             ) : existingUser?.hasCompletedOnboarding ? (
-              <TouchableOpacity activeOpacity={PressOpacity.none}
+              <PressScale activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
@@ -4280,7 +4270,7 @@ function OnboardingFlow() {
                 accessibilityRole="button"
               >
                 <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-              </TouchableOpacity>
+              </PressScale>
             ) : (
               <View style={{ width: 40, height: 40 }} />
             )}

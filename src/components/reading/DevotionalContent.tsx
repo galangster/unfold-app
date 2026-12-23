@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
-  Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize as FontSizeTokens, Tracking, Leading } from '@/constants/fonts';
@@ -37,7 +36,7 @@ import { getReflectionTypography } from '@/lib/reflection-typography';
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Duration, Spring } from '@/constants/animations';
+import { Duration, Ease, Spring } from '@/constants/animations';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 
@@ -350,7 +349,7 @@ export function DevotionalContent({
     accentLineWidth.value = 0;
     accentLineWidth.value = withDelay(
       200,
-      withTiming(36, { duration: Duration.slow, easing: Easing.out(Easing.cubic) })
+      withTiming(36, { duration: Duration.slow, easing: Ease.out })
     );
   }, [accentLineWidth, reducedMotion]);
 

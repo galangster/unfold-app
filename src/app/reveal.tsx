@@ -13,7 +13,6 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
-  Easing,
   FadeIn,
   runOnJS,
   cancelAnimation,
@@ -47,7 +46,7 @@ import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
-import { Spring, Duration, Loop, Narrative } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 
 // Gesture thresholds
@@ -195,7 +194,7 @@ export default function RevealScreen() {
     // Eyebrow fades in at 200ms
     eyebrowOpacity.value = withDelay(
       200,
-      withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, eyebrowOpacity, promptOpacity]);
 
@@ -205,12 +204,12 @@ export default function RevealScreen() {
     // Day counter fades in ~100ms after title completes
     dayCounterOpacity.value = withDelay(
       100,
-      withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
     // Swipe prompt fades in ~300ms after title completes
     promptOpacity.value = withDelay(
       300,
-      withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
     );
   }, [reducedMotion, dayCounterOpacity, promptOpacity]);
 
@@ -232,7 +231,7 @@ export default function RevealScreen() {
     chevronY.value = 0;
     if (reducedMotion || !focused) return;
     chevronY.value = withRepeat(
-      withTiming(-8, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+      withTiming(-8, { duration: Loop.breath, easing: Ease.loop }),
       -1,
       true,
     );

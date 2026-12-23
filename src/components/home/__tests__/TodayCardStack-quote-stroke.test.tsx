@@ -36,7 +36,7 @@ jest.mock('react-native-reanimated', () => {
       callback?.(true);
       return value;
     },
-    Easing: {
+    Easing: { bezier: () => (value: number) => value,
       cubic: jest.fn(),
       out: jest.fn(() => 'ease-out'),
       in: jest.fn(() => 'ease-in'),

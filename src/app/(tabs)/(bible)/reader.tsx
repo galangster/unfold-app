@@ -7,7 +7,7 @@ import { adaptiveFrameStyle, chapterSwipeMetrics } from '@/lib/adaptive-layout';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat, Easing, runOnJS, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat,runOnJS, useReducedMotion } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
+import { Delay, Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
 import { Shadow, elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -93,7 +93,7 @@ const ANIM = {
   toastExit:     Duration.fast,   // toast fade out
 };
 
-const EASE_OUT_QUART = Easing.bezier(0.165, 0.84, 0.44, 1);
+const EASE_OUT_QUART = Ease.out;
 
 // ─── Chapter swipe config ─────────────────────────────────────────────────
 // Activate horizontal swipe only after deliberate 20px intent (protects taps + text selection)
@@ -147,8 +147,8 @@ function BibleChapterSkeleton({ colors }: { colors: { text: string } }) {
     if (reducedMotion) return;
     pulse.value = withRepeat(
       withSequence(
-        withTiming(0.62, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.38, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.62, { duration: Loop.breath, easing: Ease.loop }),
+        withTiming(0.38, { duration: Loop.breath, easing: Ease.loop }),
       ),
       -1,
       false,
@@ -264,7 +264,7 @@ const VerseItem = React.memo(function VerseItem({
       flashOpacity.value = withTiming(1, { duration: Duration.normal, easing: EASE_OUT_QUART }, () => {
         // After reaching full opacity, hold then fade out
         flashOpacity.value = withDelay(ANIM.flashHold,
-          withTiming(0, { duration: ANIM.flashOut, easing: Easing.in(Easing.cubic) }),
+          withTiming(0, { duration: ANIM.flashOut, easing: Ease.out }),
         );
       });
     } else {

@@ -61,7 +61,7 @@ jest.mock('react-native-reanimated', () => {
     FadeIn: chainable(),
     FadeInDown: chainable(),
     FadeOut: chainable(),
-    Easing: { out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
+    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic' },
     runOnJS: (fn: unknown) => fn,
     useSharedValue: (initial: unknown) => {
       const shared = { _value: initial } as Record<string, unknown>;

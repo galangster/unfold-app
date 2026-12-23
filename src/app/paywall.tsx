@@ -24,7 +24,7 @@ import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import {Delay, Duration, Ease } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOfferings,
@@ -76,6 +76,7 @@ import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
 import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -942,7 +943,7 @@ export default function PaywallScreen() {
           </View>
 
           {/* ─── Free vs Premium comparison ─── */}
-          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(3)).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
             {/* Column headers */}
             <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
               <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
@@ -1006,7 +1007,7 @@ export default function PaywallScreen() {
 
           {/* ─── Trial timeline (when eligible) ─── */}
           {isTrialEligible && (
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(4)).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.md).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
@@ -1063,7 +1064,7 @@ export default function PaywallScreen() {
       >
         {/* Plan selection — stacked full-width cards */}
         <View style={{ gap: Spacing['2'], marginBottom: Spacing['2.5'] }}>
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1145,9 +1146,9 @@ export default function PaywallScreen() {
                 </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
+          </PressScale>
 
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1188,7 +1189,7 @@ export default function PaywallScreen() {
                 {monthlyPrice}/mo
               </Text>
             ) : null}
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         {/* Billing disclosure — real charge amount and period (App Review 3.1.2).

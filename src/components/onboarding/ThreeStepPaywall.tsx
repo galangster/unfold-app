@@ -383,11 +383,11 @@ function StackCard({
 // Respects system Reduce Motion via Reanimated's built-in handling of
 // `entering` — when Reduce Motion is on, the view appears at its final
 // state instantly.
-const CINEMATIC_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+const CINEMATIC_EASE = Ease.out;
 function phoneEntering() {
   'worklet';
   const animations = {
-    opacity: withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.quad) }),
+    opacity: withTiming(1, { duration: Narrative.linger, easing: Ease.out }),
     transform: [
       { translateY: withTiming(0, { duration: Narrative.hold, easing: CINEMATIC_EASE }) },
       { scale: withTiming(1, { duration: Narrative.hold, easing: CINEMATIC_EASE }) },

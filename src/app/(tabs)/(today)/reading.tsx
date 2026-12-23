@@ -24,9 +24,7 @@ import Animated, {
   withTiming,
   withRepeat,
   withSequence,
-  withSpring,
   runOnJS,
-  Easing,
   FadeIn,
   FadeOut,
   SlideInDown,
@@ -45,7 +43,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
-import { Duration, Ease, Loop, beat, Spring } from '@/constants/animations';
+import { Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
@@ -235,8 +233,8 @@ function ReaderLoadingSkeleton({ colors }: { colors: any }) {
     // settles. withTiming keeps it on the timing curve the motion law allows.
     pulse.value = withRepeat(
       withSequence(
-        withTiming(0.6, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.35, { duration: Loop.breath, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),
+        withTiming(0.35, { duration: Loop.breath, easing: Ease.loop }),
       ),
       -1,
       false,
@@ -1246,10 +1244,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       // Quick fade out → change day → fade in. Start fade-in only after the
       // fade-out callback runs; assigning a second animation immediately can
       // cancel the callback before setViewingDay fires.
-      contentOpacity.value = withTiming(0, { duration: Duration.instant, easing: Easing.in(Easing.ease) }, (finished) => {
+      contentOpacity.value = withTiming(0, { duration: Duration.instant, easing: Ease.out }, (finished) => {
         if (!finished) return;
         runOnJS(setViewingDay)(day);
-        contentOpacity.value = withTiming(1, { duration: Duration.normal, easing: Easing.out(Easing.ease) });
+        contentOpacity.value = withTiming(1, { duration: Duration.normal, easing: Ease.out });
       });
     }
   }, [availableDays, contentOpacity, cancelContinuation]);
@@ -3135,7 +3133,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Complete action + labeled Share */}
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
+                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
                 style={{ marginTop: Spacing['4'] }}
               >
                 <View
@@ -3184,10 +3182,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                         activeOpacity={PressOpacity.default}
                         onPress={handleComplete}
                         onPressIn={() => {
-                          completeButtonScale.value = withSpring(0.96, Spring.press);
+                          completeButtonScale.value = reducedMotion ? 1 : withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
                         }}
                         onPressOut={() => {
-                          completeButtonScale.value = withSpring(1, Spring.press);
+                          completeButtonScale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
                         }}
                         testID="reading-complete-day"
                         accessibilityRole="button"
@@ -3385,7 +3383,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {/* Tomorrow Preview — shown after completing today's reading */}
                   {isCompleted && !showCelebration && tomorrowDayData && tomorrowTeaser && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
                     >
                       <TomorrowPreview
                         title={tomorrowDayData.title}

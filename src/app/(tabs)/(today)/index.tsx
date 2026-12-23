@@ -59,7 +59,7 @@ import { heroCtaLabel, todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
 import {
@@ -171,8 +171,6 @@ import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { BentoGrid } from '@/components/home/BentoGrid';
-import { SeriesCarousel } from '@/components/home/SeriesCarousel';
-import { CompactStreakRow } from '@/components/home/CompactStreakRow';
 import { stripOuterQuotes } from '@/lib/cn';
 import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
 import { SideRailAmbient } from '@/components/SideRail';
@@ -2103,7 +2101,7 @@ export default function HomeScreen() {
             style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}
           >
             <Animated.View
-              entering={entering(FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out))}
+              entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
               style={styles.streakWrapper}
             >
               <StreakBox

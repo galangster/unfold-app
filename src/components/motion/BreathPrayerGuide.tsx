@@ -77,7 +77,7 @@ export function BreathPrayerGuide({
     cuePhase.value = 1;
     scale.value = 1;
     scale.value = withRepeat(
-      withTiming(BREATH_PEAK_SCALE, { duration: BREATH_HALF_MS, easing: Ease.inOut }),
+      withTiming(BREATH_PEAK_SCALE, { duration: BREATH_HALF_MS, easing: Ease.loop }),
       -1,
       true,
     );

@@ -19,7 +19,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { beat, Delay, Duration, Ease } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -199,7 +199,7 @@ function OrbitalLoader({
   const containerOpacity = useSharedValue(1);
   useEffect(() => {
     if (isSettled) {
-      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Easing.out(Easing.cubic) });
+      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
     }
   }, [isSettled, containerOpacity]);
 
@@ -736,12 +736,12 @@ export function DevotionalSegue({
     if (showReadyReveal) {
       phase1Opacity.value = withTiming(0, {
         duration: Duration.slow,
-        easing: Easing.out(Easing.cubic),
+        easing: Ease.out,
       });
     } else {
       phase1Opacity.value = withTiming(1, {
         duration: Duration.normal,
-        easing: Easing.out(Easing.cubic),
+        easing: Ease.out,
       });
     }
   }, [showReadyReveal, phase1Opacity]);

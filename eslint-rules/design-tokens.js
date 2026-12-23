@@ -22,6 +22,7 @@ const TOKENS = {
   space: "Spacing in constants/spacing",
   radius: "Radius in constants/radius",
   shadow: "Shadow, Glow or elevated() in constants/shadows",
+  easing: "Ease in constants/animations",
   motion: "Duration, Narrative or Loop in constants/animations",
 };
 
@@ -113,6 +114,16 @@ module.exports = {
             }
           }
         }
+      },
+      // Easing.out(Easing.quad), Easing.bezier(...). Easing.linear has only one meaning.
+      "CallExpression[callee.object.name='Easing']"(node) {
+        // Easing.out(Easing.back(2)): report the whole curve once.
+        if (node.parent.type === "CallExpression" && node.parent.callee.object?.name === "Easing") return;
+        context.report({
+          node,
+          messageId: "token",
+          data: { value: context.sourceCode.getText(node), token: TOKENS.easing },
+        });
       },
       // FadeIn.duration(400)
       "CallExpression[callee.type='MemberExpression'][callee.property.name='duration']"(node) {

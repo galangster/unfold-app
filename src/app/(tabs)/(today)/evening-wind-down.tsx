@@ -13,7 +13,6 @@ import Animated, {
   withTiming,
   withDelay,
   interpolate,
-  Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
@@ -85,7 +84,7 @@ function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
     progress.value = withDelay(
       delay,
       withRepeat(
-        withTiming(1, { duration: Loop.float, easing: Easing.out(Easing.cubic) }),
+        withTiming(1, { duration: Loop.float, easing: Ease.out }),
         -1,
         false
       )

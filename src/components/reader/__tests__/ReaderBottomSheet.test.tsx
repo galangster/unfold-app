@@ -37,7 +37,7 @@ jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockImplem
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'Animated.View' },
-  Easing: {
+  Easing: { bezier: () => (value: number) => value,
     out: jest.fn((value) => value),
     in: jest.fn((value) => value),
     inOut: jest.fn((value) => value),
@@ -60,6 +60,7 @@ jest.mock('react-native-gesture-handler', () => {
     const gesture: any = {
       activeOffsetY: jest.fn(() => gesture),
       failOffsetX: jest.fn(() => gesture),
+      onStart: jest.fn(() => gesture),
       onUpdate: jest.fn((handler) => {
         gesture.updateHandler = handler;
         return gesture;
