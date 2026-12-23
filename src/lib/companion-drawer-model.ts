@@ -91,7 +91,21 @@ export function formatRelativeDate(timestamp: number, now = Date.now()): string 
   return new Date(timestamp).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
+    ...yearUnlessCurrent(timestamp, now),
   });
+}
+
+/** "Dec 14" could be last year's, so another year is always named. */
+function yearUnlessCurrent(timestamp: number, now: number): { year?: 'numeric' } {
+  return new Date(timestamp).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' };
+}
+
+/** Past the last week, months are the landmarks in a long history. */
+function monthLabel(timestamp: number, now: number): string {
+  const date = new Date(timestamp);
+  const today = new Date(now);
+  if (date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth()) return 'Earlier this month';
+  return date.toLocaleDateString('en-US', { month: 'long', ...yearUnlessCurrent(timestamp, now) });
 }
 
 export function conversationMatchesTitleQuery(
@@ -180,7 +194,8 @@ export function buildListItems(
   const starred: Conversation[] = [];
   const today: Conversation[] = [];
   const thisWeek: Conversation[] = [];
-  const earlier: Conversation[] = [];
+  // Newest first, because the conversations are.
+  const months = new Map<string, Conversation[]>();
 
   for (const conversation of sorted) {
     if (conversation.pinned) {
@@ -190,7 +205,12 @@ export function buildListItems(
     const activityDay = startOfLocalDay(conversation.lastMessageAt);
     if (activityDay >= todayStart) today.push(conversation);
     else if (activityDay >= weekStart) thisWeek.push(conversation);
-    else earlier.push(conversation);
+    else {
+      const label = monthLabel(conversation.lastMessageAt, now);
+      const month = months.get(label);
+      if (month) month.push(conversation);
+      else months.set(label, [conversation]);
+    }
   }
 
   const items: DrawerListItem[] = [];
@@ -204,7 +224,7 @@ export function buildListItems(
 
   append('Starred', starred);
   append('Today', today);
-  append('This Week', thisWeek);
-  append('Earlier', earlier);
+  append('This week', thisWeek);
+  months.forEach((group, label) => append(label, group));
   return items;
 }

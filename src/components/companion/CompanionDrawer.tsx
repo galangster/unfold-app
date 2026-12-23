@@ -942,6 +942,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
+    // Large text wraps to two lines.
+    paddingVertical: Spacing['2'],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   talkRow: {
