@@ -200,7 +200,7 @@ export default function StreakSettingsScreen() {
           <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
         </TouchableOpacity>
         <Text style={[ssStyles.headerTitle, { color: colors.text }]}>
-          Streak Settings
+          Your streak
         </Text>
       </View>
 
