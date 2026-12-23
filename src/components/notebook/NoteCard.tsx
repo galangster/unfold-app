@@ -50,7 +50,9 @@ interface NoteCardProps {
 export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0 }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const categoryConfig = CATEGORY_CONFIG[note.category];
+  // Synced and restored notes carry whatever category the server holds, so an
+  // unknown one shows as General instead of taking the whole list down.
+  const categoryConfig = CATEGORY_CONFIG[note.category] ?? CATEGORY_CONFIG.general;
   const CategoryIcon = categoryConfig.Icon;
 
   // Strip HTML tags for plain-text derivation (handles both HTML and legacy markdown)
