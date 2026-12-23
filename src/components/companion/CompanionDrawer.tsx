@@ -31,6 +31,9 @@ import { UndoToast } from '@/components/UndoToast';
 import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
 import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
+import { CompanionTalkSheet, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
+import { useUnfoldStore } from '@/lib/store';
+import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import Animated, {
   useAnimatedStyle,
   withSpring,
@@ -418,6 +421,12 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const talkTitle = useCompanionTalkTitle();
+  const personality = useUnfoldStore((state) => {
+    const value = resolveCompanionPersonality(state.user?.companionPersonality);
+    return COMPANION_PERSONALITIES.find((option) => option.value === value)?.label;
+  });
   const [keyboardInset, setKeyboardInset] = useState(() => Keyboard.metrics()?.height ?? 0);
 
   useEffect(() => {
@@ -753,6 +762,19 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 
         {/* Out of the way of the search while the keyboard is up. */}
         {keyboardInset > 0 ? null : (
+          <>
+          <PressScale
+            testID="companion-talk-row"
+            onPress={() => setTalkOpen(true)}
+            activeOpacity={PressOpacity.default}
+            style={[styles.helpRow, styles.talkRow, { borderTopColor: colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel={talkTitle}
+            accessibilityValue={{ text: personality }}
+          >
+            <Text style={[styles.helpLabel, styles.talkLabel, { color: colors.textMuted }]}>{talkTitle}</Text>
+            <Text style={[styles.helpLabel, { color: colors.text }]}>{personality}</Text>
+          </PressScale>
           <PressScale
             testID="companion-help-row"
             onPress={() => setHelpOpen(true)}
@@ -764,9 +786,11 @@ export const CompanionDrawer = memo(function CompanionDrawer({
               Crisis help and about your companion
             </Text>
           </PressScale>
+          </>
         )}
       </View>
 
+      <CompanionTalkSheet visible={talkOpen} onClose={() => setTalkOpen(false)} />
       <CompanionHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <ConversationActionPanel
@@ -909,6 +933,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  talkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing['3'],
+  },
+  talkLabel: { flexShrink: 1 },
   helpLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,

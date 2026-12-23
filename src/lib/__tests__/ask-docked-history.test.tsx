@@ -83,6 +83,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
+jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: ({ visible }: { visible: boolean }) => { const { View } = require('react-native'); return visible ? <View testID="talk-sheet" /> : null; }, useCompanionTalkTitle: () => 'How your companion talks' }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
@@ -241,6 +242,17 @@ describe('Ask docked conversation history', () => {
     act(() => {
       mounted.splice(0).forEach((tree) => tree.unmount());
     });
+  });
+
+  it('opens how the companion talks from the companion in the header', () => {
+    const tree = render(PAIRED);
+    const [companion] = tree.root.findAll(
+      (node) => node.props.testID === 'companion-talk-button' && typeof node.props.onPress === 'function',
+    );
+    expect(companion.props.accessibilityLabel).toBe('How your companion talks');
+    expect(hostCount(tree, 'talk-sheet')).toBe(0);
+    act(() => companion.props.onPress());
+    expect(hostCount(tree, 'talk-sheet')).toBe(1);
   });
 
   it('docks the history on a paired window and offers to hide it', () => {

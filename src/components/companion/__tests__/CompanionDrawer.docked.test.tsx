@@ -13,6 +13,7 @@ jest.mock('@/lib/api-config', () => ({
   getAuthHeaders: jest.fn(async () => ({ 'Content-Type': 'application/json' })),
 }));
 jest.mock('@/lib/device-credential');
+jest.mock('@/lib/bug-logger', () => ({ logBugEvent: jest.fn(), logBugError: jest.fn() }));
 jest.mock('@/lib/personal-data-sync-records', () => ({
   ...jest.requireActual('@/lib/personal-data-sync-records'),
   enqueuePersonalDataSyncChange: jest.fn(),
@@ -22,6 +23,7 @@ jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
+  selectionAsync: jest.fn(),
 }));
 jest.mock('@/components/icons', () => ({
   DotsThreeIcon: () => null,
@@ -53,7 +55,7 @@ jest.mock('@/lib/theme', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 20, left: 0 }),
 }));
-jest.mock('react-native-gesture-handler', () => ({ Gesture: {} }));
+jest.mock('react-native-gesture-handler', () => ({ Gesture: {}, TouchableOpacity: require('react-native').TouchableOpacity }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
@@ -71,6 +73,7 @@ jest.mock('react-native-reanimated', () => {
 
 import { CompanionDrawer } from '../CompanionDrawer';
 import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
+import { useUnfoldStore } from '@/lib/store';
 import { useCompanionChatStore, type Conversation } from '@/lib/companion-chat-store';
 
 function conversation(id: string, title: string): Conversation {
@@ -176,6 +179,28 @@ describe('CompanionDrawer docked mode', () => {
     press('label', 'Text HOME to 741741');
     press('label', 'Call 1-800-799-7233');
     expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233']);
+  });
+
+  it('shows how the companion talks at the foot of the history, and changes it there', () => {
+    act(() => useUnfoldStore.setState({ user: { companionName: 'Theo' } as never }));
+    const { tree } = renderDrawer({ docked: true });
+    const row = () => tree.root.findAll((node: any) => node.props.testID === 'companion-talk-row' && node.props.onPress)[0];
+    expect(row().props.accessibilityLabel).toBe('How Theo talks');
+    expect(row().props.accessibilityValue).toEqual({ text: 'Gentle' });
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(0);
+
+    act(() => row().props.onPress());
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(1);
+    act(() => {
+      tree.root
+        .findAll((node: any) => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === 'Encouraging' && node.props.onPress)[0]
+        .props.onPress();
+    });
+    expect(useUnfoldStore.getState().user?.companionPersonality).toBe('encouraging');
+    expect(row().props.accessibilityValue).toEqual({ text: 'Encouraging' });
+    // Still open, so the choices can be compared.
+    expect(byTestId(tree, 'companion-talk-sheet')).toHaveLength(1);
+    act(() => useUnfoldStore.setState({ user: null }));
   });
 
   it('renames and deletes a chat with the shared buttons, and holds Save until there is a title', () => {
