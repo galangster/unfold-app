@@ -257,27 +257,27 @@ const getRandomLoadingQuip = () => LOADING_QUIPS[Math.floor(Math.random() * LOAD
 
 // Scripture verses for mirror-back screen, mapped to theme categories
 const THEME_SCRIPTURE: Record<string, { text: string; ref: string }> = {
-  trust: { text: 'When I am afraid, I put my trust in you.', ref: 'Psalm 56:3' },
-  identity: { text: 'See what kind of love the Father has given to us, that we should be called children of God; and so we are.', ref: '1 John 3:1' },
-  rest: { text: 'Come to me, all who labor and are heavy laden, and I will give you rest.', ref: 'Matthew 11:28' },
-  purpose: { text: 'For we are his workmanship, created in Christ Jesus for good works, which God prepared beforehand, that we should walk in them.', ref: 'Ephesians 2:10' },
+  trust: { text: 'When I am afraid, I put my trust in You.', ref: 'Psalm 56:3' },
+  identity: { text: 'Behold what manner of love the Father has given to us, that we should be called children of God. And that is what we are!', ref: '1 John 3:1' },
+  rest: { text: 'Come to Me, all you who are weary and burdened, and I will give you rest.', ref: 'Matthew 11:28' },
+  purpose: { text: 'For we are God’s workmanship, created in Christ Jesus to do good works, which God prepared in advance as our way of life.', ref: 'Ephesians 2:10' },
   healing: { text: 'He heals the brokenhearted and binds up their wounds.', ref: 'Psalm 147:3' },
-  gratitude: { text: 'Every good gift and every perfect gift is from above, coming down from the Father of lights.', ref: 'James 1:17' },
-  surrender: { text: 'Trust in the Lord with all your heart, and do not lean on your own understanding.', ref: 'Proverbs 3:5' },
-  courage: { text: 'Be strong and courageous. Do not be frightened, for the Lord your God is with you wherever you go.', ref: 'Joshua 1:9' },
-  hope: { text: 'For I know the plans I have for you, declares the Lord, plans for welfare and not for evil, to give you a future and a hope.', ref: 'Jeremiah 29:11' },
-  presence: { text: 'Where shall I go from your Spirit? Or where shall I flee from your presence?', ref: 'Psalm 139:7' },
-  conviction: { text: 'For the word of God is living and active, sharper than any two-edged sword.', ref: 'Hebrews 4:12' },
-  joy: { text: 'You make known to me the path of life; in your presence there is fullness of joy.', ref: 'Psalm 16:11' },
-  lament: { text: 'The Lord is near to the brokenhearted and saves the crushed in spirit.', ref: 'Psalm 34:18' },
-  justice: { text: 'He has told you, O man, what is good; and what does the Lord require of you but to do justice, and to love kindness, and to walk humbly with your God?', ref: 'Micah 6:8' },
-  discipline: { text: 'I discipline my body and keep it under control.', ref: '1 Corinthians 9:27' },
-  wonder: { text: 'The heavens declare the glory of God, and the sky above proclaims his handiwork.', ref: 'Psalm 19:1' },
+  gratitude: { text: 'Every good and perfect gift is from above, coming down from the Father of the heavenly lights, with whom there is no change or shifting shadow.', ref: 'James 1:17' },
+  surrender: { text: 'Trust in the LORD with all your heart, and lean not on your own understanding.', ref: 'Proverbs 3:5' },
+  courage: { text: 'Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.', ref: 'Joshua 1:9' },
+  hope: { text: 'For I know the plans I have for you, declares the LORD, plans to prosper you and not to harm you, to give you a future and a hope.', ref: 'Jeremiah 29:11' },
+  presence: { text: 'Where can I go to escape Your Spirit? Where can I flee from Your presence?', ref: 'Psalm 139:7' },
+  conviction: { text: 'For the word of God is living and active. Sharper than any double-edged sword, it pierces even to dividing soul and spirit, joints and marrow.', ref: 'Hebrews 4:12' },
+  joy: { text: 'You have made known to me the path of life; You will fill me with joy in Your presence, with eternal pleasures at Your right hand.', ref: 'Psalm 16:11' },
+  lament: { text: 'The LORD is near to the brokenhearted; He saves the contrite in spirit.', ref: 'Psalm 34:18' },
+  justice: { text: 'He has shown you, O man, what is good. And what does the LORD require of you but to act justly, to love mercy, and to walk humbly with your God?', ref: 'Micah 6:8' },
+  discipline: { text: 'Train yourself for godliness.', ref: '1 Timothy 4:7' },
+  wonder: { text: 'The heavens declare the glory of God; the skies proclaim the work of His hands.', ref: 'Psalm 19:1' },
 };
 const DEFAULT_SCRIPTURES = [
-  { text: 'Be still, and know that I am God.', ref: 'Psalm 46:10' },
-  { text: 'The Lord is my shepherd; I shall not want.', ref: 'Psalm 23:1' },
-  { text: 'I am with you always, to the end of the age.', ref: 'Matthew 28:20' },
+  { text: 'Be still and know that I am God.', ref: 'Psalm 46:10' },
+  { text: 'The LORD is my shepherd; I shall not want.', ref: 'Psalm 23:1' },
+  { text: 'Surely I am with you always, even to the end of the age.', ref: 'Matthew 28:20' },
 ];
 // One selection-state vocabulary: selected option controls share accent border +
 // accent-tinted fill (this surface) + accent text. Keep the default tint aligned
