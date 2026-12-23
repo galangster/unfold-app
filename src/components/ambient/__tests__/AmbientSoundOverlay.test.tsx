@@ -98,7 +98,6 @@ jest.mock('../AmbientSoundPlayer', () => ({
 }));
 jest.mock('../FeatureAnnouncement', () => ({
   FeatureAnnouncement: jest.fn(() => null),
-  MusicAnnouncement: () => null,
 }));
 jest.mock('@/components/icons', () => {
   const View = jest.requireActual<typeof import('react-native')>('react-native').View;

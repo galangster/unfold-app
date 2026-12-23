@@ -106,7 +106,7 @@ describe('ReaderAppearanceControls', () => {
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Use dark theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Use large text size' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
       brightnessSlider.props.onValueChange(0.7);
       resetButton.props.onPress();
     });

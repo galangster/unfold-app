@@ -16,7 +16,8 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import {
   requestRecordingPermissionsAsync,
@@ -61,6 +62,7 @@ import {
 import { Duration, Ease } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import {
   VoiceDiscardButton,
@@ -653,6 +655,11 @@ export function OnboardingVoiceAnswerSheet({
     isClosingRef.current = false;
   }, [demoMode, invalidateAsync, isPlaying, onClose, phase, player, recorder, releaseRecordingLease, releaseReviewLease, resetSession, stopRecording]);
 
+  // FadeInDown and FadeOutDown play the entrance and exit, so the drag starts from rest.
+  const sheetMotion = useSheetMotion({ visible, reducedMotion, enterFrom: 0 });
+  const handleDragDismiss = useCallback(() => void closeSheet(), [closeSheet]);
+  const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss, { verticalOnly: true });
+
   const renderIdle = () => (
     <View style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
@@ -736,12 +743,12 @@ export function OnboardingVoiceAnswerSheet({
 
   const renderTranscript = () => (
     <View style={voiceSheetStyles.stateContent}>
-      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>REVIEW THE TEXT</Text>
+      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Review the text</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         Edit anything that needs a correction. This is not added until you use it.
       </Text>
       <View style={voiceSheetStyles.transcriptBlock}>
-        <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>ANSWER</Text>
+        <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Answer</Text>
         <Input
           value={draft}
           accessibilityLabel="Your answer"
@@ -806,7 +813,7 @@ export function OnboardingVoiceAnswerSheet({
 
   return (
     <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
-      {modalContentVisible ? <View collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={voiceSheetStyles.modalRoot}>
+      {modalContentVisible ? <GestureHandlerRootView collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={voiceSheetStyles.modalRoot}>
         <Animated.View
           pointerEvents="none"
           entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
@@ -820,7 +827,7 @@ export function OnboardingVoiceAnswerSheet({
           style={voiceSheetStyles.backdrop}
         />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-          <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
+          <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion
               ? FadeIn.duration(Duration.fast).easing(Ease.out)
@@ -843,7 +850,8 @@ export function OnboardingVoiceAnswerSheet({
             ]}
           >
             <VoiceSheetHeader
-              title="ABOUT YOU"
+              dragGesture={dragGesture}
+              title="About you"
               demoMode={demoMode}
               closeLabel="Close voice answer"
               closeHint="Leaves the typed answer unchanged"
@@ -884,9 +892,9 @@ export function OnboardingVoiceAnswerSheet({
               </Text>
             </ScrollView>
           </Animated.View>
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
-      </View> : null}
+      </GestureHandlerRootView> : null}
     </Modal>
   );
 }

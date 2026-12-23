@@ -137,6 +137,16 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const gesture: Record<string, unknown> = {};
+  for (const method of ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd']) gesture[method] = () => gesture;
+  return {
+    Gesture: { Pan: () => gesture },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
 jest.mock('react-native-reanimated', () => {
   const ReactNative = jest.requireActual('react-native');
   const chainable = () => {
@@ -159,6 +169,8 @@ jest.mock('react-native-reanimated', () => {
     FadeOutDown: chainable(),
     Easing: { bezier: jest.fn(() => 'bezier'), out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
     useReducedMotion: () => false,
+    useSharedValue: (value: unknown) => ({ value }),
+    useAnimatedStyle: (factory: () => unknown) => factory(),
   };
 });
 

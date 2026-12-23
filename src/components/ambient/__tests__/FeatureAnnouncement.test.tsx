@@ -67,15 +67,34 @@ jest.mock('@/lib/theme', () => ({
       textMuted: '#aaa',
       accent: '#c8a55c',
       border: '#333',
+      borderStrong: '#444',
     },
   }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 40, bottom: 34, left: 0, right: 0 }),
 }));
-jest.mock('react-native-reanimated', () => ({
-  useReducedMotion: () => true,
-}));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const gesture: Record<string, unknown> = {};
+  for (const method of ['activeOffsetY', 'failOffsetX', 'onStart', 'onUpdate', 'onEnd']) gesture[method] = () => gesture;
+  return {
+    Gesture: { Pan: () => gesture },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    GestureHandlerRootView: View,
+  };
+});
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    Easing: { bezier: () => 'bezier', in: () => 'in', out: () => 'out', inOut: () => 'inOut', cubic: 'cubic' },
+    useReducedMotion: () => true,
+    useSharedValue: (value: unknown) => ({ value }),
+    useAnimatedStyle: (factory: () => unknown) => factory(),
+  };
+});
 jest.mock('@/components/CompanionOrb', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { CompanionOrb: () => <View testID="companion-orb" /> };

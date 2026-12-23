@@ -152,8 +152,6 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/home/SeriesCarousel', () => ({ SeriesCarousel: () => null }));
-jest.mock('@/components/home/CompactStreakRow', () => ({ CompactStreakRow: () => null }));
 jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
 let mockTourProps: { layoutRects?: { rhythm: { y: number } | null } } | null = null;
 jest.mock('@/components/HomeOnboardingTooltips', () => ({

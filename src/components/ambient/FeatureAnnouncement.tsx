@@ -13,7 +13,8 @@ import {
 import { createAudioPlayer } from 'expo-audio';
 import type { AudioStatus } from 'expo-audio/build/Audio.types';
 import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -34,6 +35,8 @@ import { IconSize, Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { SheetHandle } from '@/components/ui/SheetHandle';
+import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -257,6 +260,9 @@ export function FeatureAnnouncement({
     onClose();
   };
 
+  const sheetMotion = useSheetMotion({ visible, reducedMotion });
+  const dragGesture = useSheetDrag(sheetMotion, () => sheetMotion.slideOut(() => finish()));
+
   const goNext = () => {
     if (last) {
       finish();
@@ -293,13 +299,15 @@ export function FeatureAnnouncement({
       animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={() => finish()}
     >
-      <View style={styles.backdrop}>
+      <GestureHandlerRootView style={styles.backdrop}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => finish()} />
-        <View
+        <Animated.View
           accessible={false}
           accessibilityViewIsModal
+          onAccessibilityEscape={() => finish()}
           style={[
             styles.sheet,
+            sheetMotion.sheetMotionStyle,
             { marginLeft: placement.left, width: placement.width },
             {
               backgroundColor: colors.backgroundElevated,
@@ -308,6 +316,9 @@ export function FeatureAnnouncement({
             },
           ]}
         >
+          <GestureDetector gesture={dragGesture}>
+            <SheetHandle style={styles.handle} />
+          </GestureDetector>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close announcement"
@@ -432,8 +443,8 @@ export function FeatureAnnouncement({
             </>
           ) : null}
           </ScrollView>
-        </View>
-      </View>
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -448,8 +459,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
     paddingHorizontal: Spacing[6],
-    paddingTop: Spacing[9],
   },
+  handle: { paddingBottom: Spacing[5] },
   close: {
     position: 'absolute',
     zIndex: 1,

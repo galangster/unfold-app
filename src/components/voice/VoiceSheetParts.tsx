@@ -6,6 +6,7 @@
 
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import {
   ArrowCounterClockwiseIcon,
   MicrophoneIcon,
@@ -18,6 +19,7 @@ import {
 } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
+import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
@@ -55,6 +57,7 @@ function RoundIconButton({
 }
 
 export function VoiceSheetHeader({
+  dragGesture,
   title,
   demoMode,
   closeLabel,
@@ -62,6 +65,8 @@ export function VoiceSheetHeader({
   onClose,
   colors,
 }: {
+  /** Pulls the sheet down from the handle or the title row. */
+  dragGesture: PanGesture;
   title: string;
   demoMode: boolean;
   closeLabel: string;
@@ -70,11 +75,14 @@ export function VoiceSheetHeader({
   colors: ColorTheme;
 }) {
   return (
+    <GestureDetector gesture={dragGesture}>
+      <View collapsable={false}>
+      <SheetHandle style={voiceSheetStyles.sheetHandle} />
       <View style={voiceSheetStyles.sheetHeader}>
         <View>
           <Text style={[voiceSheetStyles.sheetEyebrow, { color: colors.textMuted }]}>{title}</Text>
           {demoMode ? (
-            <Text style={[voiceSheetStyles.demoLabel, { color: colors.accent }]}>DEMO · MICROPHONE OFF</Text>
+            <Text style={[voiceSheetStyles.demoLabel, { color: colors.accent }]}>Demo · microphone off</Text>
           ) : null}
         </View>
         <RoundIconButton
@@ -87,6 +95,8 @@ export function VoiceSheetHeader({
           <XIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
         </RoundIconButton>
       </View>
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -115,7 +125,7 @@ export function VoiceRecordingPanel({
     <>
       <View style={voiceSheetStyles.recordingStatusRow}>
         <View style={[voiceSheetStyles.liveDot, { backgroundColor: colors.error }]} />
-        <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>LISTENING</Text>
+        <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Listening</Text>
       </View>
       <Text accessibilityRole="timer" style={[voiceSheetStyles.timer, { color: colors.text }]}>{formatRecordingTime(elapsedMs)}</Text>
       <View
@@ -170,7 +180,7 @@ export function VoicePlayback({
   const progress = durationMs > 0 ? Math.min(1, playbackMs / durationMs) : 0;
   return (
     <>
-      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>READY TO REVIEW</Text>
+      <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Ready to review</Text>
       <Text style={[voiceSheetStyles.timer, { color: colors.text }]}>{formatRecordingTime(isPlaying ? playbackMs : durationMs)}</Text>
       <Pressable
         accessibilityRole="button"
@@ -276,14 +286,14 @@ export const voiceSheetStyles = StyleSheet.create({
     borderTopRightRadius: Radius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing['6'],
-    paddingTop: Spacing['4'],
     overflow: 'hidden',
   },
+  sheetHandle: { paddingBottom: Spacing['1'] },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetScroll: { flexShrink: 1 },
   sheetScrollContent: { paddingBottom: Spacing['1'] },
-  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
-  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, letterSpacing: Tracking.wider, marginTop: Spacing[1] },
+  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
+  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, marginTop: Spacing[1] },
   roundButton: {
     width: 44,
     height: 44,
@@ -313,7 +323,7 @@ export const voiceSheetStyles = StyleSheet.create({
   },
   title: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], textAlign: 'center' },
   body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], textAlign: 'center', maxWidth: 310 },
-  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
+  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
   liveDot: { width: 7, height: 7, borderRadius: Radius.full },
   timer: { fontFamily: FontFamily.monoMedium, fontSize: FontSize.hero, lineHeight: Leading[40], fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
@@ -353,7 +363,7 @@ export const voiceSheetStyles = StyleSheet.create({
   playbackTime: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
   disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center', maxWidth: 320 },
-  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
+  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
   reviewActions: { width: '100%', flexDirection: 'row', gap: Spacing['2'] },
   secondaryButton: {
     minHeight: 50,

@@ -42,7 +42,8 @@ export function buildUserProfileSyncData(user: UserProfile): Record<string, unkn
     dailyReminderEnabled: user.dailyReminderEnabled,
     localDailyReminderScheduled: user.localDailyReminderScheduled,
     bibleTranslation: user.bibleTranslation,
-    fontSize: user.fontSize,
+    // The server knows three sizes and only keeps a copy, so the two largest are sent as large.
+    fontSize: user.fontSize === 'xlarge' || user.fontSize === 'xxlarge' ? 'large' : user.fontSize,
     themeMode: user.themeMode,
     accentTheme: user.accentTheme,
     readingFont: user.readingFont,

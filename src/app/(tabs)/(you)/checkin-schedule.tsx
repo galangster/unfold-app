@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Alert, View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
+import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,10 +9,8 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
@@ -163,6 +163,8 @@ export default function CheckInScheduleScreen() {
     ]);
   }, [guardedBack, handleSave, hasChanges]);
 
+  const screenTitle = isMidday ? 'Midday check-in' : 'Evening wind-down';
+
   // ─────────────────────────────────────────────────────────────────────
   // Policy-gated rendering (all hooks are above this line — Rules of Hooks)
   // ─────────────────────────────────────────────────────────────────────
@@ -173,11 +175,7 @@ export default function CheckInScheduleScreen() {
   if (policy === 'unknown') {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1 }} />
       </SafeAreaView>
     );
@@ -187,11 +185,7 @@ export default function CheckInScheduleScreen() {
   if (policy === 'denied') {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
           <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.title, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
             Custom Schedules
@@ -210,61 +204,20 @@ export default function CheckInScheduleScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       {/* The back swipe would skip the question about unsaved changes. */}
       <Stack.Screen options={{ gestureEnabled: !hasChanges }} />
-      {/* Header */}
-      <View
-        style={[PAGE_FRAME, {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: Spacing['4'],
-          paddingVertical: Spacing['3'],
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }]}
-      >
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={{ padding: Spacing['2'] }}
-        >
-          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-        </TouchableOpacity>
-
-        <Text
-          accessibilityRole="header"
-          style={{
-            fontFamily: FontFamily.uiMedium,
-            fontSize: FontSize.base,
-            color: colors.text,
-          }}
-        >
-          {isMidday ? 'Midday Check-In' : 'Evening Wind-Down'}
-        </Text>
-
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
-          onPress={handleSave}
-          disabled={!hasChanges}
-          accessibilityRole="button"
-          accessibilityLabel="Save"
-          accessibilityState={{ disabled: !hasChanges }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={{ padding: Spacing['2'], opacity: hasChanges ? 1 : 0.3 }}
-        >
-          <Text
-            style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.sm,
-              color: colors.accent,
-            }}
-          >
-            Save
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={screenTitle}
+        onBack={handleBack}
+        right={
+          <Button
+            variant="ghost"
+            size="sm"
+            haptic={false}
+            label="Save"
+            onPress={handleSave}
+            disabled={!hasChanges}
+          />
+        }
+      />
 
       <ScrollView
         style={{ flex: 1 }}
@@ -292,15 +245,13 @@ export default function CheckInScheduleScreen() {
             accessibilityLabel={`${isMidday ? 'Check-in time' : 'Wind-down time'}, ${formatReminderTime(localDefaultTime)}`}
             accessibilityHint="Opens the time picker"
             accessibilityState={{ expanded: activePicker === 'default' }}
-            style={{
+            style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
               paddingVertical: Spacing['4'],
               paddingHorizontal: Spacing['5'],
-            }}
+            }]}
           >
             <Text
               style={{
@@ -351,25 +302,17 @@ export default function CheckInScheduleScreen() {
           )}
         </Animated.View>
 
-        {/* Divider */}
-        <View
-          style={{
-            height: 1,
-            backgroundColor: colors.border,
-            marginVertical: Spacing['6'],
-          }}
-        />
-
         {/* Customize by day toggle */}
         <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
           <View
-            style={{
+            style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: Spacing['4'],
-              paddingVertical: Spacing['2'],
-            }}
+              paddingVertical: Spacing['4'],
+              paddingHorizontal: Spacing['5'],
+            }]}
           >
             <View style={{ flex: 1 }}>
               <Text
@@ -410,7 +353,7 @@ export default function CheckInScheduleScreen() {
         {customizeByDay && (
           <Animated.View
             entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-            style={{ marginTop: Spacing['5'] }}
+            style={[getSettingsCardStyle(colors), { paddingHorizontal: Spacing['5'] }]}
           >
             {DAYS.map((day, i) => {
               const isSkipped = localByDay[day] === null;

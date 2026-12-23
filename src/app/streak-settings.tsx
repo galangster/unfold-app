@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, Switch, StyleSheet } from 'react-native';
+import { View, ScrollView, Switch, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
+import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -15,7 +16,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
@@ -200,7 +201,7 @@ export default function StreakSettingsScreen() {
         {/* Streak Society Tier Card */}
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-          style={[ssStyles.tierCard, { backgroundColor: colors.inputBackground, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
+          style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, 0.2) : alpha(colors.accent, 0.12) }]}
         >
           {/* Top section: tier icon + name + streak count */}
           <View style={ssStyles.tierTopRow}>
@@ -316,7 +317,7 @@ export default function StreakSettingsScreen() {
           })}
         </Animated.View>
 
-        <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
+        <View style={[getSettingsCardStyle(colors), ssStyles.factCard]}>
           <FactRow label="Best streak" value={days(longestStreak)} />
           {isPremium || freezes > 0 ? <FactRow divided label="Freezes saved" value={String(freezes)} /> : null}
           {isPremium ? <FactRow divided label="Next freeze" value={`In ${days(daysUntilFreeze)}`} /> : null}
@@ -325,7 +326,7 @@ export default function StreakSettingsScreen() {
         <Text accessibilityRole="header" style={[ssStyles.sectionTitle, { color: colors.text }]}>
           If you miss a day
         </Text>
-        <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
+        <View style={[getSettingsCardStyle(colors), ssStyles.factCard]}>
           <View style={ssStyles.factRow}>
             <View style={ssStyles.flex1}>
               <Text style={[ssStyles.factLabel, { color: colors.text }]}>Weekends off</Text>
@@ -476,9 +477,7 @@ const ssStyles = StyleSheet.create({
     marginBottom: Spacing['3'],
   },
   factCard: {
-    borderRadius: Radius.lg,
     paddingHorizontal: Spacing['5'],
-    marginBottom: Spacing['6'],
   },
   factRow: {
     flexDirection: 'row',
