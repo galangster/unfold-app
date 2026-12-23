@@ -70,7 +70,7 @@ import { Input } from '@/components/ui/Input';
 // hex — the hardcoded set above was just the accent dark-variants copied by hand
 // (and was missing Slate). The dark-variant hex is the canonical stored swatch,
 // matching the value the picker has always persisted.
-const FOLDER_COLORS = ACCENT_THEMES.map((theme) => theme.dark);
+const FOLDER_COLORS = ACCENT_THEMES.map((theme) => ({ value: theme.dark, name: theme.name }));
 
 const CREATE_FOLDER_INPUT_LAYOUT = getCreateFolderInputLayout();
 
@@ -263,16 +263,16 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                     Color (optional)
                   </Text>
                   <View style={styles.colorRow}>
-                    {FOLDER_COLORS.map((color) => {
+                    {FOLDER_COLORS.map(({ value: color, name }) => {
                       const isSelected = selectedColor === color;
                       return (
                         <TouchableOpacity
                           key={color}
                           onPress={() => handleColorSelect(color)}
                           activeOpacity={PressOpacity.default}
-                          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                          style={styles.colorTarget}
                           accessibilityRole="button"
-                          accessibilityLabel={`Select folder color ${color}`}
+                          accessibilityLabel={`${name} folder color`}
                           accessibilityState={{ selected: isSelected }}
                         >
                           <View
@@ -352,9 +352,19 @@ const styles = StyleSheet.create({
     ...Typography.cardMeta,
     marginBottom: Spacing['2.5'],
   },
+  // Each swatch sits in a 44 pt target; the row pulls back so the first one
+  // still lines up with the name field.
   colorRow: {
     flexDirection: 'row',
-    gap: Spacing['3.5'],
+    flexWrap: 'wrap',
+    marginLeft: -Spacing[2],
+    marginVertical: -Spacing[2],
+  },
+  colorTarget: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   colorCircle: {
     width: 28,

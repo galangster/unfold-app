@@ -10,7 +10,7 @@ describe('folder color palette (de-slop PR4 #25)', () => {
   it('derives folder swatches from the brand ACCENT_THEMES, not hardcoded candy hexes', () => {
     expect(createFolderSheetSource).toContain("import { ACCENT_THEMES } from '@/lib/store'");
     expect(createFolderSheetSource).toContain(
-      'const FOLDER_COLORS = ACCENT_THEMES.map((theme) => theme.dark);',
+      'const FOLDER_COLORS = ACCENT_THEMES.map((theme) => ({ value: theme.dark, name: theme.name }));',
     );
   });
 
