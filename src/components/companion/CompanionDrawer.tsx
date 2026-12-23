@@ -55,6 +55,7 @@ import {
 import {
   buildListItems,
   conversationMatchesTitleQuery,
+  drawerOpensOnRelease,
   formatRelativeDate,
   getFullConversationTitle,
   type DrawerListItem,
@@ -72,9 +73,6 @@ const SPRING_CONFIG = SpringConfig.standard; // Critically damped — no bounce
 const EDGE_WIDTH = 36;
 const ACTIVE_OFFSET_X = 5;
 const FAIL_OFFSET_Y = 15;
-const MIN_SWIPE_DISTANCE = 60;
-const VELOCITY_THRESHOLD = 500;
-const VELOCITY_PROJECTION = 0.05;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -115,6 +113,7 @@ export function useDrawerGesture(
 ) {
   const { width: windowWidth } = useWindowDimensions();
   const drawerWidth = companionDrawerWidth(windowWidth);
+  const reducedMotion = useReducedMotion();
   const startX = useSharedValue(0);
   const isEdgeSwipe = useSharedValue(false);
 
@@ -135,34 +134,11 @@ export function useDrawerGesture(
     })
     .onEnd((e) => {
       if (!isEdgeSwipe.value) return;
-      const distance = Math.abs(e.translationX);
-
-      if (distance < MIN_SWIPE_DISTANCE) {
-        translateX.value = withSpring(isOpen ? 0 : -drawerWidth, SPRING_CONFIG);
-        return;
-      }
-
-      if (Math.abs(e.velocityX) > VELOCITY_THRESHOLD) {
-        if (e.velocityX > 0) {
-          translateX.value = withSpring(0, SPRING_CONFIG);
-          runOnJS(onOpen)();
-        } else {
-          translateX.value = withSpring(-drawerWidth, SPRING_CONFIG);
-          runOnJS(onClose)();
-        }
-        return;
-      }
-
-      const projected = translateX.value + VELOCITY_PROJECTION * e.velocityX;
-      const threshold = -drawerWidth * 0.5;
-
-      if (projected > threshold) {
-        translateX.value = withSpring(0, SPRING_CONFIG);
-        runOnJS(onOpen)();
-      } else {
-        translateX.value = withSpring(-drawerWidth, SPRING_CONFIG);
-        runOnJS(onClose)();
-      }
+      const opens = drawerOpensOnRelease(translateX.value, e.velocityX, drawerWidth);
+      const rest = opens ? 0 : -drawerWidth;
+      // The drawer leaves the finger at the finger's own speed.
+      translateX.value = reducedMotion ? rest : withSpring(rest, { ...SPRING_CONFIG, velocity: e.velocityX });
+      if (opens !== isOpen) runOnJS(opens ? onOpen : onClose)();
     });
 
   return panGesture;

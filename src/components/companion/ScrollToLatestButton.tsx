@@ -2,10 +2,11 @@
  * ScrollToLatestButton — returns a reader who scrolled up to the newest turn.
  * It appears only once the newest message is out of view.
  */
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { ArrowDownIcon } from '@/components/icons';
+import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
@@ -28,7 +29,7 @@ export function ScrollToLatestButton({ onPress, reducedMotion }: Props) {
       style={styles.position}
       pointerEvents="box-none"
     >
-      <TouchableOpacity
+      <PressScale
         testID="companion-scroll-to-latest"
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
@@ -43,7 +44,7 @@ export function ScrollToLatestButton({ onPress, reducedMotion }: Props) {
         ]}
       >
         <ArrowDownIcon size={IconSize.lg} color={colors.text} weight="regular" />
-      </TouchableOpacity>
+      </PressScale>
     </Animated.View>
   );
 }
