@@ -90,6 +90,7 @@ const MessageItem = React.memo(function MessageItem({
   reducedMotion,
   onVersePress,
   onRetry,
+  retryDisabled,
 }: {
   item: CompanionMessage;
   isFirstInGroup: boolean;
@@ -100,6 +101,7 @@ const MessageItem = React.memo(function MessageItem({
   reducedMotion: boolean;
   onVersePress: (reference: string) => void;
   onRetry?: () => void;
+  retryDisabled: boolean;
 }) {
   const gapStyle = isFirstInGroup ? { marginTop: Spacing[4] } : { marginTop: Spacing['1.5'] };
 
@@ -124,6 +126,7 @@ const MessageItem = React.memo(function MessageItem({
         reduceMotion={reducedMotion}
         onVersePress={onVersePress}
         onRetry={onRetry}
+        retryDisabled={retryDisabled}
       />
       {showActions && (
         <CompanionActions
@@ -146,7 +149,8 @@ const MessageItem = React.memo(function MessageItem({
   prev.reducedMotion === next.reducedMotion &&
   prev.isFirstInGroup === next.isFirstInGroup &&
   prev.isLastMessage === next.isLastMessage &&
-  prev.onRetry === next.onRetry
+  prev.onRetry === next.onRetry &&
+  prev.retryDisabled === next.retryDisabled
 );
 
 // Memoized mounts: the screen re-renders on every streaming token flush —
@@ -426,8 +430,11 @@ export default function CompanionScreen() {
 
       // Retry an error row in place through regenerateReply. The hook pairs
       // the preceding user turn and drops later exchanges from the request.
+      // A reply the reader stopped offers it only while it is the last one:
+      // further up it was a choice, not a failure to fix.
       let onRetry: (() => void) | undefined;
-      if (item.role === 'companion' && item.status === 'error') {
+      const stoppedByReader = Boolean(item.interrupted) && !item.errorCopy;
+      if (item.role === 'companion' && item.status === 'error' && (isLastMessage || !stoppedByReader)) {
         const retryKey = item.id;
         onRetry = retryHandlersRef.current.get(retryKey);
         if (!onRetry) {
@@ -447,6 +454,7 @@ export default function CompanionScreen() {
           reducedMotion={reducedMotion}
           onVersePress={handleVersePress}
           onRetry={onRetry}
+          retryDisabled={onRetry !== undefined && isStreaming}
         />
       );
     },

@@ -18,7 +18,7 @@ jest.mock('@/lib/personal-data-sync-records', () => ({
   enqueuePersonalDataSyncChange: jest.fn(),
 }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' } }));
-jest.mock('phosphor-react-native', () => ({ ArrowUpIcon: () => null, StopCircleIcon: () => null, MicrophoneIcon: () => null }));
+jest.mock('phosphor-react-native', () => ({ ArrowUpIcon: () => null, StopIcon: () => null, MicrophoneIcon: () => null }));
 let mockVoiceProps: { onChangeText: (text: string) => void } | null = null;
 jest.mock('@/components/VoiceInputBar', () => {
   const { createElement } = jest.requireActual('react');

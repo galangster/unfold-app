@@ -13,7 +13,7 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('phosphor-react-native', () => ({
   ArrowUpIcon: () => null,
-  StopCircleIcon: () => null,
+  StopIcon: () => null,
   MicrophoneIcon: () => null,
 }));
 
