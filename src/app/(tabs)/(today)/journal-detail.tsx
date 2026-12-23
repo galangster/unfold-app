@@ -180,7 +180,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize: FontSize['2xl'],
-                  lineHeight: Leading[34],
+                  lineHeight: Leading[30],
                   color: colors.text,
                   marginBottom: Spacing['2'],
                 }}
