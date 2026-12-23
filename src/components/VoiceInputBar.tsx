@@ -9,18 +9,15 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withRepeat,
-  withSequence,
   withTiming,
-  withDelay,
   FadeIn,
   FadeOut,
-  cancelAnimation,
+  type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
@@ -33,8 +30,10 @@ import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
 import {
   acquireSpeechRecognitionSession,
@@ -45,11 +44,12 @@ import {
  * ANIMATION STORYBOARD
  *
  *   Idle       mic icon button — tap to start
- *   0ms        recording bar fades in (200ms)
- *   +80ms ea.  5 bars stagger into their breathing loops
- *   loop       each bar scaleY-cycles min→max→min every 600-900ms
- *   reduce     static waveform, repeating motion cancelled
- *   on stop    bars freeze, transcript merged into field value
+ *   0ms        recording bar fades in, bars at rest, "Listening…"
+ *   speaking   bars rise with the reader's voice, centre bar highest
+ *   silence    bars settle back to rest, so stillness means nothing is heard
+ *   words      the line shows the latest words as they are recognized
+ *   reduce     static waveform; the words are the sign that it hears you
+ *   on stop    transcript merged into field value
  * ───────────────────────────────────────────────────────── */
 
 const BAR_COUNT = 5;
@@ -63,8 +63,27 @@ const MIC_VISUAL = 36;
 const ACTION_VISUAL = 34;
 const INLINE_MIC_INSET = 8;
 
-const BAR_DURATIONS = [700, 550, 800, 600, 720] as const;
-const BAR_DELAYS    = [0,   80,  160, 40,  240] as const;
+/** How far each bar rises with the voice. The centre leads and the edges follow. */
+const BAR_REACH = [0.5, 0.8, 1, 0.7, 0.45] as const;
+/** Edge bars take a little longer, so the row moves as one wave rather than a block. */
+const BAR_SETTLE_MS = [Duration.normal, Duration.fast, Duration.instant, Duration.fast, Duration.normal] as const;
+
+/** The recognizer reports volume from -2 (-60 dB) to 10 (0 dB). A quiet room
+ * sits below the floor and close speech near the ceiling. */
+const VOLUME_FLOOR = 1;
+const VOLUME_CEILING = 7;
+const RECOGNITION_OPTIONS = {
+  lang: 'en-US',
+  interimResults: true,
+  maxAlternatives: 1,
+  continuous: true,
+  volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+};
+
+export function voiceLevelFromVolume(volume: number): number {
+  if (!Number.isFinite(volume)) return 0;
+  return Math.min(1, Math.max(0, (volume - VOLUME_FLOOR) / (VOLUME_CEILING - VOLUME_FLOOR)));
+}
 
 let activeRecorder: symbol | null = null;
 let activeRecorderHandoff: (() => void) | null = null;
@@ -90,53 +109,28 @@ function joinTranscriptParts(...parts: string[]): string {
   return parts.map((part) => part.trim()).filter(Boolean).join(' ');
 }
 
-// ── Single animated bar ──────────────────────────────────
+// ── Single bar, driven by the voice ──────────────────────
 function WaveBar({
   barIndex,
   accent,
+  level,
   reducedMotion,
 }: {
   barIndex: number;
   accent: string;
+  level: SharedValue<number>;
   reducedMotion: boolean;
 }) {
-  const scaleY = useSharedValue(reducedMotion ? BAR_STATIC_SCALES[barIndex] : BAR_MIN_SCALE);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      cancelAnimation(scaleY);
-      scaleY.value = BAR_STATIC_SCALES[barIndex];
-      return () => {
-        cancelAnimation(scaleY);
-      };
-    }
-
-    scaleY.value = withDelay(
-      BAR_DELAYS[barIndex],
-      withRepeat(
-        withSequence(
-          withTiming(1, {
-            duration: BAR_DURATIONS[barIndex],
-            easing: Ease.loop,
-          }),
-          withTiming(BAR_MIN_SCALE, {
-            duration: BAR_DURATIONS[barIndex],
-            easing: Ease.loop,
-          }),
-        ),
-        -1,
-        false,
-      ),
-    );
-    return () => {
-      cancelAnimation(scaleY);
-      scaleY.value = BAR_MIN_SCALE;
-    };
-  }, [barIndex, reducedMotion, scaleY]);
-
   const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: scaleY.value }],
-  }));
+    transform: [{
+      scaleY: reducedMotion
+        ? BAR_STATIC_SCALES[barIndex]
+        : withTiming(BAR_MIN_SCALE + (1 - BAR_MIN_SCALE) * BAR_REACH[barIndex] * level.value, {
+          duration: BAR_SETTLE_MS[barIndex],
+          easing: Ease.out,
+        }),
+    }],
+  }), [barIndex, reducedMotion]);
 
   return (
     <Animated.View style={[styles.bar, barStyle, { backgroundColor: accent }]} />
@@ -173,6 +167,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
 
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [heard, setHeard] = useState('');
+  const level = useSharedValue(0);
 
   const MAX_DURATION_SECONDS = 60;
 
@@ -213,6 +209,12 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       finalTranscriptRef.current = transcript;
       commitCurrentSegment();
     }
+    setHeard(joinTranscriptParts(committedSegmentsRef.current, interimTranscriptRef.current));
+  });
+
+  useSpeechRecognitionEvent('volumechange', (e) => {
+    if (!isRecordingRef.current || activeRecorder !== instanceId.current) return;
+    level.value = voiceLevelFromVolume(e.value);
   });
 
   useSpeechRecognitionEvent('error', (e) => {
@@ -232,12 +234,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
         : null;
       void lease?.configure().then((ready) => {
         if (!ready || !lease.isActive() || !isRecordingRef.current || activeRecorder !== instanceId.current || userStoppedRef.current) return;
-        ExpoSpeechRecognitionModule.start({
-          lang: 'en-US',
-          interimResults: true,
-          maxAlternatives: 1,
-          continuous: true,
-        });
+        ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
       }).catch(() => finishRecording('failed'));
     }
   });
@@ -269,9 +266,11 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     finalTranscriptRef.current = '';
     interimTranscriptRef.current = '';
     clearTimer();
+    level.value = 0;
     setIsRecording(false);
     setElapsedSeconds(0);
-  }, [clearTimer]);
+    setHeard('');
+  }, [clearTimer, level]);
 
   /** Ends the recording. Words already heard always reach the field; with none,
    * the parent hears why. */
@@ -391,12 +390,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     setIsRecording(true);
     setElapsedSeconds(0);
 
-    ExpoSpeechRecognitionModule.start({
-      lang: 'en-US',
-      interimResults: true,
-      maxAlternatives: 1,
-      continuous: true,
-    });
+    ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     timerRef.current = setInterval(() => {
@@ -447,7 +441,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
     if (autoStart) return null;
 
     return (
-      <TouchableOpacity
+      <PressScale
         onPress={startRecording}
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"
@@ -457,7 +451,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
         <View style={[styles.micInner, { backgroundColor: alpha(accent, 0.09), borderColor: alpha(accent, 0.19) }]}>
           <MicrophoneIcon size={IconSize.lg} color={accent} weight="light" />
         </View>
-      </TouchableOpacity>
+      </PressScale>
     );
   }
 
@@ -468,48 +462,62 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
       style={[styles.recordingBar, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
     >
-      {/* Cancel ✕ */}
-      <TouchableOpacity
-        onPress={cancelRecording}
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
-        accessibilityLabel="Cancel voice input"
-        style={styles.actionButton}
-      >
-        <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
-          <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-        </View>
-      </TouchableOpacity>
+      <View style={styles.controls}>
+        {/* Cancel ✕ */}
+        <PressScale
+          onPress={cancelRecording}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel voice input"
+          style={styles.actionButton}
+        >
+          <View style={[styles.actionInner, { backgroundColor: colors.buttonBackground }]}>
+            <XIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+          </View>
+        </PressScale>
 
-      {/* Waveform + timer */}
-      <View style={styles.waveformArea}>
-        <View style={styles.barsContainer}>
-          {Array.from({ length: BAR_COUNT }, (_, i) => (
-            <WaveBar
-              key={i}
-              barIndex={i}
-              accent={accent}
-              reducedMotion={reducedMotion}
-            />
-          ))}
+        {/* Waveform + timer */}
+        <View style={styles.waveformArea}>
+          <View style={styles.barsContainer}>
+            {Array.from({ length: BAR_COUNT }, (_, i) => (
+              <WaveBar
+                key={i}
+                barIndex={i}
+                accent={accent}
+                level={level}
+                reducedMotion={reducedMotion}
+              />
+            ))}
+          </View>
+          <Text style={[styles.timer, { color: colors.textMuted }]}>
+            {formatTimer(elapsedSeconds)}
+          </Text>
         </View>
-        <Text style={[styles.timer, { color: colors.textMuted }]}>
-          {formatTimer(elapsedSeconds)}
-        </Text>
+
+        {/* Accept ✓ */}
+        <PressScale
+          onPress={acceptRecording}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel="Accept voice input"
+          style={styles.actionButton}
+        >
+          <View style={[styles.actionInner, { backgroundColor: accent }]}>
+            <CheckIcon size={IconSize.md} color={accentFillInk(accent, colors.contrastText ?? colors.background)} weight="bold" />
+          </View>
+        </PressScale>
       </View>
 
-      {/* Accept ✓ */}
-      <TouchableOpacity
-        onPress={acceptRecording}
-        activeOpacity={PressOpacity.default}
-        accessibilityRole="button"
-        accessibilityLabel="Accept voice input"
-        style={styles.actionButton}
+      {/* The latest words, so the reader can see they are being heard. The
+          start is cut, never the end, and the line keeps its height. */}
+      <Text
+        testID="voice-heard"
+        numberOfLines={1}
+        ellipsizeMode="head"
+        style={[styles.heard, { color: heard ? colors.text : colors.textMuted }]}
       >
-        <View style={[styles.actionInner, { backgroundColor: accent }]}>
-          <CheckIcon size={IconSize.md} color={colors.background} weight="bold" />
-        </View>
-      </TouchableOpacity>
+        {heard || 'Listening…'}
+      </Text>
     </Animated.View>
   );
 }
@@ -543,13 +551,21 @@ const styles = StyleSheet.create({
   },
   recordingBar: {
     marginTop: Spacing['2.5'],
-    flexDirection: 'row',
-    alignItems: 'center',
     borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
+    gap: Spacing['1.5'],
+  },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing['3'],
+  },
+  heard: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.sm,
+    textAlign: 'center',
   },
   waveformArea: {
     flex: 1,
