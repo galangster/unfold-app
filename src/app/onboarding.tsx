@@ -886,10 +886,10 @@ export default function OnboardingScreen() {
       // Screen 3: wait a beat, then gently wake particles and drift upward
       // Delay prevents the visual "jump" at transition
       setTimeout(() => {
-        chaosSpeed.value = withTiming(0.5, { duration: 4000, easing: Easing.out(Easing.quad) });
+        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 600);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-2.5, { duration: 5000, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 1200);
     } else if (currentStepId === 'hook') {
       // Reset everything for Screen 1
@@ -909,7 +909,7 @@ export default function OnboardingScreen() {
         chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Easing.out(Easing.quad) });
       }, 800);
       setTimeout(() => {
-        chaosDrift.value = withTiming(-1.5, { duration: 4000, easing: Easing.out(Easing.quad) });
+        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Easing.out(Easing.quad) });
       }, 1500);
     }
   }, [currentStepId]);

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   View,
   TouchableOpacity,
-  TextInput,
   ScrollView,
   StyleSheet,
   Keyboard,
@@ -19,7 +18,6 @@ import {
   BookBookmarkIcon,
   ArrowBendUpRightIcon,
   CaretLeftIcon,
-  XCircleIcon,
   XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
@@ -44,6 +42,7 @@ import {
   bookPickerChipWidth,
   bookPickerColumnCount,
 } from './book-picker-layout';
+import { Input } from '@/components/ui/Input';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -343,34 +342,22 @@ export function BookChapterNavigator({
   // ── Render: Search bar ────────────────────────────────────────────────
 
   const renderSearchBar = () => (
-    <View
-      style={[
-        styles.searchBarContainer,
-        { backgroundColor: colors.inputBackgroundFocused },
-      ]}
-    >
-      <MagnifyingGlassIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
-      <TextInput
-        testID="bible-navigator-search"
-        style={[styles.searchInput, { color: colors.text }]}
-        placeholder="Search books or verses..."
-        placeholderTextColor={colors.textHint}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        onSubmitEditing={handleGoToRef}
-        autoCorrect={false}
-        autoCapitalize="none"
-        returnKeyType="go"
-        accessibilityLabel="Search Bible books or verses"
-      />
-      {searchQuery.length > 0 && (
-        <TouchableOpacity onPress={handleClearSearch} hitSlop={8} accessibilityLabel="Clear search">
-          <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
-        </TouchableOpacity>
-      )}
-    </View>
+    <Input
+      testID="bible-navigator-search"
+      placeholder="Search books or verses..."
+      value={searchQuery}
+      onChangeText={setSearchQuery}
+      onSubmitEditing={handleGoToRef}
+      autoCorrect={false}
+      autoCapitalize="none"
+      returnKeyType="go"
+      accessibilityLabel="Search Bible books or verses"
+      icon={<MagnifyingGlassIcon />}
+      clearable
+      clearLabel="Clear search"
+      onClear={handleClearSearch}
+      wrapperStyle={styles.searchBarContainer}
+    />
   );
 
   // ── Render: Search suggestions ────────────────────────────────────────
@@ -643,10 +630,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing[1],
   },
-  headerTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.lg,
-  },
   backButton: {
     padding: Spacing[1],
   },
@@ -681,23 +664,7 @@ const styles = StyleSheet.create({
   },
 
   // Search bar
-  searchBarContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radius.chip,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2.5'],
-    marginBottom: Spacing['3'],
-    gap: Spacing['2'],
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[20],
-    paddingVertical: Spacing[1],
-    paddingHorizontal: 0,
-  },
+  searchBarContainer: { marginBottom: Spacing[3] },
 
   // Suggestions
   suggestionsContainer: { marginBottom: Spacing['3'] },

@@ -5,7 +5,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -40,6 +39,7 @@ import {
 import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
@@ -846,24 +846,15 @@ function AnswerField({
   return (
     <View style={styles.field}>
       <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</Text>
-      <TextInput
+      <Input
         value={value}
         onChangeText={onChange}
         placeholder={label}
-        placeholderTextColor={colors.textHint}
         multiline
         maxLength={ANSWER_LIMIT}
-        textAlignVertical="top"
         testID="scripture-practice-input"
         accessibilityLabel={label}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-            backgroundColor: colors.inputBackground,
-            borderColor: colors.border,
-          },
-        ]}
+        containerStyle={{ minHeight: 88 }}
       />
     </View>
   );
@@ -959,16 +950,6 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...Typography.uiMd,
-  },
-  input: {
-    minHeight: 120,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
   },
   choices: {
     gap: Spacing['2'],

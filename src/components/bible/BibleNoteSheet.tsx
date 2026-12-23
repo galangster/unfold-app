@@ -12,7 +12,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   View,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Alert,
@@ -45,6 +44,7 @@ import { formatScriptureReference } from '@/lib/bible-constants';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { Input } from '@/components/ui/Input';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -194,27 +194,16 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               </Text>
 
               {isEditing ? (
-                <TextInput
+                <Input
                   testID="bible-note-input"
                   value={draft}
                   onChangeText={setDraft}
                   placeholder="Write a note..."
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.accent}
-                  cursorColor={colors.accent}
                   multiline
                   scrollEnabled={false}
                   autoFocus
                   maxLength={1000}
-                  keyboardAppearance={isDark ? 'dark' : 'light'}
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.fillSubtle,
-                      borderColor: colors.border,
-                    },
-                  ]}
+                  containerStyle={styles.input}
                 />
               ) : (
                 <Text style={[styles.noteBody, { color: colors.text }]}>
@@ -308,19 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['6'],
     minHeight: 80,
   },
-  input: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3'],
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['3'],
-    minHeight: 110,
-    textAlignVertical: 'top',
-    marginBottom: Spacing['4'],
-  },
+  input: { minHeight: 110, marginBottom: Spacing[4] },
   actionRow: {
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['3'],

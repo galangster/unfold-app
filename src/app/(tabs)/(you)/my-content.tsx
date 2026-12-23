@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -32,6 +32,7 @@ import { toBookmarkSavedItem, type SavedBookmarkItem } from '@/lib/saved-items';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 
 type Tab = 'highlights' | 'bookmarks';
@@ -381,37 +382,14 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
       {/* Search Bar */}
       {showSearch && (
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={{ paddingHorizontal: Spacing['5'], paddingBottom: Spacing['3'] }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: Spacing[2],
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.md,
-              borderWidth: 1,
-              borderColor: colors.border,
-              paddingHorizontal: Spacing['3'],
-              paddingVertical: Spacing['2.5'],
-            }}
-          >
-            <MagnifyingGlassIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search your library..."
-              placeholderTextColor={colors.textHint}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              autoFocus
-              style={{
-                flex: 1,
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
-                color: colors.text,
-                padding: 0,
-              }}
-            />
-          </View>
+          <Input
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search your library..."
+            autoFocus
+            icon={<MagnifyingGlassIcon />}
+            accessibilityLabel="Search your library"
+          />
         </Animated.View>
       )}
 

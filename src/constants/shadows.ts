@@ -73,6 +73,8 @@ export const Glow = {
   card: { shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 24, elevation: 4 },
   /** The one lit action on an empty or finishing screen. */
   strong: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
+  /** Breathing halo behind the paywall action. */
+  halo: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: Platform.OS === 'ios' ? 1 : 0, shadowRadius: 34, elevation: 18 },
   none: { shadowOpacity: 0, elevation: 0 },
 } as const;
 

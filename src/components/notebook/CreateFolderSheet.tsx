@@ -49,11 +49,12 @@ import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Button, alpha } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Input } from '@/components/ui/Input';
 
 // ---------------------------------------------------------------------------
 // Animation config
@@ -236,22 +237,11 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                 </View>
 
                 {/* Folder name input */}
-                <TextInput
+                <Input
+                  wrapperStyle={styles.nameField}
                   ref={inputRef}
                   testID="create-folder-name-input"
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                      borderColor: folderName.trim() ? alpha(colors.accent, 0.25) : colors.border,
-                      borderWidth: 1,
-                    },
-                  ]}
                   placeholder="Folder name"
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.accent}
-                  cursorColor={colors.accent}
                   value={folderName}
                   onChangeText={setFolderName}
                   onPressIn={() => inputRef.current?.focus()}
@@ -262,7 +252,6 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                   returnKeyType="done"
                   onSubmitEditing={handleCreate}
                   maxLength={40}
-                  textAlignVertical={CREATE_FOLDER_INPUT_LAYOUT.textAlignVertical}
                   accessibilityLabel={parentFolderName ? 'New subfolder name' : 'New folder name'}
                   accessibilityHint="Enter a folder name, then tap Create"
                   accessibilityValue={{ text: folderName }}
@@ -355,15 +344,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.lg,
     flexShrink: 1,
   },
-  input: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: CREATE_FOLDER_INPUT_LAYOUT.paddingVertical,
-    minHeight: CREATE_FOLDER_INPUT_LAYOUT.height,
-    borderRadius: Radius.md,
-    marginBottom: Spacing['4'],
-  },
+  nameField: { marginBottom: Spacing[4] },
   colorSection: {
     marginBottom: Spacing['5'],
   },

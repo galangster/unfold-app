@@ -37,18 +37,17 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import NetInfo from '@react-native-community/netinfo';
 import * as Haptics from 'expo-haptics';
-import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, PlayIcon, CheckIcon, UploadSimpleIcon, TextAaIcon } from '@/components/icons';
+import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, CheckIcon, UploadSimpleIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { Shadow } from '@/constants/shadows';
 import { Duration, Ease, Loop, beat, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { updateSyncedDevotionals, useUnfoldStore, FONT_SIZE_VALUES } from '@/lib/store';
+import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { UndoToast } from '@/components/UndoToast';
 import type { Highlight, Bookmark, DevotionalDay, JournalEntry } from '@/lib/store';
 import { refreshDailyReminder } from '@/lib/notifications';
@@ -154,12 +153,11 @@ import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
-import { getDefaultVoice, prefetchDevotionalAudio, streamDevotionalAudio, buildTtsText } from '@/lib/tts-service';
-import { syncWidgets, startReadingSession, endReadingSession } from '@/lib/widget-bridge';
+import { getDefaultVoice, streamDevotionalAudio, buildTtsText } from '@/lib/tts-service';
+import { syncWidgets, startReadingSession } from '@/lib/widget-bridge';
 import { resolveRitualCompletion } from '@/lib/ritual-session';
 import { getDeviceTimezone } from '@/lib/device-timezone';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { PremiumNudgeCard } from '@/components/PremiumNudgeCard';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
@@ -3031,7 +3029,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               contentContainerStyle={{
                 paddingHorizontal: READER_PAGE_PADDING,
                 paddingTop: Spacing['10'],
-                paddingBottom: 300,
+                paddingBottom: KEYBOARD_CLEARANCE,
               }}
               showsVerticalScrollIndicator={false}
               bounces={true}

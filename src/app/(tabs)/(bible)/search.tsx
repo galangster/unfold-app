@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { CaretLeftIcon, MagnifyingGlassIcon, XCircleIcon, BookOpenTextIcon } from '@/components/icons';
+import { CaretLeftIcon, MagnifyingGlassIcon, BookOpenTextIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
@@ -16,6 +16,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { alpha } from '@/components/ui';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { Input } from '@/components/ui/Input';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
@@ -129,35 +130,22 @@ export default function BibleSearchScreen() {
           <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
         </TouchableOpacity>
 
-        <View style={[styles.searchInput, { backgroundColor: colors.inputBackground }]}>
-          <MagnifyingGlassIcon size={IconSize.md} color={colors.textMuted} weight="light" />
-          <TextInput
-            ref={inputRef}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search the Bible..."
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[styles.input, { color: colors.text }]}
-            autoFocus
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel="Search the Bible"
-            accessibilityRole="search"
-          />
-          {query.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setQuery('')}
-              accessibilityLabel="Clear search"
-              accessibilityRole="button"
-              style={styles.clearSearch}
-            >
-              <XCircleIcon size={IconSize.lg} color={colors.textMuted} weight="fill" />
-            </TouchableOpacity>
-          )}
-        </View>
+        <Input
+          ref={inputRef}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search the Bible..."
+          autoFocus
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Search the Bible"
+          accessibilityRole="search"
+          icon={<MagnifyingGlassIcon />}
+          clearable
+          clearLabel="Clear search"
+          wrapperStyle={styles.searchInput}
+        />
       </View>
 
       {/* Results */}
@@ -198,28 +186,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearSearch: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  searchInput: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.md,
-    gap: Spacing['2'],
-  },
-  input: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    padding: 0,
-  },
+  searchInput: { flex: 1 },
   centerContent: {
     flex: 1,
     alignItems: 'center',

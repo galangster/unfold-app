@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button, Sheet } from '@/components/ui';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { APP_FEEDBACK_MAX_LENGTH, getFeedbackProgress } from '@/lib/app-feedback-policy';
 import { sendAppFeedback, type AppFeedbackSource } from '@/lib/app-feedback';
+import { Input } from '@/components/ui/Input';
 
 export function AppFeedbackSheet({ visible, onClose, source }: {
   visible: boolean;
@@ -60,19 +60,17 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
             <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, color: colors.textMuted }}>
               What’s been helpful? What could be better?
             </Text>
-            <TextInput
+            <Input
               value={draft}
               onChangeText={setDraft}
               multiline
               editable={status !== 'sending'}
               maxLength={APP_FEEDBACK_MAX_LENGTH}
-              textAlignVertical="top"
               placeholder="Anything you’d like us to know…"
-              placeholderTextColor={colors.textMuted}
               accessibilityLabel="Your feedback"
               accessibilityHint="Your draft is saved if you close this sheet."
               testID="app-feedback-input"
-              style={{ minHeight: 140, maxHeight: 220, padding: Spacing['4'], borderRadius: Radius.md, backgroundColor: colors.inputBackground, color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.base }}
+              containerStyle={{ minHeight: 140, maxHeight: 220 }}
             />
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               {draft.length}/{APP_FEEDBACK_MAX_LENGTH} · Sent privately with your app version and Support ID.

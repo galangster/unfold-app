@@ -79,6 +79,7 @@ import {
 } from '@/lib/journal-month-groups';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -700,25 +701,12 @@ function FolderActionsSheet({
 
       {isRenaming ? (
         <View style={folderSheetStyles.renameRow}>
-          <TextInput
+          <Input
             ref={renameInputRef}
             testID="folder-rename-input"
-            style={[
-              folderSheetStyles.renameInput,
-              {
-                color: colors.text,
-                backgroundColor: colors.background,
-                borderColor: isRenameEnabled
-                  ? alpha(colors.accent, 0.25)
-                  : colors.border,
-              },
-            ]}
             value={draftName}
             onChangeText={setDraftName}
             placeholder="Folder name"
-            placeholderTextColor={colors.textHint}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
             autoCapitalize="sentences"
             autoCorrect={false}
             returnKeyType="done"
@@ -726,6 +714,7 @@ function FolderActionsSheet({
             onSubmitEditing={handleSubmitRename}
             accessibilityLabel="Rename folder"
             accessibilityHint="Edit the folder name, then tap the save button"
+            wrapperStyle={folderSheetStyles.renameInput}
           />
           <TouchableOpacity
             onPress={handleSubmitRename}
@@ -827,15 +816,7 @@ const folderSheetStyles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing['3'],
   },
-  renameInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
+  renameInput: { flex: 1 },
   saveButton: {
     width: 44,
     height: 44,
@@ -1668,35 +1649,16 @@ export default function JournalHubScreen() {
               entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
               style={mainStyles.searchContainer}
             >
-              <View
-                style={[
-                  mainStyles.searchBar,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                    shadowColor: Fixed.black,
-                  },
-                ]}
-              >
-                <MagnifyingGlassIcon
-                  size={IconSize.md}
-                  color={colors.textSubtle}
-                  weight="light"
-                />
-                <TextInput
-                  accessibilityLabel={
+              <Input
+                accessibilityLabel={
                     activeSegment === 'saved' ? 'Search saved highlights, notes and bookmarks' : 'Search journal entries and notes'
                   }
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
-                  placeholderTextColor={colors.textHint}
-                  selectionColor={colors.accent}
-                  cursorColor={colors.accent}
-                  autoFocus
-                  style={[mainStyles.searchInput, { color: colors.text }]}
-                />
-              </View>
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={activeSegment === 'saved' ? 'Search saved...' : 'Search entries...'}
+                autoFocus
+                icon={<MagnifyingGlassIcon />}
+              />
             </Animated.View>
           )}
 
@@ -2243,23 +2205,6 @@ const mainStyles = StyleSheet.create({
   searchContainer: {
     paddingHorizontal: Spacing['6'],
     marginTop: Spacing['1'],
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing['2.5'],
-    gap: Spacing['2.5'],
-    borderWidth: 1,
-    ...Shadow.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    padding: Spacing['0'],
-    paddingVertical: Spacing['1'],
   },
   segmentContainer: {
     paddingHorizontal: Spacing['6'],

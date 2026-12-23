@@ -817,7 +817,7 @@ export function VoiceCheckInSheet({
               value={transcript}
               onChangeText={setTranscript}
               placeholder="Add a few words about what you said…"
-              placeholderTextColor={colors.textHint}
+              placeholderTextColor={colors.textMuted}
               selectionColor={colors.accent}
               cursorColor={colors.accent}
               multiline

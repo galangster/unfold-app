@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
@@ -22,6 +22,7 @@ import {
 } from '@/lib/support-clarity';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -193,7 +194,7 @@ export function PersonalContextSection() {
               >
                 Companion name
               </Text>
-              <TextInput
+              <Input
                 value={draft.companionName}
                 editable={!isSaving}
                 onChangeText={(companionName) => {
@@ -201,27 +202,12 @@ export function PersonalContextSection() {
                   setDraft((prev) => ({ ...prev, companionName }));
                 }}
                 placeholder={COMPANION_FALLBACK_NAME}
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 maxLength={COMPANION_NAME_MAX_LENGTH}
                 autoCapitalize="words"
                 returnKeyType="next"
                 testID="personal-context-companion-name"
                 accessibilityLabel="Companion name"
                 accessibilityState={{ disabled: isSaving }}
-                style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
-                  color: colors.text,
-                  minHeight: 48,
-                  paddingHorizontal: Spacing['4'],
-                  paddingVertical: Spacing['3'],
-                  backgroundColor: colors.background,
-                  borderRadius: Radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
               />
             </View>
 
@@ -237,7 +223,7 @@ export function PersonalContextSection() {
               >
                 What you first shared
               </Text>
-              <TextInput
+              <Input
                 value={draft.aboutMe}
                 editable={!isSaving}
                 onChangeText={(aboutMe) => {
@@ -245,28 +231,12 @@ export function PersonalContextSection() {
                   setDraft((prev) => ({ ...prev, aboutMe }));
                 }}
                 placeholder="Add another focus, or a word about where you are now."
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 maxLength={PERSONAL_CONTEXT_MAX_LENGTH}
                 multiline
-                textAlignVertical="top"
                 testID="personal-context-about-me"
                 accessibilityLabel="What you first shared"
                 accessibilityState={{ disabled: isSaving }}
-                style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
-                  lineHeight: Leading[22],
-                  color: colors.text,
-                  minHeight: 140,
-                  paddingHorizontal: Spacing['4'],
-                  paddingVertical: Spacing['3'],
-                  backgroundColor: colors.background,
-                  borderRadius: Radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
+                containerStyle={{ minHeight: 140 }}
               />
             </View>
 

@@ -49,6 +49,9 @@ export const IconSize = {
   '7xl': 64,
 } as const;
 
+/** Room under a writing surface so the last line clears the keyboard. */
+export const KEYBOARD_CLEARANCE = 300;
+
 /** `activeOpacity` for touchables. */
 export const PressOpacity = {
   /** Backdrops and controls with their own pressed state. */

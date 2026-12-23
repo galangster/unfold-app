@@ -56,6 +56,7 @@ import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
 import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 // VerseShareModal removed — now uses share-card route
 
 const HEADER_HEIGHT = 52;
@@ -1684,18 +1685,10 @@ export default function BibleReaderScreen() {
           ) : showNoteInput ? (
             /* Note input mode */
             <View style={styles.noteInputRow}>
-              <TextInput
+              <Input
                 ref={noteInputRef}
                 testID="bible-verse-note-input"
-                style={[styles.noteInput, {
-                  color: colors.text,
-                  backgroundColor: isDark ? alpha(colors.text, 0.06) : alpha(colors.text, 0.04),
-                  borderColor: alpha(colors.text, 0.1),
-                }]}
                 placeholder="Add a note..."
-                placeholderTextColor={colors.textHint}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 value={noteText}
                 onChangeText={setNoteText}
                 multiline
@@ -1703,6 +1696,7 @@ export default function BibleReaderScreen() {
                 returnKeyType="done"
                 blurOnSubmit
                 onSubmitEditing={handleSaveNote}
+                containerStyle={styles.noteInput}
               />
               <View style={styles.noteButtons}>
                 <TouchableOpacity
@@ -2009,16 +2003,7 @@ const styles = StyleSheet.create({
     padding: Spacing['3'],
     paddingHorizontal: Spacing['4'],
   },
-  noteInput: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    borderWidth: 1,
-    borderRadius: Radius.chip,
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing['2.5'],
-    maxHeight: 100,
-    minHeight: 44,
-  },
+  noteInput: { minHeight: 44, maxHeight: 100 },
   noteButtons: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

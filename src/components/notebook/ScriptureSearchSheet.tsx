@@ -68,6 +68,7 @@ import { logger } from '@/lib/logger';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { Input } from '@/components/ui/Input';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -344,37 +345,19 @@ export function ScriptureSearchSheet({
                 contentContainerStyle={sheetStyles.content}
               >
                 {/* Search input */}
-                <View
-                  style={[
-                    sheetStyles.inputContainer,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: query.trim() ? alpha(colors.accent, 0.25) : colors.border,
-                    },
-                  ]}
-                >
-                  <MagnifyingGlassIcon
-                    size={IconSize.md}
-                    color={colors.textHint}
-                    weight="light"
-                    style={sheetStyles.inputIcon}
-                  />
-                  <TextInput
-                    ref={inputRef}
-                    value={query}
-                    onChangeText={handleQueryChange}
-                    placeholder='e.g. John 3:16, Psalm 23:1-6'
-                    placeholderTextColor={colors.textHint}
-                    selectionColor={colors.accent}
-                    cursorColor={colors.accent}
-                    style={[sheetStyles.input, { color: colors.text }]}
-                    autoCorrect={false}
-                    autoCapitalize="words"
-                    returnKeyType="search"
-                    accessibilityLabel="Scripture reference input"
-                    accessibilityHint="Type a Bible reference to search"
-                  />
-                </View>
+                <Input
+                  ref={inputRef}
+                  value={query}
+                  onChangeText={handleQueryChange}
+                  placeholder='e.g. John 3:16, Psalm 23:1-6'
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                  returnKeyType="search"
+                  accessibilityLabel="Scripture reference input"
+                  accessibilityHint="Type a Bible reference to search"
+                  icon={<MagnifyingGlassIcon />}
+                  wrapperStyle={sheetStyles.inputContainer}
+                />
 
                 {/* Quick-access pills for existing refs */}
                 {existingRefs.length > 0 && searchState === 'idle' && (
@@ -531,25 +514,7 @@ const sheetStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing[2],
-    minHeight: 48,
-    marginBottom: Spacing['3'],
-  },
-  inputIcon: {
-    marginRight: Spacing['2.5'],
-  },
-  input: {
-    flex: 1,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    paddingVertical: 0,
-  },
+  inputContainer: { marginBottom: Spacing[3] },
   pillSection: {
     marginBottom: Spacing['3'],
   },

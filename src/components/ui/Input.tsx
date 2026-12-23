@@ -40,12 +40,18 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   icon?: React.ReactNode;
   /** Show a clear button when input has text */
   clearable?: boolean;
+  /** Spoken label for the clear button */
+  clearLabel?: string;
+  /** Runs instead of emptying the value when the clear button is pressed */
+  onClear?: () => void;
   /** Error message displayed below the input */
   error?: string;
   /** Show character count when maxLength is set */
   showCount?: boolean;
   /** Override input container style */
   style?: TextInputProps['style'];
+  /** Override the bordered field, e.g. a taller multiline box */
+  containerStyle?: View['props']['style'];
   /** Override outer wrapper style */
   wrapperStyle?: View['props']['style'];
 }
@@ -59,6 +65,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     label,
     icon,
     clearable = false,
+    clearLabel = 'Clear text',
+    onClear,
     error,
     showCount = false,
     value,
@@ -67,6 +75,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     multiline = false,
     maxLength,
     style,
+    containerStyle,
     wrapperStyle,
     onFocus,
     onBlur,
@@ -97,9 +106,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   );
 
   const handleClear = useCallback(() => {
-    onChangeText?.('');
+    if (onClear) onClear();
+    else onChangeText?.('');
     inputRef.current?.focus();
-  }, [onChangeText]);
+  }, [onChangeText, onClear]);
 
   // --- Border color logic --------------------------------------------------
 
@@ -112,7 +122,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   // --- Icon sizing ---------------------------------------------------------
 
   const iconElement = renderIcon(icon, {
-    size: 18,
+    size: IconSize.lg,
     color: focused ? colors.accent : colors.textMuted,
     weight: 'light',
   });
@@ -144,6 +154,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             minHeight: multiline ? 80 : 48,
           },
           multiline && styles.multilineContainer,
+          containerStyle,
         ]}
       >
         {/* Leading icon */}
@@ -164,7 +175,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textHint}
+          placeholderTextColor={colors.textMuted}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           multiline={multiline}
@@ -181,7 +192,9 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           <TouchableOpacity
             onPress={handleClear}
             style={styles.clearButton}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel={clearLabel}
           >
             <XCircleIcon size={IconSize.lg} weight="fill" color={colors.textMuted} />
           </TouchableOpacity>

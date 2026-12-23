@@ -1,0 +1,27 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`unfold/design-tokens pins the exempt files 1`] = `
+[
+  "src/constants/**",
+  "src/**/__tests__/**",
+  "src/app/dev/**",
+  "src/app/qa-*.tsx",
+  "src/components/qa/**",
+  "src/components/settings/QaToolsSection.tsx",
+  "src/widgets/**",
+  "src/lib/ambient-audio-catalog.ts",
+  "src/app/how-it-works.tsx",
+  "src/app/unfolded.tsx",
+  "src/components/CompanionOrb.tsx",
+  "src/components/EmberSystem.tsx",
+  "src/components/SparkleBurst.tsx",
+  "src/components/book/BookOpeningOverlay.tsx",
+  "src/components/book/useBookPageOpening.ts",
+  "src/components/bookshelf/SeriesBookCover.tsx",
+  "src/components/bookshelf/ShelfOpeningOverlay.tsx",
+  "src/components/companion/CompanionAvatar.tsx",
+  "src/components/companion/CompanionPearl.tsx",
+  "src/components/home/TodayCompletionRive.tsx",
+  "src/components/onboarding/GrowthGraph.tsx",
+]
+`;

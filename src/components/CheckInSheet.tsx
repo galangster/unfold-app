@@ -318,7 +318,7 @@ function QuestionStep({
             value={typedAnswer}
             onChangeText={setTypedAnswer}
             placeholder="Type your answer..."
-            placeholderTextColor={colors.textHint}
+            placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
             cursorColor={colors.accent}
             style={[
@@ -424,7 +424,7 @@ function NoteStep({
         value={noteText}
         onChangeText={setNoteText}
         placeholder="Write or speak a thought, prayer, or feeling..."
-        placeholderTextColor={colors.textHint}
+        placeholderTextColor={colors.textMuted}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         style={[

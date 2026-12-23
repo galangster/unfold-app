@@ -519,7 +519,7 @@ function DraggableFolderRow({
         .activateAfterLongPress(200)
         .onStart(() => {
           cumulativeSwap.current = 0;
-          rowScale.value = withTiming(1.02, { duration: 120 });
+          rowScale.value = withTiming(1.02, { duration: Duration.instant });
           runOnJS(onDragStart)();
           runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
         })

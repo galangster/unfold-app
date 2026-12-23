@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, Share, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Share, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -30,8 +30,8 @@ import {
 import { confirmGiftPremiumAccess, getOfferings, purchaseGiftPackage } from '@/lib/revenuecatClient';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 
@@ -331,16 +331,13 @@ export default function GiftsScreen() {
               <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, lineHeight: Leading[22] }}>
                 Enter the code you received. If you have Premium access, claim it after that access ends.
               </Text>
-              <TextInput
+              <Input
                 accessibilityLabel="Gift code"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 value={code}
                 onChangeText={setCode}
                 placeholder="UNFOLD-…"
-                placeholderTextColor={colors.textMuted}
-                style={{ minHeight: 48, borderRadius: Radius.chip, borderWidth: 1, borderColor: colors.border,
-                  color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.base, paddingHorizontal: Spacing['3'] }}
               />
               {button('Claim gift', claim, !signedIn || !code.trim())}
               {signedIn && button('Restore a claimed gift', restore)}

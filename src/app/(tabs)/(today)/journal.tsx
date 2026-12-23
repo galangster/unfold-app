@@ -8,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  ScrollView,
   ActivityIndicator,
   AccessibilityInfo,
   StyleSheet,
@@ -25,7 +24,6 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
-  withSequence,
   withDelay,
   interpolateColor,
 } from 'react-native-reanimated';
@@ -44,7 +42,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE } from '@/constants/spacing';
 import { Duration, Ease, Spring, beat } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
@@ -1035,7 +1033,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     value={content}
                     onChangeText={handleTextChange}
                     placeholder={buildFreeWritePlaceholder({ reflectionQuestions: currentDay?.reflectionQuestions })}
-                    placeholderTextColor={colors.textHint}
+                    placeholderTextColor={colors.textMuted}
                     selectionColor={colors.accent}
                     cursorColor={colors.accent}
                     multiline
@@ -1149,7 +1147,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                                   value={responseText}
                                   onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
                                   placeholder="Write your response..."
-                                  placeholderTextColor={colors.textHint}
+                                  placeholderTextColor={colors.textMuted}
                                   selectionColor={colors.accent}
                                   cursorColor={colors.accent}
                                   multiline
@@ -1257,7 +1255,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               value={soapValues[section.key]}
                               onChangeText={(text) => handleSoapChange(section.key, text)}
                               placeholder={section.placeholder}
-                              placeholderTextColor={colors.textHint}
+                              placeholderTextColor={colors.textMuted}
                               selectionColor={colors.accent}
                               cursorColor={colors.accent}
                               multiline
@@ -1350,7 +1348,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       value={newPrayerText}
                       onChangeText={handlePrayerTextChange}
                       placeholder="What would you like to pray for?"
-                      placeholderTextColor={colors.textHint}
+                      placeholderTextColor={colors.textMuted}
                       selectionColor={colors.accent}
                       cursorColor={colors.accent}
                       multiline
@@ -1484,7 +1482,7 @@ const jStyles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing['6'],
-    paddingBottom: 300,
+    paddingBottom: KEYBOARD_CLEARANCE,
   },
   scriptureAnchor: {
     flexDirection: 'row',
@@ -1582,12 +1580,6 @@ const jStyles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
     padding: Spacing['3.5'],
-  },
-  questionInputPromptHint: {
-    fontFamily: FontFamily.bodyItalic,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
-    marginBottom: Spacing[2],
   },
   questionTextInput: {
     minHeight: 80,
@@ -1688,17 +1680,6 @@ const jStyles = StyleSheet.create({
     fontSize: FontSize.sm,
     lineHeight: Leading[22],
     padding: 0,
-  },
-  prayerSubmitButton: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  prayerCancelButton: {
-    alignSelf: 'center',
-    marginTop: Spacing['2'],
   },
   prayerCancelText: {
     fontFamily: FontFamily.ui,

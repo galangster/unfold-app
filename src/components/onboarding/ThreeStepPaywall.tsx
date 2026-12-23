@@ -1,11 +1,9 @@
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   View,
-  Image as RNImage,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
   Linking,
   ScrollView,
   useWindowDimensions,
@@ -80,6 +78,7 @@ import {
   runGuardedPaywallFlow,
 } from '@/lib/paywall-guardrails';
 import { DarkColors } from '@/constants/colors';
+import { Glow } from '@/constants/shadows';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1925,6 +1924,8 @@ const styles = StyleSheet.create({
   deviceBezel: {
     alignSelf: 'center',
     borderWidth: 1,
+    // The drawn phone's own corner, not a UI radius.
+    // eslint-disable-next-line unfold/design-tokens
     borderRadius: 36,
     overflow: 'hidden',
   },
@@ -2085,13 +2086,7 @@ const styles = StyleSheet.create({
   // radius = tight glow hugging the button edges (down from 42, ~20%
   // reduction). Android falls back to elevation which won't produce a
   // visible colored glow (system uses a generic shadow color).
-  ctaShadow: {
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 34,
-    // shadowOpacity is animated by GlowingCTA — this is the max/fallback.
-    shadowOpacity: Platform.OS === 'ios' ? 1 : 0,
-    elevation: 18,
-  },
+  ctaShadow: Glow.halo,
   qaSkipButton: {
     alignSelf: 'center',
     marginTop: Spacing['2.5'],

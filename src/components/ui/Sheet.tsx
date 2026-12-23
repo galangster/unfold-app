@@ -37,6 +37,7 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { SheetHandle } from './SheetHandle';
 import { SHEET_DISMISS_MS, SHEET_SLIDE_IN, useSheetDrag, useSheetMotion } from './useSheetMotion';
+import { Fixed } from '@/constants/colors';
 
 // ---------------------------------------------------------------------------
 // Animation config
@@ -101,7 +102,7 @@ export function Sheet({
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: `rgba(0, 0, 0, ${backdropOpacity.value})`,
+    opacity: backdropOpacity.value,
   }));
 
   return (
@@ -118,7 +119,7 @@ export function Sheet({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* Backdrop — tap to dismiss */}
-          <Animated.View style={[styles.dismissArea, backdropAnimatedStyle]}>
+          <Animated.View style={[styles.dismissArea, styles.scrim, backdropAnimatedStyle]}>
             <TouchableOpacity
               style={styles.dismissArea}
               activeOpacity={PressOpacity.none}
@@ -180,6 +181,9 @@ const styles = StyleSheet.create({
   },
   dismissArea: {
     flex: 1,
+  },
+  scrim: {
+    backgroundColor: Fixed.black,
   },
   sheetGutter: {
     width: '100%',

@@ -2,6 +2,7 @@
 const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 const pluginQuery = require("@tanstack/eslint-plugin-query");
+const designTokens = require("./eslint-rules/design-tokens");
 
 // Hoisted so the src/lib/navigation.ts override below can re-list them: flat
 // config REPLACES a rule's config rather than merging it, so an override that
@@ -58,6 +59,36 @@ const ROUTER_BACK_SELECTORS = [
   message:
     "Popping the stack directly is a silent no-op when there is no history, and pops onto the synthesized root anchor when there is none that is real. Use useGuardedBack from @/hooks/useGuardedBack.",
 }));
+
+const DESIGN_TOKEN_EXEMPT = [
+  // The tokens themselves.
+  "src/constants/**",
+  "src/**/__tests__/**",
+  // Developer-only screens that never ship to readers.
+  "src/app/dev/**",
+  "src/app/qa-*.tsx",
+  "src/components/qa/**",
+  "src/components/settings/QaToolsSection.tsx",
+  // Widgets run in their own JavaScript context and cannot import.
+  // src/lib/__tests__/design-token-mirrors.test.ts pins their colors.
+  "src/widgets/**",
+  // Song lengths in seconds, not motion.
+  "src/lib/ambient-audio-catalog.ts",
+  // Drawn or choreographed art. Its values describe the picture, not the UI.
+  "src/app/how-it-works.tsx",
+  "src/app/unfolded.tsx",
+  "src/components/CompanionOrb.tsx",
+  "src/components/EmberSystem.tsx",
+  "src/components/SparkleBurst.tsx",
+  "src/components/book/BookOpeningOverlay.tsx",
+  "src/components/book/useBookPageOpening.ts",
+  "src/components/bookshelf/SeriesBookCover.tsx",
+  "src/components/bookshelf/ShelfOpeningOverlay.tsx",
+  "src/components/companion/CompanionAvatar.tsx",
+  "src/components/companion/CompanionPearl.tsx",
+  "src/components/home/TodayCompletionRive.tsx",
+  "src/components/onboarding/GrowthGraph.tsx",
+];
 
 module.exports = defineConfig([
   expoConfig,
@@ -179,6 +210,14 @@ module.exports = defineConfig([
     rules: {
       "no-restricted-syntax": ["error", ...FETCH_SELECTORS],
     },
+  },
+  {
+    // Style values come from the design tokens. src/lib/__tests__/eslint-design-tokens-rule.test.ts
+    // pins the exemptions below, so adding a file here is a decision and not a shortcut.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: DESIGN_TOKEN_EXEMPT,
+    plugins: { unfold: { rules: { "design-tokens": designTokens } } },
+    rules: { "unfold/design-tokens": "error" },
   },
   ...pluginQuery.configs["flat/recommended"],
 ]);

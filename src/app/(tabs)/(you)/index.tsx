@@ -147,7 +147,7 @@ export default function YouScreen() {
                 maxLength={40}
                 returnKeyType="done"
                 placeholder="Your name"
-                placeholderTextColor={colors.textHint}
+                placeholderTextColor={colors.textMuted}
                 selectionColor={colors.accent}
                 cursorColor={colors.accent}
                 style={{

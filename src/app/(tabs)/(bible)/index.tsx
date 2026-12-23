@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, useWindowDimensions, TextInput, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-rea
 import * as Haptics from 'expo-haptics';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
-import { MagnifyingGlassIcon, CaretRightIcon, XIcon, XCircleIcon } from '@/components/icons';
+import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
@@ -60,6 +60,7 @@ import { Typography } from '@/constants/typography';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Fixed } from '@/constants/colors';
+import { Input } from '@/components/ui/Input';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -355,34 +356,19 @@ export default function BibleHomeScreen() {
         </View>
       </View>
 
-      <View
-        style={[styles.searchBar, { backgroundColor: colors.fillSubtle }]}
-      >
-        <MagnifyingGlassIcon size={IconSize.md} color={colors.textHint} weight="light" />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search the Bible..."
-          placeholderTextColor={colors.textHint}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          style={[styles.searchInput, { color: colors.text }]}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          accessibilityLabel="Search the Bible"
-        />
-        {query.length > 0 && (
-          <TouchableOpacity
-            onPress={() => setQuery('')}
-            accessibilityLabel="Clear search"
-            accessibilityRole="button"
-            style={styles.clearSearch}
-          >
-            <XCircleIcon size={IconSize.lg} color={colors.textMuted} weight="fill" />
-          </TouchableOpacity>
-        )}
-      </View>
+      <Input
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search the Bible..."
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel="Search the Bible"
+        icon={<MagnifyingGlassIcon />}
+        clearable
+        clearLabel="Clear search"
+        wrapperStyle={styles.searchBar}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -557,29 +543,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     maxWidth: '100%',
   },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: Spacing['6'],
-    paddingHorizontal: Spacing['3.5'],
-    minHeight: 44,
-    borderRadius: Radius.chip,
-    gap: Spacing['2'],
-    marginBottom: Spacing['5'],
-  },
-  clearSearch: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    padding: 0,
-  },
+  searchBar: { marginHorizontal: Spacing[6], marginBottom: Spacing[5] },
   searchStatus: {
     marginTop: Spacing['8'],
   },

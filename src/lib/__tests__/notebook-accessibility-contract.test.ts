@@ -54,7 +54,7 @@ describe('notebook accessibility source contract', () => {
     expect(createFolderSource).toContain('onPressIn={() => inputRef.current?.focus()}');
     expect(createFolderSource).toContain('autoFocus');
     expect(createFolderSource).toContain('showSoftInputOnFocus');
-    expect(createFolderSource.indexOf('</GestureDetector>')).toBeLessThan(createFolderSource.indexOf('<TextInput\n'));
+    expect(createFolderSource.indexOf('</GestureDetector>')).toBeLessThan(createFolderSource.indexOf('<Input\n'));
 
     expect(nativeEditorSource).toContain('private func refreshEditorAccessibility()');
     expect(nativeEditorSource).toContain('textView.accessibilityLabel = "Note body"');

@@ -33,6 +33,7 @@ import {
 } from '@/lib/visible-tabs';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -418,7 +419,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
             y="0"
             width={screenW}
             height={screenH}
-            fill={`rgba(0, 0, 0, ${BACKDROP_OPACITY})`}
+            fill={alpha(Fixed.black, BACKDROP_OPACITY)}
             mask="url(#spotlightMask)"
           />
           <Rect
@@ -567,7 +568,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           view, the entering animation could overwrite the animated opacity. */}
       <Animated.View style={[StyleSheet.absoluteFill, overlayFadeStyle]} pointerEvents={closing ? 'none' : 'box-none'}>
         {waitingForReveal ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0, 0, 0, ${BACKDROP_OPACITY})` }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(Fixed.black, BACKDROP_OPACITY) }]} />
         ) : (
           overlay
         )}
