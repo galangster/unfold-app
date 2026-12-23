@@ -474,6 +474,7 @@ export default function EveningWindDownScreen() {
                 fontSize: FontSize.headline,
                 color: colors.text,
                 letterSpacing: Tracking.snug,
+                textAlign: 'center',
                 marginBottom: Spacing['2'],
               }}
             >
@@ -484,6 +485,7 @@ export default function EveningWindDownScreen() {
                 fontFamily: FontFamily.bodyItalic,
                 fontSize: FontSize.subhead,
                 color: colors.textMuted,
+                textAlign: 'center',
               }}
             >
               {askToReadFirst

@@ -432,7 +432,7 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 
       {/* The BIG title */}
       <Animated.View style={titleStyle}>
-        <Text style={s.hookTitle}>Unfolded</Text>
+        <Text maxFontSizeMultiplier={1} style={s.hookTitle}>Unfolded</Text>
       </Animated.View>
 
       {/* Expanding gold line */}
