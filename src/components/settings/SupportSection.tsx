@@ -347,6 +347,7 @@ export function SupportSection() {
               {isExportingData ? 'Please wait...' : 'Send diagnostics report'}
             </Text>
           </View>
+          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </TouchableOpacity>
 
         {isPremium && (
@@ -410,6 +411,7 @@ export function SupportSection() {
               Leave a review
             </Text>
           </View>
+          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </TouchableOpacity>
 
         <TouchableOpacity activeOpacity={PressOpacity.default}
@@ -438,6 +440,7 @@ export function SupportSection() {
               Privacy Policy
             </Text>
           </View>
+          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </TouchableOpacity>
 
         <TouchableOpacity activeOpacity={PressOpacity.default}
@@ -464,6 +467,7 @@ export function SupportSection() {
               Terms of Use
             </Text>
           </View>
+          <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
         </TouchableOpacity>
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
