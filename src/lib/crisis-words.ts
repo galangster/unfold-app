@@ -381,14 +381,14 @@ const ABUSE_PATTERNS: readonly RegExp[] = [
 ];
 
 const END = String.raw`(?=\s*(?:[.!?\n]|$))`;
-const RELATIVE = String.raw`my (?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|ex|dad|father|stepdad|mom|mother|stepmom)`;
+const THEIR_RELATIVE = String.raw`my (?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|ex|dad|father|stepdad|mom|mother|stepmom)`;
 const HARMLESS = [
   String.raw`\bbeat me (?:home|(?:at|in) (?:the |a )?(?:chess|cards|checkers|scrabble|monopoly|trivia|tennis|golf|crossword|race|mario kart|(?:card|board|video) games?))${END}`,
   String.raw`\bhit me up (?:on \w+|for (?:coffee|lunch|dinner)|to help (?:him|her) (?:move|out))${END}`,
   String.raw`\bhit me with (?:an? |some )?(?:\w+ )?questions?(?: about (?:faith|god|church|the bible))?${END}`,
   String.raw`\bkicked me (?:under the table|out of (?:the|her|his) (?:band|kitchen|group chat|team))${END}`,
   String.raw`\bslapped me a high five${END}`,
-  String.raw`\b(?:scared|afraid) of ${RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
+  String.raw`\b(?:scared|afraid) of ${THEIR_RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
   String.raw`\b(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|never|won['’]?t) wake up (?:late|early|so (?:late|early)|tired|hungover|every night(?: at \d+)?|with (?:a (?:headache|sore \w+|cold)|back pain)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
   String.raw`\bkill my self(?:[- ](?:pity|righteousness)\b|-(?:will|doubt)\b| (?:will|doubt)${END})`,
   String.raw`\boverdos(?:e|ing) on (?:chocolate|candy|cookies|coffee|pie|christmas (?:music|movies|cookies))${END}`,
