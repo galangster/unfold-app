@@ -11,10 +11,9 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -27,6 +26,7 @@ import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
 import { Typography } from '@/constants/typography';
+import { Touch } from '@/lib/haptics';
 
 interface Props {
   colors: ColorTheme;
@@ -93,7 +93,7 @@ export function TodayCompanionBubble({
   const tailStroke = alpha(colors.text, GLASS.borderAlpha[mode]);
 
   const handleDismiss = React.useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     animateCardDismiss();
     onDismiss?.();
   }, [onDismiss]);
@@ -108,14 +108,14 @@ export function TodayCompanionBubble({
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
       style={styles.dismissButton}
     >
-      <XIcon size={IconSize.sm} color={colors.textSubtle} weight="regular" />
+      <XIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.firm} />
     </PressScale>
   ) : null;
 
   const bubbleContent = (
     <View style={styles.bubbleHost}>
       <GlassSurface
-        radius={Radius.lg}
+        radius={Corner.cardPanel}
         blurTestID="today-companion-glass-blur"
         style={[styles.bubble, onDismiss && styles.bubbleWithDismiss]}
       >
@@ -136,7 +136,7 @@ export function TodayCompanionBubble({
             <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
               {actionLabel}
             </Text>
-            <ArrowRightIcon size={IconSize.sm} color={accentColor} weight="light" />
+            <ArrowRightIcon size={IconSize.sm} color={accentColor} weight={IconWeight.base} />
           </View>
         ) : null}
       </GlassSurface>
@@ -152,7 +152,7 @@ export function TodayCompanionBubble({
           d={BUBBLE_TAIL_PATH}
           fill={tailFill}
           stroke={tailStroke}
-          strokeWidth={StyleSheet.hairlineWidth}
+          strokeWidth={Stroke.hair}
         />
       </Svg>
     </View>
@@ -211,7 +211,7 @@ export function TodayCompanionBubble({
 const styles = StyleSheet.create({
   wrapper: {
     position: 'relative',
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     marginTop: Spacing['3'],
   },
   row: {
@@ -221,12 +221,12 @@ const styles = StyleSheet.create({
   },
   dismissButton: {
     alignItems: 'center',
-    height: 32,
+    height: Size.small,
     justifyContent: 'center',
     position: 'absolute',
     top: -4,
     right: -4,
-    width: 32,
+    width: Size.small,
     zIndex: 4,
   },
   orbWrap: {

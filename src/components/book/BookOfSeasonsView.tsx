@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { firstReadingLabel } from '@/lib/bookshelf';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Size, Page } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
 import type { AdaptivePanes } from '@/lib/adaptive-layout';
@@ -144,14 +144,14 @@ export function BookOfSeasonsView({
 
 const styles = StyleSheet.create({
   page: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   afterDays: {
     marginTop: Spacing['6'],
   },
   accessoryRow: {
     alignItems: 'flex-end',
-    minHeight: 44,
+    minHeight: Size.touch,
     marginBottom: Spacing['3'],
   },
   season: {

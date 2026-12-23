@@ -4,12 +4,16 @@
  * belongs, and any className (the app has no Tailwind theme). A color counts
  * wherever it is typed: under any key, in a gradient array, or inside CSS text.
  *
- * Zero and `transparent` are always fine. `width`, `height` and `borderWidth`
- * are layout facts rather than scale steps, so they are not checked.
+ * Zero and `transparent` are always fine. `width` and `height` are layout facts
+ * rather than scale steps, so they are not checked, except the 44 point touch
+ * area. Vibration goes through lib/haptics.
  */
 
 const SPACE = /^(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/;
 const RADIUS = /^border([A-Z][a-z]+)*Radius$/;
+const STROKE = /^border([A-Z][a-z]+)?Width$/;
+const TOUCH = /^(min)?(width|height)$/i;
+const TOUCH_AREA = 44;
 const COLOR = /(^|[a-z])color$|^background$/i;
 const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTextColor|selectionColor|cursorColor)$/;
 /** `size` is a type of scale step only on an icon or a spinner. */
@@ -55,6 +59,11 @@ const TOKENS = {
   tier: "elevated(tier, isDark): a shadow alone cannot be seen on dark",
   press: "PressOpacity in constants/spacing",
   unpressed: "activeOpacity={PressOpacity.default}: the library's own press fades to 0.2",
+  tint: "Tint or Veil in constants/tint",
+  stroke: "Stroke in constants/spacing",
+  touch: "Size.touch in constants/spacing",
+  iconWeight: "IconWeight in constants/spacing",
+  haptic: "Touch in lib/haptics",
   icon: "IconSize in constants/spacing",
   css: "the theme, WebFontStack and FontSize, through ${}",
 };
@@ -67,6 +76,8 @@ const isOne = (node) => node.type === "Literal" && node.value === 1;
 function kindOf(name) {
   if (SPACE.test(name)) return "space";
   if (RADIUS.test(name)) return "radius";
+  if (STROKE.test(name)) return "stroke";
+  if (TOUCH.test(name)) return "touch";
   if (name === "fontSize" || name === "lineHeight" || name === "letterSpacing" || name === "fontFamily") return name;
   if (name === "fontWeight") return "weight";
   if (name === "damping" || name === "stiffness" || name === "dampingRatio") return "spring";
@@ -118,6 +129,8 @@ function isHandTyped(kind, node) {
   if (kind === "color") return typeof node.value === "string" && COLOR_VALUE.test(node.value) && !NO_COLOR.test(node.value);
   if (kind === "fontFamily") return typeof node.value === "string";
   if (kind === "weight") return true;
+  if (kind === "touch") return node.value === TOUCH_AREA;
+  if (kind === "iconWeight") return typeof node.value === "string";
   if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
   if (typeof node.value === "string") return /^-?[\d.]*[1-9][\d.]*px$/.test(node.value);
   return typeof node.value === "number" && node.value !== 0;
@@ -203,6 +216,14 @@ module.exports = {
       "ImportDeclaration[source.value='@/components/icons'] ImportSpecifier"(node) {
         icons.add(node.local.name);
       },
+      // The feel of a tap is chosen in one file.
+      "ImportDeclaration[source.value='expo-haptics']"(node) {
+        report("haptic", "expo-haptics", node);
+      },
+      // alpha(colors.accent, 0.12). Fully clear and fully solid are fine.
+      "CallExpression[callee.name='alpha'][arguments.length=2]"(node) {
+        for (const strength of literals(node.arguments[1])) if (fades(strength)) report("tint", context.sourceCode.getText(node), strength);
+      },
       Property(node) {
         if (node.computed || node.parent.type !== "ObjectExpression") return;
         check(node.key.type === "Identifier" ? node.key.name : String(node.key.value), node.value);
@@ -214,6 +235,7 @@ module.exports = {
       JSXAttribute(node) {
         const name = node.name.type === "JSXIdentifier" ? node.name.name : "";
         if (name === "className") context.report({ node, messageId: "className" });
+        else if (name === "weight") checkKind("iconWeight", name, node.value);
         else if (name === "activeOpacity") checkKind("press", name, node.value);
         else if (name === "colors" && node.value?.expression?.type === "ArrayExpression") {
           for (const stop of node.value.expression.elements) checkKind("color", name, stop);

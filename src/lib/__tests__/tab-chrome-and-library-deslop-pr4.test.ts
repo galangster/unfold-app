@@ -41,11 +41,11 @@ describe('PR4 chrome de-slop', () => {
     });
 
     it('keeps a hairline top border so the glow has a hard edge to stop at', () => {
-      expect(tabBar).toContain('height: StyleSheet.hairlineWidth,');
-      // Routed through the text-tint token (alpha(colors.text, 0.10)) instead
+      expect(tabBar).toContain('height: Stroke.hair,');
+      // Routed through the text-tint token (alpha(colors.text, Tint.fill)) instead
       // of hardcoded white/black rgba — same 0.10 opacity in both themes,
       // since colors.text already resolves to warm off-white/off-black.
-      expect(tabBar).toContain('backgroundColor: alpha(colors.text, 0.10),');
+      expect(tabBar).toContain('backgroundColor: alpha(colors.text, Tint.fill),');
     });
 
     it('derives the scrim from the accent-aware theme token, not a hardcoded gold hex', () => {

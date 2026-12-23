@@ -127,8 +127,7 @@ describe('Companion action row chrome', () => {
 
   it('uses the shared press feedback, copy swap, and 44pt hit targets', () => {
     expect(actionsSource).toContain('<PressScale');
-    expect(actionsSource).toContain('duration: Duration.fast');
-    expect(actionsSource).toContain('easing: Ease.out');
+    expect(actionsSource).toContain('withTiming(1, Move.leave)');
     expect(actionsSource).toContain('SpringConfig.standard');
     expect(actionsSource).toContain('[1, 0.25]');
     expect(actionsSource).toContain('[0.25, 1]');
@@ -136,7 +135,7 @@ describe('Companion action row chrome', () => {
     expect(actionsSource).toContain('[4, 0]');
     expect(actionsSource).toContain('BackdropBlur');
     expect(actionsSource).toContain("Platform.OS !== 'ios'");
-    expect(actionsSource).toContain('const HIT = 44');
+    expect(actionsSource).toContain('const HIT = Size.touch');
     expect(actionsSource).toMatch(/width: HIT/);
     expect(actionsSource).toMatch(/height: HIT/);
   });

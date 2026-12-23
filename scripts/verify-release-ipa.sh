@@ -2,7 +2,8 @@
 # Release IPA check (docs/RELEASE-SMOKE.md, step 7). Proves the signed IPA you
 # will upload carries the JS bundle, the app's bundle ID, version and profile,
 # App Store signing, the production push entitlement, the widget with its
-# bundle ID and App Group, and the source map and dSYM in Sentry.
+# bundle ID and App Group, the SDK that fills the iPhone Duo, and the source
+# map and dSYM in Sentry.
 #
 #   SENTRY_AUTH_TOKEN=<build token> scripts/verify-release-ipa.sh <ipa> <build number>
 #
@@ -53,6 +54,15 @@ node -e "
 " $PROFILE && pass "UNFOLDBuildProfile $PROFILE" || fail "UNFOLDBuildProfile is $PROFILE, expected production or a profile that extends it"
 expect ITSAppUsesNonExemptEncryption "$(plist ITSAppUsesNonExemptEncryption $APP/Info.plist)" false
 echo "toolchain Xcode $(plist DTXcode $APP/Info.plist) ($(plist DTXcodeBuild $APP/Info.plist)), SDK $(plist DTSDKName $APP/Info.plist)"
+# iOS sizes the app on an open iPhone Duo by the SDK it was built with: 26 is a
+# narrow column with black on both sides, 27.0 leaves out the side strip, and
+# 27.1 fills both displays. No Info.plist key changes this, and a local build
+# uses the Mac's own Xcode, whatever image eas.json names.
+SDK=$(plist DTSDKName $APP/Info.plist)
+node -e "
+  const [, major, minor] = process.argv[1].match(/^iphoneos(\\d+)\\.(\\d+)/) ?? [];
+  process.exit(major * 100 + Number(minor) >= 2701 ? 0 : 1);
+" $SDK && pass "$SDK fills the iPhone Duo" || fail "the SDK is $SDK, expected iphoneos27.1 or later, or the app won't fill the iPhone Duo"
 
 codesign --verify --deep --strict $APP 2>/dev/null && pass "codesign --verify --deep --strict" || fail "codesign verification"
 echo "signer $(codesign -dvv $APP 2>&1 | grep -m1 '^Authority=' | cut -d= -f2)"

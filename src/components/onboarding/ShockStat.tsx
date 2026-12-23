@@ -1,9 +1,9 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -11,12 +11,12 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { Spacing, Page } from '@/constants/spacing';
+import { beat, Move } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
+import { Touch } from '@/lib/haptics';
 
 // Single character that animates in with gold → text color fade
 function StatChar({ char, delay, fontSize, colors }: {
@@ -28,7 +28,7 @@ function StatChar({ char, delay, fontSize, colors }: {
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
+    opacity.value = withDelay(delay, withTiming(1, Move.settle));
     return () => {
       cancelAnimation(opacity);
     };
@@ -93,10 +93,10 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
   useEffect(() => {
     // Haptic when stats land
     const timer1 = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
     }, 1000); // after 62% lands
     const timer2 = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      Touch.heavy();
       onReady?.();
     }, reducedMotion ? 600 : 3000); // after 31% and its sentence land
     return () => {
@@ -112,12 +112,12 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
   // t=3000   haptic + onReady
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={{ flexGrow: 1 }}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.page()} style={{ flexGrow: 1 }}>
       <View
         style={{
           flexGrow: 1,
           justifyContent: 'center',
-          paddingHorizontal: Spacing['6'],
+          paddingHorizontal: Page.gutter,
           paddingVertical: Spacing['8'],
           gap: Spacing['8'],
         }}
@@ -145,7 +145,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
         />
 
         <AnimatedText
-          entering={reducedMotion ? undefined : FadeIn.delay(beat(12)).duration(Duration.slow).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.page(beat(12))}
           style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, lineHeight: Leading[22] }}
         >
           U.S. Protestant churchgoers, Lifeway Research, 2025
@@ -169,7 +169,7 @@ function Figure({ value, words, startDelay, wordsDelay, colors, reducedMotion }:
     <View accessible accessibilityLabel={`${value} ${words}`}>
       <TypewriterNumber text={value} startDelay={reducedMotion ? 0 : startDelay} fontSize={FontSize['6xl']} colors={colors} />
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.delay(wordsDelay).duration(Duration.slow).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(wordsDelay)}
         style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.text, lineHeight: Leading[26] }}
       >
         {words}

@@ -1,16 +1,16 @@
+import { Arrive } from '@/lib/arrive';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretDownIcon, CaretRightIcon, LockIcon } from '@/components/icons';
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
-import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
 
 type RowIcon = typeof CaretRightIcon;
 
@@ -20,12 +20,12 @@ export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy
   return (
     <View
       style={{
-        width: 36, height: 36, flexShrink: 0, borderRadius: Radius.chip,
+        width: Size.compact, height: Size.compact, flexShrink: 0, borderRadius: Corner.wellSmall,
         backgroundColor: colors.buttonBackground,
         justifyContent: 'center', alignItems: 'center',
       }}
     >
-      {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Icon size={IconSize.lg} color={colors.text} weight="light" />}
+      {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />}
     </View>
   );
 }
@@ -62,7 +62,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
         flexDirection: 'row',
         alignItems: 'center',
         padding: Spacing['4'],
-        borderBottomWidth: last ? 0 : 1,
+        borderBottomWidth: last ? 0 : Stroke.line,
         borderBottomColor: colors.border,
       }}
     >
@@ -70,7 +70,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text, flexShrink: 1 }}>{label}</Text>
-          {locked && <LockIcon size={IconSize.xs} color={colors.textMuted} weight="light" />}
+          {locked && <LockIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
         </View>
         {detail ? (
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -79,9 +79,9 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
         ) : null}
       </View>
       {expanded === undefined ? (
-        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
+        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
       ) : (
-        <CaretDownIcon size={IconSize.md} color={colors.textMuted} weight="light" style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
+        <CaretDownIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
       )}
     </TouchableOpacity>
   );
@@ -104,7 +104,7 @@ export function SettingsControlRow({ icon, label, detail, stack, last = false, c
         alignItems: stack ? 'stretch' : 'center',
         gap: Spacing['3'],
         padding: Spacing['4'],
-        borderBottomWidth: last ? 0 : 1,
+        borderBottomWidth: last ? 0 : Stroke.line,
         borderBottomColor: colors.border,
       }}
     >
@@ -132,8 +132,8 @@ export function SettingsReveal({ last = false, children }: { last?: boolean; chi
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-      style={{ borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}
+      entering={reducedMotion ? undefined : Arrive.soft()}
+      style={{ borderBottomWidth: last ? 0 : Stroke.line, borderBottomColor: colors.border }}
     >
       {children}
     </Animated.View>
@@ -160,7 +160,7 @@ export function SettingsChoiceRow<T extends string>({ icon, label, options, valu
         expanded={open}
         last={last && !open}
         onPress={() => {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          void Touch.tap();
           onToggle();
         }}
       />

@@ -7,7 +7,7 @@ import { FontFamily, FontSize } from '@/constants/fonts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
-import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, Size } from '@/constants/spacing';
 
 interface StartSeriesActionProps {
   /** `button` leads an empty page. `link` sits quietly under a series in progress. */
@@ -58,7 +58,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
 const styles = StyleSheet.create({
   lead: { marginTop: Spacing[6] },
   button: {
-    minHeight: 48,
+    minHeight: Size.large,
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',

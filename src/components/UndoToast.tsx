@@ -1,12 +1,12 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAutoHide } from '@/hooks/useAutoHide';
-import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 
@@ -37,14 +37,14 @@ export function UndoToast({
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : SlideInDown.duration(Duration.slow).easing(Ease.out)}
-      exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.notice()}
+      exiting={reducedMotion ? undefined : Leave.notice()}
       style={[
         styles.container,
         inline ? styles.inline : styles.floating,
         {
           backgroundColor: isDark ? Fixed.toolbarDark : colors.backgroundElevated,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: Stroke.hair,
           borderColor: colors.border,
           ...elevated('lg', isDark),
         },
@@ -70,7 +70,7 @@ export function UndoToast({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.toastSmall,
     paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing[5],
     flexDirection: 'row',

@@ -23,10 +23,11 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
+import { Tint } from '@/constants/tint';
 
 function RoundIconButton({
   label,
@@ -50,7 +51,7 @@ function RoundIconButton({
       accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={onPress}
-      style={[voiceSheetStyles.roundButton, { backgroundColor, borderColor: alpha(color, 0.18) }]}
+      style={[voiceSheetStyles.roundButton, { backgroundColor, borderColor: alpha(color, Tint.line) }]}
     >
       {children}
     </TouchableOpacity>
@@ -91,9 +92,9 @@ export function VoiceSheetHeader({
           hint={closeHint}
           onPress={onClose}
           color={colors.text}
-          backgroundColor={alpha(colors.text, 0.06)}
+          backgroundColor={alpha(colors.text, Tint.faint)}
         >
-          <XIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
         </RoundIconButton>
       </View>
       </View>
@@ -103,8 +104,8 @@ export function VoiceSheetHeader({
 
 export function VoiceMicWell({ colors }: { colors: ColorTheme }) {
   return (
-    <View style={[voiceSheetStyles.micWell, { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.24) }]}>
-      <MicrophoneIcon size={IconSize['3xl']} color={colors.accent} weight="regular" />
+    <View style={[voiceSheetStyles.micWell, { backgroundColor: alpha(colors.accent, Tint.firm), borderColor: alpha(colors.accent, Tint.edge) }]}>
+      <MicrophoneIcon size={IconSize['3xl']} color={colors.accent} weight={IconWeight.firm} />
     </View>
   );
 }
@@ -133,7 +134,7 @@ export function VoiceRecordingPanel({
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={`Recording ${formatRecordingTime(elapsedMs)}`}
-        style={[voiceSheetStyles.waveform, { backgroundColor: alpha(colors.text, 0.035), borderColor: colors.border }]}
+        style={[voiceSheetStyles.waveform, { backgroundColor: alpha(colors.text, Tint.whisper), borderColor: colors.border }]}
       >
         {waveform.map((bar, index) => (
           <View
@@ -142,7 +143,7 @@ export function VoiceRecordingPanel({
               width: 3,
               height: 8 + bar * 42,
               borderRadius: Radius.full,
-              backgroundColor: index > VOICE_WAVEFORM_BARS - 5 ? alpha(colors.accent, 0.42) : colors.accent,
+              backgroundColor: index > VOICE_WAVEFORM_BARS - 5 ? alpha(colors.accent, Tint.bold) : colors.accent,
             }}
           />
         ))}
@@ -151,7 +152,7 @@ export function VoiceRecordingPanel({
         size="lg"
         shape="pill"
         label="Stop & review"
-        icon={<StopCircleIcon weight="fill" />}
+        icon={<StopCircleIcon weight={IconWeight.on} />}
         disabled={isBusy}
         haptic={false}
         onPress={onStop}
@@ -188,12 +189,12 @@ export function VoicePlayback({
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause recording playback' : 'Play recording'}
         onPress={onToggle}
-        style={[voiceSheetStyles.playbackCard, { backgroundColor: alpha(colors.text, 0.035), borderColor: colors.border }]}
+        style={[voiceSheetStyles.playbackCard, { backgroundColor: alpha(colors.text, Tint.whisper), borderColor: colors.border }]}
       >
-        <View style={[voiceSheetStyles.playButton, { backgroundColor: alpha(colors.accent, 0.14) }]}>
+        <View style={[voiceSheetStyles.playButton, { backgroundColor: alpha(colors.accent, Tint.wash) }]}>
           {isPlaying
-            ? <PauseIcon size={IconSize.xl} color={colors.accent} weight="fill" />
-            : <PlayIcon size={IconSize.xl} color={colors.accent} weight="fill" />}
+            ? <PauseIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.on} />
+            : <PlayIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.on} />}
         </View>
         <View style={voiceSheetStyles.reviewWaveform}>
           {waveform.slice(0, 19).map((bar, index) => (
@@ -203,7 +204,7 @@ export function VoicePlayback({
                 flex: 1,
                 height: 6 + bar * 24,
                 borderRadius: Radius.full,
-                backgroundColor: index / 19 <= progress ? colors.accent : alpha(colors.text, 0.16),
+                backgroundColor: index / 19 <= progress ? colors.accent : alpha(colors.text, Tint.wash),
               }}
             />
           ))}
@@ -250,8 +251,8 @@ export function VoiceErrorPanel({
 }) {
   return (
     <>
-      <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.error, 0.1), borderColor: alpha(colors.error, 0.22) }]}>
-        <WarningCircleIcon size={IconSize['3xl']} color={colors.error} weight="regular" />
+      <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.error, Tint.fill), borderColor: alpha(colors.error, Tint.lineStrong) }]}>
+        <WarningCircleIcon size={IconSize['3xl']} color={colors.error} weight={IconWeight.firm} />
       </View>
       <Text accessibilityRole="header" style={[voiceSheetStyles.title, { color: colors.text }]}>
         {title}
@@ -273,7 +274,7 @@ export function VoiceErrorPanel({
         variant={onOpenSettings ? 'ghost' : 'primary'}
         haptic={false}
         fullWidth
-        icon={<ArrowCounterClockwiseIcon weight="bold" />}
+        icon={<ArrowCounterClockwiseIcon weight={IconWeight.small} />}
         label={canReview ? 'Review & retry' : 'Try again'}
         accessibilityLabel={retryAccessibilityLabel}
         onPress={onRetry}
@@ -299,9 +300,9 @@ export const voiceSheetStyles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill },
   keyboardFit: { flexShrink: 1 },
   sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-    paddingHorizontal: Spacing['6'],
+    borderTopLeftRadius: Corner.sheet,
+    borderTopRightRadius: Corner.sheet,
+    paddingHorizontal: Page.gutter,
     overflow: 'hidden',
   },
   sheetHandle: { paddingBottom: Spacing['1'] },
@@ -311,10 +312,10 @@ export const voiceSheetStyles = StyleSheet.create({
   sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
   demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, marginTop: Spacing[1] },
   roundButton: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -323,7 +324,7 @@ export const voiceSheetStyles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Spacing['1'],
@@ -332,7 +333,7 @@ export const voiceSheetStyles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Spacing['1'],
@@ -346,8 +347,8 @@ export const voiceSheetStyles = StyleSheet.create({
   waveform: {
     width: '100%',
     height: 72,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Corner.cardPanel,
+    borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,14 +359,14 @@ export const voiceSheetStyles = StyleSheet.create({
   playbackCard: {
     width: '100%',
     minHeight: 68,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Corner.cardPanel,
+    borderWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing['3'],
     gap: Spacing['3'],
   },
-  playButton: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
+  playButton: { width: Size.touch, height: Size.touch, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: Spacing['0.5'] },
   playbackTime: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
@@ -376,14 +377,14 @@ export const voiceSheetStyles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['2'],
   },
   secondaryButtonText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  textButton: { minHeight: 44, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
+  textButton: { minHeight: Size.touch, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
   textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
 });

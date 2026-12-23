@@ -17,9 +17,9 @@ import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
-import { Ease, Duration, Spring } from '@/constants/animations';
-import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spring, Move } from '@/constants/animations';
+import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
 
 type PlayerDisplay = {
   selectedTrackId: ReturnType<typeof useAmbientAudioState.getState>['selectedTrackId'];
@@ -68,7 +68,7 @@ export function AmbientSoundPlayer({
 
   useEffect(() => {
     translateX.value = 0;
-    opacity.value = reducedMotion ? 1 : withTiming(1, { duration: Duration.fast, easing: Ease.out });
+    opacity.value = reducedMotion ? 1 : withTiming(1, Move.leave);
   }, [opacity, reducedMotion, translateX]);
 
   const finishDismiss = useCallback(() => {
@@ -112,8 +112,8 @@ export function AmbientSoundPlayer({
               runOnJS(finishDismiss)();
               return;
             }
-            translateX.value = withTiming(direction * (dockWidth.value + 36), { duration: Duration.fast, easing: Ease.out });
-            opacity.value = withTiming(0, { duration: Duration.fast, easing: Ease.out }, () => {
+            translateX.value = withTiming(direction * (dockWidth.value + 36), Move.leave);
+            opacity.value = withTiming(0, Move.leave, () => {
               runOnJS(finishDismiss)();
             });
             return;
@@ -163,7 +163,7 @@ export function AmbientSoundPlayer({
             <MusicNotesIcon
               size={IconSize.xl}
               color={playing ? colors.accent : colors.textMuted}
-              weight="light"
+              weight={IconWeight.base}
             />
           </View>
           <View style={styles.copy}>
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 68,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
+    borderWidth: Stroke.line,
+    borderRadius: Corner.cardPanel,
     paddingRight: Spacing[1],
   },
   detail: {
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     width: 35,
     height: 35,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing[1] },
   iconButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

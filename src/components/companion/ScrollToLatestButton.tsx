@@ -2,17 +2,18 @@
  * ScrollToLatestButton — returns a reader who scrolled up to the newest turn.
  * It appears only once the newest message is out of view.
  */
+import { Arrive } from '@/lib/arrive';
 import { StyleSheet } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { ArrowDownIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Touch } from '@/lib/haptics';
 
-const ENTERING = FadeIn.duration(Duration.fast).easing(Ease.out);
+const ENTERING = Arrive.quick();
 const EXITING = FadeOut.duration(Duration.instant).easing(Ease.out);
 
 interface Props {
@@ -35,7 +36,7 @@ export function ScrollToLatestButton({ onPress, reducedMotion }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Go to the latest message"
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          Touch.tap();
           onPress();
         }}
         style={[
@@ -43,7 +44,7 @@ export function ScrollToLatestButton({ onPress, reducedMotion }: Props) {
           { backgroundColor: colors.backgroundElevated, borderColor: colors.borderFocused },
         ]}
       >
-        <ArrowDownIcon size={IconSize.lg} color={colors.text} weight="regular" />
+        <ArrowDownIcon size={IconSize.lg} color={colors.text} weight={IconWeight.firm} />
       </PressScale>
     </Animated.View>
   );
@@ -58,10 +59,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    width: Spacing['11'],
-    height: Spacing['11'],
+    width: Size.touch,
+    height: Size.touch,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     alignItems: 'center',
     justifyContent: 'center',
   },

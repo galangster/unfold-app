@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -18,9 +19,8 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInDown, withSpring } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import {
   requestRecordingPermissionsAsync,
   useAudioPlayer,
@@ -43,8 +43,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -68,7 +67,6 @@ import {
   type VoiceCheckInDraft,
 } from '@/lib/voice-check-ins';
 import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
-import { Ease, Duration } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { SHEET_RETURN } from '@/components/ui/sheet-motion';
 import { SheetScrim } from '@/components/ui/SheetScrim';
@@ -84,6 +82,8 @@ import {
   voiceSheetStyles,
 } from '@/components/voice/VoiceSheetParts';
 import { elevated } from '@/constants/shadows';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 export type VoiceCheckInPhase = 'idle' | 'recording' | 'review' | 'saved' | 'error';
 type VoiceCheckInErrorKind = 'permission' | 'microphone' | 'recording' | 'send';
@@ -348,7 +348,7 @@ export function VoiceCheckInSheet({
       setRecordedDurationMs(0);
       setTranscript('');
       setPhase('recording');
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Touch.press();
       busyRef.current = false;
       setIsBusy(false);
       return;
@@ -388,7 +388,7 @@ export function VoiceCheckInSheet({
       setRecordedDurationMs(0);
       setTranscript('');
       setPhase('recording');
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Touch.press();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== startGenerationRef.current) return;
@@ -433,7 +433,7 @@ export function VoiceCheckInSheet({
         player.replace(uri);
       }
       setPhase('review');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       setErrorKind('recording');
@@ -489,7 +489,7 @@ export function VoiceCheckInSheet({
         return;
       }
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Touch.tap();
   }, [demoMode, player, playerStatus.currentTime, playerStatus.didJustFinish, playerStatus.duration, playerStatus.playing, releaseReviewLease]);
 
   const discard = useCallback(async () => {
@@ -518,7 +518,7 @@ export function VoiceCheckInSheet({
     setDraft(null);
     setShowTranscript(false);
     setErrorMessage('');
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Touch.tap();
   }, [demoMode, player, recorder, recorderState.isRecording, releaseRecordingLease, releaseReviewLease]);
 
   const sendCheckIn = useCallback(async () => {
@@ -527,7 +527,7 @@ export function VoiceCheckInSheet({
     Keyboard.dismiss();
     if (demoMode) {
       setPhase('saved');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
       return;
     }
 
@@ -557,7 +557,7 @@ export function VoiceCheckInSheet({
       } else {
         setSavePlayKey(0);
       }
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Touch.success();
     } catch (error) {
       setDraft(readVoiceCheckInDraft());
       setErrorKind('send');
@@ -567,7 +567,7 @@ export function VoiceCheckInSheet({
           : `${error.message} Your recording is still on this device.`
         : 'Your recording is still on this device. Check your connection and try again.');
       setPhase('error');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      void Touch.error();
     } finally {
       busyRef.current = false;
       setIsBusy(false);
@@ -678,7 +678,7 @@ export function VoiceCheckInSheet({
   const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss, { verticalOnly: true });
 
   const renderIdle = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
       <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How’s your day going?</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
@@ -687,7 +687,7 @@ export function VoiceCheckInSheet({
         shape="pill"
         haptic={false}
         fullWidth
-        icon={<MicrophoneIcon weight="fill" />}
+        icon={<MicrophoneIcon weight={IconWeight.on} />}
         label="Start recording"
         accessibilityLabel={demoMode ? 'Start demo recording' : 'Start voice check-in recording'}
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
@@ -734,7 +734,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderRecording = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceRecordingPanel
         elapsedMs={activeDurationMs}
         waveform={waveform}
@@ -747,7 +747,7 @@ export function VoiceCheckInSheet({
 
   const renderReview = () => {
     return (
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
         <VoicePlayback
           isPlaying={isPlaying}
           playbackMs={playbackMs}
@@ -778,7 +778,7 @@ export function VoiceCheckInSheet({
             onPress={() => setShowTranscript(true)}
             style={styles.transcriptLink}
           >
-            <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight="regular" />
+            <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.firm} />
             <Text style={[styles.transcriptLinkText, { color: colors.textMuted }]}>{demoMode ? 'Edit transcript' : 'Add a note'}</Text>
           </TouchableOpacity>
         ) : null}
@@ -793,7 +793,7 @@ export function VoiceCheckInSheet({
             size="lg"
             shape="pill"
             label={isSending ? 'Saving…' : 'Send'}
-            icon={isSending ? <ProcessingBars active={visible && appForegrounded} color={colors.accent} /> : <CheckIcon weight="bold" />}
+            icon={isSending ? <ProcessingBars active={visible && appForegrounded} color={colors.accent} /> : <CheckIcon weight={IconWeight.small} />}
             disabled={isBusy}
             haptic={false}
             accessibilityLabel="Send voice check-in"
@@ -808,8 +808,8 @@ export function VoiceCheckInSheet({
   };
 
   const renderSaved = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
-      <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.success, 0.12), borderColor: alpha(colors.success, 0.24) }]}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
+      <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.success, Tint.firm), borderColor: alpha(colors.success, Tint.edge) }]}>
         <DrawnCheck
           visible
           playKey={savePlayKey}
@@ -880,7 +880,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderError = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceErrorPanel
         title={errorKind === 'permission'
           ? 'Microphone access is off'
@@ -914,7 +914,7 @@ export function VoiceCheckInSheet({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.rise()}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
             onLayout={sheetMotion.onSheetLayout}
@@ -972,7 +972,7 @@ export function VoiceCheckInSheet({
 
 const styles = StyleSheet.create({
   historyBlock: { width: '100%', gap: Spacing['2'], marginTop: Spacing['2'] },
-  historyRow: { width: '100%', minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
+  historyRow: { width: '100%', minHeight: Size.large, borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
   historyText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.sm },
   historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
@@ -980,7 +980,7 @@ const styles = StyleSheet.create({
   savedAction: { flex: 1 },
   retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
   transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
-  transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
+  transcriptLink: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   sendButton: { flex: 1 },
 });

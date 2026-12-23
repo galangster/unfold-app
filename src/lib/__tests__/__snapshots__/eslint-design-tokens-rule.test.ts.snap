@@ -3,6 +3,7 @@
 exports[`unfold/design-tokens pins the exempt files 1`] = `
 [
   "src/constants/**",
+  "src/lib/haptics.ts",
   "src/components/ui/utils/alpha.ts",
   "src/**/__tests__/**",
   "src/app/dev/**",

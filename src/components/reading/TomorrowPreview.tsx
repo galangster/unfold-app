@@ -4,7 +4,7 @@ import { ReaderText as Text } from './ReaderText';
 
 import { SunIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 
 interface TomorrowPreviewProps {
   title: string;
@@ -34,7 +34,7 @@ export function TomorrowPreview({ title, teaser, colors }: TomorrowPreviewProps)
       />
       <View testID="tomorrow-label-row" style={styles.labelRow}>
         <View testID="tomorrow-sun" accessible={false} pointerEvents="none">
-          <SunIcon size={IconSize.xs} color={colors.accent} weight="light" />
+          <SunIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
         </View>
         <Text
           testID="tomorrow-label"
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   divider: {
     // A whole-point box prevents fractional layout from clipping the last text line.
     height: 1,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
     marginBottom: Spacing['5'],
   },
   labelRow: {
