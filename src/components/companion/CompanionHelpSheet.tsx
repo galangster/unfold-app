@@ -69,6 +69,13 @@ export function CompanionHelpSheet({ visible, onClose }: CompanionHelpSheetProps
             accessibilityHint="Calls the National Sexual Assault Hotline"
             onPress={() => open(CRISIS_LINKS.callAssaultHotline)}
           />
+          <Button
+            variant="secondary"
+            fullWidth
+            label="Child abuse: 1-800-422-4453"
+            accessibilityHint="Calls the Childhelp National Child Abuse Hotline"
+            onPress={() => open(CRISIS_LINKS.callChildHotline)}
+          />
         </View>
 
         <Text accessibilityRole="header" style={[headingStyle, styles.nextSection]}>
