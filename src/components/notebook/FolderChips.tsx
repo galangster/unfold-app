@@ -14,6 +14,7 @@ import { PlusIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
@@ -186,7 +187,7 @@ export function FolderChips({
 
         {/* Add folder chip */}
         {onCreateFolder && (
-          <TouchableOpacity
+          <PressScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onCreateFolder();
@@ -207,7 +208,7 @@ export function FolderChips({
             >
               <PlusIcon size={IconSize.sm} color={colors.textMuted} weight="bold" />
             </View>
-          </TouchableOpacity>
+          </PressScale>
         )}
       </ScrollView>
     </View>
@@ -332,7 +333,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
       {/* Chevron indicator for folders with subfolders — its own accessible
           element and hit target, sibling to the label touchable above. */}
       {hasChildren && folderId && onDrillIn && (
-        <TouchableOpacity
+        <PressScale
           onPress={() => onDrillIn(folderId)}
           hitSlop={{ top: 14, bottom: 14, left: 10, right: 14 }}
           activeOpacity={PressOpacity.default}
@@ -340,7 +341,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
           accessibilityLabel={`Open ${label} subfolders`}
         >
           <CaretRightIcon size={IconSize.xs} color={pillTextColor} weight="bold" style={{ marginLeft: -Spacing['0.5'] }} />
-        </TouchableOpacity>
+        </PressScale>
       )}
     </View>
   );

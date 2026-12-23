@@ -161,6 +161,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { alpha } from '@/components/ui';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
 import { useSideRail } from '@/hooks/useSideRail';
 
 const AUTO_RETRY_MAX_ATTEMPTS = 3;
@@ -2360,7 +2361,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleReaderBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -2370,7 +2371,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               style={{ padding: Spacing['2'] }}
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing[9] }}>
             <Text
@@ -2640,7 +2641,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
           {/* Back header */}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <PressScale activeOpacity={PressOpacity.default}
               onPress={handleReaderBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
@@ -2649,7 +2650,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               style={{ padding: Spacing['2'] }}
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
 
           {/* Center content */}
@@ -2981,14 +2982,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 }}
               >
               {/* Left: Back button */}
-              <TouchableOpacity activeOpacity={PressOpacity.default}
+              <PressScale activeOpacity={PressOpacity.default}
                 onPress={handleReaderBack}
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
                 style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-              </TouchableOpacity>
+              </PressScale>
 
               {dayIndicator}
 
@@ -2996,7 +2997,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing['0.5'], ...(readerHeaderStacks ? { width: '100%' as const } : {}) }}>
                 {isAmbientAudioEnabled() ? <AmbientMusicEntry reserveCountdown={!compactReaderHeader} /> : null}
                 {/* Contents / Highlights / Notes for this reading */}
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   onPress={openOutline}
                   accessibilityRole="button"
                   accessibilityLabel="Contents and highlights"
@@ -3008,10 +3009,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     color={colors.text}
                     weight="light"
                   />
-                </TouchableOpacity>
+                </PressScale>
 
                 {/* Reading Settings (Aa) Button */}
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressScale activeOpacity={PressOpacity.default}
                   onPress={openReadingSettings}
                   testID="devotional-reader-settings-button"
                   accessibilityRole="button"
@@ -3020,7 +3021,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <TextAaIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-                </TouchableOpacity>
+                </PressScale>
 
                 {/* Audio Player Button — hidden until TTS pipeline is production-ready */}
               </View>

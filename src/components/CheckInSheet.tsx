@@ -66,6 +66,7 @@ import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
+import { PressScale } from '@/components/ui/PressScale';
 
 // iOS may update glyph sizes before invalidating native text measurements.
 // Remount text leaves on scale changes without resetting answers or inputs.
@@ -952,7 +953,7 @@ export function CheckInSheet({
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
                 {!showCelebration && !notSaved && currentStep > 0 && (
-                  <TouchableOpacity activeOpacity={PressOpacity.default}
+                  <PressScale activeOpacity={PressOpacity.default}
                     onPress={handleBack}
                     style={styles.backButton}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -960,7 +961,7 @@ export function CheckInSheet({
                     accessibilityLabel="Back"
                   >
                     <CaretLeftIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
-                  </TouchableOpacity>
+                  </PressScale>
                 )}
                 {!notSaved && (
                   <StepDots
@@ -971,7 +972,7 @@ export function CheckInSheet({
                   />
                 )}
               </View>
-              <TouchableOpacity activeOpacity={PressOpacity.default}
+              <PressScale activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 style={styles.closeButton}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -979,7 +980,7 @@ export function CheckInSheet({
                 accessibilityLabel="Close check-in"
               >
                 <XIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
-              </TouchableOpacity>
+              </PressScale>
             </View>
 
             {/* Step content */}

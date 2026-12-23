@@ -41,6 +41,7 @@ import { canUsePremiumFeature } from '@/lib/premium-access-helpers';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -416,7 +417,7 @@ export default function ShareCardScreen() {
     <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, 0.94), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.default}
           onPress={() => dismissOr(router, '/(tabs)/(today)')}
           hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
@@ -425,7 +426,7 @@ export default function ShareCardScreen() {
           accessibilityRole="button"
         >
           <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, 0.7)} weight="light" />
-        </TouchableOpacity>
+        </PressScale>
       </View>
 
       {/* Card Preview (RN views — just for display, NOT captured) */}

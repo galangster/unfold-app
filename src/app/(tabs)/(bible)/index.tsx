@@ -62,6 +62,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import { Fixed } from '@/constants/colors';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
 
 const EMPTY_CHAPTERS: number[] = [];
 
@@ -466,7 +467,7 @@ export default function BibleHomeScreen() {
                 <Text accessibilityRole="header" style={[styles.chapterModalTitle, { color: colors.text, fontFamily: FontFamily.display }]}>
                   {selectedBook?.name}
                 </Text>
-                <TouchableOpacity
+                <PressScale
                   onPress={() => setSelectedBook(null)}
                   accessibilityLabel="Close"
                   accessibilityRole="button"
@@ -474,7 +475,7 @@ export default function BibleHomeScreen() {
                   style={styles.closeButton}
                 >
                   <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
-                </TouchableOpacity>
+                </PressScale>
               </View>
 
               {/* Chapter Numbers Grid */}

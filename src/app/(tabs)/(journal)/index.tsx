@@ -80,6 +80,7 @@ import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -716,7 +717,7 @@ function FolderActionsSheet({
             accessibilityHint="Edit the folder name, then tap the save button"
             wrapperStyle={folderSheetStyles.renameInput}
           />
-          <TouchableOpacity
+          <PressScale
             onPress={handleSubmitRename}
             disabled={!isRenameEnabled}
             activeOpacity={PressOpacity.default}
@@ -732,7 +733,7 @@ function FolderActionsSheet({
             ]}
           >
             <CheckIcon size={IconSize.xl} color={colors.background} weight="bold" />
-          </TouchableOpacity>
+          </PressScale>
         </View>
       ) : (
         <View style={folderSheetStyles.actions}>
@@ -1614,7 +1615,7 @@ export default function JournalHubScreen() {
             <View style={mainStyles.headerActions}>
               {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
               {hasContent && (
-                <TouchableOpacity
+                <PressScale
                   onPress={() => {
                     setShowSearch(!showSearch);
                     if (showSearch) setSearchQuery('');
@@ -1638,7 +1639,7 @@ export default function JournalHubScreen() {
                       weight="light"
                     />
                   )}
-                </TouchableOpacity>
+                </PressScale>
               )}
               <ProfileEntryButton testID="journal-profile-button" />
             </View>

@@ -44,6 +44,7 @@ import {
   bookPickerColumnCount,
 } from './book-picker-layout';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -586,7 +587,7 @@ export function BookChapterNavigator({
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           {mode !== 'books' && (
-            <TouchableOpacity
+            <PressScale
               accessibilityRole="button"
               onPress={handleBack}
               accessibilityLabel="Back"
@@ -594,10 +595,10 @@ export function BookChapterNavigator({
               style={styles.backButton}
             >
               <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           )}
         </View>
-        <TouchableOpacity
+        <PressScale
           accessibilityRole="button"
           onPress={onClose}
           accessibilityLabel="Close navigator"
@@ -605,7 +606,7 @@ export function BookChapterNavigator({
           hitSlop={8}
         >
           <XIcon size={IconSize.md} color={colors.textSubtle} weight="bold" />
-        </TouchableOpacity>
+        </PressScale>
       </View>
 
       {/* Search bar (always visible) */}

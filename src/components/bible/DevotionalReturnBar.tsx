@@ -1,4 +1,4 @@
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
@@ -13,6 +13,7 @@ import {
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 export function buildPracticeReturnNavigation(context: PracticeReturn): {
@@ -91,7 +92,7 @@ export function DevotionalReturnBar() {
           testID="devotional-return-continue"
           style={styles.continue}
         />
-        <TouchableOpacity
+        <PressScale
           onPress={handleClose}
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
@@ -100,7 +101,7 @@ export function DevotionalReturnBar() {
           style={styles.close}
         >
           <XIcon size={IconSize.lg} color={colors.text} weight="light" />
-        </TouchableOpacity>
+        </PressScale>
       </View>
     </View>
   );

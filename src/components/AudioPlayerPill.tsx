@@ -46,6 +46,7 @@ import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -245,7 +246,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
 
           {/* Play / Pause — separate tap target */}
           {!isCompleted && (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleToggle}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -257,7 +258,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
               ) : (
                 <PlayIcon size={ICON_SIZE} color={colors.accent} weight="fill" />
               )}
-            </TouchableOpacity>
+            </PressScale>
           )}
         </Animated.View>
       </GestureDetector>

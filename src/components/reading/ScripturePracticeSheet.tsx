@@ -40,6 +40,7 @@ import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
@@ -300,7 +301,7 @@ export function ScripturePracticeSheet({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[clusterFrameStyle, styles.header, { paddingTop: Math.max(insets.top, Spacing['3']) }]}>
-          <TouchableOpacity
+          <PressScale
             onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel={onIntro ? 'Close practice' : 'Back'}
@@ -308,11 +309,11 @@ export function ScripturePracticeSheet({
             style={styles.iconButton}
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
           <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
           </Text>
-          <TouchableOpacity
+          <PressScale
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Close practice and return to the reading"
@@ -320,7 +321,7 @@ export function ScripturePracticeSheet({
             style={styles.iconButton}
           >
             <XIcon size={IconSize.xl} color={colors.text} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
         </View>
 
         <ScrollView

@@ -18,6 +18,7 @@ import { alpha } from '@/components/ui';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
@@ -122,14 +123,14 @@ export default function BibleSearchScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Header */}
       <View style={[PAGE_FRAME, styles.header]}>
-        <TouchableOpacity
+        <PressScale
           onPress={guardedBack}
           style={styles.backButton}
           accessibilityLabel="Go back"
           accessibilityRole="button"
         >
           <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
-        </TouchableOpacity>
+        </PressScale>
 
         <Input
           ref={inputRef}

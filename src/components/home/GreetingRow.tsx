@@ -77,7 +77,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
           >
             {userName}
           </Text>
-          <StreakDisplay compact hideDayLabel />
+          <StreakDisplay compact />
         </View>
       </Animated.View>
 

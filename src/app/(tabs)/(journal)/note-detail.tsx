@@ -75,6 +75,7 @@ import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import {
   UnfoldEditor,
   type UnfoldEditorRef,
@@ -1309,7 +1310,7 @@ export default function NoteDetailScreen() {
         <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, styles.headerAnchor]}>
           <View style={styles.header}>
-            <TouchableOpacity
+            <PressScale
               onPress={exitToJournal}
               style={styles.headerButton}
               activeOpacity={PressOpacity.default}
@@ -1317,7 +1318,7 @@ export default function NoteDetailScreen() {
               accessibilityLabel="Go back"
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
           </View>
           <MissingNote />
@@ -1338,7 +1339,7 @@ export default function NoteDetailScreen() {
           onLayout={handleHeaderLayout}
         >
         <View style={styles.header}>
-          <TouchableOpacity
+          <PressScale
             onPress={handleBack}
             style={styles.headerButton}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -1347,7 +1348,7 @@ export default function NoteDetailScreen() {
             accessibilityLabel="Go back"
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
 
           <View style={styles.headerRight}>
             {isKeyboardUp && (
@@ -1413,7 +1414,7 @@ export default function NoteDetailScreen() {
             )}
 
             {/* More menu button */}
-            <TouchableOpacity
+            <PressScale
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setShowMoreMenu(!showMoreMenu);
@@ -1427,7 +1428,7 @@ export default function NoteDetailScreen() {
               accessibilityLabel="More options"
             >
               <DotsThreeIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
         </View>
         </View>

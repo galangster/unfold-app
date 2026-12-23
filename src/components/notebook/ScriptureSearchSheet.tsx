@@ -69,6 +69,7 @@ import { useLatestRequest } from '@/hooks/useLatestRequest';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -327,7 +328,7 @@ export function ScriptureSearchSheet({
                   <Text style={[sheetStyles.headerTitle, { color: colors.text }]}>
                     Insert Scripture
                   </Text>
-                  <TouchableOpacity
+                  <PressScale
                     onPress={dismissSheet}
                     accessibilityRole="button"
                     accessibilityLabel="Close scripture search"
@@ -335,7 +336,7 @@ export function ScriptureSearchSheet({
                     style={sheetStyles.closeButton}
                   >
                     <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
-                  </TouchableOpacity>
+                  </PressScale>
                 </View>
               </View>
 

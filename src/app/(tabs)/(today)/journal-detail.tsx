@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, type TextProps } from 'react-native';
+import { View, ScrollView, type TextProps } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
@@ -22,6 +22,7 @@ import { format } from 'date-fns';
 import { Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
+import { PressScale } from '@/components/ui/PressScale';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -100,7 +101,7 @@ export default function JournalDetailScreen() {
         <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
           <View style={[clusterFrameStyle, { flex: 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-            <TouchableOpacity
+            <PressScale
               onPress={handleBack}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               activeOpacity={PressOpacity.default}
@@ -109,7 +110,7 @@ export default function JournalDetailScreen() {
               accessibilityLabel="Go back"
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
           <MissingContent
             testID="journal-entry-missing"
@@ -139,7 +140,7 @@ export default function JournalDetailScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         <View style={clusterFrameStyle}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity
+          <PressScale
             onPress={handleBack}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={PressOpacity.default}
@@ -148,7 +149,7 @@ export default function JournalDetailScreen() {
             accessibilityLabel="Go back"
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
         </View>
         </View>
 

@@ -27,6 +27,7 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Button } from '@/components/ui/Button';
 import { MissingContent } from '@/components/MissingContent';
+import { PressScale } from '@/components/ui/PressScale';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -84,7 +85,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
-          : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={[styles.backButton, styles.backAlone]}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>}
+          : <PressScale accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={[styles.backButton, styles.backAlone]}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></PressScale>}
         {chrome !== 'tabRoot' ? <MissingContent
           title="This series isn’t here"
           message="It may have been deleted, or it hasn’t synced to this device yet."
@@ -114,7 +115,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
         {chrome !== 'tabRoot' && <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
+          <PressScale onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></PressScale>
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
           <Text style={{ marginLeft: 'auto', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
         </View>}

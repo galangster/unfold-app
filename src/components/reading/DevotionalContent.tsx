@@ -40,6 +40,7 @@ import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Duration, Ease, Spring } from '@/constants/animations';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 
 /** Jump targets for the reader Contents sheet, in document order. */
 export type ReaderSection = 'scripture' | 'devotional' | 'reflection' | 'act' | 'prayer';
@@ -474,7 +475,7 @@ export function DevotionalContent({
           </TouchableOpacity>
 
           {onToggleBookmark && (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <PressScale activeOpacity={PressOpacity.default}
               onPress={handleBookmarkPress}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               accessibilityRole="button"
@@ -489,7 +490,7 @@ export function DevotionalContent({
                   weight={isBookmarked ? "fill" : "regular"}
                 />
               </Animated.View>
-            </TouchableOpacity>
+            </PressScale>
           )}
         </View>
 

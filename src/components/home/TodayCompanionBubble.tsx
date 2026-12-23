@@ -18,6 +18,7 @@ import { Radius } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -96,7 +97,7 @@ export function TodayCompanionBubble({
   }, [onDismiss]);
 
   const dismissButton = onDismiss ? (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handleDismiss}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -106,7 +107,7 @@ export function TodayCompanionBubble({
       style={styles.dismissButton}
     >
       <XIcon size={IconSize.sm} color={colors.textSubtle} weight="regular" />
-    </TouchableOpacity>
+    </PressScale>
   ) : null;
 
   const bubbleContent = (

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { SavedEmpty, SavedEntryRow, SavedFilters, useSavedList, useSavedUndo } f
 import { UndoToast } from '@/components/UndoToast';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
 import { IconSize, PressOpacity, Spacing } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -76,7 +77,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           title="My library"
           onBack={handleBack}
           right={
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -92,7 +93,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
               ) : (
                 <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
               )}
-            </TouchableOpacity>
+            </PressScale>
           }
         />
 
