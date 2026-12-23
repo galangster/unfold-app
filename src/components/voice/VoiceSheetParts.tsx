@@ -271,6 +271,7 @@ export function VoiceErrorPanel({
 export const voiceSheetStyles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill },
+  keyboardFit: { flexShrink: 1 },
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
