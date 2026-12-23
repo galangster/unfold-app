@@ -1,7 +1,6 @@
 import { forwardRef, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, TouchableOpacity, View, type ScrollViewProps } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -9,6 +8,7 @@ import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useA
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
@@ -274,8 +274,13 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           wrapperStyle={styles.search}
         />}
         {books.length === 0 ? <View style={styles.empty}>
-          <BookOpenIcon size={IconSize['5xl']} color={quietColor} weight="light" /><Text style={[styles.emptyTitle, { color: textColor }]}>{empty}</Text>
-          <Button size="lg" label={devotionals.length ? 'Show all series' : 'Go to Today'} onPress={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }} />
+          <EmptyState
+            icon={BookOpenIcon}
+            title={empty}
+            message={devotionals.length ? undefined : 'Every series you read is kept here as a book.'}
+            actionLabel={devotionals.length ? 'Show all series' : 'Go to Today'}
+            onAction={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }}
+          />
         </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <TouchableOpacity activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
           <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact />
           <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{[firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(' · ')}</Text>
@@ -343,6 +348,5 @@ const styles = StyleSheet.create({
   hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', marginTop: Spacing['0.5'] },
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5], marginTop: 'auto' },
   position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing[5], padding: Spacing[7] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, textAlign: 'center' },
+  empty: { flex: 1, justifyContent: 'center' },
 });

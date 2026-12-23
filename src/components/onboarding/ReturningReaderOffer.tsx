@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui/Button';
 import { Radius } from '@/constants/radius';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { returningProgressLabel, type ReturningSeries } from '@/lib/returning-reader';
@@ -48,6 +49,6 @@ const styles = StyleSheet.create({
   title: { ...Typography.displayMd, textAlign: 'center' },
   track: { width: 128, height: 3, borderRadius: Radius.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radius.full },
-  label: { ...Typography.bodySm, textAlign: 'center' },
+  label: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
   actions: { gap: Spacing[2] },
 });

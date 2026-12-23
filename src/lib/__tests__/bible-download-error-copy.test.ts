@@ -6,6 +6,7 @@
 import { mapBibleDownloadError } from '../../components/bible/DownloadBibleSheet';
 
 jest.mock('@/components/ui/Button', () => ({ Button: 'Button' }));
+jest.mock('@/components/ui/EmptyState', () => ({ EmptyState: 'EmptyState' }));
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,

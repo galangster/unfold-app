@@ -16,6 +16,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
 import { EmberSystem } from '@/components/EmberSystem';
 import { Duration, Ease } from '@/constants/animations';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[5],
   },
   welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
-  freshNote: { ...Typography.bodySm, textAlign: 'center', marginBottom: Spacing[4] },
+  freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginBottom: Spacing[4] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
   footer: { paddingHorizontal: Spacing[6], paddingBottom: Spacing[4] },
 });

@@ -1,12 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { HighlighterIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, IconSize } from '@/constants/spacing';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -34,7 +32,6 @@ import {
 } from '@/components/saved/SavedRows';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
-import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 
 const UNDO_DURATION_MS = 5000;
@@ -248,19 +245,17 @@ export function SavedFilters({ list }: { list: SavedList }) {
 
 export function SavedEmpty({ list, searching }: { list: SavedList; searching: boolean }) {
   const router = useRouter();
-  const { colors } = useTheme();
   const empty = emptyCopy(list.source, list.type, searching);
+  const nothingSaved = list.entries.length === 0 && !searching;
   return (
-    <View style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
-        <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
-      </View>
-      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
-      <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
-      {list.entries.length === 0 && !searching ? (
-        <Button label="Go to Today" onPress={() => router.navigate('/(tabs)/(today)')} style={styles.emptyAction} />
-      ) : null}
-    </View>
+    <EmptyState
+      icon={searching ? MagnifyingGlassIcon : HighlighterIcon}
+      title={empty.title}
+      message={empty.body}
+      actionLabel={nothingSaved ? 'Go to Today' : undefined}
+      onAction={() => router.navigate('/(tabs)/(today)')}
+      style={styles.empty}
+    />
   );
 }
 
@@ -365,16 +360,5 @@ const styles = StyleSheet.create({
   // The row runs to both screen edges, so a cut-off chip shows there is more.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
   chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
-  empty: { alignItems: 'center', paddingVertical: Spacing[12], paddingHorizontal: Spacing['6'] },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing['5'],
-  },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.xl, marginBottom: Spacing['2'], textAlign: 'center' },
-  emptyAction: { marginTop: Spacing['6'] },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
+  empty: { paddingVertical: Spacing[12] },
 });

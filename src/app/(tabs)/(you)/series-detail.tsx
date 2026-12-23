@@ -4,7 +4,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { CaretLeftIcon, CaretRightIcon, BookOpenIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -91,10 +92,10 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           actionLabel="Open your library"
           onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
         /> : <View style={styles.emptyState}>
-          <Text accessibilityRole="header" style={[styles.seriesTitle, { color: colors.text }]}>No series in progress.</Text>
-          <Text style={[styles.emptyBody, { color: colors.textMuted }]}>Begin one and its whole arc appears here, day by day.</Text>
-          <StartSeriesAction variant="button" />
-          <PastSeriesLink onPress={openPastSeries} />
+          <EmptyState icon={BookOpenIcon} title="No series in progress." message="Begin one and its whole arc appears here, day by day.">
+            <StartSeriesAction variant="button" />
+            <PastSeriesLink onPress={openPastSeries} />
+          </EmptyState>
         </View>}
       </View>
     </SafeAreaView>
@@ -136,8 +137,7 @@ const styles = StyleSheet.create({
   backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading[36] },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
-  emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center', lineHeight: Leading[24], marginTop: Spacing[3] },
+  emptyState: { flex: 1, justifyContent: 'center', paddingBottom: Spacing[20] },
   pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], minHeight: 44, marginTop: Spacing[6], paddingHorizontal: Spacing[4] },
   pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
 });

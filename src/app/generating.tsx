@@ -10,6 +10,7 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { BellIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
@@ -1200,47 +1201,31 @@ export default function GeneratingScreen() {
       <View style={genStyles.transparentFlex}>
         <SafeAreaView style={genStyles.transparentFlex}>
           <ScrollView contentContainerStyle={genStyles.errorContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-          {/* Error icon */}
-          <View style={genStyles.errorIcon}>
-            <WarningCircleIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
-          </View>
-
-          <Text accessibilityRole="header" style={[genStyles.errorTitle, { color: colors.text }]}>
-            {isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
-          </Text>
-          <Text style={[genStyles.errorMessage, { color: colors.textMuted }]}>
-            {displayError}
-          </Text>
-
-          {canRetry && (
-            <Button
-              size="lg"
-              haptic={false}
-              label="Try again"
-              disabled={isGenerating}
-              onPress={handleRetry}
-            />
-          )}
-
-          {!isConnectionError && (
+          <EmptyState
+            icon={WarningCircleIcon}
+            title={isConnectionError ? 'Lost\u00A0connection' : 'Your series isn’t ready\u00A0yet'}
+            message={displayError}
+            actionLabel={canRetry ? 'Try again' : undefined}
+            onAction={handleRetry}
+            actionDisabled={isGenerating}
+          >
+            {!isConnectionError && (
+              <Button
+                variant="ghost"
+                label="Start over with new answers"
+                onPress={handleRetryFromOnboarding}
+                disabled={isGenerating}
+                style={genStyles.errorSecondary}
+              />
+            )}
             <Button
               variant="ghost"
-              haptic={false}
-              label="Start over with new answers"
+              label="Go home"
+              onPress={handleGoHome}
               disabled={isGenerating}
-              onPress={handleRetryFromOnboarding}
-              style={{ marginTop: Spacing['2'] }}
+              style={genStyles.errorSecondary}
             />
-          )}
-
-          <Button
-            variant="ghost"
-            haptic={false}
-            label="Go home"
-            disabled={isGenerating}
-            onPress={handleGoHome}
-            style={{ marginTop: Spacing['2'] }}
-          />
+          </EmptyState>
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -1708,38 +1693,13 @@ const genStyles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   // Centered while it fits, scrolling when large text makes it taller than the screen.
+  errorSecondary: { marginTop: Spacing['2'] },
   errorContent: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['4'],
-  },
-  errorIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(DarkColors.accent, 0.08),
-    borderWidth: 1,
-    borderColor: alpha(DarkColors.accent, 0.15),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Spacing['7'],
-  },
-  errorTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    letterSpacing: Tracking.snug,
-    textAlign: 'center',
-    marginBottom: Spacing['3'],
-  },
-  errorMessage: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    textAlign: 'center',
-    marginBottom: Spacing['10'],
-    lineHeight: Leading[24],
-    paddingHorizontal: Spacing['2'],
   },
   waitingActions: {
     width: '100%',
