@@ -23,7 +23,7 @@ describe('Today tab motion guardrails', () => {
   const todayCardStackSource = readSource('components/home/TodayCardStack.tsx');
   const crossTabBackSource = readSource('hooks/useCrossTabBack.ts');
 
-  it('shows My library without a content slide of its own, so it never slides twice when opened', () => {
+  it('shows the Saved page without a content slide of its own, so it never slides twice when opened', () => {
     expect(myContentSource).not.toContain('FadeInRight');
     expect(myContentSource).not.toContain('withRepeat');
   });

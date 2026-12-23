@@ -5,7 +5,7 @@ import {
   type BookmarkKind,
 } from '@/lib/bookmark-identity';
 
-/** What the reader knows of a bookmark it opens from My library. */
+/** What the reader knows of a bookmark it opens from the Saved page. */
 export interface LandingBookmark {
   kind?: BookmarkKind;
   scriptureReference: string;
@@ -20,7 +20,7 @@ export interface LandingDay {
 }
 
 /**
- * Where the reader takes a bookmark it opens from My library.
+ * Where the reader takes a bookmark it opens from the Saved page.
  *
  * - `words`: the page finds the saved words (in the devotional text or one
  *   of its boxes) and reports where they are.

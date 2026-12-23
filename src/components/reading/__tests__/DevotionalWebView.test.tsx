@@ -1454,7 +1454,7 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     announceSpy.mockRestore();
   });
 
-  it('saves selected prose as an excerpt bookmark, with a haptic and a My library confirmation', () => {
+  it('saves selected prose as an excerpt bookmark, with a haptic and a Saved confirmation', () => {
     const tree = renderReader();
     send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId: 7, text: 'Rest is a gift.', reference: '' });
 
@@ -1473,9 +1473,9 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     expect(require('expo-haptics').impactAsync).toHaveBeenCalledWith('Light');
     expect(mockInjectJavaScript).toHaveBeenCalledWith(
-      'window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(7, "Saved to My library"); true;',
+      'window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(7, "Added to Saved"); true;',
     );
-    expect(announceSpy).toHaveBeenCalledWith('Saved to My library');
+    expect(announceSpy).toHaveBeenCalledWith('Added to Saved');
 
     // The same words again, as this device saved them and as a sync pull
     // rebuilds them (reference and text only): nothing new is saved, and the
@@ -1499,9 +1499,9 @@ describe('DevotionalWebView selection actions (RN side)', () => {
       send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId, text: 'Rest is a gift.', reference: '' });
       expect(mockAddBookmark).not.toHaveBeenCalled();
       expect(mockInjectJavaScript).toHaveBeenCalledWith(
-        `window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(${requestId}, "Already in My library"); true;`,
+        `window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(${requestId}, "Already in Saved"); true;`,
       );
-      expect(announceSpy).toHaveBeenCalledWith('Already in My library');
+      expect(announceSpy).toHaveBeenCalledWith('Already in Saved');
     }
   });
 
@@ -1544,9 +1544,9 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     expect(mockAddBookmark).not.toHaveBeenCalled();
     // Sync keeps one Scripture bookmark per passage, so the bar says so.
     expect(mockInjectJavaScript).toHaveBeenCalledWith(
-      'window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(5, "Already in My library"); true;',
+      'window.__unfoldSelectionConfirm && window.__unfoldSelectionConfirm(5, "Already in Saved"); true;',
     );
-    expect(announceSpy).toHaveBeenCalledWith('Already in My library');
+    expect(announceSpy).toHaveBeenCalledWith('Already in Saved');
   });
 
   it('closes the bar without saving when the reader has no devotional', () => {
@@ -2166,9 +2166,9 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
       type: 'SELECTION_ACTION', action: 'bookmark', requestId: 1, text: 'Come to me', reference: 'Matthew 11:28',
     });
     // RN confirms; the bar shows the words, then closes.
-    page.window.__unfoldSelectionConfirm(1, 'Saved to My library');
+    page.window.__unfoldSelectionConfirm(1, 'Added to Saved');
     expect(barMode(page)).toBe('status');
-    expect(page.toolbar.querySelector('.status-text').textContent).toBe('Saved to My library');
+    expect(page.toolbar.querySelector('.status-text').textContent).toBe('Added to Saved');
     expect(page.window.getSelection().toString()).toBe('');
 
     // A quotation of the day's own passage.
@@ -2197,7 +2197,7 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     const page = await openPage(renderPage());
     await select(page, 'Rest is a gift.');
     tap(page, barButton(page, '[data-action="bookmark"]'));
-    page.window.__unfoldSelectionConfirm(1, 'Saved to My library');
+    page.window.__unfoldSelectionConfirm(1, 'Added to Saved');
     expect(barMode(page)).toBe('status');
 
     await select(page, 'Rest is a gift.');
@@ -2298,7 +2298,7 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     expect(change.added.map((row: any) => row.text).sort()).toEqual(['Stillness is trust.', 'Third paragraph']);
     expect(change.added.map((row: any) => row.serial)).toContain(change.primarySerial);
 
-    // The excerpt saved from that selection lands again from My library.
+    // The excerpt saved from that selection lands again from Saved.
     const saved = await openPage(render({
       targetBookmark: {
         ...targetBookmark,
@@ -2365,7 +2365,7 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     // If WebKit takes the tap anyway, the click runs it once. The held-back
     // touchend comes with the next touch and cannot be cancelled.
     bookmark.dispatchEvent(new page.window.MouseEvent('click', { bubbles: true, cancelable: true }));
-    page.window.__unfoldSelectionConfirm(1, 'Saved to My library');
+    page.window.__unfoldSelectionConfirm(1, 'Added to Saved');
     const late = new page.window.Event('touchend', { bubbles: true, cancelable: false });
     Object.defineProperty(late, 'touches', { value: [] });
     bookmark.dispatchEvent(late);

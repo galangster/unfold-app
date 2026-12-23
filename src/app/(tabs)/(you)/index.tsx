@@ -103,7 +103,7 @@ export default function YouScreen() {
     },
     {
       icon: PencilLineIcon,
-      label: 'My library',
+      label: 'Saved',
       subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
     },
