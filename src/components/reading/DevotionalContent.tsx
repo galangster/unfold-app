@@ -501,17 +501,18 @@ export function DevotionalContent({
       ) : null}
       {displayScripture && onStayWithPassage ? (
         <Button
-          variant="ghost"
+          variant="soft"
+          size="md"
           haptic={false}
           label="Stay with this passage"
-          style={dcStyles.stayButton}
-          onPress={onStayWithPassage}
           accessibilityHint="Opens this passage on its own, full screen"
+          onPress={onStayWithPassage}
+          style={dcStyles.stayButton}
         />
       ) : null}
 
       {/* Section divider: scripture -> body */}
-      <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[5], marginBottom: Spacing[2] }} />
+      <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[8], marginBottom: Spacing[2] }} />
 
       <View
         ref={devotionalSectionRef}
@@ -718,12 +719,13 @@ export function DevotionalContent({
       )}
       {day.closingPrayer && onStayWithPrayer ? (
         <Button
-          variant="ghost"
+          variant="soft"
+          size="md"
           haptic={false}
           label="Stay with this prayer"
-          style={dcStyles.stayButton}
-          onPress={onStayWithPrayer}
           accessibilityHint="Opens this prayer on its own, full screen"
+          onPress={onStayWithPrayer}
+          style={dcStyles.stayButton}
         />
       ) : null}
 
@@ -869,5 +871,5 @@ const dcStyles = StyleSheet.create({
   prayerSection: {
     marginTop: Spacing['12'],
   },
-  stayButton: { alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 44, justifyContent: 'center', marginTop: Spacing['3'] },
+  stayButton: { alignSelf: 'flex-start', marginTop: Spacing['4'] },
 });

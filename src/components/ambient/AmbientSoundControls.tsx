@@ -650,19 +650,20 @@ export function AmbientSoundSheet({
             onAccessibilityTap={close}
             style={styles.sheetHandleHit}
           />
-          <View pointerEvents="box-none" style={styles.sheetHeader}>
+          <View style={styles.sheetHeader}>
             {timerPanel ? (
               <TouchableOpacity
                 activeOpacity={PressOpacity.default}
                 onPress={() => setTimerPanel(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Back to sounds"
-                style={styles.iconButton}
+                style={[styles.iconButton, styles.headerBack]}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
               </TouchableOpacity>
             ) : null}
-            <View pointerEvents="none" style={styles.flex}>
+            {/* The title drags the sheet too, so the grab area is as tall as before. */}
+            <View {...pan.panHandlers} collapsable={false} style={styles.flex}>
               <AmbientText accessibilityRole="header" style={[styles.sheetTitle, { color: colors.text }]}>
                 {timerPanel ? 'Timer' : 'Music'}
               </AmbientText>
@@ -671,7 +672,7 @@ export function AmbientSoundSheet({
               activeOpacity={PressOpacity.default}
               onPress={close}
               accessibilityRole="button"
-              style={styles.iconButton}
+              style={[styles.iconButton, styles.headerDone]}
             >
               <AmbientText style={[styles.actionText, { color: colors.accent }]}>
                 Done
@@ -750,18 +751,17 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1 },
   backdrop: { backgroundColor: Fixed.scrim },
   sheetChrome: { position: 'relative' },
-  sheetHandleHit: { minHeight: 44 },
+  sheetHandleHit: { minHeight: Spacing[6] },
   sheetContent: { paddingHorizontal: Spacing[6] },
   sheetHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 44,
     paddingHorizontal: Spacing[6],
   },
+  // Both line up with the edges of the list below.
+  headerBack: { marginLeft: -Spacing['2.5'] },
+  headerDone: { marginRight: -Spacing['1.5'] },
   sheetTitle: { ...Typography.sheetTitle },
   actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
   tabular: { fontVariant: ['tabular-nums'] },
