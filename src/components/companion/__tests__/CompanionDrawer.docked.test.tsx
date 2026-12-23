@@ -195,8 +195,9 @@ describe('CompanionDrawer docked mode', () => {
 
     press('label', 'Call or text 988');
     press('label', 'Text HOME to 741741');
-    press('label', 'Call 1-800-799-7233');
-    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233']);
+    press('label', 'Domestic violence: 1-800-799-7233');
+    press('label', 'Sexual assault: 1-800-656-4673');
+    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233', 'tel:18006564673']);
   });
 
   it('leaves how the companion talks out of search results', () => {

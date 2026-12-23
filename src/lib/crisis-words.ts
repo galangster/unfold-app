@@ -299,13 +299,22 @@ export function withCrisisLines(text: string, abuse = false): string {
   return text ? `${text}\n\n${missing.join(' ')}` : missing.join(' ');
 }
 
+// iOS reads the body after "&", Android after "?".
+function textLink(number: string, word: string): string {
+  return `sms:${number}${Platform.OS === 'ios' ? '&' : '?'}body=${word}`;
+}
+
 /** Phone and message links the crisis buttons open. */
 export const CRISIS_LINKS = {
   call988: 'tel:988',
   text988: 'sms:988',
-  // iOS reads the body after "&", Android after "?".
-  text741741: Platform.OS === 'ios' ? 'sms:741741&body=HOME' : 'sms:741741?body=HOME',
+  text741741: textLink('741741', 'HOME'),
   callAbuseHotline: 'tel:18007997233',
+  textAbuseHotline: textLink('88788', 'START'),
+  callAssaultHotline: 'tel:18006564673',
+  textAssaultHotline: textLink('64673', 'HOPE'),
+  callChildHotline: 'tel:18004224453',
+  textChildHotline: textLink('18004224453', 'GO'),
 } as const;
 
 /**
