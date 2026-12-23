@@ -385,10 +385,12 @@ const ALL_STEPS = [
   { id: 'unfoldIntro', question: '', subtext: '', type: 'unfoldIntro' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   { id: 'name', question: "What's your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
   { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'The more you share, the more personal your devotionals become.', type: 'multiline' as const, placeholder: "I'm a dad, an entrepreneur, and lately I've been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
-  // STYLE PREFERENCES: Faith background + life stage
-  { id: 'stylePreferences1', question: "Your walk right\u00A0now.", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  // STYLE PREFERENCES: Tone + depth
-  { id: 'stylePreferences2', question: "Your reading\u00A0style.", subtext: 'The tone and depth that serves you best. You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  // STYLE PREFERENCES: one question per page. Each starts on a sensible answer, so a
+  // reader in a hurry can keep it with one tap.
+  { id: 'stylePreferences1', question: "Your faith right\u00A0now.", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'lifeStage', question: "Your season of\u00A0life.", subtext: 'Your readings are written with this in mind.', type: 'lifeStage' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'stylePreferences2', question: "The voice you'd\u00A0like.", subtext: 'You can always change this in settings.', type: 'stylePreferences2' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'contentDepth', question: "How deep to\u00A0go.", subtext: 'You can always change this in settings.', type: 'contentDepth' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // CONFRONT: Relationship with God — problem reinforcement
   { id: 'relationshipWithGod', question: "How would you describe your relationship with God right\u00A0now?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'close', label: 'Close and consistent' },
@@ -482,7 +484,7 @@ const ALL_STEPS = [
 /** One card of a choice step. Only the length cards carry their own VoiceOver label. */
 type ChoiceOption = { value: string | number; label: string; description?: string; time?: string; accessibilityLabel?: string };
 
-type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'stylePreferences2' | 'relationshipWithGod' | 'bibleFrequency' | 'shockStat' | 'growthGraph' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'vulnerabilityValidation' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
+type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'lifeStage' | 'stylePreferences2' | 'contentDepth' | 'relationshipWithGod' | 'bibleFrequency' | 'shockStat' | 'growthGraph' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'vulnerabilityValidation' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
 
 const ALL_STEP_IDS: readonly string[] = ALL_STEPS.map((step) => step.id);
 
@@ -1386,7 +1388,7 @@ function OnboardingFlow() {
     }
 
     // Mirror-back, AI consent, founder note, companion naming, style preferences, cinematic steps, and three-step paywall always allow proceeding
-    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'stylePreferences2' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'shockStat' || step.type === 'growthGraph' || step.type === 'vulnerabilityValidation' || step.type === 'celebration' || step.type === 'commitment1' || step.type === 'commitment2') {
+    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'lifeStage' || step.type === 'stylePreferences2' || step.type === 'contentDepth' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'shockStat' || step.type === 'growthGraph' || step.type === 'vulnerabilityValidation' || step.type === 'celebration' || step.type === 'commitment1' || step.type === 'commitment2') {
       return true;
     }
 
@@ -3937,13 +3939,33 @@ function OnboardingFlow() {
       );
     }
 
-    // Style preferences 1: Faith background + Life stage
+    // Faith background
     if (step.type === 'stylePreferences1') {
       const faithOptions: { value: FaithBackground; label: string; description: string }[] = [
         { value: 'new', label: "Exploring", description: "New to faith or rediscovering it" },
         { value: 'growing', label: "Growing", description: "Familiar, deepening understanding" },
         { value: 'mature', label: "Grounded", description: "Well-versed, seeking deeper study" },
       ];
+      return (
+        <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
+          {faithOptions.map((opt) => {
+            const isSelected = data.faithBackground === opt.value;
+            return (
+              <OptionCard
+                key={opt.value}
+                label={opt.label}
+                description={opt.description}
+                selected={isSelected}
+                onPress={() => setData((prev) => ({ ...prev, faithBackground: opt.value }))}
+              />
+            );
+          })}
+        </View>
+      );
+    }
+
+    // Life stage
+    if (step.type === 'lifeStage') {
       const lifeOptions: { value: LifeStage; label: string; description: string }[] = [
         { value: 'student', label: "Student", description: "Figuring things out" },
         { value: 'building', label: "Building", description: "Career, relationships, big decisions" },
@@ -3951,106 +3973,70 @@ function OnboardingFlow() {
         { value: 'reflective', label: "Reflective", description: "Looking back, finding meaning" },
       ];
       return (
-        <View style={{ gap: Spacing['8'] }}>
-          {/* Faith Background */}
-          <View style={{ gap: Spacing['3'] }}>
-            <Text style={{ ...Typography.sectionHeader, color: colors.text }}>
-              Faith
-            </Text>
-            <View style={{ gap: Spacing['2'] }}>
-              {faithOptions.map((opt) => {
-                const isSelected = data.faithBackground === opt.value;
-                return (
-                  <OptionCard
-                    key={opt.value}
-                    label={opt.label}
-                    description={opt.description}
-                    selected={isSelected}
-                    onPress={() => setData((prev) => ({ ...prev, faithBackground: opt.value }))}
-                  />
-                );
-              })}
-            </View>
-          </View>
-          {/* Life Stage */}
-          <View style={{ gap: Spacing['3'] }}>
-            <Text style={{ ...Typography.sectionHeader, color: colors.text }}>
-              Season of life
-            </Text>
-            <View style={{ gap: Spacing['2'] }}>
-              {lifeOptions.map((opt) => {
-                const isSelected = data.lifeStage === opt.value;
-                return (
-                  <OptionCard
-                    key={opt.value}
-                    label={opt.label}
-                    description={opt.description}
-                    selected={isSelected}
-                    onPress={() => setData((prev) => ({ ...prev, lifeStage: opt.value }))}
-                  />
-                );
-              })}
-            </View>
-          </View>
+        <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
+          {lifeOptions.map((opt) => {
+            const isSelected = data.lifeStage === opt.value;
+            return (
+              <OptionCard
+                key={opt.value}
+                label={opt.label}
+                description={opt.description}
+                selected={isSelected}
+                onPress={() => setData((prev) => ({ ...prev, lifeStage: opt.value }))}
+              />
+            );
+          })}
         </View>
       );
     }
 
-    // Style preferences 2: Tone + Depth
+    // Tone
     if (step.type === 'stylePreferences2') {
       const toneOptions: { value: WritingTone; label: string; description: string; example: string }[] = [
         { value: 'warm', label: "Like a friend", description: "Gentle, encouraging, personal", example: '"You\'re not alone in this..."' },
         { value: 'direct', label: "Straight to the point", description: "Clear, practical, actionable", example: '"Here\'s what this means for today..."' },
         { value: 'poetic', label: "With beauty", description: "Lyrical, contemplative, evocative", example: '"In the quiet spaces between breaths..."' },
       ];
+      return (
+        <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
+          {toneOptions.map((opt) => {
+            const isSelected = data.tone === opt.value;
+            return (
+              <OptionCard
+                key={opt.value}
+                label={opt.label}
+                description={opt.description}
+                example={opt.example}
+                selected={isSelected}
+                onPress={() => setData((prev) => ({ ...prev, tone: opt.value }))}
+              />
+            );
+          })}
+        </View>
+      );
+    }
+
+    // Depth
+    if (step.type === 'contentDepth') {
       const depthOptions: { value: ContentDepth; label: string; description: string }[] = [
         { value: 'simple', label: "Keep it simple", description: "One key idea to carry with you" },
         { value: 'balanced', label: "A good balance", description: "Context and application woven together" },
         { value: 'theological', label: "Take me deeper", description: "Word origins, cross-references, scholarly insight" },
       ];
       return (
-        <View style={{ gap: Spacing['8'] }}>
-          {/* Tone */}
-          <View style={{ gap: Spacing['3'] }}>
-            <Text style={{ ...Typography.sectionHeader, color: colors.text }}>
-              Voice
-            </Text>
-            <View style={{ gap: Spacing['2'] }}>
-              {toneOptions.map((opt) => {
-                const isSelected = data.tone === opt.value;
-                return (
-                  <OptionCard
-                    key={opt.value}
-                    label={opt.label}
-                    description={opt.description}
-                    example={opt.example}
-                    selected={isSelected}
-                    onPress={() => setData((prev) => ({ ...prev, tone: opt.value }))}
-                  />
-                );
-              })}
-            </View>
-          </View>
-          {/* Depth */}
-          <View style={{ gap: Spacing['3'] }}>
-            <Text style={{ ...Typography.sectionHeader, color: colors.text }}>
-              Depth
-            </Text>
-            <View style={{ gap: Spacing['2'] }}>
-              {depthOptions.map((opt) => {
-                const isSelected = data.depth === opt.value;
-                return (
-                  <OptionCard
-                    key={opt.value}
-                    label={opt.label}
-                    description={opt.description}
-                    selected={isSelected}
-                    onPress={() => setData((prev) => ({ ...prev, depth: opt.value }))}
-                  />
-                );
-              })}
-            </View>
-          </View>
+        <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
+          {depthOptions.map((opt) => {
+            const isSelected = data.depth === opt.value;
+            return (
+              <OptionCard
+                key={opt.value}
+                label={opt.label}
+                description={opt.description}
+                selected={isSelected}
+                onPress={() => setData((prev) => ({ ...prev, depth: opt.value }))}
+              />
+            );
+          })}
         </View>
       );
     }

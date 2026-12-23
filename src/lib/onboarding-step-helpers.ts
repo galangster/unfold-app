@@ -114,7 +114,9 @@ const RETURNING_USER_ONLY_SKIPS = new Set([
   'threeStepPaywall',
   'purchaseConfirmation',
   'stylePreferences1',
+  'lifeStage',
   'stylePreferences2',
+  'contentDepth',
 ]);
 
 export const AUTO_TRIAL_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
