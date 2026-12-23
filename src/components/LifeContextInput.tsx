@@ -47,7 +47,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
         scrollEnabled
         invalid={overLimit}
         containerStyle={{ borderRadius: Radius.lg }}
-        style={styles.input}
+        style={[styles.input, compact && styles.inputCompact]}
       />
       <Button
         variant="soft"
@@ -90,5 +90,6 @@ const styles = StyleSheet.create({
   companion: { height: 84, alignItems: 'center', justifyContent: 'center' },
   companionCompact: { height: 68 },
   input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[26] },
+  inputCompact: { minHeight: 88 },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
 });
