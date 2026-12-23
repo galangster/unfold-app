@@ -13,11 +13,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
-import { ArrowRightIcon } from '@/components/icons';
+import { ArrowRightIcon, CaretRightIcon } from '@/components/icons';
+import { PressScale } from '@/components/ui/PressScale';
+import { THEME_CATEGORIES, type ThemeCategory } from '@/constants/devotional-types';
 import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
@@ -99,6 +101,52 @@ function formatRecommendationType(type: string) {
   return type
     .replace(/[-_]/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/** Themes that suit most seasons, in the order they are offered. */
+const IDEA_ORDER: ThemeCategory[] = ['rest', 'trust', 'hope', 'presence', 'gratitude', 'courage'];
+const IDEA_LENGTH = 7;
+
+/** Two themes this reader has not had a series on yet, from Unfold's own list. */
+function seriesIdeas(readThemes: (string | undefined)[]) {
+  const unread = IDEA_ORDER.filter((id) => !readThemes.includes(id));
+  const ids = unread.length >= 2 ? unread : IDEA_ORDER;
+  return ids.slice(0, 2).flatMap((id) => THEME_CATEGORIES.find((theme) => theme.id === id) ?? []);
+}
+
+/**
+ * Stands in for the recommendation on an empty Today when it can't load, so
+ * the page still has something to begin. A tap starts the same way.
+ */
+function SeriesIdeas({ onStart }: { onStart: (fields: RecommendationFields) => void }) {
+  const { colors } = useTheme();
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const ideas = useMemo(() => seriesIdeas(devotionals.map((d) => d.themeCategory)), [devotionals]);
+  return (
+    <View>
+      <Text accessibilityRole="header" style={[styles.ideasTitle, { color: colors.textMuted }]}>Or start with one of these</Text>
+      <View style={styles.ideas}>
+        {ideas.map((theme) => (
+          <PressScale
+            key={theme.id}
+            onPress={() => onStart({ theme: theme.id, themeName: theme.name, type: 'personal', suggestedLength: IDEA_LENGTH })}
+            accessibilityRole="button"
+            accessibilityLabel={`${theme.name}, ${IDEA_LENGTH} days. ${theme.description}`}
+            accessibilityHint="Starts a new series on this theme"
+          >
+            <GlassSurface radius={Radius.xl} style={styles.idea}>
+              <View style={styles.ideaCopy}>
+                <Text style={[styles.ideaName, { color: colors.text }]}>{theme.name}</Text>
+                <Text style={[styles.ideaDescription, { color: colors.textMuted }]}>{theme.description}</Text>
+                <Text style={[styles.metaText, { color: colors.accent }]}>{IDEA_LENGTH} days</Text>
+              </View>
+              <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
+            </GlassSurface>
+          </PressScale>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
@@ -185,12 +233,11 @@ export function RecommendedSeriesCard({
     return () => { cancelled = true; };
   }, [qaRecommendation, storedRecommendation]);
 
-  const handleStartStudy = () => {
+  const startStudy = (fields: RecommendationFields, isIdea = false) => {
     if (startingRef.current) return;
-    if (!recommendation) return;
     startingRef.current = true;
     const allowed = gateCreation();
-    if (storedPick !== undefined) {
+    if (storedPick !== undefined && !isIdea) {
       const gateAction = allowed
         ? 'allow'
         : getChurnedCreationGateAction({
@@ -209,16 +256,17 @@ export function RecommendedSeriesCard({
     clearInitialGenerationRequestId();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     updateUser({
-      selectedTheme: recommendation.theme as any,
-      selectedType: recommendation.type as any,
-      selectedStudySubject: recommendation.subject,
-      devotionalLength: recommendation.suggestedLength as any,
+      selectedTheme: fields.theme as any,
+      selectedType: fields.type as any,
+      selectedStudySubject: fields.subject,
+      devotionalLength: fields.suggestedLength as any,
     });
     router.navigate({ pathname: '/life-update', params: { next: 'series' } });
   };
 
   if (error || (!loading && !recommendation)) {
-    return renderFallback ? <>{renderFallback()}</> : null;
+    if (renderFallback) return <>{renderFallback()}</>;
+    return variant === 'empty' ? <SeriesIdeas onStart={(fields) => startStudy(fields, true)} /> : null;
   }
 
   const isCompletion = variant === 'completion';
@@ -331,7 +379,7 @@ export function RecommendedSeriesCard({
             label={actionLabel}
             icon={<ArrowRightIcon />}
             iconPosition="right"
-            onPress={handleStartStudy}
+            onPress={() => startStudy(recommendation!)}
             accessibilityLabel={`${actionLabel}: ${themeName}`}
             accessibilityHint={opensPremium
               ? 'Shows Premium options for this recommended devotional series'
@@ -419,6 +467,30 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     lineHeight: Leading[16],
     letterSpacing: Tracking.wider,
+  },
+  ideasTitle: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.sm,
+    marginBottom: Spacing['3'],
+  },
+  ideas: { gap: Spacing['3'] },
+  idea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing['3'],
+    padding: Spacing['5'],
+  },
+  ideaCopy: { flex: 1, gap: Spacing['1.5'] },
+  ideaName: {
+    fontFamily: FontFamily.display,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
+    letterSpacing: Tracking.snug,
+  },
+  ideaDescription: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
   },
   secondaryAction: {
     alignSelf: 'flex-start',
