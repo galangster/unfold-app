@@ -20,6 +20,7 @@ import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useUnfoldStore } from '@/lib/store';
 import { fetchVerse, fetchCitationLocal, type VerseResult } from '@/lib/bible-api';
 import { MAX_SHEET_CHAPTERS, parseCitationSpans } from '@/lib/bible-constants';
+import type { AskedPassage } from '@/lib/ask-companion';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { elevated } from '@/constants/shadows';
@@ -40,7 +41,7 @@ interface ScriptureTapSheetProps {
   devotionalTitle?: string;
   savedPassage?: SavedScripturePassage;
   /** Takes the passage to the companion, from under its explanation. */
-  onAsk?: (reference: string) => void;
+  onAsk?: (passage: AskedPassage) => void;
 }
 
 

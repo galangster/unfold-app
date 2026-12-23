@@ -3399,8 +3399,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         dayNumber={viewingDay}
         dayTitle={currentDayData?.title}
         devotionalTitle={currentDevotional.title}
-        onAsk={(reference) => {
-          beginQuestionAbout(reference);
+        onAsk={(passage) => {
+          beginQuestionAbout(passage, practiceHostTab);
           router.navigate('/(tabs)/(ask)');
         }}
       />

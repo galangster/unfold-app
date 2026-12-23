@@ -24,7 +24,8 @@ jest.mock('phosphor-react-native', () => ({
 
 type MockVoiceProps = {
   onChangeText: (text: string) => void;
-  onEnded: (outcome: 'empty' | 'failed') => void;
+  onStarted: () => void;
+  onEnded: (outcome: 'empty' | 'failed' | 'stopped' | 'limit') => void;
   onPermissionDenied: () => void;
 };
 let mockVoiceProps: MockVoiceProps | null = null;
@@ -359,6 +360,63 @@ describe('CompanionInput after a recording that added nothing', () => {
     startRecording(tree);
     expect(tree.root.findAllByType('VoiceInputBar')).toHaveLength(1);
     expect(alerts(tree)).toEqual([]);
+  });
+
+  it.each([
+    ['stopped', 'Recording stopped. Your words are saved.'],
+    ['limit', 'Recording stops after one minute. Your words are saved.'],
+  ] as const)('says the words were kept when it %s on its own', (outcome, line) => {
+    const tree = renderInput(jest.fn(() => true));
+    startRecording(tree);
+    act(() => {
+      mockVoiceProps!.onChangeText('I am worried about my dad.');
+      mockVoiceProps!.onEnded(outcome);
+    });
+    expect(tree.root.findByType(TextInput).props.value).toBe('I am worried about my dad.');
+    expect(alerts(tree)).toEqual([line]);
+  });
+
+  it('shows one place for words at a time, and the field again afterwards', () => {
+    const tree = renderInput(jest.fn(() => true));
+    const fieldHidden = () => {
+      let node = tree.root.findByType(TextInput).parent;
+      while (node && !node.props.style?.display) node = node.parent;
+      return node?.props.style.display === 'none';
+    };
+    startRecording(tree);
+    // The microphone is not on yet, and may never be.
+    expect(fieldHidden()).toBe(false);
+    act(() => mockVoiceProps!.onStarted());
+    expect(fieldHidden()).toBe(true);
+    act(() => mockVoiceProps!.onEnded('empty'));
+    expect(fieldHidden()).toBe(false);
+  });
+
+  it('can add to what is written by speaking, and not while a reply arrives', () => {
+    const tree = renderInput(jest.fn(() => true));
+    enterText(tree, 'I am worried about my dad.');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Send message' }).length).toBeGreaterThan(0);
+    startRecording(tree);
+    expect((mockVoiceProps as unknown as { value: string }).value).toBe('I am worried about my dad.');
+    act(() => {
+      tree.update(<CompanionInput onSend={jest.fn()} onStop={jest.fn()} isStreaming conversationId="conversation-b" />);
+    });
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Voice input' })).toHaveLength(0);
+  });
+
+  it('says when there are unsent words, and when there are none', () => {
+    const onWritingChange = jest.fn();
+    let tree: any;
+    act(() => {
+      tree = mount(<CompanionInput onSend={jest.fn(() => true)} onStop={jest.fn()} isStreaming={false} conversationId="writing" onWritingChange={onWritingChange} />);
+    });
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
+    enterText(tree, 'I');
+    expect(onWritingChange).toHaveBeenLastCalledWith(true);
+    enterText(tree, 'I am');
+    expect(onWritingChange).toHaveBeenCalledTimes(2);
+    enterText(tree, ' ');
+    expect(onWritingChange).toHaveBeenLastCalledWith(false);
   });
 
   it('clears the line once the reader types', () => {

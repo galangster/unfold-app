@@ -64,6 +64,8 @@ import { CompanionReadingPage } from '@/components/companion/CompanionReadingPag
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
+import { StepAside } from '@/components/companion/StepAside';
+import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
 import { CompanionInput } from '@/components/companion/CompanionInput';
 import { UserMessageBubble } from '@/components/companion/UserMessageBubble';
 import { useHoldPlace } from '@/components/companion/useHoldPlace';
@@ -86,6 +88,7 @@ import {
 } from '@/lib/premium-gating';
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import type { EarlierChat } from '@/lib/companion-earlier-chats';
+import { usePassageAskedAbout } from '@/lib/ask-companion';
 import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
@@ -641,6 +644,9 @@ export default function CompanionScreen() {
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);
 
   const isEmpty = messages.length === 0;
+  const [writing, setWriting] = useState(false);
+  const passageAskedAbout = usePassageAskedAbout(activeConversationId);
+  const openingPassage = isEmpty ? passageAskedAbout : null;
   const showDailyLimit = !isPremium && dailyRemaining < FREE_COMPANION_DAILY_LIMIT;
   const dailyLimitExhausted = dailyRemaining === 0;
   const dailyLimitAccessibilityLabel = dailyLimitExhausted
@@ -779,7 +785,13 @@ export default function CompanionScreen() {
       {isEmpty ? (
         <View style={{ flex: 1, overflow: 'hidden' }}>
           <View style={[{ flex: 1 }, askFrameStyle]}>
-          <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} />
+          {openingPassage ? (
+            <CompanionPassageStart passage={openingPassage} onSend={handleSend} />
+          ) : (
+            <StepAside away={writing}>
+              <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} />
+            </StepAside>
+          )}
           </View>
         </View>
       ) : (
@@ -872,6 +884,8 @@ export default function CompanionScreen() {
         isStreaming={isStreaming}
         fontScale={fontScale}
         conversationId={activeConversationId}
+        passageReference={openingPassage?.reference}
+        onWritingChange={setWriting}
       />
       </View>
       </View>

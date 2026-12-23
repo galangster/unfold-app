@@ -244,12 +244,24 @@ describe('VoiceInputBar', () => {
     await act(async () => tree.unmount());
   });
 
+  it('shows what is already written before the new words, when asked to', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="Dear God," onChangeText={jest.fn()} autoStart showsValue />);
+    });
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'thank you' }] }));
+    const shown = JSON.stringify(tree.toJSON());
+    expect(shown.indexOf('Dear God, ')).toBeGreaterThan(-1);
+    expect(shown.indexOf('thank you')).toBeGreaterThan(shown.indexOf('Dear God, '));
+    await act(async () => tree.unmount());
+  });
+
   it('shows the words as they are heard, across pauses', async () => {
     let tree: any;
     await act(async () => {
       tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
     });
-    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children;
+    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children[1];
     expect(line()).toBe('Listening…');
     act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am tired.' }] }));
     expect(line()).toBe('I am tired.');
@@ -590,7 +602,7 @@ describe('VoiceInputBar', () => {
       return { tree, onChangeText, onEnded };
     }
 
-    it('keeps the words already heard when the recognizer fails', async () => {
+    it('keeps the words already heard when the recognizer fails, and says it stopped', async () => {
       const { tree, onChangeText, onEnded } = await record();
       act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am worried about my dad.' }] }));
       act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'He is' }] }));
@@ -598,7 +610,19 @@ describe('VoiceInputBar', () => {
 
       expect(onChangeText).toHaveBeenCalledTimes(1);
       expect(onChangeText).toHaveBeenCalledWith('I am worried about my dad. He is');
-      expect(onEnded).not.toHaveBeenCalled();
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('stopped');
+      await act(async () => tree.unmount());
+    });
+
+    it('keeps the words at the longest recording, and says why it stopped', async () => {
+      const { tree, onChangeText, onEnded } = await record();
+      act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Still talking' }] }));
+      for (let second = 0; second < 60; second += 1) act(() => { jest.advanceTimersByTime(1000); });
+      await act(async () => { jest.advanceTimersByTime(300); });
+      expect(onChangeText).toHaveBeenCalledWith('Still talking');
+      expect(onEnded).toHaveBeenCalledTimes(1);
+      expect(onEnded).toHaveBeenCalledWith('limit');
       await act(async () => tree.unmount());
     });
 

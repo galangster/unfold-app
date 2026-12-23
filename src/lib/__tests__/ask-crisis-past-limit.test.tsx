@@ -90,6 +90,7 @@ jest.mock('@/components/PremiumFeatureSheet', () => {
     PremiumFeatureSheet: ({ visible }: { visible: boolean }) => (visible ? <View testID="paywall" /> : null),
   };
 });
+jest.mock('@/components/companion/StepAside', () => ({ StepAside: ({ children }: { children: unknown }) => children }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
 jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
 jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));

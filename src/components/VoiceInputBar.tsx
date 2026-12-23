@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Alert, Linking, View, StyleSheet } from 'react-native';
+import { Alert, Linking, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
@@ -25,7 +25,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -47,7 +47,7 @@ import {
  *   0ms        recording bar fades in, bars at rest, "Listening…"
  *   speaking   bars rise with the reader's voice, centre bar highest
  *   silence    bars settle back to rest, so stillness means nothing is heard
- *   words      the line shows the latest words as they are recognized
+ *   words      the words appear above, at reading size, the latest always in view
  *   reduce     static waveform; the words are the sign that it hears you
  *   on stop    transcript merged into field value
  * ───────────────────────────────────────────────────────── */
@@ -62,6 +62,8 @@ const HIT_TARGET = 44;
 const MIC_VISUAL = 36;
 const ACTION_VISUAL = 34;
 const INLINE_MIC_INSET = 8;
+/** Enough to follow a thought without pushing the screen away. */
+const HEARD_LINES = 4;
 
 /** How far each bar rises with the voice. The centre leads and the edges follow. */
 const BAR_REACH = [0.5, 0.8, 1, 0.7, 0.45] as const;
@@ -137,8 +139,13 @@ function WaveBar({
   );
 }
 
-/** `empty`: nothing was heard. `failed`: the recognizer or microphone stopped. */
-export type VoiceInputOutcome = 'empty' | 'failed';
+/**
+ * Why a recording ended without the reader ending it, or with nothing to show.
+ * `empty`: nothing was heard. `failed`: it stopped before any words.
+ * `stopped`: it stopped early and the words were kept.
+ * `limit`: it reached the longest recording and the words were kept.
+ */
+export type VoiceInputOutcome = 'empty' | 'failed' | 'stopped' | 'limit';
 
 // ── Props ────────────────────────────────────────────────
 interface VoiceInputBarProps {
@@ -147,6 +154,8 @@ interface VoiceInputBarProps {
   accentColor?: string;
   /** Place mic icon inside the input card (absolute bottom-right) instead of below it */
   inline?: boolean;
+  /** Show what is already written before the new words, where the bar hides the field */
+  showsValue?: boolean;
   /** Start recording immediately on mount (skip idle mic button state) */
   autoStart?: boolean;
   /** Called when recording is cancelled — lets parent exit voice mode */
@@ -154,8 +163,10 @@ interface VoiceInputBarProps {
   /** Called when the mic permission is denied — lets parent exit voice mode
    * and explain, instead of silently doing nothing */
   onPermissionDenied?: () => void;
-  /** Called when a recording ends on its own with no words to add, so the
-   * parent can leave voice mode and say why. */
+  /** Called when the bar is really recording, so the parent can make room. */
+  onStarted?: () => void;
+  /** Called when a recording ends with no words, or ends on its own, so the
+   * parent can leave voice mode and say why. Kept words are added first. */
   onEnded?: (outcome: VoiceInputOutcome) => void;
 }
 
@@ -168,7 +179,7 @@ function sayMicrophoneIsOff() {
   ]);
 }
 
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied, onEnded }: VoiceInputBarProps) {
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
@@ -176,6 +187,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [heard, setHeard] = useState('');
+  const heardScrollRef = useRef<ScrollView>(null);
   const level = useSharedValue(0);
 
   const MAX_DURATION_SECONDS = 60;
@@ -192,11 +204,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
   const startGenerationRef = useRef(0);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChangeText);
+  const onStartedRef = useRef(onStarted);
   const onEndedRef = useRef(onEnded);
 
   // Keep refs in sync
   useEffect(() => { valueRef.current = value; }, [value]);
   useEffect(() => { onChangeRef.current = onChangeText; }, [onChangeText]);
+  useEffect(() => { onStartedRef.current = onStarted; }, [onStarted]);
   useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
 
   const commitCurrentSegment = useCallback(() => {
@@ -282,7 +296,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
 
   /** Ends the recording. Words already heard always reach the field; with none,
    * the parent hears why. */
-  const finishRecording = useCallback((outcome: VoiceInputOutcome) => {
+  const finishRecording = useCallback((outcome: 'empty' | 'failed' | 'limit') => {
     const transcript = joinTranscriptParts(
       committedSegmentsRef.current,
       finalTranscriptRef.current || interimTranscriptRef.current,
@@ -294,12 +308,14 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       if (outcome !== 'failed') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     resetRecordingState();
-    if (!transcript && mountedRef.current) onEndedRef.current?.(outcome);
+    if (!mountedRef.current) return;
+    if (!transcript) onEndedRef.current?.(outcome === 'limit' ? 'empty' : outcome);
+    else if (outcome !== 'empty') onEndedRef.current?.(outcome === 'failed' ? 'stopped' : 'limit');
   }, [resetRecordingState]);
 
   /** The flush after ✓. An error during it may already have ended the recording. */
-  const doCommit = useCallback(() => {
-    if (isRecordingRef.current) finishRecording('empty');
+  const doCommit = useCallback((outcome: 'empty' | 'limit' = 'empty') => {
+    if (isRecordingRef.current) finishRecording(outcome);
   }, [finishRecording]);
 
   // ── Lifecycle ────────────────────────────────────────────
@@ -397,6 +413,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
 
     isRecordingRef.current = true;
     setIsRecording(true);
+    onStartedRef.current?.();
     setElapsedSeconds(0);
 
     ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
@@ -410,7 +427,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
           userStoppedRef.current = true;
           ExpoSpeechRecognitionModule.stop();
           // Slight delay to let final result arrive before committing
-          setTimeout(() => doCommit(), FINAL_RESULT_FLUSH_MS);
+          setTimeout(() => doCommit('limit'), FINAL_RESULT_FLUSH_MS);
         }
         return next;
       });
@@ -471,6 +488,21 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
       exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
       style={[styles.recordingBar, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, 0.25) }]}
     >
+      {/* What was heard, first and large enough to read while speaking. Past a
+          few lines it scrolls, and the latest words stay in view. */}
+      <ScrollView
+        ref={heardScrollRef}
+        style={styles.heardArea}
+        onContentSizeChange={() => heardScrollRef.current?.scrollToEnd({ animated: false })}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text testID="voice-heard" style={[styles.heard, { color: heard ? colors.text : colors.textMuted }]}>
+          {showsValue && value.trim() ? <Text style={{ color: colors.textMuted }}>{`${value.trim()} `}</Text> : null}
+          {heard || 'Listening…'}
+        </Text>
+      </ScrollView>
+
       <View style={styles.controls}>
         {/* Cancel ✕ */}
         <PressScale
@@ -516,17 +548,6 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
           </View>
         </PressScale>
       </View>
-
-      {/* The latest words, so the reader can see they are being heard. The
-          start is cut, never the end, and the line keeps its height. */}
-      <Text
-        testID="voice-heard"
-        numberOfLines={1}
-        ellipsizeMode="head"
-        style={[styles.heard, { color: heard ? colors.text : colors.textMuted }]}
-      >
-        {heard || 'Listening…'}
-      </Text>
     </Animated.View>
   );
 }
@@ -564,22 +585,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
-    gap: Spacing['1.5'],
+    gap: Spacing['2'],
   },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
   },
+  heardArea: {
+    flexGrow: 0,
+    maxHeight: Leading[24] * HEARD_LINES,
+    marginHorizontal: Spacing['1'],
+    marginTop: Spacing['0.5'],
+  },
   heard: {
     fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    textAlign: 'center',
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   waveformArea: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing['1.5'],
+    justifyContent: 'center',
+    gap: Spacing['3'],
   },
   barsContainer: {
     flexDirection: 'row',

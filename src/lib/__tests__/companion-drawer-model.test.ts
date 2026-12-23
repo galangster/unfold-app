@@ -31,6 +31,25 @@ describe('formatRelativeDate', () => {
   });
 });
 
+describe('a long history', () => {
+  const now = new Date(2026, 0, 20, 15).getTime();
+
+  it('has a heading for each month, and names a year that is not this one', () => {
+    const at = (id: string, ...date: [number, number, number]) => conversation({ id, lastMessageAt: new Date(...date, 9).getTime() });
+    const items = buildListItems([
+      at('a', 2026, 0, 4), at('b', 2025, 11, 30), at('c', 2025, 0, 9), at('d', 2025, 11, 2), at('e', 2026, 0, 20),
+    ], now);
+    expect(items.map((item) => (item.type === 'header' ? item.label : item.conversation.id))).toEqual([
+      'Today', 'e', 'Earlier this month', 'a', 'December 2025', 'b', 'd', 'January 2025', 'c',
+    ]);
+  });
+
+  it('dates a chat from another year with its year', () => {
+    expect(formatRelativeDate(new Date(2026, 0, 4, 9).getTime(), now)).toBe('Jan 4');
+    expect(formatRelativeDate(new Date(2025, 11, 14, 9).getTime(), now)).toBe('Dec 14, 2025');
+  });
+});
+
 describe('buildListItems calendar grouping', () => {
   it('groups by latest activity on local calendar days, not createdAt', () => {
     const now = Date.parse('2026-09-13T18:00:00.000-07:00');
@@ -60,7 +79,7 @@ describe('buildListItems calendar grouping', () => {
     ], now);
 
     const labels = items.filter((item) => item.type === 'header').map((item) => item.label);
-    expect(labels).toEqual(['Today', 'This Week', 'Earlier']);
+    expect(labels).toEqual(['Today', 'This week', 'Earlier this month']);
     expect(items.find((item) => item.type === 'conversation' && item.conversation.id === 'old-thread')).toBeTruthy();
     const todayHeader = items.findIndex((item) => item.type === 'header' && item.label === 'Today');
     const todayRow = items[todayHeader + 1];
@@ -80,8 +99,8 @@ describe('buildListItems calendar grouping', () => {
       conversation({ id: 'earlier-thread', title: 'Earlier', lastMessageAt: sevenDaysAgo }),
     ], now);
 
-    const weekHeader = items.findIndex((item) => item.type === 'header' && item.label === 'This Week');
-    const earlierHeader = items.findIndex((item) => item.type === 'header' && item.label === 'Earlier');
+    const weekHeader = items.findIndex((item) => item.type === 'header' && item.label === 'This week');
+    const earlierHeader = items.findIndex((item) => item.type === 'header' && item.label === 'October');
     expect(weekHeader).toBeGreaterThanOrEqual(0);
     expect(earlierHeader).toBeGreaterThan(weekHeader);
     const weekRow = items[weekHeader + 1];

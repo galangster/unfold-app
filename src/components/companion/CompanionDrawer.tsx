@@ -767,17 +767,30 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             contentContainerStyle={styles.listContent}
-            ListFooterComponent={searchQuery.trim() ? null : talkRow}
+            // The undo bar takes this row's place while it shows.
+            ListFooterComponent={searchQuery.trim() || deleted.length > 0 ? null : talkRow}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="none"
           />
         )}
 
+        {/* Between the list and the row below it, so it covers neither. */}
+        <UndoToast
+          // Each delete starts the time to undo again.
+          key={`undo-${deleted.length}`}
+          visible={deleted.length > 0}
+          message={deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
+          onUndo={handleUndoDelete}
+          onDismiss={forgetDeleted}
+          duration={UNDO_MS}
+          inline
+        />
+
         {/* Out of the way of the search while the keyboard is up. */}
         {keyboardInset > 0 ? null : (
           <>
-          {listItems.length === 0 && !searchQuery.trim() ? talkRow : null}
+          {listItems.length === 0 && !searchQuery.trim() && deleted.length === 0 ? talkRow : null}
           <PressScale
             testID="companion-help-row"
             onPress={() => setHelpOpen(true)}
@@ -807,15 +820,6 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         onConfirmRename={handleConfirmRename}
         onStartDelete={handleStartDelete}
         onConfirmDelete={handleConfirmDelete}
-      />
-      <UndoToast
-        // Each delete starts the time to undo again.
-        key={`undo-${deleted.length}`}
-        visible={deleted.length > 0}
-        message={deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
-        onUndo={handleUndoDelete}
-        onDismiss={forgetDeleted}
-        duration={UNDO_MS}
       />
     </>
   );
@@ -934,6 +938,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
+    // Large text wraps to two lines.
+    paddingVertical: Spacing['2'],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   talkRow: {

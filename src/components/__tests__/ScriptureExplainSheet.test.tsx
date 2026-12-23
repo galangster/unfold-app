@@ -81,6 +81,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { companionName: 'Theo' }, companionName: null }),
 }));
@@ -139,7 +140,7 @@ describe('ScriptureExplainSheet', () => {
     await act(async () => { fail(new Error('offline')); });
     expect(textContent(tree)).toContain("This didn't load.");
     act(() => ask(tree).props.onPress());
-    expect(onAsk).toHaveBeenCalledWith('Romans 8:28-30');
+    expect(onAsk).toHaveBeenCalledWith({ reference: 'Romans 8:28-30', text: baseProps.passageText, translation: expect.any(String) });
   });
 
   it('leaves the companion out where the reader is already talking to it', async () => {

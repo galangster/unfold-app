@@ -1794,9 +1794,9 @@ export default function BibleReaderScreen() {
           passageText={selectedExplanationInput.passageText}
           translation={selectedExplanationInput.translation}
           source={selectedExplanationInput.source}
-          onAsk={(reference) => {
+          onAsk={(passage) => {
             setShowExplainSheet(false);
-            beginQuestionAbout(reference);
+            beginQuestionAbout(passage, '(bible)');
             router.navigate('/(tabs)/(ask)');
           }}
         />
