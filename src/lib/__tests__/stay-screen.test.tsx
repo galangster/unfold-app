@@ -160,6 +160,19 @@ describe('StayScreen', () => {
     expect(hosts(tree, 'stay-passage')).toHaveLength(0);
   });
 
+  it('says which day the prayer or passage belongs to, beside the text in focus', () => {
+    expect(text(host(render(), 'stay-kind'))).toBe('Prayer for Day 2');
+    mockParams.focus = 'passage';
+    expect(text(host(render(), 'stay-kind'))).toBe('Passage for Day 2');
+    Object.assign(mockWindow, OPEN_DUO);
+    expect(paneOf(host(render(), 'stay-kind'))).toBe('first');
+  });
+
+  it('leaves the day out when its reading is missing', () => {
+    mockParams.dayNumber = '9';
+    expect(hosts(render(), 'stay-kind')).toHaveLength(0);
+  });
+
   it('returns to the reader on Done', () => {
     const tree = render();
     act(() => tree.root.findByProps({ testID: 'stay-done' }).props.onPress());
