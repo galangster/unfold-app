@@ -468,6 +468,8 @@ export default function RevealScreen() {
             backgroundColor: colors.background,
             paddingTop: insets.top,
             paddingBottom: insets.bottom,
+            paddingLeft: insets.left + Spacing[8],
+            paddingRight: insets.right + Spacing[8],
           },
           curtainStyle,
         ]}
@@ -507,7 +509,7 @@ export default function RevealScreen() {
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
             {reducedMotion ? (
-              <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], textAlign: 'center', color: colors.text }}>
+              <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], color: colors.text }}>
                 {dayTitle ?? "Today's Reading"}
               </Text>
             ) : <ScatterTitle
@@ -589,7 +591,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing[8],
   },
   content: {
     flexGrow: 1,

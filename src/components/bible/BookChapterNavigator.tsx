@@ -12,6 +12,7 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 // reanimated no longer needed — all animations removed for instant transitions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import * as Haptics from 'expo-haptics';
 import {
   MagnifyingGlassIcon,
@@ -135,6 +136,8 @@ export function BookChapterNavigator({
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
+  // The tab bar lies over this layer, so the last row has to scroll clear of it.
+  const scrollContentStyle = { paddingBottom: useTabBarContentHeight() + Spacing['4'] };
 
   const [mode, setMode] = useState<NavigatorMode>('books');
 
@@ -471,7 +474,7 @@ export function BookChapterNavigator({
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={scrollContentStyle}
     >
       {renderSuggestions()}
       {renderBookChips(OT_BOOKS, 'Old Testament')}
@@ -487,7 +490,7 @@ export function BookChapterNavigator({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={scrollContentStyle}
       >
         <View style={styles.chipGrid}>
           {chapterNumbers.map((ch) => {
@@ -535,7 +538,7 @@ export function BookChapterNavigator({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={scrollContentStyle}
       >
         <View style={styles.chipGrid}>
           {verseNumbers.map((v) => (
@@ -565,6 +568,9 @@ export function BookChapterNavigator({
           backgroundColor: isDark ? colors.background : colors.backgroundPure,
           paddingTop: insets.top + 4,
           paddingBottom: insets.bottom,
+          // This layer covers the whole window, side strip included.
+          paddingLeft: insets.left + Spacing['4'],
+          paddingRight: insets.right + Spacing['4'],
         },
       ]}
     >
@@ -614,7 +620,6 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFill,
     zIndex: 100,
-    paddingHorizontal: Spacing['4'],
   },
 
   // Header
@@ -691,7 +696,6 @@ const styles = StyleSheet.create({
 
   // Content area
   contentArea: { flex: 1 },
-  scrollContent: { paddingBottom: Spacing['4'] },
   loadingContainer: { paddingTop: Spacing[16], alignItems: 'center' },
 
   // Book sections

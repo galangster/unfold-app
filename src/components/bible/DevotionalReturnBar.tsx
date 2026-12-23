@@ -65,7 +65,11 @@ export function DevotionalReturnBar() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.overlay, { bottom: Math.max(insets.bottom, 8) + tabBarContentHeight + Spacing['2'] }]}
+      style={[styles.overlay, {
+        left: insets.left,
+        right: insets.right,
+        bottom: Math.max(insets.bottom, 8) + tabBarContentHeight + Spacing['2'],
+      }]}
     >
       <View
         testID="devotional-return-bar"
@@ -105,9 +109,6 @@ export function DevotionalReturnBar() {
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: Spacing['4'],
   },
   bar: {
