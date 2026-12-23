@@ -40,7 +40,7 @@ export const Beads = forwardRef<BeadsHandle, Props>(function Beads({ count, toda
           fly.value = 0;
           lit.value = 1;
           flash.value = withSequence(withTiming(1, { duration: AMEN.kindle * 0.3, easing: OUT }), withTiming(0, { duration: AMEN.kindle * 0.7, easing: OUT }));
-          scheduleOnRN(feel.light);
+          scheduleOnRN(feel.kindle);
         });
       }));
     };

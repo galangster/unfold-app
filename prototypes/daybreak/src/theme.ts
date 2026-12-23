@@ -4,7 +4,7 @@ export const LIGHT = {
   dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#5A5145', line: 'rgba(28,23,16,.14)',
   fill: '#DCB158', accent: '#6B5524', kept: 'rgba(230,178,72,.42)', field: 'rgba(255,255,255,.72)', ring: 'rgba(28,23,16,.26)',
   glow: '255,190,80', bead: '#E2A32E', beadEdge: '#FFE9A8', onFill: '#1C1710',
-  gold: ['#F9DA98', '#E6B053'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.75), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
+  gold: ['#F7D591', '#E6B258'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], mote: 'rgba(28,23,16,.34)',
 };
 export type Theme = typeof LIGHT;

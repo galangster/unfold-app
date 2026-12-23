@@ -1,7 +1,7 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { SKY as TIME } from '../motion';
 import { SKY } from './shader';
@@ -92,6 +92,7 @@ const smooth = (a: number, b: number, x: number) => {
   return p * p * (3 - 2 * p);
 };
 
+type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; sun: number[]; fade: number[] };
 type Props = {
   sky: SkyHandle;
   width: number;
@@ -105,7 +106,10 @@ export function Sky({ sky, width, height, band }: Props) {
   const from = band?.from ?? 0;
   const to = band?.to ?? 1;
   const amount = band?.amount;
-  const uniforms = useDerivedValue(() => {
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to] });
+  useAnimatedReaction(() => {
+    // A band nobody can see isn't drawn.
+    if (amount && amount.value === 0) return null;
     const s = drawn.value;
     // While the phone unfolds the sun is held lower and the day is held back, so the hands raise it.
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - smooth(0, 1, s.lift));
@@ -113,7 +117,7 @@ export function Sky({ sky, width, height, band }: Props) {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, smooth(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
       hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
     };
-  }, [width, height, from, to, band]);
+  }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band]);
   const h = band ? Math.min(height, to) : height;
   const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
   return (

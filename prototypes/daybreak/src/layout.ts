@@ -27,19 +27,19 @@ export function useFrame(): Frame {
 export type Marks = { psalm: number; gap: number; body: number; ask: number; prayer: number; end: number; gapH: number; askH: number };
 
 /** Where the sun rests in a place, in points. On a phone these are one-set.md's shares of the screen. */
-export function rest(f: Frame, place: 'day' | 'fin'): { x: number; y: number } {
+export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: number } {
   'worklet';
-  if (f.kind === 'phone') return { x: f.W * 0.5, y: f.H * (place === 'fin' ? 296 / 852 : 372 / 852) };
-  if (f.kind === 'closed') return { x: f.page.w / 2, y: f.H * (place === 'fin' ? 232 / 678 : 292 / 678) };
-  return { x: f.W * 0.25, y: f.H * (place === 'fin' ? 232 / 669 : 292 / 669) };
+  if (f.kind === 'phone') return { x: f.W * 0.5, y: f.H * (place !== 'day' ? 296 / 852 : 372 / 852) };
+  if (f.kind === 'closed') return { x: f.page.w / 2, y: f.H * (place !== 'day' ? 232 / 678 : 292 / 678) };
+  return { x: f.W * 0.25, y: f.H * (place !== 'day' ? 232 / 669 : 292 / 669) };
 }
 
 /** The sun is where you are in the reading. */
-export function sunAt(f: Frame, m: Marks, y: number): { x: number; y: number } {
+export function sunAt(f: Frame, m: Marks, y: number, after = false): { x: number; y: number } {
   'worklet';
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const ease = (p: number) => p * p * (3 - 2 * p);
-  const day = rest(f, 'day');
+  const day = rest(f, after ? 'after' : 'day');
   if (f.kind !== 'phone') {
     const into = ease(Math.max(0, Math.min(1, y / Math.max(1, m.psalm - 60))));
     const p = Math.max(0, Math.min(1, (y - m.psalm) / Math.max(1, m.prayer - m.psalm)));

@@ -38,7 +38,7 @@ export const BODY: readonly Block[] = [
 ];
 
 export const DAY = {
-  weekday: 'Wednesday', title: 'A Quiet Yes', passage: 'Psalm 27', begin: 'Read Day 3', skip: 'Skip',
+  weekday: 'Wednesday', title: 'A Quiet Yes', passage: 'Psalm 27', again: 'Read again', begin: 'Read Day 3', skip: 'Skip',
   line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer',
   prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 'Wait patiently for the LORD.', back: 'Back to Today',
   number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

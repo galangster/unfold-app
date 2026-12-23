@@ -1,7 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 import { feel } from '../feel';
 import { KEEP, OUT, REDUCED } from '../motion';
 import { F, type Theme } from '../theme';
@@ -23,6 +22,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still }: { n: n
 
   const toggle = () => {
     if (kept) {
+      feel.stop();
       setKept(false);
       shown.value = withTiming(0, { duration: KEEP.off });
       mark.value = withTiming(0, { duration: KEEP.off });
@@ -32,8 +32,8 @@ export const Verse = memo(function Verse({ n, text, here, theme, still }: { n: n
     const ms = still ? REDUCED : length * KEEP.msPerPoint;
     shown.value = still ? withTiming(1, { duration: REDUCED }) : 1;
     run.value = still ? length : 0;
-    if (!still) run.value = withTiming(length, { duration: ms, easing: Easing.linear }, (done) => { 'worklet'; if (done) scheduleOnRN(feel.light); });
-    else feel.light();
+    if (!still) run.value = withTiming(length, { duration: ms, easing: Easing.linear });
+    if (still) feel.land(); else feel.keep(ms / 1000);
     mark.value = withDelay(Math.max(0, ms - 80), withTiming(1, { duration: KEEP.mark, easing: OUT }));
   };
   const drop = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ translateY: still ? 0 : (mark.value - 1) * 8 }] }));

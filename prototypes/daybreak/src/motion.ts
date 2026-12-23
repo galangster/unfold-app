@@ -35,7 +35,7 @@ export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.2
 
 export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { per: 1.9 } };
 export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320 };
-export const PRESS = { in: 90, out: 260, scale: 0.965 };
+export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16 };
 
 export const AMEN = {
   bloom: 0.62,
@@ -59,5 +59,8 @@ export const AMEN = {
   kindle: 760,
 };
 
-export const HOME = { leave: 240 };
+export const HOME = { leave: 240, bloom: 0.06 };
+
+/** Pulling Today down brings the sun with the hand: its share of the pull, and how far until the day has dimmed as much as it will. */
+export const PULL = { share: 0.6, dim: 0.3, over: 260 };
 export const REDUCED = 120;
