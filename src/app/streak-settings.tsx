@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import {
   CaretLeftIcon,
   SunDimIcon,
@@ -16,7 +17,7 @@ import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
-import { alpha } from '@/components/ui';
+import { alpha, Button } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -155,6 +156,7 @@ export default function StreakSettingsScreen() {
   const streak = useUnfoldStore((s) => s.streakCurrent);
   const longestStreak = useUnfoldStore((s) => s.streakLongest);
   const freezes = useUnfoldStore((s) => s.streakFreezes);
+  const router = useRouter();
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
   const weekendAmnesty = useUnfoldStore((s) => s.streakWeekendAmnesty);
@@ -270,6 +272,14 @@ export default function StreakSettingsScreen() {
                 ? STREAK_STARTS_TOMORROW_COPY
                 : 'Start your streak by completing a devotional'}
           </Text>
+          {streak === 0 && !hasReadToday ? (
+            <Button
+              size="md"
+              label="Go to Today"
+              onPress={() => router.dismissTo('/(tabs)/(today)')}
+              style={ssStyles.startButton}
+            />
+          ) : null}
         </Animated.View>
 
         {/* Tier roadmap - all 4 tiers shown as a row */}
@@ -322,11 +332,14 @@ export default function StreakSettingsScreen() {
           })}
         </Animated.View>
 
-        <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
-          <FactRow label="Best streak" value={days(longestStreak)} />
-          {isPremium || freezes > 0 ? <FactRow divided label="Freezes saved" value={String(freezes)} /> : null}
-          {isPremium ? <FactRow divided label="Next freeze" value={`In ${days(daysUntilFreeze)}`} /> : null}
-        </View>
+        {/* Before the first streak these would all be zeros. */}
+        {longestStreak > 0 || freezes > 0 ? (
+          <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
+            <FactRow label="Best streak" value={days(longestStreak)} />
+            {isPremium || freezes > 0 ? <FactRow divided label="Freezes saved" value={String(freezes)} /> : null}
+            {isPremium ? <FactRow divided label="Next freeze" value={`In ${days(daysUntilFreeze)}`} /> : null}
+          </View>
+        ) : null}
 
         <Text accessibilityRole="header" style={[ssStyles.sectionTitle, { color: colors.text }]}>
           If you miss a day
@@ -470,6 +483,9 @@ const ssStyles = StyleSheet.create({
     fontSize: FontSize.xs,
     marginTop: Spacing['3'],
     textAlign: 'center',
+  },
+  startButton: {
+    marginTop: Spacing['4'],
   },
   tierRoadmapRow: {
     flexDirection: 'row',
