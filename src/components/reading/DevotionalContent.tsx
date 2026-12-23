@@ -38,7 +38,6 @@ import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Duration, Ease, Spring, beat } from '@/constants/animations';
-import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 

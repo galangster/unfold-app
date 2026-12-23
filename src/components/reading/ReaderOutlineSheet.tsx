@@ -32,6 +32,8 @@ interface ReaderOutlineSheetProps {
   day: DevotionalDay | undefined;
   /** Sections that have laid out and can be jumped to. */
   availableSections: ReadonlySet<ReaderSection>;
+  /** The section on the page when the sheet opened. */
+  currentSection?: ReaderSection | null;
   highlights: Highlight[];
   entries: JournalEntry[];
   onJumpToSection: (section: ReaderSection) => void;
@@ -53,13 +55,13 @@ function entryPreview(entry: JournalEntry): string {
  * reflection written for this day.
  */
 /** Three tabs share one row, so their labels stop growing before they touch. */
-const TAB_MAX_SCALE = 1.3;
 
 export function ReaderOutlineSheet({
   visible,
   onClose,
   day,
   availableSections,
+  currentSection,
   highlights,
   entries,
   onJumpToSection,
@@ -67,7 +69,7 @@ export function ReaderOutlineSheet({
   onOpenEntry,
   onWriteReflection,
 }: ReaderOutlineSheetProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [tab, setTab] = useState<OutlineTab>('contents');
 
   // Open on Highlights when the reading has any (what the sheet exists to
@@ -107,6 +109,7 @@ export function ReaderOutlineSheet({
       {tab === 'contents' &&
         contents.map((row) => {
           const ready = availableSections.has(row.section);
+          const current = ready && row.section === currentSection;
           return (
             <TouchableOpacity
               key={row.section}
@@ -115,10 +118,14 @@ export function ReaderOutlineSheet({
               onPress={() => onJumpToSection(row.section)}
               style={[styles.row, { borderBottomColor: colors.border}]}
               accessibilityRole="button"
-              accessibilityLabel={row.detail ? `${row.label}, ${row.detail}` : row.label}
+              accessibilityLabel={[row.label, row.detail, current && 'You are here'].filter(Boolean).join(', ')}
+              accessibilityState={{ selected: current, disabled: !ready }}
               accessibilityHint={ready ? 'Scrolls the reading to this section' : 'This section has not loaded yet'}
             >
-              <Text style={[styles.rowLabel, { color: ready ? colors.text : colors.textMuted }]}>{row.label}</Text>
+              <View style={styles.contentsLabel}>
+                <Text style={[styles.rowLabel, { color: ready ? colors.text : colors.textMuted, flexShrink: 1 }]}>{row.label}</Text>
+                {current ? <Text style={[styles.here, { color: colors.accent }]}>You are here</Text> : null}
+              </View>
               {row.detail ? (
                 <Text style={[styles.rowDetail, { color: colors.textMuted }]} numberOfLines={1}>
                   {row.detail}
@@ -213,6 +220,8 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
   tabs: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
   row: { paddingVertical: Spacing['3'], borderBottomWidth: StyleSheet.hairlineWidth },
+  contentsLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing['3'] },
+  here: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
   rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
   rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
