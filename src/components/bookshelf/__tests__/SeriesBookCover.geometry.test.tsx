@@ -177,3 +177,14 @@ describe.each([
     );
   });
 });
+
+it("prints the title at its fitted size whatever the reader's text size", () => {
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SeriesBookCover devotional={{ id: "s1", title: "Strength for the Waiting", createdAt: "2026-12-21T00:00:00.000Z" } as never} width={200} height={280} />,
+    );
+  });
+  const title = tree.root.findAll((node) => typeof node.props.children === "string" && node.props.children.startsWith("Strength"))[0];
+  expect(title.props.allowFontScaling).toBe(false);
+});

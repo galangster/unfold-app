@@ -561,7 +561,9 @@ export function SeriesBookCover({
             >
               <Text
                 accessible={false}
-                allowFontScaling={allowFontScaling}
+                // Already as large as its longest word allows. Any larger and
+                // the word breaks in two.
+                allowFontScaling={false}
                 adjustsFontSizeToFit
                 minimumFontScale={0.25}
                 numberOfLines={8}
