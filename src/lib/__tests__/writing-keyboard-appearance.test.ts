@@ -18,12 +18,18 @@ describe('writing surfaces keyboard appearance source contract', () => {
     ['src/components/ui/Input.tsx', 1],
     ['src/components/companion/CompanionInput.tsx', 1],
     ['src/components/reading/InlineReflectionJournal.tsx', 1],
-    ['src/components/CheckInSheet.tsx', 2],
     ['src/app/(tabs)/(today)/journal.tsx', 4],
     ['src/app/(tabs)/(journal)/note-detail.tsx', 2],
   ])('%s sets theme-driven keyboardAppearance on %i input(s)', (file, expectedCount) => {
     const source = readSource(file);
     expect(countOccurrences(source, THEME_KEYBOARD_APPEARANCE)).toBe(expectedCount);
+  });
+
+  it('the check-in sheet writes through the shared Input only', () => {
+    const source = readSource('src/components/CheckInSheet.tsx');
+    expect(countOccurrences(source, '<Input\n')).toBe(2);
+    expect(source).not.toMatch(/<TextInput\b(?!>)/);
+    expect(source).not.toContain('keyboardAppearance');
   });
 
   it('the shared Input applies keyboardAppearance before rest-prop spread so callers can override', () => {

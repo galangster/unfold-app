@@ -53,7 +53,7 @@ import {
   XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Duration, Ease } from '@/constants/animations';
+import { Delay, Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -448,7 +448,7 @@ export function ScriptureSearchSheet({
 
                 {/* Insert button */}
                 {searchState === 'found' && verseResult && parsedRef && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(100).easing(Ease.out)}>
+                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
                     <Button
                       size="lg"
                       haptic={false}

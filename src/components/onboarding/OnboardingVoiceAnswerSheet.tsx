@@ -10,7 +10,6 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -31,7 +30,6 @@ import { alpha } from '@/components/ui';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
@@ -56,13 +54,13 @@ import {
 import {
   VOICE_RECORDING_MAX_DURATION_MS,
   VOICE_RECORDING_OPTIONS,
-  VOICE_WAVEFORM_BARS,
   buildWaveform,
   meterToLevel,
 } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import {
   VoiceDiscardButton,
   VoiceErrorPanel,
@@ -743,20 +741,14 @@ export function OnboardingVoiceAnswerSheet({
       </Text>
       <View style={voiceSheetStyles.transcriptBlock}>
         <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>ANSWER</Text>
-        <TextInput
+        <Input
           value={draft}
           accessibilityLabel="Your answer"
           onChangeText={setDraft}
           multiline
           scrollEnabled
-          keyboardAppearance={isDark ? 'dark' : 'light'}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          style={[styles.transcriptInput, {
-            color: colors.text,
-            backgroundColor: colors.inputBackground,
-            borderColor: acceptance.overLimit ? colors.error : colors.borderFocused,
-          }]}
+          invalid={acceptance.overLimit}
+          style={styles.transcriptInput}
         />
         <Text
           accessibilityRole="text"
@@ -899,19 +891,7 @@ export function OnboardingVoiceAnswerSheet({
 
 const styles = StyleSheet.create({
   companion: { alignItems: 'center', height: 138, justifyContent: 'center' },
-  transcriptInput: {
-    width: '100%',
-    minHeight: 120,
-    maxHeight: 220,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['3'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    textAlignVertical: 'top',
-  },
+  transcriptInput: { minHeight: 92, maxHeight: 192, fontSize: FontSize.sm, lineHeight: Leading[22] },
   countLabel: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, textAlign: 'right', fontVariant: ['tabular-nums'] },
   limitNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
   stackedActions: { flexDirection: 'column' },

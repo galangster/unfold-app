@@ -119,12 +119,12 @@ export function AmbientSoundPlayer({
             return;
           }
           translateX.value = reducedMotion ? 0 : withSpring(0, Spring.press);
-          opacity.value = reducedMotion ? 1 : withSpring(1);
+          opacity.value = reducedMotion ? 1 : withSpring(1, Spring.press);
         })
         .onFinalize((_event, success) => {
           if (success || dismissing.value) return;
           translateX.value = reducedMotion ? 0 : withSpring(0, Spring.press);
-          opacity.value = reducedMotion ? 1 : withSpring(1);
+          opacity.value = reducedMotion ? 1 : withSpring(1, Spring.press);
         }),
     [commitDismiss, dismissing, dockWidth, finishDismiss, opacity, reducedMotion, translateX],
   );

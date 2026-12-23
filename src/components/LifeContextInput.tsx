@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
-import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Input } from '@/components/ui/Input';
 import { VoiceAnswerButton } from '@/components/onboarding/VoiceAnswerButton';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -36,7 +37,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
         onPress={() => { Keyboard.dismiss(); setRecording(true); }}
       />
       <Text style={[styles.label, { color: colors.textMuted }]}>Or write here</Text>
-      <TextInput
+      <Input
         key={inputKey}
         defaultValue={value}
         onChangeText={onChangeText}
@@ -44,12 +45,11 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
         onBlur={() => setEditing(false)}
         accessibilityLabel="Your life update"
         placeholder="A life update, a question, something you're learning…"
-        placeholderTextColor={colors.textMuted}
-        selectionColor={colors.accent}
-        keyboardAppearance={isDark ? 'dark' : 'light'}
         multiline
         scrollEnabled
-        style={[styles.input, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: overLimit ? colors.error : colors.border }]}
+        invalid={overLimit}
+        containerStyle={{ borderRadius: Radius.lg }}
+        style={styles.input}
       />
       {value.length > LIFE_CONTEXT_MAX_LENGTH - 500 && (
         <Text accessibilityRole={overLimit ? 'alert' : 'text'} style={[styles.note, { color: overLimit ? colors.error : colors.textMuted }]}>
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
   companion: { height: 126, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing[2] },
-  input: { minHeight: 180, maxHeight: 320, padding: Spacing[4], borderWidth: 1, borderRadius: Radius.lg, borderCurve: 'continuous', fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[26], textAlignVertical: 'top' },
+  input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[26] },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
 });

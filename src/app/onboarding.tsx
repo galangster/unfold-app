@@ -39,7 +39,7 @@ import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon,
 import { logger } from '@/lib/logger';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
-import { useTheme } from '@/lib/theme';
+import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
@@ -167,6 +167,7 @@ import { trialLabelToDays } from '@/lib/trial-reminder-copy';
 import { DarkColors } from '@/constants/colors';
 import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { OptionCard } from '@/components/ui/OptionCard';
 
 // Ember exclusion zones (normalized to the ember layer's container) — keep
@@ -630,6 +631,14 @@ function ProgressIndicator({
 }
 
 export default function OnboardingScreen() {
+  return (
+    <AlwaysDarkTheme>
+      <OnboardingFlow />
+    </AlwaysDarkTheme>
+  );
+}
+
+function OnboardingFlow() {
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const { startAt, flow } = useLocalSearchParams<{
@@ -638,7 +647,6 @@ export default function OnboardingScreen() {
   }>();
   const requestedStartStepId = Array.isArray(startAt) ? startAt[0] : startAt;
   const isNewSeriesFlow = (Array.isArray(flow) ? flow[0] : flow) === 'newSeries';
-  const { colors: _themeColors, isDark: _themeIsDark } = useTheme();
   const colors = useOnboardingDarkColors();
   const isDark = true;
   const reducedMotion = useReducedMotion();
@@ -2751,26 +2759,14 @@ export default function OnboardingScreen() {
     if (step.type === 'text') {
       return (
         <View style={{ marginTop: Spacing['2'] }}>
-          <TextInput
+          <Input
             key={`name-input-${nameInputResetKey}`}
             defaultValue={data.name}
             onChangeText={commitName}
             onEndEditing={(e) => commitName(e.nativeEvent.text)}
             placeholder={step.placeholder}
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.lg,
-              color: colors.text,
-              paddingVertical: Spacing['4'],
-              paddingHorizontal: Spacing['5'],
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+            containerStyle={{ minHeight: 56, borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
             autoFocus
             autoCapitalize="words"
             textContentType="givenName"
@@ -2874,39 +2870,26 @@ export default function OnboardingScreen() {
           )}
 
           {/* Text input — primary for aboutMe, optional elaboration for discovery */}
-          <View style={{
-            flex: isDiscoveryStep ? undefined : 1,
-            backgroundColor: colors.inputBackground,
-            borderRadius: Radius.xl,
-            borderWidth: 1,
-            borderColor: colors.border,
-            padding: Spacing['5'],
-            minHeight: isDiscoveryStep ? 100 : 200,
-          }}>
-            <TextInput
-              value={data[step.id as keyof OnboardingData] as string}
-              onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
-              placeholder={isDiscoveryStep && currentChips.length > 0
-                ? 'Want to share more? (optional)'
-                : step.placeholder}
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              style={{
-                flex: isDiscoveryStep ? undefined : 1,
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.body,
-                color: colors.text,
-                textAlignVertical: 'top',
-                paddingTop: 0,
-                minHeight: isDiscoveryStep ? 60 : undefined,
-              }}
-              multiline
-              autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
-              maxLength={INPUT_LIMITS.LONG_TEXT.max}
-              scrollEnabled
-            />
-          </View>
+          <Input
+            value={data[step.id as keyof OnboardingData] as string}
+            onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
+            placeholder={isDiscoveryStep && currentChips.length > 0
+              ? 'Want to share more? (optional)'
+              : step.placeholder}
+            wrapperStyle={isDiscoveryStep ? undefined : { flex: 1 }}
+            containerStyle={{
+              flex: isDiscoveryStep ? undefined : 1,
+              alignItems: 'stretch',
+              minHeight: isDiscoveryStep ? 100 : 200,
+              borderRadius: Radius.xl,
+              padding: Spacing['5'],
+            }}
+            style={{ fontSize: FontSize.body }}
+            multiline
+            autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
+            maxLength={INPUT_LIMITS.LONG_TEXT.max}
+            scrollEnabled
+          />
           {(() => {
             const label = remainingCharsLabel(
               ((data[step.id as keyof OnboardingData] as string) ?? '').length,

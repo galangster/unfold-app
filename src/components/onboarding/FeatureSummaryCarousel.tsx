@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, memo } from 'react';
 import { useIsFocused } from 'expo-router';
-import { View, TextInput, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Input } from '@/components/ui/Input';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
@@ -231,29 +232,20 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                       style={styles.nameGroup}
                     >
                       <Text key={`companion-name-label-${fontScale}`} style={[styles.nameLabel, { color: colors.textMuted }]}>Companion name (optional)</Text>
-                      <TextInput
+                      <Input
                         value={companionName}
                         onChangeText={onCompanionNameChange}
                         accessibilityLabel="Companion name"
                         accessibilityHint={COMPANION_NAME_LATER_HINT}
                         placeholder="e.g. Selah or Guide"
-                        placeholderTextColor={colors.textMuted}
-                        selectionColor={colors.accent}
-                        cursorColor={colors.accent}
-                        style={[
-                          styles.nameInput,
-                          {
-                            color: colors.text,
-                            backgroundColor: colors.inputBackground,
-                            borderColor: colors.border,
-                          },
-                        ]}
                         maxLength={COMPANION_NAME_MAX_LENGTH}
                         returnKeyType="done"
                         submitBehavior="blurAndSubmit"
                         onSubmitEditing={Keyboard.dismiss}
                         onFocus={() => { nameFocusedRef.current = true; }}
                         onBlur={() => { nameFocusedRef.current = false; }}
+                        containerStyle={{ borderRadius: Radius.lg, paddingHorizontal: Spacing['5'] }}
+                        style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
                       />
                     </Animated.View>
                   )}
@@ -350,14 +342,5 @@ const styles = StyleSheet.create({
   nameLabel: {
     ...Typography.cardMeta,
     marginBottom: Spacing['2'],
-  },
-  nameInput: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg,
-    minHeight: 54,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
-    borderRadius: Radius.lg,
-    borderWidth: 1,
   },
 });

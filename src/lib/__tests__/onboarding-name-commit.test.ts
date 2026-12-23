@@ -7,13 +7,13 @@ const src = fs.readFileSync(
 );
 
 describe('onboarding name input commit safety (RT-ONB-1)', () => {
-  // Slice the text-step block, then the TextInput JSX inside it, so the
+  // Slice the text-step block, then the Input JSX inside it, so the
   // assertions cannot accidentally match VoiceInputBar's `value` prop.
   const textStepStart = src.indexOf("if (step.type === 'text') {");
   const textStepEnd = src.indexOf("if (step.type === 'multiline') {", textStepStart);
   const textStepBlock = src.slice(textStepStart, textStepEnd);
   const textInputBlock = textStepBlock.slice(
-    textStepBlock.indexOf('<TextInput'),
+    textStepBlock.indexOf('<Input'),
     textStepBlock.indexOf('<VoiceInputBar'),
   );
 

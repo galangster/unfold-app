@@ -61,6 +61,7 @@ import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
 
 // iOS may update glyph sizes before invalidating native text measurements.
@@ -313,28 +314,16 @@ function QuestionStep({
 
       {isTyping ? (
         <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.typeOwnContainer}>
-          <TextInput
+          <Input
             ref={inputRef}
             value={typedAnswer}
             onChangeText={setTypedAnswer}
             placeholder="Type your answer..."
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            style={[
-              styles.typeOwnInput,
-              {
-                color: colors.text,
-                backgroundColor: colors.inputBackground,
-                borderColor: colors.borderFocused,
-                fontFamily: FontFamily.body,
-              },
-            ]}
             returnKeyType="done"
             onSubmitEditing={handleSubmitTyped}
             maxLength={200}
             autoCorrect
-            keyboardAppearance={isDark ? 'dark' : 'light'}
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm }}
           />
           <Button
             size="md"
@@ -419,28 +408,16 @@ function NoteStep({
         Optional -- just for you
       </CheckInText>
 
-      <TextInput
+      <Input
         ref={inputRef}
         value={noteText}
         onChangeText={setNoteText}
         placeholder="Write or speak a thought, prayer, or feeling..."
-        placeholderTextColor={colors.textMuted}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        style={[
-          styles.noteInput,
-          {
-            color: colors.text,
-            backgroundColor: colors.inputBackground,
-            borderColor: colors.border,
-            fontFamily: FontFamily.body,
-          },
-        ]}
         multiline
         maxLength={500}
-        textAlignVertical="top"
         autoCorrect
-        keyboardAppearance={isDark ? 'dark' : 'light'}
+        containerStyle={{ height: 100 }}
+        style={{ alignSelf: 'stretch', fontSize: FontSize.sm, lineHeight: Leading[20] }}
       />
       <VoiceInputBar value={noteText} onChangeText={setNoteText} />
 
@@ -1135,27 +1112,9 @@ const styles = StyleSheet.create({
   typeOwnContainer: {
     gap: Spacing['2.5'],
   },
-  typeOwnInput: {
-    minHeight: 44,
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3.5'],
-    fontSize: FontSize.sm,
-  },
   submitTypedButton: { alignSelf: 'flex-end' },
 
   /* Note step */
-  noteInput: {
-    height: 100,
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['4'],
-    paddingTop: Spacing['3.5'],
-    paddingBottom: Spacing['3.5'],
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
-  },
   noteActions: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,7 +9,6 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -63,15 +62,11 @@ import {
   type SavedVoiceCheckIn,
   type VoiceCheckInDraft,
 } from '@/lib/voice-check-ins';
-import {
-  VOICE_RECORDING_OPTIONS,
-  VOICE_WAVEFORM_BARS,
-  buildWaveform,
-  meterToLevel,
-} from '@/lib/voice-recording';
+import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
 import { Duration } from '@/constants/animations';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import {
   VoiceDiscardButton,
   VoiceErrorPanel,
@@ -734,17 +729,13 @@ export function VoiceCheckInSheet({
         {demoMode && showTranscript ? (
           <View style={voiceSheetStyles.transcriptBlock}>
             <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>{demoMode ? 'TRANSCRIPT' : 'OPTIONAL NOTE'}</Text>
-            <TextInput
+            <Input
               value={transcript}
               onChangeText={setTranscript}
               placeholder="Add a few words about what you said…"
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
               multiline
               autoFocus
-              keyboardAppearance={isDark ? 'dark' : 'light'}
-              style={[styles.transcriptInput, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}
+              style={styles.transcriptInput}
             />
           </View>
         ) : demoMode ? (
@@ -818,14 +809,11 @@ export function VoiceCheckInSheet({
         <View style={voiceSheetStyles.transcriptBlock}>
           <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>TRANSCRIPT · {new Date(selectedCheckIn.capturedAt).toLocaleDateString()}</Text>
           {isEditingTranscript ? (
-            <TextInput
+            <Input
               value={transcript}
               onChangeText={setTranscript}
               multiline
-              keyboardAppearance={isDark ? 'dark' : 'light'}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              style={[styles.transcriptInput, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}
+              style={styles.transcriptInput}
             />
           ) : (
             <Text style={[styles.savedTranscript, { color: colors.text }]}>{selectedCheckIn.transcript}</Text>
@@ -956,19 +944,7 @@ const styles = StyleSheet.create({
   savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
   retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.micro, lineHeight: Leading[16] },
-  transcriptInput: {
-    width: '100%',
-    minHeight: 92,
-    maxHeight: 132,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['3'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    textAlignVertical: 'top',
-  },
+  transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
   transcriptLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
   sendButton: {

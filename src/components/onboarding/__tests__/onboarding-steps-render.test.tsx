@@ -97,6 +97,7 @@ jest.mock('@/lib/ui-state', () => ({
   ),
 }));
 jest.mock('@/lib/theme', () => ({
+  AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children,
   useTheme: () => ({ colors: { accent: '#C8A55C', text: '#F6EFE3', textMuted: '#B8AA96', background: '#111' }, isDark: true }),
 }));
 jest.mock('@/hooks/useOnboardingDarkColors', () => ({

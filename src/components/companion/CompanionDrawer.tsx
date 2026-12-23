@@ -23,6 +23,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import * as Haptics from 'expo-haptics';
 import { Sheet } from '@/components/ui/Sheet';
@@ -326,24 +327,14 @@ function ConversationActionPanel({
 
           {mode === 'rename' && (
             <View style={styles.actionButtonGroup}>
-              <TextInput
+              <Input
                 value={renameDraft}
                 onChangeText={onRenameDraftChange}
                 autoFocus
                 selectTextOnFocus
                 placeholder="Conversation title"
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
-                style={[
-                  styles.renameInput,
-                  {
-                    color: colors.text,
-                    borderColor: colors.border,
-                    backgroundColor: colors.inputBackground,
-                  },
-                ]}
                 accessibilityLabel="Conversation title"
+                style={{ fontFamily: FontFamily.body }}
               />
               <View style={styles.actionFooterRow}>
                 <TouchableOpacity
@@ -968,15 +959,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     lineHeight: Leading[18],
     marginTop: Spacing['0.5'],
-  },
-  renameInput: {
-    minHeight: 48,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2.5'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
   },
   actionFooterRow: {
     flexDirection: 'row',

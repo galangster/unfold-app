@@ -46,6 +46,8 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   onClear?: () => void;
   /** Error message displayed below the input */
   error?: string;
+  /** Draw the error border when the message is shown elsewhere */
+  invalid?: boolean;
   /** Show character count when maxLength is set */
   showCount?: boolean;
   /** Override input container style */
@@ -68,6 +70,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     clearLabel = 'Clear text',
     onClear,
     error,
+    invalid = false,
     showCount = false,
     value,
     onChangeText,
@@ -114,7 +117,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   // --- Border color logic --------------------------------------------------
 
   const getBorderColor = () => {
-    if (error) return colors.error;
+    if (error || invalid) return colors.error;
     if (focused) return alpha(colors.accent, 0.25);
     return colors.border;
   };

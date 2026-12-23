@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Loop, Spring } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, Spring } from '@/constants/animations';
 import { Shadow, elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -83,12 +83,12 @@ const headerOverlap = 12; // slight breathing room below the fixed header
 
 const ANIM = {
   verseFade:     Duration.fast,     // verse content fade in (speed over delight)
-  contextEnter:  180,   // context bar enter (fade + slide)
-  contextExit:   100,   // context bar exit (fade only)
-  flashHold:     600,   // flash highlight hold before fade
-  flashOut:      600,   // flash highlight fade out
-  toastEnter:    200,   // toast fade in
-  toastExit:     150,   // toast fade out
+  contextEnter:  Duration.fast,   // context bar enter (fade + slide)
+  contextExit:   Duration.instant,   // context bar exit (fade only)
+  flashHold:     Narrative.reveal,   // flash highlight hold before fade
+  flashOut:      Narrative.reveal,   // flash highlight fade out
+  toastEnter:    Duration.normal,   // toast fade in
+  toastExit:     Duration.fast,   // toast fade out
 };
 
 const EASE_OUT_QUART = Easing.bezier(0.165, 0.84, 0.44, 1);
