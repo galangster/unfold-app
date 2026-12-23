@@ -30,9 +30,9 @@ import { BellIcon, CaretRightIcon, ClockIcon, MoonIcon, SunIcon } from '@/compon
 import { Fixed } from '@/constants/colors';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { Radius } from '@/constants/radius';
+import { OptionRow } from '@/components/ui/OptionRow';
 
 const REMINDER_TIMES = [
   { value: '6:00 AM', label: 'Early morning' },
@@ -316,49 +316,16 @@ export function RemindersSection() {
           accessibilityRole="radiogroup"
           style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
         >
-          {REMINDER_TIMES.map((time) => (
-            <PressScale activeOpacity={PressOpacity.default}
+          {REMINDER_TIMES.map((time, index) => (
+            <OptionRow
               key={time.value}
-              onPress={() => handleSelectTime(time.value)}
-              accessibilityRole="radio"
+              label={time.label}
+              detail={formatReminderTime(time.value)}
               accessibilityLabel={formatReminderTime(time.value)}
-              accessibilityState={{ selected: user?.reminderTime === time.value }}
-            >
-              <View
-                style={{
-                  backgroundColor:
-                    user?.reminderTime === time.value
-                      ? colors.buttonBackgroundPressed
-                      : 'transparent',
-                  paddingVertical: Spacing['3.5'],
-                  paddingHorizontal: Spacing['4'],
-                  borderRadius: Radius.chip,
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-            columnGap: Spacing['3'],
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.subhead,
-                    color: colors.text,
-                  }}
-                >
-                  {time.label}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.footnote,
-                    color: colors.textMuted,
-                  }}
-                >
-                  {formatReminderTime(time.value)}
-                </Text>
-              </View>
-            </PressScale>
+              selected={user?.reminderTime === time.value}
+              last={index === REMINDER_TIMES.length - 1}
+              onPress={() => handleSelectTime(time.value)}
+            />
           ))}
         </Animated.View>
       )}

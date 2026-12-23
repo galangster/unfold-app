@@ -280,6 +280,7 @@ Source: `src/components/ui`.
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. Full-width rows, tabs and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `OptionRow` | One choice in a list inside a card or sheet, such as a font, a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.

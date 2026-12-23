@@ -72,8 +72,8 @@ describe('Settings daily reminder contracts (FE-01/FE-02/FE-09)', () => {
 
   it('exposes reminder time rows as a radio group with selected state', () => {
     expect(remindersSrc).toContain('accessibilityRole="radiogroup"');
-    expect(remindersSrc).toContain('accessibilityRole="radio"');
+    expect(remindersSrc).toContain('<OptionRow');
     expect(remindersSrc).toContain('accessibilityLabel={formatReminderTime(time.value)}');
-    expect(remindersSrc).toContain('accessibilityState={{ selected: user?.reminderTime === time.value }}');
+    expect(remindersSrc).toContain('selected={user?.reminderTime === time.value}');
   });
 });
