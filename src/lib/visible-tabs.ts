@@ -33,6 +33,20 @@ export const VISIBLE_TAB_COUNT = VISIBLE_TAB_GROUPS.length;
  */
 export const TAB_BAR_HORIZONTAL_PADDING = Spacing['2'];
 
+/** Tab labels never grow past this, however wide the bar is. */
+const TAB_LABEL_MAX_SCALE = 1.2;
+/** "Companion", the longest title, at its normal size, with a little air. */
+const LONGEST_TAB_TITLE_WIDTH = 67;
+
+/**
+ * How far tab labels may grow with Dynamic Type before the longest title would
+ * be cut. All five share it, so no tab looks smaller than the next.
+ */
+export function tabLabelMaxScale(barWidth: number): number {
+  const tabWidth = (barWidth - TAB_BAR_HORIZONTAL_PADDING * 2) / VISIBLE_TAB_COUNT;
+  return Math.min(TAB_LABEL_MAX_SCALE, Math.max(1, tabWidth / LONGEST_TAB_TITLE_WIDTH));
+}
+
 /**
  * Vertical insets of the tab row. Onboarding subtracts them from the measured
  * row so the tabs spotlight hugs the icons and labels.

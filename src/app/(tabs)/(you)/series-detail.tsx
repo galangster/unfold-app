@@ -112,7 +112,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
         {chrome !== 'tabRoot' && <View style={styles.header}>
           <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
-          <Text style={{ marginLeft: 'auto', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
+          <Text style={{ marginLeft: 'auto', paddingLeft: Spacing[3], flexShrink: 1, textAlign: 'right', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
         </View>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Spacing[6], paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>

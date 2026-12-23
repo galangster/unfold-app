@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Tabs, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { StyleSheet, Platform, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -27,7 +27,7 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { TAB_BAR_HORIZONTAL_PADDING, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
+import { TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Radius } from '@/constants/radius';
@@ -38,12 +38,6 @@ type TabBarProps = {
   descriptors: Record<string, { options: Record<string, any> }>;
   navigation: { emit: (event: any) => any; navigate: (...args: any[]) => void };
 };
-
-// Dynamic Type cap for tab labels. Without a cap the iOS XXL/AX traits clip
-// "Companion" → "Compani" / "Today" → "Toda" mid-word; with the cap +
-// numberOfLines the label truncates at a glyph boundary instead of splitting
-// a word, and the row never blows out its fixed height (brief §3 #14b).
-const TAB_LABEL_MAX_SCALE = 1.2;
 
 // Opacity of the solid plane painted UNDER the blur so the gold "Complete Day"
 // pill's accent glow cannot bleed through the translucent tab bar (brief §3
@@ -141,6 +135,12 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabClusterStyle = adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE);
+  const { width: windowWidth } = useWindowDimensions();
+  // Dynamic Type grows the labels only as far as "Companion" still fits whole.
+  // Holding a tab shows its name large.
+  const labelMaxScale = tabLabelMaxScale(
+    Math.min(windowWidth - insets.left - insets.right, ADAPTIVE_CLUSTER_MEASURE),
+  );
   const reducedMotion = useReducedMotion();
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
@@ -409,6 +409,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               accessibilityState={{ selected: isFocused }}
               accessibilityLabel={`${options.tabBarAccessibilityLabel ?? label} tab`}
               accessibilityHint={`Switches to the ${label} tab`}
+              accessibilityShowsLargeContentViewer
+              accessibilityLargeContentTitle={label}
               style={{
                 flex: 1,
                 alignItems: 'center',
@@ -420,10 +422,9 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               {renderIcon()}
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
+                maxFontSizeMultiplier={labelMaxScale}
                 style={{
                   alignSelf: 'stretch',
-                  paddingHorizontal: Spacing[1],
                   fontFamily: FontFamily.uiMedium,
                   fontSize: FontSize.xs,
                   color: currentColor,
