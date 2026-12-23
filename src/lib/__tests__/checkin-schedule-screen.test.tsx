@@ -50,8 +50,12 @@ function render() {
     act(() => {
       tree.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0].props.onPress();
     });
+  const flip = (label: string) =>
+    act(() => {
+      tree.root.findAllByType(Switch).find((n) => n.props.accessibilityLabel === label)!.props.onValueChange();
+    });
   const has = (label: string) => tree.root.findAll((n) => n.props.accessibilityLabel === label).length > 0;
-  return { tree, press, has };
+  return { tree, press, flip, has };
 }
 
 describe('check-in schedule', () => {
@@ -64,29 +68,29 @@ describe('check-in schedule', () => {
   it('names the time, each day and what each control does', () => {
     const { tree, has } = render();
     expect(has('Check-in time, 12:30 PM')).toBe(true);
-    act(() => tree.root.findByType(Switch).props.onValueChange(true));
-    expect(tree.root.findByType(Switch).props.value).toBe(true);
+    act(() => tree.root.findAllByType(Switch)[0].props.onValueChange(true));
+    expect(tree.root.findAllByType(Switch)[0].props.value).toBe(true);
     expect(has('Monday, 12:30 PM')).toBe(true);
-    expect(has('Skip Monday')).toBe(true);
+    expect(has('Monday')).toBe(true);
   });
 
   it('saves each change as it is made, with nothing to confirm', () => {
-    const { tree, press, has } = render();
+    const { tree, press, flip, has } = render();
     expect(has('Save')).toBe(false);
-    act(() => tree.root.findByType(Switch).props.onValueChange(true));
-    press('Skip Monday');
+    act(() => tree.root.findAllByType(Switch)[0].props.onValueChange(true));
+    flip('Monday');
     expect(days()).toEqual(expect.objectContaining({ Mon: null, Tue: '12:30' }));
-    press('Monday, skipped. Turn on');
+    flip('Monday');
     expect(days().Mon).toBe('12:30');
     press('Go back');
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('brings the days back when Customize by day goes off and on again', () => {
-    const { tree, press } = render();
-    const toggle = (on: boolean) => act(() => tree.root.findByType(Switch).props.onValueChange(on));
+    const { tree, press, flip } = render();
+    const toggle = (on: boolean) => act(() => tree.root.findAllByType(Switch)[0].props.onValueChange(on));
     toggle(true);
-    press('Skip Monday');
+    flip('Monday');
     toggle(false);
     expect(days()).toBeNull();
     press('Check-in time, 12:30 PM');
@@ -97,9 +101,9 @@ describe('check-in schedule', () => {
 
   // The wheel reports every value it passes, so the days have to follow each one, not only the first.
   it('keeps days on the default time while the wheel turns, and leaves skipped days alone', () => {
-    const { tree, press } = render();
-    act(() => tree.root.findByType(Switch).props.onValueChange(true));
-    press('Skip Monday');
+    const { tree, press, flip } = render();
+    act(() => tree.root.findAllByType(Switch)[0].props.onValueChange(true));
+    flip('Monday');
     press('Check-in time, 12:30 PM');
     for (const minute of [31, 32]) {
       const picker = tree.root.findByType(DateTimePicker);
