@@ -1,4 +1,6 @@
+import { Platform } from 'react-native';
 import { Spacing } from '@/constants/spacing';
+import { resolveAdaptivePanes, type AdaptiveLayout } from '@/lib/adaptive-layout';
 
 /**
  * Tabs the custom bar actually draws. (you) is href:null and is not listed.
@@ -45,6 +47,40 @@ const LONGEST_TAB_TITLE_WIDTH = 67;
 export function tabLabelMaxScale(barWidth: number): number {
   const tabWidth = (barWidth - TAB_BAR_HORIZONTAL_PADDING * 2) / VISIBLE_TAB_COUNT;
   return Math.min(TAB_LABEL_MAX_SCALE, Math.max(1, tabWidth / LONGEST_TAB_TITLE_WIDTH));
+}
+
+/** Three tabs sit on the first page of an open folding display, two on the second. */
+const FIRST_PAGE_TABS = Math.ceil(VISIBLE_TAB_COUNT / 2);
+
+/**
+ * Where each tab sits on an open folding display, from the safe-area edge.
+ * Five even tabs put the middle one, Bible, on the fold. Here each page
+ * centers its own tabs. Null where nothing folds: a phone, and an iPad, whose
+ * bar stays in one even row.
+ */
+export function foldedTabRow(layout: AdaptiveLayout): { tabWidth: number; starts: number[] } | null {
+  if (Platform.OS === 'ios' && Platform.isPad) return null;
+  const panes = resolveAdaptivePanes(layout);
+  if (panes?.axis !== 'row') return null;
+  const tabWidth = Math.min(panes.first, panes.second) / FIRST_PAGE_TABS;
+  const secondPageTabs = VISIBLE_TAB_COUNT - FIRST_PAGE_TABS;
+  const firstStart = panes.lead + (panes.first - tabWidth * FIRST_PAGE_TABS) / 2;
+  const secondStart = panes.lead + panes.first + panes.gutter + (panes.second - tabWidth * secondPageTabs) / 2;
+  return {
+    tabWidth,
+    starts: VISIBLE_TAB_GROUPS.map((_, index) =>
+      index < FIRST_PAGE_TABS
+        ? firstStart + tabWidth * index
+        : secondStart + tabWidth * (index - FIRST_PAGE_TABS)),
+  };
+}
+
+/** One tab's place in the row: an even share, or its own spot beside the fold. */
+export function foldedTabStyle(row: ReturnType<typeof foldedTabRow>, name: string): { flex: number } | { width: number; marginLeft: number } {
+  const index = VISIBLE_TAB_GROUPS.findIndex((group) => group === name);
+  if (!row || index < 0) return { flex: 1 };
+  const previousEnd = index === 0 ? 0 : row.starts[index - 1] + row.tabWidth;
+  return { width: row.tabWidth, marginLeft: row.starts[index] - previousEnd };
 }
 
 /**

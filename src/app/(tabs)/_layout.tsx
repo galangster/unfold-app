@@ -27,7 +27,7 @@ import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
+import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Radius } from '@/constants/radius';
@@ -141,6 +141,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const labelMaxScale = tabLabelMaxScale(
     Math.min(windowWidth - insets.left - insets.right, ADAPTIVE_CLUSTER_MEASURE),
   );
+  const foldedRow = foldedTabRow(useAdaptiveLayout());
   const reducedMotion = useReducedMotion();
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
@@ -384,6 +385,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           paddingTop: TAB_BAR_ROW_PADDING_TOP,
           paddingBottom: tabBarRowPaddingBottom(insets.bottom),
           paddingHorizontal: TAB_BAR_HORIZONTAL_PADDING,
+          // Full width, with each tab placed on its own page.
+          ...(foldedRow ? { maxWidth: undefined, paddingHorizontal: 0 } : null),
           // Dark matches colors.background exactly; light matches colors.backgroundPure.
           backgroundColor: Platform.OS === 'ios'
             ? 'transparent'
@@ -412,7 +415,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               accessibilityShowsLargeContentViewer
               accessibilityLargeContentTitle={label}
               style={{
-                flex: 1,
+                ...foldedTabStyle(foldedRow, route.name),
                 alignItems: 'center',
                 justifyContent: 'center',
                 minHeight: 44,
