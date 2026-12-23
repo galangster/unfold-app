@@ -101,9 +101,9 @@ const DashboardWidget = (
         t30: 'rgba(28,23,16,0.45)',
         t25: 'rgba(28,23,16,0.40)',
         t15: 'rgba(28,23,16,0.18)',
-        accent: '#7F662D',
-        accentSoft: 'rgba(127,102,45,0.75)',
-        accentFill: 'rgba(127,102,45,0.10)',
+        accent: '#78602B',
+        accentSoft: 'rgba(120, 96, 43,0.75)',
+        accentFill: 'rgba(120, 96, 43,0.10)',
       }
     : {
         bg: '#0A0A0A',

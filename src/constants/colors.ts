@@ -46,7 +46,7 @@ export interface ColorTheme {
   accent: string;
   /**
    * Ink on accent fills. Same value as `background` so filled accent
-   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 5.12:1
+   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 5.60:1
    * on the theme accent.
    */
   contrastText?: string;
@@ -125,9 +125,9 @@ export const LightColors: ColorTheme = {
   glassBackground: 'rgba(255, 255, 255, 0.9)',
   glassBorder: 'rgba(28, 23, 16, 0.08)',
 
-  // Accent - deep warm gold for light mode. 5.12:1 on cream and 4.5:1 on a
-  // 10% wash of itself, which is how selected chips and callouts use it.
-  accent: '#7F662D',
+  // Accent - deep warm gold for light mode. 5.60:1 on cream and 4.5:1 on a
+  // 15% wash of itself, which is how selected chips and callouts use it.
+  accent: '#78602B',
   contrastText: '#FAF7F2',
 
   // Status
@@ -137,8 +137,8 @@ export const LightColors: ColorTheme = {
 };
 
 /**
- * Accent choices (premium feature). Every value holds 4.5:1 as text on the page
- * and as a button fill; accent-contrast.test.ts checks each one.
+ * Accent choices (premium feature). Every value holds 4.5:1 as text on the page,
+ * on a 15% wash of itself, and as a button fill; accent-contrast.test.ts checks each one.
  */
 export type AccentThemeId = 'gold' | 'ocean' | 'rose' | 'forest' | 'lavender' | 'ember' | 'slate';
 
@@ -151,11 +151,11 @@ export interface AccentTheme {
 
 export const ACCENT_THEMES: AccentTheme[] = [
   { id: 'gold', name: 'Gold', dark: DarkColors.accent, light: LightColors.accent },
-  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#396C9C' },
-  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#9C5363' },
-  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3F744C' },
-  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#6A5C9E' },
-  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#945C38' },
+  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#366794' },
+  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#934E5D' },
+  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3C6E48' },
+  { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#675A9A' },
+  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#8B5635' },
   { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
 ];
 

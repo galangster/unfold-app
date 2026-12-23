@@ -26,7 +26,7 @@ colors:
     background: "#FAF7F2"
     backgroundElevated: "#FFFFFF"
     text: "#1C1710"
-    accent: "#7F662D"
+    accent: "#78602B"
     contrastText: "#FAF7F2"
 typography:
   display: "PP Editorial New Light"
@@ -86,8 +86,8 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `glassBorder` | text at alpha 0.18 | text at alpha 0.08 | Glass menu border |
 | `fillSubtle` | text at alpha 0.055 | text at alpha 0.045 | Segmented controls, list rows, setting groups |
 | `fillSelected` | text at alpha 0.16 | text at alpha 0.10 | Selected option inside a `fillSubtle` group |
-| `accent` | `#C8A55C` | `#7F662D` | Warm gold, for minimal use. The light value has 5.12 to 1 on cream |
-| `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 5.12 to 1 light |
+| `accent` | `#C8A55C` | `#78602B` | Warm gold, for minimal use. The light value has 5.6 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
+| `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 5.6 to 1 light |
 | `success` | `rgba(74, 222, 128, 0.9)` | `rgba(34, 197, 94, 0.9)` | Status |
 | `error` | `rgba(248, 113, 113, 0.9)` | `rgba(204, 25, 38, 0.9)` | Status. The light value has 4.70 to 1 on cream |
 
@@ -101,12 +101,12 @@ Each value holds 4.5 to 1 as text on the page, as text on a 10% wash of itself, 
 
 | Theme | Dark | Light |
 | --- | --- | --- |
-| Gold | `#C8A55C` | `#7F662D` |
-| Ocean | `#5B9BD5` | `#396C9C` |
-| Rose | `#D4828F` | `#9C5363` |
-| Forest | `#6DAF7B` | `#3F744C` |
-| Lavender | `#9B8EC4` | `#6A5C9E` |
-| Ember | `#D4895C` | `#945C38` |
+| Gold | `#C8A55C` | `#78602B` |
+| Ocean | `#5B9BD5` | `#366794` |
+| Rose | `#D4828F` | `#934E5D` |
+| Forest | `#6DAF7B` | `#3C6E48` |
+| Lavender | `#9B8EC4` | `#675A9A` |
+| Ember | `#D4895C` | `#8B5635` |
 | Slate | `#7796C5` | `#395D93` |
 
 ## Typography
