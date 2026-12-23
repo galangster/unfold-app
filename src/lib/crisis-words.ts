@@ -102,10 +102,25 @@ const OTHER_FORMS = new RegExp([
   String.raw`\bhurting (?:my|him|her|them)sel(?:f|ves)\b${NOT_AN_ACCIDENT}`,
   String.raw`\bi (?:\w+ )?cut myself\b${NOT_AN_ACCIDENT}`,
   String.raw`\bhurt myself (?:again|on purpose)\b`,
+  // Only where the thought ends or goes on as one: not "can't go on this trip".
+  String.raw`(?<!\b(?:he|she|it|they|you|this|that|things|show|meeting) )\b(?:can['’]?t|cannot|can not) (?:just )?go on(?= (?:like this|living|any ?more|any longer|much longer|without|pretending|and|but|with (?:life|my life|this life|living))\b| ?(?:[.,;!?…)\n]|$))`,
+  String.raw`\b(?:i (?:\w+ )?(?:long(?:ed)?|yearn(?:ed)?)|(?:am|['’]m|been|keep) (?:longing|yearning)) to die\b${NOT_A_WISH}${NOT_TO_SELF}`,
+  String.raw`(?<!\b(?:not|never|won['’]?t|don['’]?t|didn['’]?t|wouldn['’]?t|doesn['’]?t|refused to) (?:ever )?)\blet me (?:just )?die\b(?! laughing\b)${NOT_TO_SELF}`,
 ].join("|"), "i");
 
-// Someone the reader loves: "she wants to kill herself". "Took her life"
-// needs "own" or "tried": an illness takes a life too. "Killing himself at
+// A death by suicide that has happened. "Took his life" counts when a person
+// did it: an illness takes a life too, and "his life back" is an idiom.
+const NOT_AN_ILLNESS = String.raw`(?!(?:\w+ ){0,2}(?:cancer|tumou?r|illness|disease|sickness|stroke|heart|accident|crash|war|virus|covid|addiction|drugs?|overdose|job|work) took\b)`;
+const LOST_TO_SUICIDE = new RegExp([
+  String.raw`\b(?:he|she|they|who|(?:my|our|his|her|their) ${NOT_AN_ILLNESS}(?:\w+ ){0,2}\w+) took (?:his|her|their) (?:own )?li(?:fe|ves)\b(?! (?:back|in (?:a|an|his|her|their|new)|into|to|seriously|for granted|savings)\b)`,
+  String.raw`\b(?:died|dead|lost|gone|passed(?: away)?|death|loss)\b[^.!?\n]{0,40} (?:by|to|from) suicide\b`,
+  String.raw`\b(?:my|our|his|her|their) (?:\w+ ){0,2}\w+['’]s suicide\b(?! (?:note|attempts?|thoughts?|plans?|threats?|watch|risk)\b)`,
+  String.raw`\b(?:killed|hanged|hung|shot) (?:him|her|them)sel(?:f|ves)\b(?! (?:in the foot|at work|working|trying|to |over ))`,
+  String.raw`\b(?:ended|took) (?:his|her|their) own li(?:fe|ves)\b`,
+  String.raw`\bended (?:his|her|their) li(?:fe|ves)\b`,
+].join("|"), "i");
+
+// Someone the reader loves: "she wants to kill herself". "Killing himself at
 // work" is a figure of speech.
 const ANOTHER_PERSON = new RegExp([
   String.raw`\b(?:kill|harm)(?:ed|ing|s)? (?:him|her|them)sel(?:f|ves)\b(?! (?:at work|working|trying|to |over ))`,
@@ -195,7 +210,8 @@ export function crisisMentions(text: string): CrisisMentions {
     selfHarm: spaced.some((lower) => {
       // Only the self-harm words have near misses, such as "die to self".
       const checked = NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), lower);
-      return names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked) || ANOTHER_PERSON.test(checked);
+      return names(checked, SELF_HARM_WORDS) || OTHER_FORMS.test(checked)
+        || ANOTHER_PERSON.test(checked) || LOST_TO_SUICIDE.test(checked);
     }),
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)),
   };
