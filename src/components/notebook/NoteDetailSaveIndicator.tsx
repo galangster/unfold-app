@@ -1,10 +1,10 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { CheckIcon } from '@/components/icons';
 
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { getNoteDetailSaveIndicatorLayout, type NoteDetailSaveState } from '@/lib/note-detail-save-indicator';
@@ -39,8 +39,8 @@ export function NoteDetailSaveIndicator({
     >
       {layout.showLabel && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={styles.indicator}
         >
           <CheckIcon size={IconSize.sm} color={iconColor} weight={IconWeight.small} />
@@ -49,8 +49,8 @@ export function NoteDetailSaveIndicator({
       )}
       {showSavingLabel && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={styles.indicator}
         >
           <Text testID="note-detail-save-indicator-saving-label" style={[styles.text, { color: textColor }]}>

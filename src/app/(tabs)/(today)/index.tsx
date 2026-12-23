@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
@@ -60,7 +61,7 @@ import { todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Delay } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
 import {
@@ -2107,7 +2108,7 @@ export default function HomeScreen() {
                 already says the streak is at zero. The tour points here, so it stays for the tour. */}
             {(currentDevotional || streakCurrent > 0 || hasReadToday || tourActive) && (
               <Animated.View
-                entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+                entering={entering(Arrive.soft(Delay.sm))}
                 style={styles.streakWrapper}
               >
                 <StreakBox

@@ -1,14 +1,14 @@
+import { Arrive } from '@/lib/arrive';
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BookBookmarkIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import type { ColorTheme } from '@/constants/colors';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 
 const GENERIC_DOWNLOAD_ERROR = "The download didn't finish. Please try again.";
@@ -79,7 +79,7 @@ export function DownloadBibleSheet({
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
-      <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)} style={styles.content}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={styles.content}>
         <EmptyState
           icon={failed ? WarningCircleIcon : BookBookmarkIcon}
           title={failed ? 'Your Bible isn’t ready yet' : 'Set up your Bible'}

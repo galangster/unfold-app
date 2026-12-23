@@ -21,7 +21,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
-import { Duration, Ease, Delay, SpringConfig } from '@/constants/animations';
+import { Delay, SpringConfig, Move } from '@/constants/animations';
 import { PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { plainReply } from '@/components/companion/RichMessageText';
@@ -163,7 +163,7 @@ function ActionButton({
   useEffect(() => {
     cancelAnimation(opacity);
     opacity.value = motionActive && !reducedMotion
-      ? withDelay(delay, withTiming(1, { duration: Duration.fast, easing: Ease.out }))
+      ? withDelay(delay, withTiming(1, Move.leave))
       : 1;
     return () => cancelAnimation(opacity);
   }, [delay, motionActive, opacity, reducedMotion]);

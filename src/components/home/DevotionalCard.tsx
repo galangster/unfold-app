@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
@@ -14,7 +15,6 @@ import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } fro
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -28,7 +28,7 @@ import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Duration, PRESS_SCALE, Ease, Delay, beat } from '@/constants/animations';
+import { Duration, PRESS_SCALE, Ease, Delay, beat, Move } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -129,7 +129,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
     opacity.value = withDelay(animDelay, withTiming(1, { duration: Duration.slow, easing: REVEAL_EASE }));
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
+      withTiming(1, Move.settle),
     );
     return () => {
       cancelAnimation(opacity);
@@ -268,14 +268,14 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
         </View>
 
         <AnimatedText
-          entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime).easing(Ease.out))}
+          entering={entering(Arrive.soft(titleEndTime))}
           style={[styles.emptySubtitle, { color: colors.accent }, textCap]}
         >
           Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
         </AnimatedText>
       </HeroGround>
 
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + beat(2)).easing(Ease.out))}>
+      <Animated.View entering={entering(Arrive.soft(titleEndTime + beat(2)))}>
         <Button
           size="hero"
           label="Start a new series"
@@ -326,7 +326,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+      entering={entering(Arrive.soft(Delay.sm))}
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
@@ -397,7 +397,7 @@ function FirstSeriesFailedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+      entering={entering(Arrive.soft(Delay.sm))}
       testID="home-first-series-failed"
       style={styles.heroStateBlock}
     >
@@ -471,7 +471,7 @@ function PendingInitialResumeState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+      entering={entering(Arrive.soft(Delay.sm))}
       testID="home-pending-initial-resume"
       style={styles.heroStateBlock}
     >
@@ -528,7 +528,7 @@ function RevealReadyState({
   const displaySeriesTitle = heroCaption(framing, state.seriesTitle);
 
   return (
-    <Animated.View entering={announceReady ? entering(FadeIn.duration(Duration.normal).easing(Ease.out)) : undefined}>
+    <Animated.View entering={announceReady ? entering(Arrive.soft()) : undefined}>
       <View style={[styles.revealOpenHero, isCompactHero && styles.revealOpenHeroCompact, isVeryCompactHero && styles.revealOpenHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
         <View style={[styles.openHeroContent]}>
           <HeroGround active={ambienceVisible}>
@@ -706,7 +706,7 @@ function PremiumPausedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+      entering={entering(Arrive.soft(Delay.sm))}
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
@@ -879,7 +879,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
   useEffect(() => {
     if (announceReady && !reducedMotion) {
       readyOpacity.value = 0;
-      readyOpacity.value = withTiming(1, { duration: Duration.normal, easing: Ease.out });
+      readyOpacity.value = withTiming(1, Move.arrive);
       return;
     }
     readyOpacity.value = 1;
@@ -1109,10 +1109,10 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               activeOpacity={PressOpacity.default}
               onPress={onPress}
               onPressIn={() => {
-                scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
+                scale.value = withTiming(PRESS_SCALE, Move.answer);
               }}
               onPressOut={() => {
-                scale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
+                scale.value = withTiming(1, Move.leave);
               }}
               testID="home-devotional-cta"
               accessibilityRole="button"
@@ -1258,7 +1258,7 @@ export function DevotionalCard({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.delay(Delay.sm).duration(Duration.normal).easing(Ease.out))}
+      entering={entering(Arrive.soft(Delay.sm))}
       style={[inStack ? styles.rootInStack : styles.root, parallaxStyle,
         reservesReadySpace && !relaxHeroMinHeight && { minHeight: heroMinHeight }]}
     >

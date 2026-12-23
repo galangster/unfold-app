@@ -1,10 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useMemo } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -312,7 +312,7 @@ export function RemindersSection() {
       {/* Time options (outside the card for cleaner expand) */}
       {showTimeSelector && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           accessibilityRole="radiogroup"
           style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
         >

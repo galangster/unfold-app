@@ -11,7 +11,7 @@ import Animated, {
   Easing,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { Duration, Ease, Narrative } from '@/constants/animations';
+import { Ease, Narrative, Move } from '@/constants/animations';
 import { Colors, DarkColors } from '@/constants/colors';
 import { Spacing } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
@@ -88,7 +88,7 @@ function ProgressFill({
       return;
     }
     if (!isActive) {
-      width.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+      width.value = withTiming(0, Move.arrive);
       return;
     }
     if (duration === 0) {

@@ -14,11 +14,10 @@
  * Visibility controlled by AudioPlayerOverlay (hides on companion, keyboard).
  */
 
+import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback } from 'react';
 import { Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Animated, {
-  FadeInDown,
-  FadeOutDown,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
@@ -40,7 +39,7 @@ import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
-import { Duration, Ease, Loop } from '@/constants/animations';
+import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -96,7 +95,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
       );
     } else {
       // Snap to solid when paused
-      dotOpacity.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
+      dotOpacity.value = withTiming(1, Move.leave);
     }
   }, [isPlaying, dotOpacity]);
 
@@ -131,7 +130,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
       if (shouldSwipeAway(e.translationX, e.velocityX)) {
         runOnJS(handleDismiss)();
       } else {
-        translateX.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
+        translateX.value = withTiming(0, Move.leave);
       }
     });
 
@@ -188,8 +187,8 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
-      exiting={reducedMotion ? undefined : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.rise()}
+      exiting={reducedMotion ? undefined : Leave.drop()}
       style={[styles.wrapper, lane, bottomStyle]}
     >
       <GestureDetector gesture={panGesture}>

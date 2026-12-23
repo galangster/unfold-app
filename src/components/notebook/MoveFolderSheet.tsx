@@ -34,12 +34,7 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  runOnJS,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   FolderSimpleIcon,
@@ -57,7 +52,7 @@ import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
-import { Ease, Duration } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -504,7 +499,7 @@ function DraggableFolderRow({
         .activateAfterLongPress(200)
         .onStart(() => {
           cumulativeSwap.current = 0;
-          rowScale.value = withTiming(1.02, { duration: Duration.instant, easing: Ease.out });
+          rowScale.value = withTiming(1.02, Move.answer);
           runOnJS(onDragStart)();
           runOnJS(Touch.press)();
         })
@@ -519,8 +514,8 @@ function DraggableFolderRow({
           }
         })
         .onEnd(() => {
-          dragOffsetY.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
-          rowScale.value = withTiming(1, { duration: Duration.fast, easing: Ease.out });
+          dragOffsetY.value = withTiming(0, Move.leave);
+          rowScale.value = withTiming(1, Move.leave);
           runOnJS(onDragEnd)();
         }),
     [folder.id, onSwap, onDragStart, onDragEnd, dragOffsetY, rowScale],

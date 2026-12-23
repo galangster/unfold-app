@@ -1,17 +1,16 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Modal, View, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
-  FadeOut,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import { Delay, Move } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -281,7 +280,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       finish();
       return;
     }
-    overlayOpacity.value = withTiming(0, { duration: Duration.fast, easing: Ease.out }, (done) => {
+    overlayOpacity.value = withTiming(0, Move.leave, (done) => {
       if (done) runOnJS(finish)();
     });
   }, [finish, onFinish, overlayOpacity, reducedMotion]);
@@ -400,7 +399,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
   const overlay = (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
       style={styles.overlay}
       pointerEvents="box-none"
     >
@@ -486,8 +485,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       <Animated.View
         testID="home-tooltip-card"
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
-        exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.soft(currentStep === 0 ? Delay.sm : 0)}
+        exiting={reducedMotion ? undefined : Leave.quick()}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
           if (h > 0 && Math.abs(h - tooltipHeight) > 2) setTooltipHeight(h);

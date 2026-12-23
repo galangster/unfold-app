@@ -5,12 +5,12 @@
  *
  * ANIMATION: Fade + slide up on entrance (200ms, ease-out).
  */
+import { Arrive } from '@/lib/arrive';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
 import { Spacing, IconWeight } from '@/constants/spacing';
@@ -29,7 +29,7 @@ import { Tint } from '@/constants/tint';
  *         duration 200ms, ease-out cubic
  * ───────────────────────────────────────────────────────── */
 
-const ENTERING = FadeInDown.duration(Duration.normal).easing(Ease.out);
+const ENTERING = Arrive.rise();
 const USER_BUBBLE_TAIL_WIDTH = Spacing['2.5'];
 const USER_BUBBLE_TAIL_HEIGHT = 20;
 const USER_BUBBLE_RADIUS = {

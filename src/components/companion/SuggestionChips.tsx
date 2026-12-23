@@ -8,11 +8,11 @@
  *   tap   shared press feedback (PressScale)
  *   unmount: all chips fade out (150ms)
  */
+import { Leave } from '@/lib/arrive';
 import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
-  FadeOut,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -83,7 +83,7 @@ function AnimatedChip({
   }));
 
   return (
-    <Animated.View style={style} exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}>
+    <Animated.View style={style} exiting={reducedMotion ? undefined : Leave.quick()}>
       <PressScale
         activeOpacity={PressOpacity.default}
         accessibilityRole="button"

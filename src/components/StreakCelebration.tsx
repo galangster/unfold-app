@@ -16,7 +16,7 @@ import { SunIcon, SparkleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
-import { Hold, Duration, Ease, Narrative, Spring, beat, Delay } from '@/constants/animations';
+import { Hold, Duration, Ease, Narrative, Spring, beat, Delay, Move } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
@@ -76,7 +76,7 @@ const SparkleParticle = React.memo(function SparkleParticle({
     particleOpacity.value = withDelay(
       delay,
       withSequence(
-        withTiming(1, { duration: Duration.normal, easing: Ease.out }),
+        withTiming(1, Move.arrive),
         withDelay(beat(3), withTiming(0, { duration: Narrative.settle, easing: Ease.out }))
       )
     );
@@ -141,7 +141,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       scale.value = milestoneScale;
       opacity.value = withDelay(
         holdDuration,
-        withTiming(0, { duration: Duration.slow, easing: Ease.out }, (finished) => {
+        withTiming(0, Move.settle, (finished) => {
           if (finished && onComplete) {
             runOnJS(onComplete)();
           }
@@ -150,13 +150,13 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       return;
     }
     // Fade in
-    opacity.value = withTiming(1, { duration: Duration.normal, easing: Ease.out });
+    opacity.value = withTiming(1, Move.arrive);
     // Critically-damped scale — no bounce
     scale.value = withSpring(milestoneScale, Spring.gentle);
     // After hold, fade out and call onComplete
     opacity.value = withDelay(
       holdDuration,
-      withTiming(0, { duration: Duration.slow, easing: Ease.out }, (finished) => {
+      withTiming(0, Move.settle, (finished) => {
         if (finished && onComplete) {
           runOnJS(onComplete)();
         }

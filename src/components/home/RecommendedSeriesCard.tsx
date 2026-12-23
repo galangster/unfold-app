@@ -4,10 +4,11 @@
  * theme, a short series descriptor, and quick-start CTA.
  */
 
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -20,7 +21,6 @@ import { GlassSurface } from '@/components/ui/GlassSurface';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
@@ -288,7 +288,7 @@ export function RecommendedSeriesCard({
 
   if (loading) {
     return (
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
+      <Animated.View entering={entering(Arrive.soft())}>
         <GlassSurface
           radius={Corner.cardLead}
           style={[
@@ -343,7 +343,7 @@ export function RecommendedSeriesCard({
   const themeName = displayThemeName(recommendation!.themeName);
 
   return (
-    <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
+    <Animated.View entering={entering(Arrive.soft())}>
       <GlassSurface
         radius={Corner.cardLead}
         style={[

@@ -29,7 +29,7 @@ describe('Today tab motion guardrails', () => {
   });
 
   it('orders Today section entrances from hero to context to streak to bento', () => {
-    expect(bentoGridSource).toContain('FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)');
+    expect(bentoGridSource).toContain('entering(Arrive.soft(Delay.sm))');
   });
 
   it('opens Today bento library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {

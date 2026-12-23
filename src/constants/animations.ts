@@ -90,6 +90,18 @@ export const Ease = {
   drift: Easing.out(Easing.quad),
 } as const;
 
+/** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
+export const Move = {
+  /** A control answering a finger. */
+  answer: { duration: Duration.instant, easing: Ease.out },
+  /** Something going away, or a small part changing. */
+  leave: { duration: Duration.fast, easing: Ease.out },
+  /** Something coming to its place. */
+  arrive: { duration: Duration.normal, easing: Ease.out },
+  /** A large part, or the last thing to come to rest. */
+  settle: { duration: Duration.slow, easing: Ease.out },
+} as const;
+
 /** `Ease.out` for text drawn by a web page. */
 export const EASE_OUT_CSS = 'cubic-bezier(0.23, 1, 0.32, 1)';
 

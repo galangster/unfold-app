@@ -16,7 +16,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
 import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Size, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -49,7 +49,7 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
       tint.value = 1;
       return;
     }
-    tint.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
+    tint.value = withTiming(1, Move.settle);
     return () => cancelAnimation(tint);
   }, [reducedMotion, tint]);
 

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { memo, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -9,8 +10,8 @@ import {
   HandsPrayingIcon,
   NoteIcon,
 } from '@/components/icons';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease, stagger } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
@@ -92,7 +93,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
   return (
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft(stagger(index))}>
       <TouchableOpacity
         onPress={handlePress}
         onLongPress={handleLongPress}

@@ -36,7 +36,7 @@ import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflec
 import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Duration, Ease, Spring, beat } from '@/constants/animations';
+import { Spring, beat, Move } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
@@ -359,7 +359,7 @@ export function DevotionalContent({
     accentLineWidth.value = 0;
     accentLineWidth.value = withDelay(
       beat(1),
-      withTiming(36, { duration: Duration.slow, easing: Ease.out })
+      withTiming(36, Move.settle)
     );
   }, [accentLineWidth, reducedMotion]);
 

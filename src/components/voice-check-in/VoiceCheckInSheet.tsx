@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -18,7 +19,7 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInDown, withSpring } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   requestRecordingPermissionsAsync,
@@ -66,7 +67,6 @@ import {
   type VoiceCheckInDraft,
 } from '@/lib/voice-check-ins';
 import { VOICE_RECORDING_OPTIONS, buildWaveform, meterToLevel } from '@/lib/voice-recording';
-import { Ease, Duration } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { SHEET_RETURN } from '@/components/ui/sheet-motion';
 import { SheetScrim } from '@/components/ui/SheetScrim';
@@ -678,7 +678,7 @@ export function VoiceCheckInSheet({
   const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss, { verticalOnly: true });
 
   const renderIdle = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceMicWell colors={colors} />
       <Text style={[voiceSheetStyles.title, { color: colors.text }]}>How’s your day going?</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>Share a little of your day. It doesn’t need to come out perfectly.</Text>
@@ -734,7 +734,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderRecording = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceRecordingPanel
         elapsedMs={activeDurationMs}
         waveform={waveform}
@@ -747,7 +747,7 @@ export function VoiceCheckInSheet({
 
   const renderReview = () => {
     return (
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
         <VoicePlayback
           isPlaying={isPlaying}
           playbackMs={playbackMs}
@@ -808,7 +808,7 @@ export function VoiceCheckInSheet({
   };
 
   const renderSaved = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <View style={[voiceSheetStyles.resultIcon, { backgroundColor: alpha(colors.success, Tint.firm), borderColor: alpha(colors.success, Tint.edge) }]}>
         <DrawnCheck
           visible
@@ -880,7 +880,7 @@ export function VoiceCheckInSheet({
   );
 
   const renderError = () => (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)} style={voiceSheetStyles.stateContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()} style={voiceSheetStyles.stateContent}>
       <VoiceErrorPanel
         title={errorKind === 'permission'
           ? 'Microphone access is off'
@@ -914,7 +914,7 @@ export function VoiceCheckInSheet({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.rise()}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
             onLayout={sheetMotion.onSheetLayout}

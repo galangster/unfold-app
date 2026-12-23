@@ -15,6 +15,7 @@
  * Existing scripture refs show as quick-tap pills for fast re-insertion.
  */
 
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
@@ -27,7 +28,7 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/Chip';
 import { Typography } from '@/constants/typography';
 
@@ -47,7 +48,7 @@ import {
   XIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Delay } from '@/constants/animations';
 import { Corner } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -351,7 +352,7 @@ export function ScriptureSearchSheet({
 
         {/* Search state feedback */}
         {searchState === 'searching' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <ActivityIndicator size="small" color={colors.accent} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
               Searching...
@@ -360,7 +361,7 @@ export function ScriptureSearchSheet({
         )}
 
         {searchState === 'not-found' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
               Verse not found. Try a reference like "John 3:16"
@@ -369,7 +370,7 @@ export function ScriptureSearchSheet({
         )}
 
         {searchState === 'error' && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
             <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight={IconWeight.base} />
             <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
               Something went wrong. Please try again.
@@ -380,8 +381,8 @@ export function ScriptureSearchSheet({
         {/* Verse preview card */}
         {searchState === 'found' && verseResult && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.page()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={[
               sheetStyles.previewCard,
               {
@@ -402,7 +403,7 @@ export function ScriptureSearchSheet({
 
         {/* Insert button */}
         {searchState === 'found' && verseResult && parsedRef && (
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
             <Button
               size="lg"
               haptic={false}

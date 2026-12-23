@@ -1,10 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretDownIcon, CaretRightIcon, LockIcon } from '@/components/icons';
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Corner } from '@/constants/radius';
@@ -132,7 +132,7 @@ export function SettingsReveal({ last = false, children }: { last?: boolean; chi
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
       style={{ borderBottomWidth: last ? 0 : Stroke.line, borderBottomColor: colors.border }}
     >
       {children}

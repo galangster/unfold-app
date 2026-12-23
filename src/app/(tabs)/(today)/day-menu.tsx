@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -8,7 +9,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   FadeInDown,
   useReducedMotion,
   useSharedValue,
@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
   withSequence,
 } from 'react-native-reanimated';
-import { Duration, Ease, stagger } from '@/constants/animations';
+import { Duration, Ease, stagger, Move } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
@@ -144,7 +144,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
       {/* Header */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
         <View style={{ flex: 1 }}>
         <Text
           style={{
@@ -300,8 +300,8 @@ function DayRow({
       // emphasis briefly instead of animating opacity.
       return;
     }
-    pulse.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.normal, easing: Ease.out }));
-    captionEmphasis.value = withSequence(withTiming(0.45, { duration: Duration.instant, easing: Ease.out }), withTiming(1, { duration: Duration.slow, easing: Ease.out }));
+    pulse.value = withSequence(withTiming(0.45, Move.answer), withTiming(1, Move.arrive));
+    captionEmphasis.value = withSequence(withTiming(0.45, Move.answer), withTiming(1, Move.settle));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- retrigger on every tap via tapToken
   }, [tapToken]);
 

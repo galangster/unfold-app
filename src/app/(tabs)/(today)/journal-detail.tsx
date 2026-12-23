@@ -1,14 +1,14 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback } from 'react';
 import { View, ScrollView, type TextProps } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   CheckCircleIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -164,7 +164,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
           showsVerticalScrollIndicator={false}
         >
           <View style={readableFrameStyle}>
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
             <View style={{ marginBottom: Spacing['8'] }}>
               <JournalText
                 style={{

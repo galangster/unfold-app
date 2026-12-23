@@ -2,8 +2,9 @@
  * ScrollToLatestButton — returns a reader who scrolled up to the newest turn.
  * It appears only once the newest message is out of view.
  */
+import { Arrive } from '@/lib/arrive';
 import { StyleSheet } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { ArrowDownIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
@@ -12,7 +13,7 @@ import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/con
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 
-const ENTERING = FadeIn.duration(Duration.fast).easing(Ease.out);
+const ENTERING = Arrive.quick();
 const EXITING = FadeOut.duration(Duration.instant).easing(Ease.out);
 
 interface Props {

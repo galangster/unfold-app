@@ -3,19 +3,20 @@
  * Restore reuses the WR-04 un-tombstone path so the note also returns
  * server-side; entries purge automatically on launch after 30 days.
  */
+import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Duration, Ease, stagger } from '@/constants/animations';
+import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -89,7 +90,7 @@ export default function RecentlyDeletedScreen() {
               return (
                 <Animated.View
                   key={note.id}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.rise(stagger(index))}
                 >
                   {marker ? (
                     <View style={styles.monthHeader} accessibilityRole="header">

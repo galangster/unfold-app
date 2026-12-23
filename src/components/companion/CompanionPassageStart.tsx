@@ -2,16 +2,16 @@
  * CompanionPassageStart — a new chat opened from a passage: the way back, the
  * words in the reading font, and questions to ask about them.
  */
+import { Arrive } from '@/lib/arrive';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from 'expo-router';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui';
 import { CaretLeftIcon, XIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -44,7 +44,7 @@ export function CompanionPassageStart({ passage, onSend }: Props) {
   return (
     <Animated.View
       testID="companion-passage-start"
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
       style={styles.fill}
     >
       <ScrollView

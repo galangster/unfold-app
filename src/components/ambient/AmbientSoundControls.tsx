@@ -41,7 +41,7 @@ import {
 import { AmbientText } from './AmbientText';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, shouldDismissSheet } from '@/components/ui/sheet-motion';
@@ -536,7 +536,7 @@ export function AmbientSoundSheet({
       onClose();
       return;
     }
-    translateY.value = withTiming(height, { duration: Duration.fast, easing: Ease.out }, (finished) => {
+    translateY.value = withTiming(height, Move.leave, (finished) => {
       if (finished) runOnJS(finishClose)(generation);
     });
   }, [finishClose, height, onClose, reducedMotion, translateY]);

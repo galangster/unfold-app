@@ -1,10 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -34,7 +34,7 @@ export function CrisisResourcesCard({ abuse }: { abuse: boolean }) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
       style={styles.wrapper}
       testID="journal-crisis-card"
     >

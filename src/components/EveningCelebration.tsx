@@ -41,7 +41,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Duration, Ease, Narrative, beat } from '@/constants/animations';
+import { Ease, Narrative, beat, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   SKY_INTRO_MS,
@@ -260,7 +260,7 @@ export function EveningCelebration({
         withTiming(1, { duration: Narrative.reveal, easing: Ease.out })
       );
     } else {
-      overlayOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
+      overlayOpacity.value = withTiming(0, Move.settle);
       textOpacity.value = 0;
       textTranslateY.value = 10;
       hintOpacity.value = 0;

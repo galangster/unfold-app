@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
@@ -52,7 +52,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
     const moves = placed.current.index !== activeIndex && placed.current.tabWidth === tabWidth && !reducedMotion;
     placed.current = { index: activeIndex, tabWidth };
     lineX.value = moves
-      ? withTiming(activeIndex * tabWidth, { duration: Duration.normal, easing: Ease.out })
+      ? withTiming(activeIndex * tabWidth, Move.arrive)
       : activeIndex * tabWidth;
   }, [activeIndex, lineX, reducedMotion, tabWidth]);
   const lineStyle = useAnimatedStyle(() => ({ width: tabWidth, transform: [{ translateX: lineX.value }] }));

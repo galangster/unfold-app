@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, ScrollView, Switch, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -5,8 +6,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { Delay } from '@/constants/animations';
 import { useRouter } from 'expo-router';
 import { format } from 'date-fns';
 import {
@@ -243,7 +244,7 @@ export default function StreakSettingsScreen() {
         {/* No streak yet, or one that ended: one invitation, and no zeros to look at. */}
         {streak === 0 ? (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.rise()}
             style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
           >
             <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, Tint.fill) : alpha(colors.accent, Tint.soft) }]}>
@@ -270,7 +271,7 @@ export default function StreakSettingsScreen() {
           <>
             {/* Streak Society Tier Card */}
             <Animated.View
-              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.rise()}
               style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
             >
               {/* The day count leads; the level sits under it. */}
@@ -323,7 +324,7 @@ export default function StreakSettingsScreen() {
             </Animated.View>
 
             {/* Tier roadmap - all 4 tiers shown as a row */}
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={ssStyles.tierRoadmapRow}>
+            <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={ssStyles.tierRoadmapRow}>
               {STREAK_TIERS.map((tier) => {
                 const isActive = tier.id === currentTier.id;
                 const isPast = tier.minDays < currentTier.minDays;

@@ -1,10 +1,11 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
@@ -55,7 +56,6 @@ import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
@@ -414,7 +414,7 @@ export default function BibleHomeScreen() {
         ) : (
           <>
         {lastPosition && (
-          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
             <TouchableOpacity
               onPress={handleContinueReading}
               style={[styles.continueCard, {
@@ -462,7 +462,7 @@ export default function BibleHomeScreen() {
           onPress={() => setSelectedBook(null)}
         >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             onAccessibilityEscape={() => setSelectedBook(null)}
             style={[styles.chapterModal, elevated('lg', isDark), {
               backgroundColor: colors.backgroundElevated,

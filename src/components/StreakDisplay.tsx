@@ -1,10 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import Animated, {
-  FadeIn,
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
@@ -91,7 +91,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         accessibilityHint="Opens streak settings"
       >
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

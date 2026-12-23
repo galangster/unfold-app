@@ -1,7 +1,8 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useSyncExternalStore } from 'react';
 import { View, Alert, Linking, Platform, Share } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   ChatDotsIcon,
   StarIcon,
@@ -13,7 +14,6 @@ import {
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
@@ -249,8 +249,8 @@ export function SupportSection() {
               pointerEvents="none"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.quick()}
+              exiting={reducedMotion ? undefined : Leave.quick()}
               style={[
                 {
                   position: 'absolute',

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { Veil } from '@/constants/tint';
 import { useState, useCallback } from 'react';
 import { View, useWindowDimensions, TextInput } from 'react-native';
@@ -7,8 +8,7 @@ import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } fro
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
 import {
   BookOpenIcon,
   BookmarkSimpleIcon,
@@ -147,7 +147,7 @@ export default function YouScreen() {
             onLayout={(event) => setProfileHeight(event.nativeEvent.layout.height)}
           >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={{
               paddingHorizontal: Page.gutter,
               paddingTop: Spacing['4'],

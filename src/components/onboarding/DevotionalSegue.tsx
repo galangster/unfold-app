@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,14 +12,12 @@ import Animated, {
   withTiming,
   withRepeat,
   Easing,
-  FadeIn,
-  FadeOut,
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
-import { Loop, beat, Duration, Ease } from '@/constants/animations';
+import { Loop, beat, Duration, Ease, Move } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -213,7 +212,7 @@ function OrbitalLoader({
   const containerOpacity = useSharedValue(1);
   useEffect(() => {
     if (isSettled) {
-      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
+      containerOpacity.value = withTiming(0, Move.settle);
     }
   }, [isSettled, containerOpacity]);
 
@@ -356,8 +355,8 @@ function CyclingStatusLines({
       {visible && (
         <AnimatedText
           key={`status-${currentIndex}`}
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={{
             fontFamily: FontFamily.body,
             fontSize: FontSize.subhead,
@@ -386,7 +385,7 @@ function WaitLines({ colors }: { colors: ColorTheme }) {
     return () => clearTimeout(timer);
   }, []);
 
-  const entering = reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out);
+  const entering = reducedMotion ? undefined : Arrive.soft();
   const lineStyle = {
     fontFamily: FontFamily.body,
     fontSize: FontSize.subhead,
@@ -811,7 +810,7 @@ export function DevotionalSegue({
 
       {/* Phase 1: Theatrical reveal — heading above orbital */}
       {generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
             style={{
               fontFamily: FontFamily.display,
@@ -856,7 +855,7 @@ export function DevotionalSegue({
 
       {/* Phase 2: Ready reveal — larger heading, upper-middle */}
       {showReadyReveal && !generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(1))}>
           <Text
             style={{
               fontFamily: FontFamily.display,
@@ -889,7 +888,7 @@ export function DevotionalSegue({
       {/* Recovery Button — only if preparation failed or timed out */}
       {generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft(beat(1))}
           style={{ gap: Spacing['2'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           {generationIssue.canRetry ? (
@@ -916,7 +915,7 @@ export function DevotionalSegue({
       {/* CTA Button — only in Phase 2 */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3)).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft(beat(3))}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           <Button size="lg" haptic="medium" label="Open your devotional" onPress={onContinue} />

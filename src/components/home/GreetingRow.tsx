@@ -1,10 +1,11 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
-import { Duration, Ease, Delay } from '@/constants/animations';
+import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
@@ -55,7 +56,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
       }}
     >
       {/* Greeting text — stagger 0ms */}
-      <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))} style={{ flex: 1, minWidth: 0 }}>
+      <Animated.View entering={entering(Arrive.soft())} style={{ flex: 1, minWidth: 0 }}>
         <Text
           style={{
             fontFamily: FontFamily.body,
@@ -85,7 +86,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
 
       {/* Avatar — stagger 80ms per spec Zone 1 */}
       <Animated.View
-        entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
+        entering={entering(Arrive.soft(Delay.sm))}
         style={{ marginTop: Spacing['1'], marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center' }}
       >
         {headerActions}

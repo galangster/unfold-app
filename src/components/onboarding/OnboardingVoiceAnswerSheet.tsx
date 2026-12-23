@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,7 +18,7 @@ import {
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   requestRecordingPermissionsAsync,
@@ -822,8 +823,8 @@ export function OnboardingVoiceAnswerSheet({
       {modalContentVisible ? <GestureHandlerRootView collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
         <Animated.View
           pointerEvents="none"
-          entering={FadeIn.duration(Duration.fast).easing(Ease.out)}
-          exiting={FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={Arrive.quick()}
+          exiting={Leave.quick()}
           style={voiceSheetStyles.backdrop}
         >
           <SheetScrim motion={sheetMotion} />
@@ -839,11 +840,11 @@ export function OnboardingVoiceAnswerSheet({
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
           <Animated.View
             entering={reducedMotion
-              ? FadeIn.duration(Duration.fast).easing(Ease.out)
+              ? Arrive.quick()
               : FadeInDown.duration(Duration.normal).easing(Ease.sheet)}
             exiting={reducedMotion
-              ? FadeOut.duration(Duration.fast).easing(Ease.out)
-              : FadeOutDown.duration(Duration.fast).easing(Ease.out)}
+              ? Leave.quick()
+              : Leave.drop()}
             accessibilityViewIsModal
             onAccessibilityEscape={() => void closeSheet()}
             onLayout={sheetMotion.onSheetLayout}

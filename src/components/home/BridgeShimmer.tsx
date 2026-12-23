@@ -1,8 +1,8 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
@@ -13,7 +13,7 @@ import Animated, {
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, Loop } from '@/constants/animations';
+import { Ease, Loop } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { TodayCompanionBubble } from '@/components/home/TodayCompanionBubble';
 import { useUnfoldStore } from '@/lib/store';
@@ -53,7 +53,7 @@ export function BridgeShimmer({ colors, active = true }: Props) {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.slow).easing(Ease.out))}
+      entering={entering(Arrive.page())}
       accessibilityRole="progressbar"
       accessibilityLabel={`${companionLabel} is gathering a thread for today`}
       accessibilityValue={{ text: 'Preparing' }}

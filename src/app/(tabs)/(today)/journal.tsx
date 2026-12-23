@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { logger } from '@/lib/logger';
@@ -16,8 +17,6 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter, useLocalSearchParams, useNavigation, useSegments } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
-  FadeInDown,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -40,7 +39,7 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Delay, Duration, Ease, Spring, stagger } from '@/constants/animations';
+import { Delay, Spring, stagger, Move } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -132,11 +131,11 @@ function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }
       return;
     }
     if (isAnswered) {
-      fillProgress.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
+      fillProgress.value = withTiming(1, Move.settle);
       checkScale.value = withDelay(Delay.sm, withSpring(1, Spring.press));
     } else {
-      fillProgress.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
-      checkScale.value = withTiming(0, { duration: Duration.fast, easing: Ease.out });
+      fillProgress.value = withTiming(0, Move.arrive);
+      checkScale.value = withTiming(0, Move.leave);
     }
   }, [isAnswered, reducedMotion, fillProgress, checkScale]);
 
@@ -978,7 +977,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
               testID="journal-save-status"
               numberOfLines={1}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
               style={[jStyles.saveStatus, { color: colors.textMuted }]}
             >
               {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Saves as you write'}
@@ -1024,14 +1023,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             {/* ===== FREE WRITE MODE ===== */}
             {activeMode === 'freewrite' && (
               <>
-                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+                <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
                   <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text, marginBottom: sourceLink ? 0 : Spacing['6'] }]}>
                     What's stirring?
                   </Text>
                   {sourceLink}
                 </Animated.View>
 
-                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+                <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
                   <TextInput
                     ref={inputRef}
                     value={content}
@@ -1050,7 +1049,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   <View style={jStyles.writingActions}>
                     <VoiceInputBar named value={content} onChangeText={handleTextChange} />
                     {showDeeperButton && (
-                      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
+                      <Animated.View entering={reducedMotion ? undefined : Arrive.page()}>
                         <Button
                           variant="soft"
                           label="Go deeper"
@@ -1068,7 +1067,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
                 {/* Error state */}
                 {deeperError && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.errorWrapper}>
+                  <Animated.View entering={reducedMotion ? undefined : Arrive.page()} style={jStyles.errorWrapper}>
                     <Button
                       variant="ghost"
                       haptic={false}
@@ -1080,7 +1079,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
                 {/* Deeper prompts */}
                 {allQuestions.length > 0 && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)} style={jStyles.deeperPromptsSection}>
+                  <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={jStyles.deeperPromptsSection}>
                     <View style={jStyles.deeperHeaderRow}>
                       <Text style={[jStyles.deeperProgress, { color: answeredCount === allQuestions.length ? colors.accent : colors.textMuted }]}>
                         {answeredCount} of {allQuestions.length} complete
@@ -1095,7 +1094,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       return (
                         <Animated.View
                           key={`q-${index}`}
-                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(index, Delay.sm)).easing(Ease.out)}
+                          entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.sm))}
                           style={jStyles.questionItem}
                         >
                           <TouchableOpacity
@@ -1122,7 +1121,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
                           {isExpanded && (
                             <Animated.View
-                              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+                              entering={reducedMotion ? undefined : Arrive.rise()}
                               style={jStyles.questionInputWrapper}
                             >
                               <View style={[jStyles.questionInputCard, { backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}>
@@ -1160,7 +1159,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               accessibilityHint="Tap to edit your response"
                             >
                               <Animated.View
-                                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                                entering={reducedMotion ? undefined : Arrive.soft()}
                                 style={jStyles.questionPreview}
                               >
                                 <Text style={[jStyles.questionPreviewText, { color: colors.textMuted }]} numberOfLines={2}>
@@ -1179,7 +1178,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
             {/* ===== SOAP MODE ===== */}
             {activeMode === 'soap' && (
-              <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+              <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
                 {/* SOAP Sections */}
                 {SOAP_SECTIONS.map((section, idx) => {
                   const isExpanded = expandedSoapSection === section.key;
@@ -1188,7 +1187,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   return (
                     <Animated.View
                       key={section.key}
-                      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(idx, Delay.sm)).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : Arrive.rise(stagger(idx, Delay.sm))}
                       style={{ marginBottom: isExpanded ? Spacing[5] : Spacing[3] }}
                     >
                       <TouchableOpacity
@@ -1232,7 +1231,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       {/* Expanded input */}
                       {isExpanded && (
                         <Animated.View
-                          entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+                          entering={reducedMotion ? undefined : Arrive.rise()}
                           style={jStyles.soapExpandedWrapper}
                         >
                           <View style={[jStyles.soapInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
@@ -1276,14 +1275,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
             {/* ===== PRAYER REQUESTS SECTION ===== */}
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
               style={{ marginTop: activeMode === 'soap' ? Spacing[8] : allQuestions.length > 0 ? 0 : Spacing[10] }}
             >
               {/* Existing prayer requests */}
               {prayerRequests.map((prayer) => (
                 <Animated.View
                   key={prayer.id}
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.page()}
                   style={jStyles.prayerItemWrapper}
                 >
                   <TouchableOpacity
@@ -1327,7 +1326,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
               {/* Add prayer input */}
               {showPrayerInput ? (
-                <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={jStyles.prayerInputMargin}>
+                <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={jStyles.prayerInputMargin}>
                   <View style={[jStyles.prayerInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
                     <TextInput
                       ref={prayerInputRef}

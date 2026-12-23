@@ -1,11 +1,10 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
-  FadeInDown,
   useSharedValue,
   useAnimatedStyle,
   useAnimatedScrollHandler,
@@ -22,7 +21,7 @@ import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
+import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
@@ -129,7 +128,7 @@ function MovementCard({
   const reducedMotion = useReducedMotion();
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(1) + stagger(index, Delay.sm)).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.rise(beat(1) + stagger(index, Delay.sm))}
       style={{
         marginBottom: Spacing['8'],
       }}
@@ -383,7 +382,7 @@ export default function EveningWindDownScreen() {
   // Goodnight closes the prayer page, or sits at the foot of the lower pane
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3) + stagger(examen?.movements.length ?? 5, Delay.sm)).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(3) + stagger(examen?.movements.length ?? 5, Delay.sm))} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
       <Button size="lg" fullWidth haptic={false} label="Goodnight" onPress={handleShowCelebration} />
     </Animated.View>
   ) : null;
@@ -420,7 +419,7 @@ export default function EveningWindDownScreen() {
           >
           {/* Hero — Moon + title */}
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={[
               clusterFrameStyle,
               {
@@ -471,7 +470,7 @@ export default function EveningWindDownScreen() {
             {/* === EVENING PRAYER SECTION === */}
             {askToReadFirst ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <Text
@@ -531,7 +530,7 @@ export default function EveningWindDownScreen() {
               </Animated.View>
             ) : loading || entryDecision === 'wait' ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <ActivityIndicator size="small" color={colors.accent} />
@@ -548,7 +547,7 @@ export default function EveningWindDownScreen() {
               </Animated.View>
             ) : error ? (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <Text
@@ -574,7 +573,7 @@ export default function EveningWindDownScreen() {
               <>
                 {/* Thin divider */}
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}
                   style={{
                     width: 24,
                     height: 1,
@@ -599,7 +598,7 @@ export default function EveningWindDownScreen() {
                 {/* Closing ornament: the night's line from the bag, or none. */}
                 {examen.closingLine ? (
                   <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2) + stagger(examen.movements.length, Delay.sm)).easing(Ease.out)}
+                    entering={reducedMotion ? undefined : Arrive.soft(beat(2) + stagger(examen.movements.length, Delay.sm))}
                     style={{
                       alignItems: 'center',
                       paddingTop: Spacing['2'],
@@ -642,7 +641,7 @@ export default function EveningWindDownScreen() {
 
             {/* === EVENING SCRIPTURE SECTION === */}
             {entryAllowed && !askToReadFirst && currentDay?.eveningScriptureRef && (
-              <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(examen ? beat(4) : beat(1)).easing(Ease.out)}>
+              <Animated.View entering={reducedMotion ? undefined : Arrive.rise(examen ? beat(4) : beat(1))}>
                 {/* Section divider */}
                 <View
                   style={{

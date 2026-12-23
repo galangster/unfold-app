@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
@@ -20,7 +21,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  FadeIn,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
@@ -41,7 +41,7 @@ import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
 import {
@@ -172,7 +172,7 @@ function MoodStep({
   const reducedMotion = useReducedMotion();
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={styles.stepContent}>
       <CheckInText
         accessibilityRole="header"
         style={[
@@ -309,7 +309,7 @@ function QuestionStep({
   }, [draft, onAnswer]);
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={styles.stepContent}>
       <CheckInText
         accessibilityRole="header"
         style={[
@@ -337,7 +337,7 @@ function QuestionStep({
       </View>
 
       {isTyping ? (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.typeOwnContainer}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={styles.typeOwnContainer}>
           <Input
             ref={inputRef}
             value={draft}
@@ -424,7 +424,7 @@ function NoteStep({
   }, [onSkip]);
 
   return (
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={styles.stepContent}>
       <CheckInText
         accessibilityRole="header"
         style={[
@@ -488,8 +488,8 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
   const scale = useSharedValue(0.6);
 
   useEffect(() => {
-    opacity.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
-    scale.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.out }));
+    opacity.value = withDelay(delay, withTiming(1, Move.settle));
+    scale.value = withDelay(delay, withTiming(1, Move.settle));
   }, [delay, opacity, scale]);
 
   const style = useAnimatedStyle(() => ({
@@ -668,7 +668,7 @@ function NotSavedPanel({
   return (
     <>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.stepContainer, { paddingBottom: Spacing['4'] }]}>
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={styles.stepContent}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={styles.stepContent}>
           <CheckInText
             accessibilityRole="header"
             style={[

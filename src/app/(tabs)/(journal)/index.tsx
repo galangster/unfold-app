@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -17,7 +18,6 @@ import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   runOnJS,
   useSharedValue,
   useAnimatedStyle,
@@ -43,7 +43,7 @@ import { Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
-import { PRESS_SCALE, Hold, Delay, Duration, Ease } from '@/constants/animations';
+import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
@@ -148,7 +148,7 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
     >
       <EmptyState
         icon={NotepadIcon}
@@ -295,8 +295,8 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         translateY.value = 0;
         opacity.value = visible ? 1 : 0;
       } else {
-        translateY.value = withTiming(visible ? 0 : 12, { duration: Duration.normal, easing: Ease.out });
-        opacity.value = withTiming(visible ? 1 : 0, { duration: Duration.normal, easing: Ease.out });
+        translateY.value = withTiming(visible ? 0 : 12, Move.arrive);
+        opacity.value = withTiming(visible ? 1 : 0, Move.arrive);
       }
       prevVisible.current = visible;
     }
@@ -308,11 +308,11 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
   }));
 
   const handlePressIn = useCallback(() => {
-    scale.value = withTiming(PRESS_SCALE, { duration: Duration.instant, easing: Ease.out });
+    scale.value = withTiming(PRESS_SCALE, Move.answer);
   }, [scale]);
 
   const handlePressOut = useCallback(() => {
-    scale.value = withTiming(1.0, { duration: Duration.fast, easing: Ease.out });
+    scale.value = withTiming(1.0, Move.leave);
   }, [scale]);
 
   const handlePress = useCallback(() => {
@@ -322,7 +322,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
       pointerEvents={visible ? 'auto' : 'none'}
       style={[
         fabStyles.container,
@@ -1326,7 +1326,7 @@ export default function JournalHubScreen() {
             <View style={journalFrameStyle}>
           {/* Header. Search closes from beside its own field, not from up here. */}
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={mainStyles.headerRow}
           >
             <Text
@@ -1361,7 +1361,7 @@ export default function JournalHubScreen() {
           {/* Search Bar */}
           {showSearch && (
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
               style={mainStyles.searchContainer}
             >
               <Input
@@ -1400,7 +1400,7 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'reflections' && (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={reflectionsSwipeStyle}
               >
               {/* WR-07: reflections search results (non-virtualized — notebook
@@ -1468,7 +1468,7 @@ export default function JournalHubScreen() {
               {/* Today's prompts step aside while search is open, so the entries to search lead. */}
               {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && currentDevotional && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
                   style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, Tint.whisper), borderColor: alpha(colors.accent, Tint.wash) }]}
                 >
                   <TouchableOpacity
@@ -1533,7 +1533,7 @@ export default function JournalHubScreen() {
               {/* Quiet Archive — individual written reflections in date order. */}
               {!isSearchingReflections && filteredEntries.length > 0 && (
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.page(Delay.sm)}
                   style={archiveStyles.archiveSection}
                 >
                   {filteredEntries.map((entry, index) => {
@@ -1607,7 +1607,7 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'notebook' && (
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={notebookSwipeStyle}
               >
                 {/* Folder filter chips */}
@@ -1694,7 +1694,7 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {activeSegment === 'saved' && (
             <Animated.View
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
               style={savedSwipeStyle}
             >
               <SavedSegment searchQuery={searchQuery} onRemove={savedUndo.remove} />

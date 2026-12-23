@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -5,10 +6,9 @@ import {
   View,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
-import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -267,7 +267,7 @@ export function ScriptureExplainSheet({
 
         {status === 'success' && response && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={styles.explanationWrap}
           >
             <View style={styles.explanationBody}>

@@ -43,7 +43,7 @@ import { format } from 'date-fns';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page } from '@/constants/spacing';
-import { Duration, Loop, Narrative, Ease, Delay, beat } from '@/constants/animations';
+import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -1058,7 +1058,7 @@ function Recap() {
       translateX.value = e.translationX;
     })
     .onEnd((e) => {
-      translateX.value = withTiming(0, { duration: Duration.slow, easing: Ease.out });
+      translateX.value = withTiming(0, Move.settle);
       if (e.translationX < -50 && e.velocityX < 0) {
         runOnJS(goNext)();
       } else if (e.translationX > 50 && e.velocityX > 0) {

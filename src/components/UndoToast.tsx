@@ -1,8 +1,8 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAutoHide } from '@/hooks/useAutoHide';
-import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
@@ -37,8 +37,8 @@ export function UndoToast({
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : SlideInDown.duration(Duration.slow).easing(Ease.out)}
-      exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.notice()}
+      exiting={reducedMotion ? undefined : Leave.notice()}
       style={[
         styles.container,
         inline ? styles.inline : styles.floating,

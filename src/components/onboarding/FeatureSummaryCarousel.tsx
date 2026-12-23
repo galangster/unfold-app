@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useCallback, useLayoutEffect, useRef, useState, memo } from 'react';
 import { useIsFocused } from 'expo-router';
 import { View, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
@@ -5,13 +6,13 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut, runOnJS } from 'react-native-reanimated';
+import Animated, { runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Spacing, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import {
@@ -142,8 +143,8 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
         <View style={{ flex: 1 }}>
           <Animated.View
             key={currentPage}
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={StyleSheet.absoluteFill}
           >
             <ScrollView
@@ -195,7 +196,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                   {/* Companion personality choices — staggered entrance top to bottom */}
                   {isCompanionPage && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.delay(beat(3)).duration(Duration.slow).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : Arrive.page(beat(3))}
                       accessibilityRole="radiogroup"
                       accessibilityLabel="Companion personality"
                       style={styles.personalityGroup}
@@ -219,7 +220,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                   {/* Companion name — optional, enters after the personality choices */}
                   {isCompanionPage && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.delay(beat(4)).duration(Duration.slow).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : Arrive.page(beat(4))}
                       style={styles.nameGroup}
                     >
                       <Text key={`companion-name-label-${fontScale}`} style={[styles.nameLabel, { color: colors.textMuted }]}>Companion name (optional)</Text>

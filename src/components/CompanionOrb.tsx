@@ -11,7 +11,7 @@ import { CompanionAvatar, type CompanionIdleStyle } from '@/components/companion
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
 import { PressOpacity } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Touch } from '@/lib/haptics';
 
@@ -71,8 +71,8 @@ export function CompanionOrb({
     Touch.tap();
     if (animated && active && !reducedMotion) {
       tapScale.value = withSequence(
-        withTiming(0.96, { duration: Duration.instant, easing: Ease.out }),
-        withTiming(1, { duration: Duration.fast, easing: Ease.out }),
+        withTiming(0.96, Move.answer),
+        withTiming(1, Move.leave),
       );
     }
     onPress?.();

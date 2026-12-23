@@ -4,6 +4,7 @@
  * in reach of a thumb, where a reply's suggestions appear later.
  * The greeting and cards fade in together, one short step apart.
  */
+import { Leave } from '@/lib/arrive';
 import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -13,7 +14,6 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
 import {
@@ -118,7 +118,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
 
   return (
     <Animated.View
-      exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+      exiting={reducedMotion ? undefined : Leave.quick()}
       style={{ flex: 1 }}
     >
       <ScrollView

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useRef } from 'react';
 import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
@@ -6,11 +7,11 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
-import { Delay, Duration, Ease, stagger } from '@/constants/animations';
+import { Delay, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
@@ -180,7 +181,7 @@ export default function CheckInScheduleScreen() {
         contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingVertical: Spacing['5'] }]}
       >
         {/* Default time */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
             accessibilityRole="header"
             style={{
@@ -231,7 +232,7 @@ export default function CheckInScheduleScreen() {
           </TouchableOpacity>
 
           {activePicker === 'default' && (
-            <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
+            <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
               <DateTimePicker
                 value={timeStringToDate(defaultTime)}
                 mode="time"
@@ -247,7 +248,7 @@ export default function CheckInScheduleScreen() {
         </Animated.View>
 
         {/* Customize by day toggle */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)}>
           <View
             style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
@@ -296,7 +297,7 @@ export default function CheckInScheduleScreen() {
         {/* Per-day schedule */}
         {byDay && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.rise()}
             style={[getSettingsCardStyle(colors), { paddingHorizontal: Spacing['5'] }]}
           >
             {DAYS.map((day, i) => {
@@ -306,7 +307,7 @@ export default function CheckInScheduleScreen() {
               return (
                 <Animated.View
                   key={day}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(i)).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.rise(stagger(i))}
                 >
                   <View
                     style={{
@@ -385,7 +386,7 @@ export default function CheckInScheduleScreen() {
                   </View>
 
                   {activePicker === day && !isSkipped && (
-                    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
+                    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
                       <DateTimePicker
                         value={timeStringToDate(dayTime)}
                         mode="time"
@@ -404,7 +405,7 @@ export default function CheckInScheduleScreen() {
         )}
 
         {/* Explanation text */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)} style={{ marginTop: Spacing['6'] }}>
           <Text
             style={{
               fontFamily: FontFamily.ui,

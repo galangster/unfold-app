@@ -14,12 +14,13 @@
  * a sheet that could not load a package leaves the one-time chance intact.
  */
 
+import { Arrive } from '@/lib/arrive';
 import { useRef, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Modal, Linking, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
@@ -40,7 +41,6 @@ import { useUIState } from '@/lib/ui-state';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -270,7 +270,7 @@ export function ExclusiveOfferSheet({
       onRequestClose={handleDismiss}
     >
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.soft()}
         onAccessibilityEscape={handleDismiss}
         style={[
           styles.root,

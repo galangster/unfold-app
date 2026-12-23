@@ -1,16 +1,16 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { SavedEmpty, SavedEntryRow, SavedFilters, SavedMoreHint, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
 import { UndoToast } from '@/components/UndoToast';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { PressScale } from '@/components/ui/PressScale';
-import { Duration, Ease } from '@/constants/animations';
 import { IconSize, PressOpacity, Spacing, IconWeight, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
@@ -100,7 +100,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
 
         {showSearch && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.quick()}
             style={styles.search}
           >
             <Input

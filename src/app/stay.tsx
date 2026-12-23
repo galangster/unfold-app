@@ -1,13 +1,13 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
-import { Duration, Ease } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -177,7 +177,7 @@ export default function StayScreen() {
       <View style={adaptiveFrameStyle(ADAPTIVE_READABLE_MEASURE)}>
         {kind}
         {panes ? null : label}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.page()}>
           {readerText(focus, true)}
         </Animated.View>
       </View>

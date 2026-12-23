@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
@@ -18,8 +19,6 @@ import Animated, {
   withRepeat,
   withDelay,
   withSequence,
-  FadeIn,
-  FadeOut,
   interpolate,
   runOnJS,
 } from 'react-native-reanimated';
@@ -30,7 +29,7 @@ import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Duration, Ease, Loop, Narrative, beat, Delay } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
 import { AlwaysDarkTheme } from '@/lib/theme';
@@ -204,7 +203,7 @@ function WeekCircleDay({ accent, delay, resetKey }: { accent: string; delay: num
     checkScale.value = 0;
     fill.value = withDelay(delay, withTiming(1, { duration: Duration.slow, easing: Ease.drift }));
     checkScale.value = withDelay(delay + beat(1), withSequence(
-      withTiming(1, { duration: Duration.normal, easing: Ease.out }),
+      withTiming(1, Move.arrive),
     ));
   }, [resetKey]);
 
@@ -941,8 +940,8 @@ function HowItWorksPages() {
           <View style={{ flex: 1 }}>
             <Animated.View
               key={currentPage}
-              entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-              exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft()}
+              exiting={reducedMotion ? undefined : Leave.quick()}
               style={StyleSheet.absoluteFill}
             >
               <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingVertical: Spacing['6'] }]}>

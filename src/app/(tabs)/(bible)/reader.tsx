@@ -7,7 +7,7 @@ import { adaptiveFrameStyle, chapterSwipeMetrics } from '@/lib/adaptive-layout';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat,runOnJS, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withTiming, withDelay, withSpring, withSequence, withRepeat, runOnJS, useReducedMotion } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
@@ -18,7 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
+import { Duration, Ease, Loop, Narrative, Spring, beat, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -283,7 +283,7 @@ const VerseItem = React.memo(function VerseItem({
       .maxDistance(VERSE_TAP_MAX_DISTANCE)
       .onBegin(() => {
         'worklet';
-        pressOpacity.value = withTiming(0.8, { duration: Duration.instant, easing: Ease.out });
+        pressOpacity.value = withTiming(0.8, Move.answer);
       })
       .onEnd(() => {
         'worklet';
@@ -291,7 +291,7 @@ const VerseItem = React.memo(function VerseItem({
       })
       .onFinalize(() => {
         'worklet';
-        pressOpacity.value = withTiming(1, { duration: Duration.instant, easing: Ease.out });
+        pressOpacity.value = withTiming(1, Move.answer);
       }),
     [onPress, pressOpacity, verseNum],
   );

@@ -1,10 +1,11 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
-import { Duration, Ease, beat } from '@/constants/animations';
+import { beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { getGreeting, getReassurance } from '@/lib/onboarding-welcome-back-copy';
 import { Button } from '@/components/ui/Button';
@@ -57,7 +58,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       <View style={{ flex: 1 }} />
 
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(1)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(beat(1))}
         accessibilityRole="header"
         style={{
           fontFamily: FontFamily.display,
@@ -71,7 +72,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       </AnimatedText>
 
       <AnimatedText
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(3)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(beat(3))}
         style={{
           fontFamily: FontFamily.body,
           fontSize: FontSize.base,
@@ -86,7 +87,7 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       <View style={{ flex: 1 }} />
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(beat(4)).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(beat(4))}
         style={{ paddingTop: Spacing['6'], paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
       >
         <Button size="lg" label="Pick up where I left off" onPress={onContinue} />

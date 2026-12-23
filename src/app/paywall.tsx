@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
 import { ADAPTIVE_READABLE_MEASURE } from '@/lib/adaptive-layout';
@@ -8,7 +9,7 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { XIcon, PaletteIcon, BookOpenTextIcon, InfinityIcon, PencilLineIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BooksIcon, ChatCircleDotsIcon } from '@/components/icons';
@@ -851,7 +852,7 @@ export default function PaywallScreen() {
       >
         <View style={{ paddingLeft: columnGutter + insets.left, paddingRight: columnGutter + insets.right, paddingTop: Spacing['6'] }}>
           {/* Unfold icon row (close button is now sticky at the sheet corner) */}
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['6'] }}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['6'] }}>
             <ExpoImage
               source={require('@/app/icon-paywall-light.png')}
               style={{ width: 28, height: 28, opacity: 0.8 }}
@@ -862,7 +863,7 @@ export default function PaywallScreen() {
           </Animated.View>
 
           {/* Hero — title + subtitle */}
-          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1.3}
@@ -949,7 +950,7 @@ export default function PaywallScreen() {
           </View>
 
           {/* ─── Free vs Premium comparison ─── */}
-          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: Spacing['7'] }}>
             {/* Column headers */}
             <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
               <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
@@ -1013,7 +1014,7 @@ export default function PaywallScreen() {
 
           {/* ─── Trial timeline (when eligible) ─── */}
           {isTrialEligible && (
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.md).easing(Ease.out)} style={{ marginTop: Spacing['7'] }}>
+            <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.md)} style={{ marginTop: Spacing['7'] }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
                 {/* Today */}
                 <View style={{ alignItems: 'center', flex: 1 }}>

@@ -1,21 +1,17 @@
 /** @jsxImportSource react */
+import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
 import { AppState, View, TextInput, Keyboard, TouchableOpacity } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  LayoutAnimationConfig,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { FontFamily, FontSize as FontSizeTokens, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Duration, Ease, beat, Delay, stagger } from '@/constants/animations';
+import { beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
   flushUnfoldStorePersistAsync,
@@ -752,7 +748,7 @@ export function InlineReflectionJournal({
       })}
 
       <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(beat(1) + stagger(questions.length, Delay.sm))}
+        entering={reducedMotion ? undefined : Arrive.soft(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
         <TouchableOpacity
@@ -849,7 +845,7 @@ function ReflectionQuestionCard({
   const [isFocused, setIsFocused] = useState(false);
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out).delay(stagger(index, Delay.md))}
+      entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.md))}
       style={{ marginBottom: isExpanded ? Spacing['6'] : Spacing['4'] }}
     >
       {/* Question — tappable */}
@@ -893,7 +889,7 @@ function ReflectionQuestionCard({
       {/* Expanded: TextInput area. A held prior field stays mounted until Next is ready. */}
       {(isExpanded || isHeld) && (
         <Animated.View
-          entering={reducedMotion || isHeld ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion || isHeld ? undefined : Arrive.rise()}
           style={isExpanded ? {
             marginTop: Spacing['3'],
             paddingHorizontal: 0,
@@ -1068,7 +1064,7 @@ function ReflectionQuestionCard({
           accessibilityHint="Tap to edit your response"
         >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={{
               marginLeft: Spacing[12],
               marginTop: Spacing['1.5'],

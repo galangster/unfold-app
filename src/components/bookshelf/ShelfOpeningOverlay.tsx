@@ -20,7 +20,7 @@ import {
   useShelfOpening,
   type ShelfOpening,
 } from "@/lib/shelf-opening";
-import { Delay, Duration, Ease, Narrative } from '@/constants/animations';
+import { Delay, Ease, Narrative, Move } from '@/constants/animations';
 import { SeriesBookCover } from "./SeriesBookCover";
 
 function Opening({ session }: { session: ShelfOpening }) {
@@ -78,7 +78,7 @@ function Opening({ session }: { session: ShelfOpening }) {
     if (session.ready)
       visibility.value = withDelay(
         Delay.md,
-        withTiming(0, { duration: Duration.fast, easing: Ease.out }, (done) => {
+        withTiming(0, Move.leave, (done) => {
           if (done) runOnJS(finish)();
         }),
       );

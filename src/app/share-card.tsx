@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -11,7 +12,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import { cacheDirectory, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
@@ -347,7 +348,7 @@ export default function ShareCardScreen() {
       >
         {card.width > 0 && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.page()}
             accessible
             accessibilityRole="image"
             accessibilityLabel={[`Image to share, ${activeTheme.name} background`, displayText, reference, translation].filter(Boolean).join('. ')}
@@ -430,7 +431,7 @@ export default function ShareCardScreen() {
       </View>
 
       {/* Theme carousel */}
-      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)} style={s.carouselWrapper}>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.page(Delay.sm)} style={s.carouselWrapper}>
         <FlatList
           data={CARD_THEMES}
           horizontal

@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 /** @jsxImportSource react */
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
@@ -25,10 +26,6 @@ import Animated, {
   withRepeat,
   withSequence,
   runOnJS,
-  FadeIn,
-  FadeOut,
-  SlideInDown,
-  SlideOutDown,
   useReducedMotion,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -42,7 +39,7 @@ import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
-import { Hold, Delay, Duration, Ease, Loop, PRESS_SCALE } from '@/constants/animations';
+import { Hold, Delay, Ease, Loop, PRESS_SCALE, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
@@ -1251,10 +1248,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       // Quick fade out → change day → fade in. Start fade-in only after the
       // fade-out callback runs; assigning a second animation immediately can
       // cancel the callback before setViewingDay fires.
-      contentOpacity.value = withTiming(0, { duration: Duration.instant, easing: Ease.out }, (finished) => {
+      contentOpacity.value = withTiming(0, Move.answer, (finished) => {
         if (!finished) return;
         runOnJS(setViewingDay)(day);
-        contentOpacity.value = withTiming(1, { duration: Duration.normal, easing: Ease.out });
+        contentOpacity.value = withTiming(1, Move.arrive);
       });
     }
   }, [availableDays, contentOpacity, cancelContinuation]);
@@ -1469,11 +1466,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             runOnJS(showBlockedForwardToast)();
           }
         }
-        translateX.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+        translateX.value = withTiming(0, Move.arrive);
       })
       .onFinalize((_event, success) => {
         if (!success) {
-          translateX.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+          translateX.value = withTiming(0, Move.arrive);
         }
       }),
     [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, showBlockedForwardToast]
@@ -3065,7 +3062,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
               {/* Complete action + labeled Share */}
               <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
+                entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}
                 style={{ marginTop: Spacing['4'] }}
               >
                 <View
@@ -3239,7 +3236,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   {/* Tomorrow Preview — shown after completing today's reading */}
                   {isCompleted && !showCelebration && tomorrowDayData && tomorrowTeaser && (
                     <Animated.View
-                      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
+                      entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
                     >
                       <TomorrowPreview
                         title={tomorrowDayData.title}
@@ -3388,8 +3385,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       {/* Premium Toast Notification */}
       {audioToast?.visible && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={[
             styles.toastContainer, elevated('md', isDark),
             { backgroundColor: Fixed.toolbarDarkRaised }
@@ -3402,8 +3399,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       {/* Blocked forward swipe (locked day) toast */}
       {lockedDayToast && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
+          exiting={reducedMotion ? undefined : Leave.quick()}
           style={[
             styles.toastContainer, elevated('md', isDark),
             { backgroundColor: Fixed.toolbarDarkRaised }
@@ -3477,8 +3474,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           accessibilityLabel="Bookmark saved. Tap to view in your library."
         >
           <Animated.View
-            entering={reducedMotion ? undefined : SlideInDown.duration(Duration.slow).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.notice()}
+            exiting={reducedMotion ? undefined : Leave.notice()}
             style={[
               styles.bookmarkToastContainer, elevated('lg', isDark),
               { backgroundColor: Fixed.toolbarDark },

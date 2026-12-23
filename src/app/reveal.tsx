@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
@@ -13,7 +14,6 @@ import Animated, {
   withTiming,
   withDelay,
   withSpring,
-  FadeIn,
   runOnJS,
   cancelAnimation,
 } from 'react-native-reanimated';
@@ -45,7 +45,7 @@ import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
-import { Duration, Ease, Loop, Narrative, Spring, beat, Delay } from '@/constants/animations';
+import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
@@ -194,7 +194,7 @@ export default function RevealScreen() {
     // Eyebrow fades in at 200ms
     eyebrowOpacity.value = withDelay(
       beat(1),
-      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
+      withTiming(1, Move.settle),
     );
   }, [reducedMotion, dayCounterOpacity, eyebrowOpacity, promptOpacity]);
 
@@ -204,12 +204,12 @@ export default function RevealScreen() {
     // Day counter fades in ~100ms after title completes
     dayCounterOpacity.value = withDelay(
       Delay.md,
-      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
+      withTiming(1, Move.settle),
     );
     // Swipe prompt fades in ~300ms after title completes
     promptOpacity.value = withDelay(
       beat(2),
-      withTiming(1, { duration: Duration.slow, easing: Ease.out }),
+      withTiming(1, Move.settle),
     );
   }, [reducedMotion, dayCounterOpacity, promptOpacity]);
 
@@ -461,7 +461,7 @@ export default function RevealScreen() {
   return (
     <GestureDetector gesture={panGesture}>
     <Animated.View
-        entering={reducedMotion ? undefined : FadeIn.duration(Narrative.reveal).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.tell()}
         style={[
           styles.container,
           {

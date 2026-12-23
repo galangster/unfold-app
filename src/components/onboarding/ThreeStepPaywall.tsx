@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   AccessibilityInfo,
@@ -15,7 +16,6 @@ import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -38,7 +38,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Duration, Ease, Spring, Narrative, Loop } from '@/constants/animations';
+import { Ease, Spring, Narrative, Loop, Move } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   POST_PURCHASE_ENTITLEMENT_WAIT_MS,
@@ -436,7 +436,7 @@ function ScreenProductInAction({
     opacity: posterOpacity.value,
   }));
   const handleFirstFrame = useCallback(() => {
-    posterOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+    posterOpacity.value = withTiming(0, Move.arrive);
   }, [posterOpacity]);
 
   // Deferred VideoView mount. VideoView is a heavy native view —
@@ -758,7 +758,7 @@ function ScreenPricing({
       if (Math.abs(e.translationX) > Math.abs(SWIPE_THRESHOLD)) {
         // Dismiss: animate card off in the direction of swipe
         const direction = e.translationX < 0 ? -1 : 1;
-        dismissX.value = withTiming(direction * screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
+        dismissX.value = withTiming(direction * screenWidth, Move.arrive, () => {
           activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
           dismissX.value = 0;
           runOnJS(advanceCard)();
@@ -772,7 +772,7 @@ function ScreenPricing({
   const handleCardTap = useCallback(() => {
     Touch.tap();
     AccessibilityInfo.announceForAccessibility(spokenReview((activeReviewIndex + 1) % REVIEWS.length));
-    dismissX.value = withTiming(-screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
+    dismissX.value = withTiming(-screenWidth, Move.arrive, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
       dismissX.value = 0;
       runOnJS(advanceCard)();
@@ -1660,7 +1660,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       <View style={[styles.flex1, styles.pageClip]}>
         <Animated.View
           key={currentPage}
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           style={styles.flex1}
         >
           {currentPage === 0 && (

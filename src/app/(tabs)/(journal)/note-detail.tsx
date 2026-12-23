@@ -1,3 +1,4 @@
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   AppState,
@@ -15,8 +16,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
 import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   DotsThreeIcon,
   TrashIcon,
@@ -1464,8 +1464,8 @@ export default function NoteDetailScreen() {
         {/* ── Scripture references (keyboard down only, non-native — native uses chip strip) ── */}
         {!isKeyboardUp && !IS_NATIVE_EDITOR && liveScriptureRefs.length > 0 && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={styles.scriptureSection}
           >
             {liveScriptureRefs.map((ref, idx) => (
@@ -1567,7 +1567,7 @@ export default function NoteDetailScreen() {
             />
             {nativeEditorMasked && (
               <Animated.View
-                exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+                exiting={reducedMotion ? undefined : Leave.quick()}
                 pointerEvents="none"
                 style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
               />
@@ -1582,7 +1582,7 @@ export default function NoteDetailScreen() {
               {/* Solid overlay hides WebView white flash */}
               {!editorReady && (
                 <Animated.View
-                  exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+                  exiting={reducedMotion ? undefined : Leave.quick()}
                   pointerEvents="none"
                   style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
                 />
@@ -1594,8 +1594,8 @@ export default function NoteDetailScreen() {
         {/* ── Tags section (keyboard down only) ── */}
         {!isKeyboardUp && liveNote && liveNote.tags.length > 0 && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
+            exiting={reducedMotion ? undefined : Leave.quick()}
             style={styles.tagsSection}
           >
             <View style={styles.tagsWrap}>
@@ -1744,7 +1744,7 @@ export default function NoteDetailScreen() {
             testID="note-more-menu-backdrop"
           />
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.quick()}
             pointerEvents="auto"
             style={[
               styles.moreMenu, elevated('lg', isDark),

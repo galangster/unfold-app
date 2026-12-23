@@ -6,12 +6,13 @@
  * dismiss control are separate actions for clearer touch and accessibility.
  */
 
+import { Arrive, Leave } from '@/lib/arrive';
 import { useCallback, useState } from 'react';
 import type { ComponentType } from 'react';
 import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
-import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   ArrowRightIcon,
   BookOpenTextIcon,
@@ -21,7 +22,7 @@ import {
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Delay } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -146,8 +147,8 @@ export function PremiumNudgeCard({
   return (
     <>
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.md).easing(Ease.out)}
-        exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.rise(Delay.md)}
+        exiting={reducedMotion ? undefined : Leave.quick()}
         style={[
           styles.container,
           isBanner && styles.bannerContainer,

@@ -8,17 +8,11 @@
  * Uses expo-speech-recognition (pre-installed) for native iOS STT.
  */
 
+import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Alert, Linking, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  FadeIn,
-  FadeOut,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -500,8 +494,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
   // ── Recording state ──────────────────────────────────────
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-      exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+      entering={reducedMotion ? undefined : Arrive.soft()}
+      exiting={reducedMotion ? undefined : Leave.quick()}
       style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, Tint.edge) }]}
     >
       {/* What was heard, first and large enough to read while speaking. Past a

@@ -1,6 +1,7 @@
+import { Arrive } from '@/lib/arrive';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
@@ -31,7 +32,7 @@ export type SideRailTab = {
 const GROUP_EDGE = Spacing['0.5'] + Stroke.hair;
 const MENU_ENTER_SCALE = 0.96;
 
-const fadeIn = FadeIn.duration(Duration.fast).easing(Ease.out);
+const fadeIn = Arrive.quick();
 const fadeOut = FadeOut.duration(Duration.instant).easing(Ease.out);
 // The menu grows out of the button that opened it, and goes back there.
 const menuIn = new Keyframe({
