@@ -57,14 +57,18 @@ export function CompanionHelpSheet({ visible, onClose }: CompanionHelpSheetProps
           <Button
             variant="secondary"
             fullWidth
-            label="Call 1-800-799-7233"
+            label="Domestic violence: 1-800-799-7233"
             accessibilityHint="Calls the National Domestic Violence Hotline"
             onPress={() => open(CRISIS_LINKS.callAbuseHotline)}
           />
+          <Button
+            variant="secondary"
+            fullWidth
+            label="Sexual assault: 1-800-656-4673"
+            accessibilityHint="Calls the National Sexual Assault Hotline"
+            onPress={() => open(CRISIS_LINKS.callAssaultHotline)}
+          />
         </View>
-        <Text style={[styles.note, { color: colors.textMuted }]}>
-          The last number is the National Domestic Violence Hotline.
-        </Text>
 
         <Text accessibilityRole="header" style={[headingStyle, styles.nextSection]}>
           About your companion
@@ -101,12 +105,6 @@ const styles = StyleSheet.create({
   actions: {
     gap: Spacing['2'],
     marginTop: Spacing['4'],
-  },
-  note: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
-    marginTop: Spacing['3'],
   },
   nextSection: {
     marginTop: Spacing['8'],

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking } from 'react-native';
 import { ABUSE_LINE, CRISIS_LINES, CRISIS_REPLY } from '@/lib/crisis-words';
+import { sharesCrisisLine } from '@/lib/companion-suggestions';
 import { CrisisLineButtons } from '../CrisisLineButtons';
 
 const renderer = require('react-test-renderer');
@@ -18,6 +19,8 @@ function buttons(text: string) {
 const labels = (text: string) => buttons(text).map((props: any) => props.label);
 
 describe('CrisisLineButtons', () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it('has a button for every line the crisis reply gives', () => {
     expect(labels(CRISIS_REPLY)).toEqual(['Call 988', 'Text 988', 'Text HOME to 741741', 'Call 1-800-799-7233']);
   });
@@ -26,6 +29,32 @@ describe('CrisisLineButtons', () => {
     expect(labels(CRISIS_LINES)).toEqual(['Call 988', 'Text 988', 'Text HOME to 741741']);
     expect(labels(ABUSE_LINE)).toEqual(['Call 1-800-799-7233']);
     expect(labels('You can reach the Lifeline on 988 tonight.')).toEqual(['Call 988', 'Text 988']);
+  });
+
+  it.each(['Call RAINN at 800-656-4673.', 'You can call 1-800-656-HOPE any time.'])(
+    'has a button for the sexual assault hotline: %s',
+    (text) => {
+      const [button, ...rest] = buttons(text);
+      expect(button.label).toBe('Call 1-800-656-4673');
+      expect(rest).toEqual([]);
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      button.onPress();
+      expect(openURL).toHaveBeenCalledWith('tel:18006564673');
+      expect(sharesCrisisLine(text)).toBe(true);
+    },
+  );
+
+  it('has a button for texting a hotline, for someone who cannot speak out loud', () => {
+    const text = 'Call 1-800-799-7233, or text START to 88788. Call 800-656-4673, or text HOPE to 64673.';
+    expect(labels(text)).toEqual([
+      'Call 1-800-799-7233', 'Text START to 88788', 'Call 1-800-656-4673', 'Text HOPE to 64673',
+    ]);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    buttons(text).forEach((props: any) => props.onPress());
+    expect(openURL.mock.calls.map(([url]) => url)).toEqual([
+      'tel:18007997233', expect.stringMatching(/^sms:88788.body=START$/),
+      'tel:18006564673', expect.stringMatching(/^sms:64673.body=HOPE$/),
+    ]);
   });
 
   it.each(['Read [Psalm 13] tonight.', 'Vladimir was baptized in 988.', 'Call a friend.', ''])(

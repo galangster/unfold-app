@@ -60,6 +60,9 @@ const REACH = String.raw`\b(?:call|text|dial|phone|chat|contact|reach)\w*`;
 
 const TEXT_LINE_NUMBER = /\b741[- ]?741\b/;
 const ABUSE_HOTLINE_NUMBER = /\b799[- .]?(?:7233|safe)\b/i;
+const ABUSE_TEXT_NUMBER = /\b88788\b/;
+const ASSAULT_HOTLINE_NUMBER = /\b656[- .]?(?:4673|hope)\b/i;
+const ASSAULT_TEXT_NUMBER = /\b64673\b/;
 
 /**
  * Crisis lines as a reply can give them, matched loosely on purpose: hiding
@@ -77,7 +80,8 @@ const ABUSE_HOTLINE_NUMBER = /\b799[- .]?(?:7233|safe)\b/i;
  * - A lifeline, hotline, helpline or crisis line by name, plural too, and
  *   inside an address (thehotline.org). The metaphor counts too.
  * - The numbers: 741741 for the Crisis Text Line; 799-7233, 799-SAFE and
- *   88788 for the domestic violence hotline; 273-8255 and 273-TALK, the old
+ *   88788 for the domestic violence hotline; 656-4673, 656-HOPE and 64673
+ *   for the sexual assault hotline; 273-8255 and 273-TALK, the old
  *   Lifeline number. Any dash or a space may sit inside them.
  */
 const CRISIS_LINES: readonly RegExp[] = [
@@ -86,8 +90,10 @@ const CRISIS_LINES: readonly RegExp[] = [
   new RegExp(String.raw`\b(?:988|911)\b[^.!?]{0,60}${REACH}`, 'i'),
   /(?:life|hot|help)lines?\b|\bcrisis (?:text )?lines?\b/i,
   TEXT_LINE_NUMBER,
-  /\b88788\b/,
+  ABUSE_TEXT_NUMBER,
   ABUSE_HOTLINE_NUMBER,
+  ASSAULT_HOTLINE_NUMBER,
+  ASSAULT_TEXT_NUMBER,
   /\b273[- .]?(?:8255|talk)\b/i,
 ];
 
@@ -126,12 +132,22 @@ export function sharesCrisisLine(text: string): boolean {
 }
 
 /** The lines a reply gives by number, so each can have a button that opens it. */
-export function crisisLinesIn(text: string): { lifeline: boolean; textLine: boolean; abuseHotline: boolean } {
+export function crisisLinesIn(text: string): {
+  lifeline: boolean;
+  textLine: boolean;
+  abuseHotline: boolean;
+  abuseText: boolean;
+  assaultHotline: boolean;
+  assaultText: boolean;
+} {
   const readable = crisisReadable(text);
   return {
     lifeline: namesNineEightEight(readable),
     textLine: TEXT_LINE_NUMBER.test(readable),
     abuseHotline: ABUSE_HOTLINE_NUMBER.test(readable),
+    abuseText: ABUSE_TEXT_NUMBER.test(readable),
+    assaultHotline: ASSAULT_HOTLINE_NUMBER.test(readable),
+    assaultText: ASSAULT_TEXT_NUMBER.test(readable),
   };
 }
 

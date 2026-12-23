@@ -15,8 +15,9 @@ function open(url: string) {
 }
 
 export function CrisisLineButtons({ text }: { text: string }) {
-  const { lifeline, textLine, abuseHotline } = crisisLinesIn(text);
-  if (!lifeline && !textLine && !abuseHotline) return null;
+  const lines = crisisLinesIn(text);
+  if (!Object.values(lines).some(Boolean)) return null;
+  const { lifeline, textLine, abuseHotline, abuseText, assaultHotline, assaultText } = lines;
 
   return (
     <View testID="companion-crisis-lines" style={styles.lines}>
@@ -54,6 +55,33 @@ export function CrisisLineButtons({ text }: { text: string }) {
           label="Call 1-800-799-7233"
           accessibilityHint="Calls the National Domestic Violence Hotline"
           onPress={() => open(CRISIS_LINKS.callAbuseHotline)}
+        />
+      )}
+      {abuseText && (
+        <Button
+          variant="secondary"
+          fullWidth
+          label="Text START to 88788"
+          accessibilityHint="Opens a message to the National Domestic Violence Hotline"
+          onPress={() => open(CRISIS_LINKS.textAbuseHotline)}
+        />
+      )}
+      {assaultHotline && (
+        <Button
+          variant="secondary"
+          fullWidth
+          label="Call 1-800-656-4673"
+          accessibilityHint="Calls the National Sexual Assault Hotline"
+          onPress={() => open(CRISIS_LINKS.callAssaultHotline)}
+        />
+      )}
+      {assaultText && (
+        <Button
+          variant="secondary"
+          fullWidth
+          label="Text HOPE to 64673"
+          accessibilityHint="Opens a message to the National Sexual Assault Hotline"
+          onPress={() => open(CRISIS_LINKS.textAssaultHotline)}
         />
       )}
     </View>
