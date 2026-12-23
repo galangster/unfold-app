@@ -4,6 +4,7 @@ export { Chip } from './Chip';
 export { EmptyState } from './EmptyState';
 export { Input } from './Input';
 export { Sheet } from './Sheet';
+export { SheetFrame } from './SheetFrame';
 export { OptionCard } from './OptionCard';
 export { OptionRow } from './OptionRow';
 export { SheetHandle, SHEET_HANDLE, sheetHandleIndicatorStyle } from './SheetHandle';

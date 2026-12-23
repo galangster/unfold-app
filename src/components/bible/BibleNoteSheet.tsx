@@ -15,22 +15,16 @@ import {
   StyleSheet,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
   ScrollView,
 } from 'react-native';
-import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, {
+import {
   useReducedMotion,
 } from 'react-native-reanimated';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
 import { Spacing, } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -38,9 +32,8 @@ import type { BibleHighlight } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
-import { SheetScrim } from '@/components/ui/SheetScrim';
+import { SheetFrame } from '@/components/ui/SheetFrame';
 import { Input } from '@/components/ui/Input';
-import { elevated } from '@/constants/shadows';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -51,9 +44,8 @@ interface BibleNoteSheetProps {
 
 
 export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNoteSheetProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const placement = useSheetPlacement();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState('');
   // Keep last non-null highlight so the slide-out animation still has content.
@@ -61,7 +53,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
 
   const visible = !!highlight;
   const sheetMotion = useSheetMotion({ visible, reducedMotion: Boolean(reducedMotion) });
-  const { slideOut, sheetMotionStyle } = sheetMotion;
+  const { slideOut } = sheetMotion;
 
   useEffect(() => {
     if (highlight) {
@@ -146,126 +138,90 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
   const refStr = formatScriptureReference(active.bookName, active.chapter, active.verseStart, active.verseEnd);
 
   return (
-    <Modal
+    <SheetFrame
       visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={handleDismiss}
+      motion={sheetMotion}
+      onDismiss={handleDismiss}
+      avoidKeyboard
+      maxHeight="85%"
+      testID="bible-note-sheet"
+      style={styles.sheet}
     >
-      <GestureHandlerRootView style={styles.gestureRoot}>
-        <SheetScrim motion={sheetMotion} />
+      <GestureDetector gesture={panGesture}>
+        <SheetHandle />
+      </GestureDetector>
 
-        <KeyboardAvoidingView
-          style={styles.avoidingView}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          {/* Transparent dismiss area above the sheet */}
-          <Pressable accessibilityLabel="Close note" accessibilityRole="button" style={styles.dismissArea} onPress={handleDismiss} />
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        <Text accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
+          {refStr} ({active.translation})
+        </Text>
+        <Text style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
+          {active.text}
+        </Text>
 
-          <Animated.View
-              onLayout={sheetMotion.onSheetLayout}
-              testID="bible-note-sheet"
-              accessibilityViewIsModal
-              onAccessibilityEscape={handleDismiss}
-              style={[
-                styles.sheet, elevated('sheet', isDark),
-                { marginLeft: placement.left, width: placement.width },
-                { backgroundColor: colors.backgroundElevated },
-                sheetMotionStyle,
-              ]}
-            >
-            <GestureDetector gesture={panGesture}>
-              <SheetHandle />
-            </GestureDetector>
+        {isEditing ? (
+          <Input
+            testID="bible-note-input"
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Write a note..."
+            multiline
+            scrollEnabled={false}
+            autoFocus
+            maxLength={1000}
+            containerStyle={styles.input}
+          />
+        ) : (
+          <Text style={[styles.noteBody, { color: colors.text }]}>
+            {active.note?.trim() || 'No note yet.'}
+          </Text>
+        )}
 
-            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-              <Text accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
-                {refStr} ({active.translation})
-              </Text>
-              <Text style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
-                {active.text}
-              </Text>
+      </ScrollView>
 
-              {isEditing ? (
-                <Input
-                  testID="bible-note-input"
-                  value={draft}
-                  onChangeText={setDraft}
-                  placeholder="Write a note..."
-                  multiline
-                  scrollEnabled={false}
-                  autoFocus
-                  maxLength={1000}
-                  containerStyle={styles.input}
-                />
-              ) : (
-                <Text style={[styles.noteBody, { color: colors.text }]}>
-                  {active.note?.trim() || 'No note yet.'}
-                </Text>
-              )}
+        <View style={styles.actionRow}>
+          <Button
+            variant="destructive"
+            destructiveStyle="outline"
+            size="lg"
+            haptic={false}
+            label="Delete"
+            icon={<TrashIcon />}
+            style={styles.saveButton}
+            onPress={handleDelete}
+            accessibilityLabel="Delete note"
+          />
 
-            </ScrollView>
-
-              <View style={styles.actionRow}>
-                <Button
-                  variant="destructive"
-                  destructiveStyle="outline"
-                  size="lg"
-                  haptic={false}
-                  label="Delete"
-                  icon={<TrashIcon />}
-                  style={styles.saveButton}
-                  onPress={handleDelete}
-                  accessibilityLabel="Delete note"
-                />
-
-                {isEditing ? (
-                  <Button
-                    size="lg"
-                    haptic={false}
-                    label="Save"
-                    onPress={handleSave}
-                    testID="bible-note-save"
-                    style={styles.saveButton}
-                  />
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    haptic={false}
-                    label="Edit"
-                    icon={<PencilSimpleIcon />}
-                    style={styles.saveButton}
-                    onPress={() => setIsEditing(true)}
-                    accessibilityLabel="Edit note"
-                    testID="bible-note-edit"
-                  />
-                )}
-              </View>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </GestureHandlerRootView>
-    </Modal>
+          {isEditing ? (
+            <Button
+              size="lg"
+              haptic={false}
+              label="Save"
+              onPress={handleSave}
+              testID="bible-note-save"
+              style={styles.saveButton}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              size="lg"
+              haptic={false}
+              label="Edit"
+              icon={<PencilSimpleIcon />}
+              style={styles.saveButton}
+              onPress={() => setIsEditing(true)}
+              accessibilityLabel="Edit note"
+              testID="bible-note-edit"
+            />
+          )}
+        </View>
+    </SheetFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  gestureRoot: {
-    flex: 1,
-  },
-  avoidingView: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  dismissArea: {
-    ...StyleSheet.absoluteFill,
-  },
   sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
     paddingBottom: Spacing[9],
-    maxHeight: '85%',
   },
   content: {
     paddingHorizontal: Spacing['6'],

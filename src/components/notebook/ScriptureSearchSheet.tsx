@@ -18,11 +18,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
-  TouchableOpacity,
   TextInput,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   ActivityIndicator,
   ScrollView,
@@ -30,7 +26,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/Chip';
 import { Typography } from '@/constants/typography';
@@ -39,8 +35,6 @@ import { Typography } from '@/constants/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
-  adaptiveFrameStyle,
-  adaptiveSafeGutterStyle,
   keyboardAdjustedSheetBodyMaxHeight,
   keyboardAdjustedSheetMaxHeight,
   keyboardAdjustedSheetPaddingBottom,
@@ -56,11 +50,10 @@ import {
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
-import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
-import { SheetScrim } from '@/components/ui/SheetScrim';
+import { SheetFrame } from '@/components/ui/SheetFrame';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { parseScriptureReferences } from '@/lib/scripture-parser';
 import { referenceToRoute } from '@/lib/bible-constants';
@@ -99,15 +92,14 @@ export function ScriptureSearchSheet({
   onInsert,
   existingRefs = [],
 }: ScriptureSearchSheetProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
-  const sheetFrameStyle = adaptiveFrameStyle(adaptiveLayout.sheetMaxWidth);
   const inputRef = useRef<TextInput>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
-  const { slideOut, sheetMotionStyle } = sheetMotion;
+  const { slideOut } = sheetMotion;
   const dismissing = useRef(false);
 
   const [query, setQuery] = useState('');
@@ -278,192 +270,152 @@ export function ScriptureSearchSheet({
   }, [verseResult, parsedRef, onInsert, onClose, slideOut]);
 
   return (
-    <Modal
+    <SheetFrame
       visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={dismissSheet}
+      motion={sheetMotion}
+      onDismiss={dismissSheet}
+      avoidKeyboard
+      topInset={insets.top}
+      onSpaceLayout={handleContainerLayout}
+      maxHeight={sheetMaxHeight}
+      style={{ paddingBottom: sheetPaddingBottom }}
     >
-      <GestureHandlerRootView style={sheetStyles.modalContainer}>
-        <SheetScrim motion={sheetMotion} />
-        <KeyboardAvoidingView
-          style={sheetStyles.modalContainer}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View
-            style={[sheetStyles.modalContainer, { marginTop: insets.top }]}
-            onLayout={handleContainerLayout}
-          >
-          {/* Transparent dismiss area */}
-          <TouchableOpacity
-            accessible={false}
-            style={sheetStyles.dismissArea}
-            activeOpacity={PressOpacity.none}
+      <View onLayout={handleChromeLayout}>
+      <GestureDetector gesture={panGesture}>
+        <SheetHandle />
+      </GestureDetector>
+
+        <View style={[sheetStyles.header, sheetStyles.headerPad]}>
+          <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
+          <Text accessibilityRole="header" style={[sheetStyles.headerTitle, { color: colors.text }]}>
+            Insert Scripture
+          </Text>
+          <PressScale
             onPress={dismissSheet}
-          />
-
-          {/* Sheet — single unified surface, slides up from bottom */}
-          <View
-            pointerEvents="box-none"
-            style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}
+            accessibilityRole="button"
+            accessibilityLabel="Close scripture search"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={sheetStyles.closeButton}
           >
-            <Animated.View
-              accessibilityViewIsModal
-              onAccessibilityEscape={dismissSheet}
-              onLayout={sheetMotion.onSheetLayout}
-              style={[
-                sheetStyles.sheet, elevated('sheet', isDark),
-                sheetMotionStyle,
-                sheetFrameStyle,
-                {
-                  backgroundColor: colors.backgroundElevated,
-                  paddingBottom: sheetPaddingBottom,
-                  maxHeight: sheetMaxHeight,
-                },
-              ]}
+            <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
+          </PressScale>
+        </View>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={{ maxHeight: bodyMaxHeight }}
+        contentContainerStyle={sheetStyles.content}
+      >
+        {/* Search input */}
+        <Input
+          ref={inputRef}
+          value={query}
+          onChangeText={handleQueryChange}
+          placeholder='e.g. John 3:16, Psalm 23:1-6'
+          autoCorrect={false}
+          autoCapitalize="words"
+          returnKeyType="search"
+          accessibilityLabel="Scripture reference input"
+          accessibilityHint="Type a Bible reference to search"
+          icon={<MagnifyingGlassIcon />}
+          wrapperStyle={sheetStyles.inputContainer}
+        />
+
+        {/* Quick-access pills for existing refs */}
+        {existingRefs.length > 0 && searchState === 'idle' && (
+          <View style={sheetStyles.pillSection}>
+            <Text style={[sheetStyles.pillLabel, { color: colors.textMuted }]}>
+              Recent references
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={sheetStyles.pillRow}
+              style={sheetStyles.pillScroll}
             >
-              <View onLayout={handleChromeLayout}>
-              <GestureDetector gesture={panGesture}>
-                <SheetHandle />
-              </GestureDetector>
-
-                <View style={[sheetStyles.header, sheetStyles.headerPad]}>
-                  <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
-                  <Text accessibilityRole="header" style={[sheetStyles.headerTitle, { color: colors.text }]}>
-                    Insert Scripture
-                  </Text>
-                  <PressScale
-                    onPress={dismissSheet}
-                    accessibilityRole="button"
-                    accessibilityLabel="Close scripture search"
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={sheetStyles.closeButton}
-                  >
-                    <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
-                  </PressScale>
-                </View>
-              </View>
-
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                style={{ maxHeight: bodyMaxHeight }}
-                contentContainerStyle={sheetStyles.content}
-              >
-                {/* Search input */}
-                <Input
-                  ref={inputRef}
-                  value={query}
-                  onChangeText={handleQueryChange}
-                  placeholder='e.g. John 3:16, Psalm 23:1-6'
-                  autoCorrect={false}
-                  autoCapitalize="words"
-                  returnKeyType="search"
-                  accessibilityLabel="Scripture reference input"
-                  accessibilityHint="Type a Bible reference to search"
-                  icon={<MagnifyingGlassIcon />}
-                  wrapperStyle={sheetStyles.inputContainer}
+              {existingRefs.map((ref, idx) => (
+                <Chip
+                  key={`${ref.reference}-${idx}`}
+                  variant="reference"
+                  size="touch"
+                  label={ref.reference}
+                  onPress={() => handlePillPress(ref)}
+                  accessibilityLabel={`Insert ${ref.reference}`}
                 />
-
-                {/* Quick-access pills for existing refs */}
-                {existingRefs.length > 0 && searchState === 'idle' && (
-                  <View style={sheetStyles.pillSection}>
-                    <Text style={[sheetStyles.pillLabel, { color: colors.textMuted }]}>
-                      Recent references
-                    </Text>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={sheetStyles.pillRow}
-                      style={sheetStyles.pillScroll}
-                    >
-                      {existingRefs.map((ref, idx) => (
-                        <Chip
-                          key={`${ref.reference}-${idx}`}
-                          variant="reference"
-                          size="touch"
-                          label={ref.reference}
-                          onPress={() => handlePillPress(ref)}
-                          accessibilityLabel={`Insert ${ref.reference}`}
-                        />
-                      ))}
-                    </ScrollView>
-                  </View>
-                )}
-
-                {/* Search state feedback */}
-                {searchState === 'searching' && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-                    <ActivityIndicator size="small" color={colors.accent} />
-                    <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-                      Searching...
-                    </Text>
-                  </Animated.View>
-                )}
-
-                {searchState === 'not-found' && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-                    <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
-                    <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-                      Verse not found. Try a reference like "John 3:16"
-                    </Text>
-                  </Animated.View>
-                )}
-
-                {searchState === 'error' && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-                    <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
-                    <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
-                      Something went wrong. Please try again.
-                    </Text>
-                  </Animated.View>
-                )}
-
-                {/* Verse preview card */}
-                {searchState === 'found' && verseResult && (
-                  <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
-                    exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-                    style={[
-                      sheetStyles.previewCard,
-                      {
-                        backgroundColor: colors.fillSubtle,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[sheetStyles.previewText, { color: colors.text }]} numberOfLines={6}>
-                      {verseResult.text}
-                    </Text>
-                    <Text style={[sheetStyles.previewRef, { color: colors.textMuted }]}>
-                      — {verseResult.reference}
-                      {verseResult.translation ? ` (${verseResult.translation.toUpperCase()})` : ''}
-                    </Text>
-                  </Animated.View>
-                )}
-
-                {/* Insert button */}
-                {searchState === 'found' && verseResult && parsedRef && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
-                    <Button
-                      size="lg"
-                      haptic={false}
-                      label="Insert"
-                      accessibilityLabel={`Insert ${verseResult.reference} into note`}
-                      icon={<ArrowRightIcon weight="bold" />}
-                      iconPosition="right"
-                      onPress={handleInsert}
-                    />
-                  </Animated.View>
-                )}
-              </ScrollView>
-            </Animated.View>
+              ))}
+            </ScrollView>
           </View>
-          </View>
-        </KeyboardAvoidingView>
-      </GestureHandlerRootView>
-    </Modal>
+        )}
+
+        {/* Search state feedback */}
+        {searchState === 'searching' && (
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
+              Searching...
+            </Text>
+          </Animated.View>
+        )}
+
+        {searchState === 'not-found' && (
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
+            <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
+              Verse not found. Try a reference like "John 3:16"
+            </Text>
+          </Animated.View>
+        )}
+
+        {searchState === 'error' && (
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
+            <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
+            <Text style={[sheetStyles.stateText, { color: colors.textMuted }]}>
+              Something went wrong. Please try again.
+            </Text>
+          </Animated.View>
+        )}
+
+        {/* Verse preview card */}
+        {searchState === 'found' && verseResult && (
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}
+            exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+            style={[
+              sheetStyles.previewCard,
+              {
+                backgroundColor: colors.fillSubtle,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[sheetStyles.previewText, { color: colors.text }]} numberOfLines={6}>
+              {verseResult.text}
+            </Text>
+            <Text style={[sheetStyles.previewRef, { color: colors.textMuted }]}>
+              — {verseResult.reference}
+              {verseResult.translation ? ` (${verseResult.translation.toUpperCase()})` : ''}
+            </Text>
+          </Animated.View>
+        )}
+
+        {/* Insert button */}
+        {searchState === 'found' && verseResult && parsedRef && (
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+            <Button
+              size="lg"
+              haptic={false}
+              label="Insert"
+              accessibilityLabel={`Insert ${verseResult.reference} into note`}
+              icon={<ArrowRightIcon weight="bold" />}
+              iconPosition="right"
+              onPress={handleInsert}
+            />
+          </Animated.View>
+        )}
+      </ScrollView>
+    </SheetFrame>
   );
 }
 
@@ -472,17 +424,6 @@ export function ScriptureSearchSheet({
 // ---------------------------------------------------------------------------
 
 const sheetStyles = StyleSheet.create({
-  modalContainer: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  dismissArea: {
-    ...StyleSheet.absoluteFill,
-  },
-  sheet: {
-    borderTopLeftRadius: Radius['2xl'],
-    borderTopRightRadius: Radius['2xl'],
-  },
   content: {
     paddingHorizontal: Spacing['6'],
     paddingTop: Spacing[1],
