@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { SunIcon } from '@/components/icons';
+import { CheckIcon, SunIcon } from '@/components/icons';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -168,7 +168,10 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                         borderColor: day.isToday ? alpha(colors.accent, 0.55) : 'transparent',
                       },
                     ]}
-                  />
+                  >
+                    {/* A check means a finished reading, so not when the row only counts the streak. */}
+                    {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight="bold" /> : null}
+                  </View>
                   <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     {day.day}
                   </Text>
@@ -254,6 +257,8 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: Radius.full,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dayLabel: {
     fontFamily: FontFamily.ui,
