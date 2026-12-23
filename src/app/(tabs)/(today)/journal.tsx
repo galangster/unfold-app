@@ -1271,7 +1271,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               </Animated.View>
             )}
 
-            {namesCrisis(crisis) && <CrisisResourcesCard abuse={crisis.abuse} />}
+            {namesCrisis(crisis) && <CrisisResourcesCard crisis={crisis} />}
 
             {/* ===== PRAYER REQUESTS SECTION ===== */}
             <Animated.View
