@@ -44,6 +44,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
     .filter((day) => Number.isInteger(day.dayNumber) && day.dayNumber >= 1 && day.dayNumber <= totalDays)
     .map((day) => day.dayNumber))].filter((dayNumber) => dayNumber !== exceptDay);
   if (dayNumbers.length === 0) return null;
+  const todayNumber = getTodayReaderDayNumber(devotional, now);
 
   return (
     <View testID="book-day-list">
@@ -51,29 +52,32 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
       {dayNumbers.map((dayNumber) => {
         const isRead = devotional.days.some((day) => day.dayNumber === dayNumber && day.isRead);
         const ready = selectRenderableDevotionalDay(devotional, dayNumber).status === 'ready';
-        const canOpen = canOpenDevotionalDay(devotional, dayNumber, now) || dayNumber === getTodayReaderDayNumber(devotional, now);
+        const isToday = dayNumber === todayNumber;
+        const canOpen = canOpenDevotionalDay(devotional, dayNumber, now) || isToday;
         const presentation = getDayMenuPresentation(devotional, dayNumber, now, seriesPaused);
         const title = ready ? presentation.title : `Day ${dayNumber}`;
         const status = dayStatusLabel({ isRead, ready, canOpen, presentation });
+        // Where the reader is: heavier as well as gold, so it doesn't rest on color.
+        const isNext = isToday && !isRead;
         return (
           <TouchableOpacity
             key={dayNumber}
             testID={`book-day-${dayNumber}`}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !canOpen }}
+            accessibilityState={{ disabled: !canOpen, selected: isNext }}
             accessibilityLabel={`Day ${dayNumber}, ${title}, ${status}`}
             disabled={!canOpen}
             onPress={() => { if (canOpen) onOpenDay(dayNumber); }}
             activeOpacity={PressOpacity.default}
             style={[styles.row, { borderBottomColor: colors.border }]}
           >
-            <Text style={[styles.number, { color: colors.textMuted }]}>{String(dayNumber).padStart(2, '0')}</Text>
+            <Text style={[styles.number, isNext && styles.next, { color: isNext ? colors.accent : colors.textMuted }]}>{String(dayNumber).padStart(2, '0')}</Text>
             <View style={styles.copy}>
-              <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+              <Text style={[styles.title, isNext && styles.next, { color: colors.text }]}>{title}</Text>
               {/* The check already says a read day is read; VoiceOver still hears it. */}
-              {status === 'Read' ? null : <Text style={[styles.status, { color: colors.textMuted }]}>{status}</Text>}
+              {status === 'Read' ? null : <Text style={[styles.status, isNext && styles.next, { color: isNext ? colors.accent : colors.textMuted }]}>{status}</Text>}
             </View>
-            {isRead ? <CheckIcon size={IconSize.lg} color={colors.accent} /> : canOpen ? <CaretRightIcon size={IconSize.md} color={colors.textMuted} /> : null}
+            {isRead ? <CheckIcon size={IconSize.lg} color={colors.accent} /> : canOpen ? <CaretRightIcon size={IconSize.md} color={isNext ? colors.accent : colors.textMuted} /> : null}
           </TouchableOpacity>
         );
       })}
@@ -88,5 +92,6 @@ const styles = StyleSheet.create({
   number: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
   copy: { flex: 1, minWidth: 0 },
   title: { fontFamily: FontFamily.ui, fontSize: FontSize.base },
+  next: { fontFamily: FontFamily.uiSemiBold },
   status: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['1'] },
 });
