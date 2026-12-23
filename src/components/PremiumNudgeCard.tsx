@@ -20,16 +20,16 @@ import {
   SpeakerHighIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Delay, Duration, Ease } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Button } from '@/components/ui/Button';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { alpha } from '@/components/ui/utils/alpha';
-import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
 import { Glow } from '@/constants/shadows';
@@ -196,24 +196,18 @@ export function PremiumNudgeCard({
             {tone.footnote}
           </Text>
 
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={handleAction}
-            accessibilityRole="button"
+          <Button
+            variant="soft"
+            shape="pill"
+            haptic={false}
+            label={cta}
+            icon={<ArrowRightIcon weight="bold" />}
+            iconPosition="right"
             accessibilityLabel={`${cta}. Opens Premium details`}
             accessibilityHint="Shows details about this Premium feature"
-            style={[
-              styles.ctaButton,
-              useCompactLayout && styles.ctaButtonCompact,
-              {
-                backgroundColor: alpha(colors.accent, 0.12),
-                borderColor: alpha(colors.accent, 0.28),
-              },
-            ]}
-          >
-            <Text style={[styles.ctaText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{cta}</Text>
-            <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />
-          </PressScale>
+            onPress={handleAction}
+            style={useCompactLayout && styles.ctaButtonCompact}
+          />
         </View>
       </Animated.View>
 
@@ -319,24 +313,7 @@ const styles = StyleSheet.create({
     flex: 0,
     width: '100%',
   },
-  ctaButton: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
   ctaButtonCompact: {
     alignSelf: 'stretch',
-  },
-  ctaText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
-    letterSpacing: Tracking.wide,
   },
 });

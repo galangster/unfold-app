@@ -11,7 +11,7 @@ import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-ha
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius } from '@/constants/radius';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -120,7 +120,6 @@ export function ReaderBottomSheet({
               width: sheetPlacement.width,
               bottom: 0,
               backgroundColor: sheetBackground,
-              borderColor: colors.border,
               shadowColor: Fixed.black,
             },
           ]}
@@ -195,7 +194,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['5'],
     marginBottom: Spacing['2'],
   },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.title, flexShrink: 1 },
+  title: { ...Typography.sheetTitle, flexShrink: 1 },
   // The icon lines up with the edge of the content below it.
   closeButton: {
     width: Spacing[11],

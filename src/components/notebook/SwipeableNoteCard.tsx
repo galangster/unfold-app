@@ -250,8 +250,8 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[14],
+    fontSize: FontSize.xs,
+    lineHeight: Leading[16],
     textAlign: 'center',
     flexShrink: 1,
   },

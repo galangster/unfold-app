@@ -7,7 +7,6 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
@@ -228,11 +227,9 @@ export default function YouScreen() {
                     ...Glow.action,
                   }}
                 >
-                  <LinearGradient
-                    colors={[colors.accent, alpha(colors.accent, 0.80)]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                  <View
                     style={{
+                      backgroundColor: colors.accent,
                       padding: Spacing[6],
                       borderRadius: Radius.xl,
                     }}
@@ -254,7 +251,7 @@ export default function YouScreen() {
                       </View>
                       <SparkleIcon size={IconSize.md} color={alpha(colors.background, 0.67)} weight="fill" />
                     </View>
-                  </LinearGradient>
+                  </View>
                 </View>
               </TouchableOpacity>
             </View>

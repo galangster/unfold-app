@@ -8,10 +8,9 @@ import * as Haptics from 'expo-haptics';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
-import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Button } from '@/components/ui/Button';
+import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
@@ -156,16 +155,17 @@ export default function StayScreen() {
   };
 
   const done = (
-    <PressScale
-      activeOpacity={PressOpacity.default}
-      onPress={handleDone}
-      accessibilityRole="button"
+    <Button
+      variant="secondary"
+      size="lg"
+      shape="pill"
+      haptic={false}
+      label="Done"
       accessibilityHint="Returns to the reading"
       testID="stay-done"
-      style={[styles.doneButton, { borderColor: colors.border }]}
-    >
-      <Text style={[styles.doneLabel, { color: colors.text }]}>Done</Text>
-    </PressScale>
+      onPress={handleDone}
+      style={styles.doneButton}
+    />
   );
 
   const primaryPage = (
@@ -258,14 +258,5 @@ const styles = StyleSheet.create({
   facing: { marginBottom: Spacing['10'] },
   reference: { ...Typography.cardMeta, marginTop: Spacing['3'] },
   singleDone: { alignItems: 'center', paddingVertical: Spacing['6'] },
-  doneButton: {
-    minHeight: 44,
-    minWidth: 120,
-    paddingHorizontal: Spacing['8'],
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneLabel: { ...Typography.uiLg },
+  doneButton: { minWidth: 120 },
 });

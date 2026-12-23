@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -42,6 +42,8 @@ const DOT_SIZE = 7;
 
 export function OptionCard({ label, description, example, selected, icon, detail, compact = false, locked = false, accessibilityLabel, disabled = false, haptic = true, onPress }: OptionCardProps) {
   const { colors } = useTheme();
+  // A live text-size change has to measure the words again, not the card.
+  const { fontScale } = useWindowDimensions();
 
   const handlePress = useCallback(() => {
     if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -69,13 +71,13 @@ export function OptionCard({ label, description, example, selected, icon, detail
       {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, 0.1) }]}>{icon}</View> : null}
       <View style={[styles.copy, compact && styles.compactCopy]}>
         <View style={styles.titleRow}>
-          <Text style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
-          {detail ? <Text style={[styles.detail, { color: selected ? colors.accent : colors.textMuted }]}>{detail}</Text> : null}
+          <Text key={`label-${fontScale}`} style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
+          {detail ? <Text key={`detail-${fontScale}`} style={[styles.detail, { color: selected ? colors.accent : colors.textMuted }]}>{detail}</Text> : null}
         </View>
         {description ? (
-          <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
+          <Text key={`description-${fontScale}`} style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
         ) : null}
-        {example ? <Text style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
+        {example ? <Text key={`example-${fontScale}`} style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
       </View>
       {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight="light" /> : compact ? null : <View
         style={[

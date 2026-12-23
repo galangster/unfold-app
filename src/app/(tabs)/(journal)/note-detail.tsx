@@ -52,6 +52,7 @@ import {
 } from '@10play/tentap-editor';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -1749,7 +1750,6 @@ export default function NoteDetailScreen() {
               moreMenuPlacement,
               {
                 backgroundColor: colors.backgroundElevated,
-                borderColor: colors.border,
                 shadowColor: Fixed.black,
               },
             ]}
@@ -1893,14 +1893,14 @@ function ToolbarButton({
       style={[
         styles.toolbarButton,
         active && { backgroundColor: selectedAccentSurface(colors.accent) },
-        disabled && styles.toolbarButtonDisabled,
       ]}
       activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!active, disabled: !!disabled }}
     >
-      {children}
+      {/* The icon fades and the name stays readable. */}
+      <View style={disabled ? styles.toolbarIconDisabled : undefined}>{children}</View>
       <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
         {label}
       </Text>
@@ -2102,13 +2102,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing['1'],
   },
-  toolbarButtonDisabled: {
-    opacity: 0.3,
+  toolbarIconDisabled: {
+    opacity: DISABLED_OPACITY,
   },
   toolbarButtonLabel: {
     flexShrink: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     lineHeight: Leading[16],
     textAlign: 'center',
   },

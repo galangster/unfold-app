@@ -225,7 +225,7 @@ describe('copy is wired where the questions arise', () => {
     expect(carousel).toContain('COMPANION_PERSONALITIES');
     expect(carousel).toContain('accessibilityRole="radiogroup"');
     expect(carousel).toContain('KeyboardAvoidingView');
-    expect(carousel).toContain('flexShrink: 1');
+    expect(carousel).toContain('<OptionCard');
     expect(empty).not.toContain('COMPANION_EMPTY_STATE_NOTE');
     expect(empty).not.toContain('Explore Scripture');
     expect(profile).toContain('PERSONAL_CONTEXT_FUTURE_DAYS_COPY');

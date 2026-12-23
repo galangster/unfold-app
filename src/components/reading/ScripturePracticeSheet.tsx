@@ -17,6 +17,7 @@ import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
+import { selectedAccentSurface } from '@/constants/contrast';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
@@ -535,15 +536,15 @@ function IntroBody({
         disabled={!onReadInBible}
         testID="scripture-practice-read-in-bible"
       />
-      <PressScale
+      <Button
+        variant="secondary"
+        size="lg"
+        shape="pill"
+        haptic={false}
+        label="I have my Bible"
         onPress={onPhysicalBible}
-        accessibilityRole="button"
-        accessibilityLabel="I have my Bible"
         testID="scripture-practice-physical"
-        style={[styles.secondaryAction, { borderColor: colors.borderStrong }]}
-      >
-        <Text style={[styles.secondaryActionLabel, { color: colors.text }]}>I have my Bible</Text>
-      </PressScale>
+      />
       {onReadChapter && chapterReference ? (
         <TouchableOpacity
           onPress={onReadChapter}
@@ -691,11 +692,11 @@ function StepBody({
                   styles.choice,
                   {
                     borderColor: selected ? colors.accent : colors.border,
-                    backgroundColor: selected ? colors.inputBackgroundFocused : colors.inputBackground,
+                    backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
                   },
                 ]}
               >
-                <Text style={[styles.choiceLabel, { color: colors.text }]}>{choice}</Text>
+                <Text style={[styles.choiceLabel, { color: selected ? colors.accent : colors.text }]}>{choice}</Text>
               </PressScale>
             );
           })}
@@ -924,19 +925,7 @@ const styles = StyleSheet.create({
     ...Typography.bodyMd,
   },
   deviceNote: {
-    ...Typography.caption,
-  },
-  secondaryAction: {
-    minHeight: 44,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionLabel: {
-    ...Typography.uiLg,
+    ...Typography.uiSm,
   },
   textAction: {
     minHeight: 44,

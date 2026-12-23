@@ -15,7 +15,7 @@ import { DISPLAY_SERIF_WOFF2_BASE64 } from '@/lib/display-font-base64';
 import { RANGY_BUNDLE } from './rangy-bundle';
 import { alpha } from '@/components/ui/utils/alpha';
 import { DarkColors, Fixed, LightColors } from '@/constants/colors';
-import { FontSize as TypeSize, WebFontStack } from '@/constants/fonts';
+import { FontSize as TypeSize, Leading, Tracking, WebFontStack } from '@/constants/fonts';
 import { HIGHLIGHT_COLORS, highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
 import { parseWebViewLayoutGeneration, parseWebViewParagraphYs, WEBVIEW_COLLECT_PARAGRAPH_YS_JS } from '@/lib/reader-scroll-anchor';
 import { useDevotionalWebFont } from '@/lib/devotional-web-fonts';
@@ -2162,7 +2162,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       font-size: ${TypeSize.sm}px;
       color: var(--muted);
       opacity: 0.35;
-      letter-spacing: 4px;
+      letter-spacing: ${Tracking.ornament}px;
     }
 
     /* Quotes -- editorial frame with oversized decorative mark */
@@ -2180,7 +2180,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       display: block;
       font-family: ${displayFontStack};
       font-size: ${TypeSize['5xl']}px;
-      line-height: 28px;
+      line-height: ${Leading[28]}px;
       color: var(--accent);
       opacity: 0.12;
       margin-bottom: ${Spacing['2']}px;
@@ -2262,13 +2262,12 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      opacity: 0.4;
+      color: var(--muted);
       transition: opacity ${Duration.fast}ms;
       z-index: 10;
       -webkit-tap-highlight-color: transparent;
     }
     .bookmark-btn:active { opacity: 0.8; }
-    .bookmark-btn.bookmarked { opacity: 1; }
     .bookmark-btn svg { width: 18px; height: 18px; }
     .bookmark-btn.bookmarked svg {
       fill: var(--accent);

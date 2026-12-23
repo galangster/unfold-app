@@ -244,7 +244,7 @@ function WeekCircles({ accent }: { accent: string }) {
       <View style={{ flexDirection: 'row', gap: Spacing[2], alignItems: 'center' }}>
         {DAYS.map((day, i) => (
           <View key={i} style={{ alignItems: 'center', gap: Spacing['1.5'] }}>
-            <WeekCircleDay accent={accent} delay={i * 400} resetKey={resetKey} />
+            <WeekCircleDay accent={accent} delay={i * beat(2)} resetKey={resetKey} />
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: accent }}>{day}</Text>
           </View>
         ))}
@@ -531,11 +531,11 @@ function NetworkNodes({ accent }: { accent: string }) {
           y1={NETWORK_NODES[a].y}
           x2={NETWORK_NODES[b].x}
           y2={NETWORK_NODES[b].y}
-          delay={Math.min(a, b) * 300}
+          delay={Math.min(a, b) * beat(1)}
         />
       ))}
       {NETWORK_NODES.map((n, i) => (
-        <NetworkNode key={`n${i}`} accent={accent} x={n.x} y={n.y} delay={i * 300} />
+        <NetworkNode key={`n${i}`} accent={accent} x={n.x} y={n.y} delay={i * beat(1)} />
       ))}
     </View>
   );
