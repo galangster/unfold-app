@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
@@ -466,6 +466,21 @@ function getBegunDate(
   return `Begun ${date.toLocaleDateString("en-US", { month: compact ? "short" : "long", day: "numeric", year: "numeric" })}`;
 }
 
+/**
+ * The book is not a rectangle: two of its corners are open. iOS shadows the
+ * drawn pixels, but a browser's box shadow frames the whole box and leaves
+ * those corners looking like white paper, so the web needs a drop shadow.
+ */
+export function bookShadow(width: number, height: number): ViewStyle {
+  const x = width * 0.02;
+  const y = height * 0.026;
+  const radius = width * 0.075;
+  if (Platform.OS === 'web') {
+    return { filter: `drop-shadow(${x}px ${y}px ${radius}px ${alpha(Fixed.black, Glow.book.shadowOpacity)})` };
+  }
+  return { shadowColor: Fixed.black, ...Glow.book, shadowRadius: radius, shadowOffset: { width: x, height: y } };
+}
+
 /** A decorative book only. Its containing pressable owns the accessible label and action. */
 export function SeriesBookCover({
   devotional,
@@ -491,15 +506,7 @@ export function SeriesBookCover({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={[
-        styles.root,
-        {
-          width,
-          height,
-          shadowRadius: width * 0.075,
-          shadowOffset: { width: width * 0.02, height: height * 0.026 },
-        },
-      ]}
+      style={[{ width, height }, bookShadow(width, height)]}
     >
       <BookBlock width={width} height={height} point={point} cover={cover} />
       <View
@@ -642,7 +649,6 @@ export function SeriesBookCover({
 }
 
 const styles = StyleSheet.create({
-  root: { shadowColor: Fixed.black, ...Glow.book },
   binding: {
     position: "absolute",
     left: 0,
