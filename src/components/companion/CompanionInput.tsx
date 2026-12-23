@@ -150,7 +150,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   }, [onStop]);
 
   const handleMicPress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // No vibration here: the bar gives one when it is really recording.
     // Re-tapping the mic after a permission denial retries the request
     // (iOS won't re-prompt, but the user may have flipped it in Settings).
     setVoiceNotice(null);

@@ -122,7 +122,15 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-const { VoiceInputBar } = require('../VoiceInputBar');
+const { VoiceInputBar, voiceLevelFromVolume } = require('../VoiceInputBar');
+
+function barScales(tree: any): number[] {
+  const { StyleSheet, View } = require('react-native');
+  return tree.root
+    .findAll((node: any) => node.type === View)
+    .map((node: any) => StyleSheet.flatten(node.props.style)?.transform?.[0]?.scaleY)
+    .filter((scale: unknown) => typeof scale === 'number');
+}
 
 function dispatchSpeechEvent(eventName: string, event?: any) {
   [...(mockSpeechHandlers[eventName] ?? [])].forEach((handler) => handler(event));
@@ -172,29 +180,63 @@ describe('VoiceInputBar', () => {
     await act(async () => tree.unmount());
   });
 
-  it('stops waveform loops after a live motion preference change without stopping dictation', async () => {
+  it('keeps listening through a live motion preference change', async () => {
     mockReducedMotion = false;
     const onChangeText = jest.fn();
     let tree: any;
     await act(async () => {
-      tree = renderer.create(<VoiceInputBar value="" onChangeText={onChangeText} />);
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={onChangeText} autoStart />);
     });
-    await act(async () => {
-      await findPressablesByLabel(tree.root, 'Tap to speak')[0].props.onPress();
-    });
-    expect(mockWithRepeat).toHaveBeenCalled();
-    const startedLoops = mockWithRepeat.mock.calls.length;
     const starts = mockStart.mock.calls.length;
-    mockCancelAnimation.mockClear();
     mockReducedMotion = true;
     await act(async () => {
-      tree.update(<VoiceInputBar value="" onChangeText={onChangeText} />);
+      tree.update(<VoiceInputBar value="" onChangeText={onChangeText} autoStart />);
     });
-    expect(mockCancelAnimation).toHaveBeenCalled();
-    expect(mockWithRepeat).toHaveBeenCalledTimes(startedLoops);
+    expect(barScales(tree)).toEqual([0.38, 0.72, 1, 0.55, 0.88]);
     expect(mockStart).toHaveBeenCalledTimes(starts);
     expect(mockStop).not.toHaveBeenCalled();
     await act(async () => tree.unmount());
+  });
+
+  it('rests in silence and rises with the voice', async () => {
+    mockReducedMotion = false;
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
+    });
+    expect(mockStart).toHaveBeenCalledWith(expect.objectContaining({
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+    }));
+    const rest = barScales(tree);
+    expect(new Set(rest).size).toBe(1);
+    expect(mockWithRepeat).not.toHaveBeenCalled();
+
+    await act(async () => {
+      dispatchSpeechEvent('volumechange', { value: 7 });
+      dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Lord' }] });
+    });
+    const loud = barScales(tree);
+    expect(loud[2]).toBeCloseTo(1);
+    loud.forEach((scale: number, i: number) => expect(scale).toBeGreaterThan(rest[i]));
+    await act(async () => tree.unmount());
+  });
+
+  it('shows the words as they are heard, across pauses', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
+    });
+    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children;
+    expect(line()).toBe('Listening…');
+    act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am tired.' }] }));
+    expect(line()).toBe('I am tired.');
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Really' }] }));
+    expect(line()).toBe('I am tired. Really');
+    await act(async () => tree.unmount());
+  });
+
+  it.each([[-2, 0], [1, 0], [4, 0.5], [7, 1], [10, 1], [NaN, 0]])('maps volume %p to level %p', (volume, level) => {
+    expect(voiceLevelFromVolume(volume)).toBeCloseTo(level);
   });
 
   it('does not start recognition when the bar unmounts during the permission prompt (Greptile A11)', async () => {
