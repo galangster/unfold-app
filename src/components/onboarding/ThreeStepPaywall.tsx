@@ -1726,7 +1726,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onSkip();
               }}
-              hitSlop={12}
+              hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
               accessibilityRole="button"
               accessibilityLabel="Continue without premium for QA"
               style={styles.qaSkipButton}
@@ -1745,7 +1745,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
                   },
                 });
               }}
-              hitSlop={12}
+              hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
               accessibilityRole="button"
               accessibilityLabel="Simulate trial purchase"
               style={styles.qaSkipButton}
@@ -1764,7 +1764,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             activeOpacity={PressOpacity.default}
             onPress={handleDecideLater}
             disabled={entitlementPendingMessage !== null}
-            hitSlop={12}
+            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityLabel="I'll decide later"
             accessibilityState={{ disabled: entitlementPendingMessage !== null }}
@@ -1788,7 +1788,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
         >
           <TouchableOpacity
             onPress={handleRestore}
-            hitSlop={12}
+            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityLabel="Restore purchases"
           >
@@ -1807,7 +1807,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           </Text>
           <TouchableOpacity
             onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
-            hitSlop={12}
+            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="link"
             accessibilityLabel="Terms"
           >
@@ -1826,7 +1826,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           </Text>
           <TouchableOpacity
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
-            hitSlop={12}
+            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             accessibilityRole="link"
             accessibilityLabel="Privacy"
           >

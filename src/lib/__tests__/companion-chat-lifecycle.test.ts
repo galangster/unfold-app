@@ -65,6 +65,45 @@ describe('companion chat retention and pairing', () => {
     expect(readCompanionDraft('conv-deleted')).toBe('');
   });
 
+  describe('undoing a delete', () => {
+    const chat = () => conversation('conv-back', [
+      userMessage('u1', 'I feel unseen'),
+      { id: 'r1', role: 'companion', content: 'Unseen is', timestamp: 2, status: 'streaming' },
+    ], { pinned: true });
+
+    it('puts the chat back and sends it to sync after the delete', () => {
+      jest.useFakeTimers({ now: 1_000_000 });
+      const before = chat();
+      useCompanionChatStore.setState({ conversations: [before] });
+      useCompanionChatStore.getState().deleteConversation('conv-back');
+      mockEnqueuePersonalDataSyncChange.mockClear();
+      jest.setSystemTime(1_004_000);
+      useCompanionChatStore.getState().restoreConversation(before);
+      jest.useRealTimers();
+
+      const [back] = useCompanionChatStore.getState().conversations;
+      const at = new Date(1_004_000).toISOString();
+      expect(back).toMatchObject({ id: 'conv-back', pinned: true, lastMessageAt: 1, updatedAt: at });
+      expect(back.messages.map((message) => message.content)[0]).toBe('I feel unseen');
+      // The reply the delete cut off does not wait forever.
+      expect(back.messages[1]).toMatchObject({ status: 'error', interrupted: true, updatedAt: at });
+      const calls = mockEnqueuePersonalDataSyncChange.mock.calls;
+      expect(calls.map((call) => [call[0], call[1], call[3], call[4]])).toEqual([
+        ['companion_conversations', 'conv-back', at, undefined],
+        ['companion_messages', 'u1', at, undefined],
+        ['companion_messages', 'r1', at, undefined],
+      ]);
+    });
+
+    it('leaves a chat that is already back alone', () => {
+      const live = chat();
+      useCompanionChatStore.setState({ conversations: [live] });
+      useCompanionChatStore.getState().restoreConversation(chat());
+      expect(useCompanionChatStore.getState().conversations).toEqual([live]);
+      expect(mockEnqueuePersonalDataSyncChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('keeps more than 50 conversations and 200 messages without silent deletes', () => {
     const conversations = Array.from({ length: 55 }, (_, index) => {
       const messages = Array.from({ length: index === 0 ? 210 : 1 }, (__, messageIndex) =>

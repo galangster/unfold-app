@@ -37,6 +37,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, LockIcon, GavelIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
+import { formatReminderTime } from '@/lib/format-reminder-time';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
@@ -3282,7 +3283,7 @@ function OnboardingFlow() {
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip
@@ -3408,7 +3409,7 @@ function OnboardingFlow() {
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip
@@ -3488,7 +3489,7 @@ function OnboardingFlow() {
                   }, 300);
                 }}
                 accessibilityRole="radio"
-                accessibilityLabel={isLockedOption ? `${option.label}, premium only` : option.accessibilityLabel ?? option.label}
+                accessibilityLabel={isLockedOption ? `${option.label}, premium only` : option.accessibilityLabel ?? (option.time ? `${option.label}, ${formatReminderTime(option.time)}` : option.label)}
                 accessibilityState={{ selected: isSelected, disabled: isLockedOption }}
               >
                     <View style={{
@@ -3509,6 +3510,9 @@ function OnboardingFlow() {
                           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{option.description}</Text>
                         )}
                       </View>
+                      {option.time ? (
+                        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: isSelected ? colors.accent : colors.textMuted }}>{formatReminderTime(option.time)}</Text>
+                      ) : null}
                       {isLockedOption && (
                         <View style={{ marginLeft: Spacing[2] }}>
                           <LockIcon size={IconSize.sm} color={colors.accent} weight="light" />

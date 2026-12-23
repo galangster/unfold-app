@@ -267,6 +267,8 @@ interface CompanionChatState {
   archiveActiveConversation: (title?: string, topicTags?: string[]) => void;
   checkAndArchiveStale: () => void;
   deleteConversation: (id: string) => void;
+  /** Undoes a delete: puts back the conversation as it was just before it. */
+  restoreConversation: (conversation: Conversation) => void;
   clearAllConversations: () => void;
   updateConversation: (id: string, updates: Partial<Pick<Conversation, 'title' | 'topicTags' | 'pinned'>>) => void;
   setActiveConversation: (id: string) => void;
@@ -546,6 +548,25 @@ export const useCompanionChatStore = create<CompanionChatState>()(
           };
         });
       },
+
+      restoreConversation: (conversation) =>
+        set((s) => {
+          if (s.conversations.some((c) => c.id === conversation.id)) return s;
+          // Newer than the delete, so the restore wins on every device. A
+          // reply the delete cut off is settled the way a cold start does it.
+          const now = new Date().toISOString();
+          const [settled] = reconcileUnfinishedCompanionReplies([conversation]).conversations;
+          const restored: Conversation = {
+            ...settled,
+            messages: (settled.messages ?? []).map((message) => ({ ...message, updatedAt: now })),
+            updatedAt: now,
+          };
+          enqueuePersonalDataSyncChange('companion_conversations', restored.id, companionConversationSyncData(restored), now);
+          restored.messages.filter(shouldEnqueueCompanionMessage).forEach((message) => {
+            enqueuePersonalDataSyncChange('companion_messages', message.id, companionMessageSyncData(message, restored.id), now);
+          });
+          return { conversations: [restored, ...s.conversations] };
+        }),
 
       clearAllConversations: () => {
         set((s) => {
