@@ -15,6 +15,7 @@ import { Duration, Ease, Delay } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
@@ -26,6 +27,7 @@ import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
+  foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
   TAB_BAR_ROW_PADDING_TOP,
   tabBarRowPaddingBottom,
@@ -152,7 +154,7 @@ const TOOLTIP_ESTIMATED_HEIGHT = 130;
 const isSideRailRow = (row: TabBarRowRect) => row.height > row.width;
 
 /** Spotlight the non-Today tabs inside the tab bar row. */
-function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
+function spotlitTabsRect(row: TabBarRowRect, bottomInset: number, folded: ReturnType<typeof foldedTabRow>): TargetRect {
   const visibleTabCount = VISIBLE_TAB_GROUPS.length;
   const todayIndex = Math.max(VISIBLE_TAB_GROUPS.indexOf('(today)'), 0);
   if (isSideRailRow(row)) {
@@ -162,6 +164,15 @@ function spotlitTabsRect(row: TabBarRowRect, bottomInset: number): TargetRect {
       y: row.y + tabHeight * (todayIndex + 1),
       width: row.width,
       height: tabHeight * (visibleTabCount - 1),
+    };
+  }
+  if (folded) {
+    const left = folded.starts[todayIndex + 1];
+    return {
+      x: row.x + left,
+      y: row.y + TAB_BAR_ROW_PADDING_TOP,
+      width: folded.starts[visibleTabCount - 1] + folded.tabWidth - left,
+      height: Math.max(row.height - TAB_BAR_ROW_PADDING_TOP - tabBarRowPaddingBottom(bottomInset), 0),
     };
   }
   const tabWidth = (row.width - TAB_BAR_HORIZONTAL_PADDING * 2) / visibleTabCount;
@@ -213,6 +224,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const { colors, isDark } = useTheme();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const adaptiveLayout = useAdaptiveLayout();
   const hasSeenHomeTooltips = useUnfoldStore((s) => s.hasSeenHomeTooltips);
   const setHasSeenHomeTooltips = useUnfoldStore((s) => s.setHasSeenHomeTooltips);
   const companion = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
@@ -235,12 +247,12 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const measuredRects = useMemo<Record<string, TargetRect>>(() => {
     if (hasSeenHomeTooltips) return {};
     const rects: Record<string, TargetRect> = {};
-    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow, insets.bottom);
+    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow, insets.bottom, foldedTabRow(adaptiveLayout));
     if (layoutRects?.reading) rects.reading = layoutRects.reading;
     if (layoutRects?.context) rects.context = layoutRects.context;
     if (layoutRects?.rhythm) rects.rhythm = layoutRects.rhythm;
     return rects;
-  }, [hasSeenHomeTooltips, layoutRects, tabBarRow, insets.bottom]);
+  }, [hasSeenHomeTooltips, layoutRects, tabBarRow, insets.bottom, adaptiveLayout]);
 
   const availableSteps = useMemo(
     () => tooltipSteps.filter((tooltipStep) => measuredRects[tooltipStep.targetKey]),

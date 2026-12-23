@@ -1,7 +1,11 @@
 import { readFileSync } from 'fs';
 import * as path from 'path';
 
+import { Platform } from 'react-native';
+
+import { resolveAdaptiveLayout } from '../adaptive-layout';
 import {
+  foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
   VISIBLE_TAB_COUNT,
   VISIBLE_TAB_GROUPS,
@@ -53,5 +57,27 @@ describe('visible tab registry', () => {
     expect(TAB_BAR_HORIZONTAL_PADDING).toBeLessThan(24);
     expect(tabBar).toContain('paddingHorizontal: TAB_BAR_HORIZONTAL_PADDING');
     expect(tooltips).toContain('TAB_BAR_HORIZONTAL_PADDING * 2');
+  });
+});
+
+describe('foldedTabRow', () => {
+  const openDuo = resolveAdaptiveLayout({ width: 951, height: 669, insetBottom: 20 });
+
+  it('keeps every tab clear of the fold, three on the first page and two on the second', () => {
+    const row = foldedTabRow(openDuo);
+    expect(row).not.toBeNull();
+    const { starts, tabWidth } = row!;
+    const fold = 951 / 2;
+    expect(starts.map((start) => (start + tabWidth <= fold ? 1 : start >= fold ? 2 : 0))).toEqual([1, 1, 1, 2, 2]);
+    expect(starts[0]).toBeGreaterThanOrEqual(0);
+    expect(starts[4] + tabWidth).toBeLessThanOrEqual(951);
+    expect(tabWidth).toBeGreaterThanOrEqual(100);
+  });
+
+  it('leaves a phone and an iPad with one even row', () => {
+    expect(foldedTabRow(resolveAdaptiveLayout({ width: 393, height: 852 }))).toBeNull();
+    const iPad = jest.spyOn(Platform as unknown as { isPad: boolean }, 'isPad', 'get').mockReturnValue(true);
+    expect(foldedTabRow(openDuo)).toBeNull();
+    iPad.mockRestore();
   });
 });
