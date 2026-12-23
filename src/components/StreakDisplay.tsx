@@ -26,14 +26,13 @@ interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
   compact?: boolean;
   showFreeze?: boolean;
-  hideDayLabel?: boolean;
   onPress?: () => void;
 }
 
 /** The chip is drawn 24 pt high; this makes the touch area 44. */
 const STREAK_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const;
 
-export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hideDayLabel, onPress }: StreakDisplayProps) {
+export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onPress }: StreakDisplayProps) {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -163,33 +162,15 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
         >
           {streak}
         </Text>
-        {!hideDayLabel && (
-          <Text
-            style={{
-              fontFamily: FontFamily.ui,
-              fontSize: Math.max(FontSize.xs, config.number * 0.7),
-              color: colors.textMuted,
-            }}
-          >
-            day{streak !== 1 ? 's' : ''}
-          </Text>
-        )}
-        {hideDayLabel && (
-          // Compact spots (e.g. the greeting row) hide the full "days" label
-          // to save width, but a bare number reads as an unlabeled count —
-          // this short suffix keeps sighted users oriented; the outer
-          // TouchableOpacity carries the full "<n> days streak" label for AT.
-          <Text
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              fontFamily: FontFamily.ui,
-              fontSize: Math.max(FontSize.xs, config.number * 0.7),
-              color: colors.textMuted,
-            }}
-          >
-            d
-          </Text>
-        )}
+        <Text
+          style={{
+            fontFamily: FontFamily.ui,
+            fontSize: Math.max(FontSize.xs, config.number * 0.7),
+            color: colors.textMuted,
+          }}
+        >
+          day{streak !== 1 ? 's' : ''}
+        </Text>
       </View>
 
       {showFreeze && freezes > 0 && (
