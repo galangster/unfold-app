@@ -8,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  ActivityIndicator,
   AccessibilityInfo,
   StyleSheet,
 } from 'react-native';
@@ -59,6 +58,7 @@ import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
+import { Button } from '@/components/ui/Button';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { buildFreeWritePlaceholder } from '@/lib/journal-freewrite-placeholder';
@@ -1066,44 +1066,25 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     accessibilityLabel="Journal entry"
                     style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
-                  <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                  {/* What can be done with the writing, in one row. A recording takes the whole row. */}
+                  <View style={jStyles.writingActions}>
+                    <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                    {showDeeperButton && (
+                      <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)}>
+                        <Button
+                          variant="soft"
+                          label="Go deeper"
+                          loading={loadingDeeper}
+                          loadingLabel="Reflecting…"
+                          icon={isPremium ? <SparkleIcon /> : <LockIcon />}
+                          onPress={handleGoDeeper}
+                          haptic={false}
+                          accessibilityLabel={isPremium ? 'Go deeper' : 'Go deeper, premium feature'}
+                        />
+                      </Animated.View>
+                    )}
+                  </View>
                 </Animated.View>
-
-                {/* Go Deeper button */}
-                {showDeeperButton && (
-                  <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.deeperButtonWrapper}>
-                    <TouchableOpacity
-                      onPress={handleGoDeeper}
-                      disabled={loadingDeeper}
-                      activeOpacity={PressOpacity.default}
-                      accessibilityRole="button"
-                      accessibilityLabel={isPremium ? "Go deeper" : "Go deeper, premium feature"}
-                      style={[jStyles.deeperButton, { borderColor: colors.accent, opacity: loadingDeeper ? 0.6 : 0.9 }]}
-                    >
-                      {loadingDeeper ? (
-                        <>
-                          <ActivityIndicator size="small" color={colors.accent} />
-                          <Text style={[jStyles.deeperButtonText, { color: colors.accent }]}>
-                            Reflecting...
-                          </Text>
-                        </>
-                      ) : (
-                        <>
-                          {isPremium ? (
-                            <SparkleIcon size={IconSize.md} color={colors.accent} weight="light" />
-                          ) : (
-                            <LockIcon size={IconSize.sm} color={colors.accent} weight="light" />
-                          )}
-                          <Text
-                            style={[jStyles.deeperButtonText, { color: colors.accent }]}
-                          >
-                            Go deeper
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </Animated.View>
-                )}
 
                 {/* Error state */}
                 {deeperError && (
@@ -1527,24 +1508,11 @@ const jStyles = StyleSheet.create({
     lineHeight: Leading[26],
     paddingTop: 0,
   },
-  deeperButtonWrapper: {
-    marginTop: Spacing['6'],
-  },
-  deeperButton: {
+  writingActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing['2'],
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing['6'],
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    backgroundColor: 'transparent',
-    alignSelf: 'center',
-  },
-  deeperButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
   },
   errorWrapper: {
     marginTop: Spacing['6'],
