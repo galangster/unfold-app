@@ -103,6 +103,7 @@ jest.mock('expo-router', () => ({
 }));
 
 // The recommendation below the sentence has its own test.
+jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
 jest.mock('../RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
 
 jest.mock('@/components/ui', () => ({

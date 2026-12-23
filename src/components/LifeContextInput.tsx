@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { VoiceAnswerButton } from '@/components/onboarding/VoiceAnswerButton';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily } from '@/constants/fonts';
@@ -50,6 +51,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
         scrollEnabled
         style={[styles.input, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: overLimit ? colors.error : colors.border }]}
       />
+      <CrisisHelp words={value} />
       {value.length > LIFE_CONTEXT_MAX_LENGTH - 500 && (
         <Text accessibilityRole={overLimit ? 'alert' : 'text'} style={[styles.note, { color: overLimit ? colors.error : colors.textMuted }]}>
           {overLimit ? `Keep your update within ${LIFE_CONTEXT_MAX_LENGTH} characters to save it. ` : ''}{value.length} / {LIFE_CONTEXT_MAX_LENGTH}

@@ -15,6 +15,7 @@ import {
   Dimensions,
   StyleSheet,
 } from 'react-native';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -2932,6 +2933,7 @@ export default function OnboardingScreen() {
               onChangeText={(text) => setData((prev) => ({ ...prev, [step.id]: text }))}
             />
           )}
+          <CrisisHelp words={data[step.id as keyof OnboardingData] as string} />
           {/* Encouragement to share more */}
           {isDiscoveryStep && (
             <Text style={{
@@ -3070,6 +3072,7 @@ export default function OnboardingScreen() {
             value={diagnosticDraft}
             onChangeText={setDiagnosticDraft}
           />
+          <CrisisHelp words={diagnosticDraft} />
 
           <TouchableOpacity activeOpacity={1}
             onPress={submitDiagnosticAnswer}
@@ -3323,6 +3326,7 @@ export default function OnboardingScreen() {
             maxLength={INPUT_LIMITS.SHORT_TEXT.max}
             returnKeyType="done"
           />
+          <CrisisHelp words={event.label} />
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['4'] }}>
             {QUICK_DATE_CHIPS.map((chip) => {
@@ -3673,6 +3677,7 @@ export default function OnboardingScreen() {
                     autoFocus
                   />
                 </View>
+                <CrisisHelp words={mirrorCorrectionDraft} />
 
                 <TouchableOpacity activeOpacity={1}
                   disabled={!mirrorCorrectionDraft.trim()}

@@ -45,6 +45,7 @@ jest.mock('expo-router', () => ({
     require('react').useEffect(callback, []);
   },
 }));
+jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
 jest.mock('../RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string, opacity: number) => `${color}:${opacity}` }));
 jest.mock('@/lib/theme', () => ({

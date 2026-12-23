@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -915,6 +916,7 @@ export function VoiceCheckInSheet({
           ) : (
             <Text style={[styles.savedTranscript, { color: colors.text }]}>{selectedCheckIn.transcript}</Text>
           )}
+          <CrisisHelp words={isEditingTranscript ? transcript : selectedCheckIn.transcript} />
           <View style={styles.savedActions}>
             <TouchableOpacity
               accessibilityRole="button"

@@ -414,6 +414,19 @@ describe('new series from Today', () => {
     expect(lifeQuestionField().props.defaultValue).toBe('');
   });
 
+  it('shows crisis help while the life answer names self-harm, and never blocks the answer', async () => {
+    const help = () => tree.root.findAll(
+      (n: { props?: { children?: unknown } }) => n.props?.children === "You don't have to carry this alone.",
+    ).length;
+    await openAt('themeType');
+    await tap({ text: 'Just guide me' });
+    expect(help()).toBe(0);
+    await type(lifeQuestionField(), 'Some days I want to die');
+    expect(help()).toBeGreaterThan(0);
+    await type(lifeQuestionField(), 'A new job this month');
+    expect(help()).toBe(0);
+  });
+
   it('types the life question in before its answer controls appear', async () => {
     await openAt('themeType');
     mockTypewriterFinishes = false;

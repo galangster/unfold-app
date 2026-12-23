@@ -97,6 +97,7 @@ jest.mock('expo-router', () => ({
 // qa-tools, expo-haptics, expo-router's useRouter). The journey-complete tests
 // render the card's fallback to stand in for a recommendation that failed.
 let mockRecommendationFailed = false;
+jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
 jest.mock('../RecommendedSeriesCard', () => ({
   RecommendedSeriesCard: ({ renderFallback }: { renderFallback?: () => React.ReactNode }) =>
     (mockRecommendationFailed && renderFallback ? renderFallback() : null),
@@ -348,6 +349,8 @@ describe('DevotionalCard composer integration', () => {
     const composer = tree.root.findByProps({ testID: 'home-reflect-composer' });
     expect(composer).toBeTruthy();
     expect(composer.props.value).toBe('A quiet start.');
+    // The crisis check reads what the reader wrote here too.
+    expect(tree.root.findByType('CrisisHelp').props.words).toBe('A quiet start.');
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-devotional-cta')).toHaveLength(0);
   });
 

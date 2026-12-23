@@ -198,6 +198,26 @@ describe('VoiceCheckInSheet save motion', () => {
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
   });
 
+  it.each([
+    ['I feel suicidal.', true],
+    ['I named what I was carrying.', false],
+  ])('shows crisis help with a saved transcript only when it names a crisis: %s', async (transcript, shown) => {
+    mockReadVoiceCheckInDraft.mockReturnValue(null);
+    mockListVoiceCheckIns.mockResolvedValue([{ ...savedNote, transcript }]);
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      tree!.root.findAll(
+        (node) => node.type === TouchableOpacity && String(node.props.accessibilityLabel ?? '').startsWith('Open voice check-in'),
+      )[0].props.onPress();
+    });
+    expect(tree!.root.findAllByProps({ testID: 'journal-crisis-card' }).length > 0).toBe(shown);
+  });
+
   it('keeps the recording after a send failure and does not show a saved check', async () => {
     mockSendVoiceCheckInDraft.mockRejectedValue(new Error('network down'));
 
