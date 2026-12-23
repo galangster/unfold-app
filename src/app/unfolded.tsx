@@ -34,9 +34,6 @@ import {
   HeartIcon,
   PencilLineIcon,
   ShareNetworkIcon,
-  TrendUpIcon,
-  TrendDownIcon,
-  EqualsIcon,
 } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -49,7 +46,8 @@ import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { logger } from '@/lib/logger';
-import { computeRecapData, type RecapData } from '@/lib/recap-stats';
+import { computeRecapData, recapPages, RECAP_PAGE, type RecapData } from '@/lib/recap-stats';
+import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { recapClosingMessage, recapLongRhythmDays } from '@/lib/series-length-copy';
 import { SparkleBurst } from '@/components/SparkleBurst';
 import { DarkColors } from '@/constants/colors';
@@ -57,15 +55,7 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
 
-const TOTAL_CARDS = 8;
 const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
-
-// Screen-reader equivalent of the tap-zone/swipe navigation on the recap card
-// surface — a stable module-level array so it isn't recreated every render.
-const recapCardAccessibilityActions = [
-  { name: 'next', label: 'Next card' },
-  { name: 'previous', label: 'Previous card' },
-];
 
 // ─── Color System ────────────────────────────────────────────
 // Each card has its own distinct mood — not just gold on black
@@ -125,10 +115,15 @@ function CountUp({
   decimals = 0,
   onComplete,
 }: CountUpProps) {
-  const [display, setDisplay] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const [display, setDisplay] = useState(reducedMotion ? to : 0);
   const hasCompleted = useRef(false);
 
   useEffect(() => {
+    if (reducedMotion) {
+      setDisplay(to);
+      return;
+    }
     let startTime: number | null = null;
     let rafId: number;
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -159,11 +154,13 @@ function CountUp({
       clearTimeout(timeoutId);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [to, duration, startDelay, decimals, onComplete]);
+  }, [to, duration, startDelay, decimals, onComplete, reducedMotion]);
 
+  const text = (value: number) =>
+    `${prefix}${decimals > 0 ? value.toFixed(decimals) : value.toLocaleString()}${suffix}`;
   return (
-    <Text style={style}>
-      {prefix}{decimals > 0 ? display.toFixed(decimals) : display.toLocaleString()}{suffix}
+    <Text style={style} accessibilityLabel={text(to)}>
+      {text(display)}
     </Text>
   );
 }
@@ -490,7 +487,7 @@ function DaysCard({ data }: { data: RecapData }) {
 
       <Reveal delay={600}>
         <Text style={s.heroUnit}>
-          mornings you chose to show up
+          {data.totalDaysRead === 1 ? 'day' : 'days'} you chose to show up
         </Text>
       </Reveal>
 
@@ -511,13 +508,6 @@ function DaysCard({ data }: { data: RecapData }) {
               {data.completedSeries}
             </Text>
             <Text style={s.statLabel}>completed</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statBlock}>
-            <Text style={[s.statNumber, { color: accent }]}>
-              ~{data.estimatedReadingMinutes}
-            </Text>
-            <Text style={s.statLabel}>minutes</Text>
           </View>
         </View>
       </Reveal>
@@ -621,7 +611,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
       </ScaleReveal>
 
       <Reveal delay={550}>
-        <Text style={s.heroUnit}>passages you sat with</Text>
+        <Text style={s.heroUnit}>{data.uniqueScriptures === 1 ? 'passage' : 'passages'} you sat with</Text>
       </Reveal>
 
       {data.topBook && (
@@ -673,24 +663,12 @@ function ScriptureCard({ data }: { data: RecapData }) {
 // ═══════════════════════════════════════════════════════════════
 function HeartCard({ data }: { data: RecapData }) {
   const accent = CARD_ACCENTS[4];
-  const hasMoodData = data.totalCheckIns > 0;
-
-  const TrendIcon = data.moodTrend === 'rising'
-    ? TrendUpIcon
-    : data.moodTrend === 'falling'
-      ? TrendDownIcon
-      : EqualsIcon;
-
-  const trendLabel = data.moodTrend === 'rising'
-    ? 'Rising'
-    : data.moodTrend === 'falling'
-      ? 'Falling'
-      : 'Steady';
-
   const getArcNarrative = (): string | null => {
     if (data.moodByMonth.length < 2) return null;
     const first = data.moodByMonth[0];
     const last = data.moodByMonth[data.moodByMonth.length - 1];
+    // A harder season is not a result to report back.
+    if (last.avg <= first.avg) return null;
     const moodWord = (avg: number) => {
       if (avg >= 4.5) return 'Grateful';
       if (avg >= 3.5) return 'Good';
@@ -714,66 +692,43 @@ function HeartCard({ data }: { data: RecapData }) {
         <Text style={[s.label, { color: accent }]}>Heart check</Text>
       </Reveal>
 
-      {hasMoodData ? (
-        <>
-          <ScaleReveal delay={250}>
-            <CountUp
-              to={data.averageMood}
-              style={s.heroNumber}
-              duration={1200}
-              delay={0}
-              decimals={1}
-              suffix=" / 5"
-            />
-          </ScaleReveal>
+      <ScaleReveal delay={250}>
+        <CountUp to={data.totalCheckIns} style={s.heroNumber} duration={1200} delay={0} />
+      </ScaleReveal>
 
-          <Reveal delay={500}>
-            <View style={s.trendPill}>
-              <TrendIcon size={IconSize.sm} color={accent} weight="bold" />
-              <Text style={[s.trendText, { color: accent }]}>{trendLabel}</Text>
-            </View>
-          </Reveal>
+      <Reveal delay={500}>
+        <Text style={s.heroUnit}>
+          {data.totalCheckIns === 1 ? 'time' : 'times'} you paused to say how you were
+        </Text>
+      </Reveal>
 
-          {data.moodByMonth.length > 0 && (
-            <Reveal delay={700}>
-              <View style={s.moodBars}>
-                {data.moodByMonth.slice(-6).map((m) => (
-                  <View key={m.month} style={s.moodCol}>
-                    <View style={s.moodTrack}>
-                      <View
-                        style={[
-                          s.moodFill,
-                          {
-                            height: `${(m.avg / 5) * 100}%`,
-                            backgroundColor: accent,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text style={s.moodLabel}>{m.month.slice(0, 3)}</Text>
-                  </View>
-                ))}
+      {data.moodByMonth.length > 1 && (
+        <Reveal delay={700}>
+          <View style={s.moodBars}>
+            {data.moodByMonth.slice(-6).map((m, i) => (
+              <View key={`${m.month}-${i}`} style={s.moodCol}>
+                <View style={s.moodTrack}>
+                  <View
+                    style={[
+                      s.moodFill,
+                      {
+                        height: `${(m.avg / 5) * 100}%`,
+                        backgroundColor: accent,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={s.moodLabel}>{m.month.slice(0, 3)}</Text>
               </View>
-            </Reveal>
-          )}
+            ))}
+          </View>
+        </Reveal>
+      )}
 
-          <Reveal delay={950}>
-            <Text style={s.insight}>
-              {arcNarrative || `${data.totalCheckIns} moments you paused to feel.`}
-            </Text>
-          </Reveal>
-        </>
-      ) : (
-        <>
-          <ScaleReveal delay={250}>
-            <HeartIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
-          </ScaleReveal>
-          <Reveal delay={500}>
-            <Text style={s.emptyText}>
-              Start checking in to see{'\n'}how your heart moves over time
-            </Text>
-          </Reveal>
-        </>
+      {arcNarrative && (
+        <Reveal delay={950}>
+          <Text style={s.insight}>{arcNarrative}</Text>
+        </Reveal>
       )}
     </View>
   );
@@ -784,8 +739,7 @@ function HeartCard({ data }: { data: RecapData }) {
 // ═══════════════════════════════════════════════════════════════
 function JournalCard({ data }: { data: RecapData }) {
   const accent = CARD_ACCENTS[5];
-  const hasEntries = data.totalJournalEntries > 0;
-  const pages = Math.max(1, Math.round(data.totalWordsWritten / 500));
+  const pages = Math.round(data.totalWordsWritten / 500);
 
   return (
     <View style={s.fullCard}>
@@ -796,67 +750,54 @@ function JournalCard({ data }: { data: RecapData }) {
         <Text style={[s.label, { color: accent }]}>Journal depth</Text>
       </Reveal>
 
-      {hasEntries ? (
-        <>
-          <ScaleReveal delay={250}>
+      <ScaleReveal delay={250}>
+        <CountUp
+          to={data.totalJournalEntries}
+          style={s.heroNumber}
+          duration={1500}
+          delay={0}
+        />
+      </ScaleReveal>
+
+      <Reveal delay={550}>
+        <Text style={s.heroUnit}>
+          {data.totalJournalEntries === 1 ? 'reflection' : 'reflections'} written
+        </Text>
+      </Reveal>
+
+      {data.totalWordsWritten > 0 && (
+        <Reveal delay={750}>
+          <View style={s.wordBlock}>
             <CountUp
-              to={data.totalJournalEntries}
-              style={s.heroNumber}
-              duration={1500}
+              to={data.totalWordsWritten}
+              style={[s.statNumber, { color: accent, fontSize: FontSize['4xl'] }]}
+              duration={2000}
               delay={0}
             />
-          </ScaleReveal>
-
-          <Reveal delay={550}>
-            <Text style={s.heroUnit}>
-              {data.totalJournalEntries === 1 ? 'reflection' : 'reflections'} written
+            <Text style={s.wordLabel}>
+              {pages > 0
+                ? `words, about ${pages} ${pages === 1 ? 'page' : 'pages'} of a letter to God`
+                : `${data.totalWordsWritten === 1 ? 'word' : 'words'} of a letter to God`}
             </Text>
-          </Reveal>
-
-          {data.totalWordsWritten > 0 && (
-            <Reveal delay={750}>
-              <View style={s.wordBlock}>
-                <CountUp
-                  to={data.totalWordsWritten}
-                  style={[s.statNumber, { color: accent, fontSize: FontSize['4xl'] }]}
-                  duration={2000}
-                  delay={0}
-                />
-                <Text style={s.wordLabel}>
-                  words — {pages} {pages === 1 ? 'page' : 'pages'} of a letter to God
-                </Text>
-              </View>
-            </Reveal>
-          )}
-
-          {data.mostReflectiveMonth && (
-            <Reveal delay={950}>
-              <Text style={s.insight}>
-                Your most reflective month was {data.mostReflectiveMonth}.
-              </Text>
-            </Reveal>
-          )}
-
-          <Reveal delay={1100}>
-            <Text style={s.quote}>
-              {data.totalJournalEntries >= 10
-                ? '"Writing is how the soul processes what the mind cannot hold alone."'
-                : '"Every word is a conversation with the One who already knows."'}
-            </Text>
-          </Reveal>
-        </>
-      ) : (
-        <>
-          <ScaleReveal delay={250}>
-            <PencilLineIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
-          </ScaleReveal>
-          <Reveal delay={500}>
-            <Text style={s.emptyText}>
-              Your journal awaits{'\n'}its first page
-            </Text>
-          </Reveal>
-        </>
+          </View>
+        </Reveal>
       )}
+
+      {data.mostReflectiveMonth && (
+        <Reveal delay={950}>
+          <Text style={s.insight}>
+            Your most reflective month was {data.mostReflectiveMonth}.
+          </Text>
+        </Reveal>
+      )}
+
+      <Reveal delay={1100}>
+        <Text style={s.quote}>
+          {data.totalJournalEntries >= 10
+            ? 'Writing can hold what the mind cannot hold alone.'
+            : 'Every word is a conversation with the One who already knows.'}
+        </Text>
+      </Reveal>
     </View>
   );
 }
@@ -866,7 +807,6 @@ function JournalCard({ data }: { data: RecapData }) {
 // ═══════════════════════════════════════════════════════════════
 function StreakCard({ data }: { data: RecapData }) {
   const accent = CARD_ACCENTS[6];
-  const hasStreak = data.currentStreak > 0 || data.longestStreak > 0;
 
   return (
     <View style={s.fullCard}>
@@ -877,55 +817,37 @@ function StreakCard({ data }: { data: RecapData }) {
         <Text style={[s.label, { color: accent }]}>Your streak</Text>
       </Reveal>
 
-      {hasStreak ? (
-        <>
-          <ScaleReveal delay={250}>
-            <CountUp
-              to={data.longestStreak}
-              style={s.heroNumber}
-              duration={1500}
-              delay={0}
-            />
-          </ScaleReveal>
+      <ScaleReveal delay={250}>
+        <CountUp
+          to={data.longestStreak}
+          style={s.heroNumber}
+          duration={1500}
+          delay={0}
+        />
+      </ScaleReveal>
 
-          <Reveal delay={550}>
-            <Text style={s.heroUnit}>
-              {data.longestStreak === 1 ? 'morning' : 'mornings'} without missing
-            </Text>
-          </Reveal>
+      <Reveal delay={550}>
+        <Text style={s.heroUnit}>
+          days without missing
+        </Text>
+      </Reveal>
 
-          {data.currentStreak > 0 && (
-            <Reveal delay={750}>
-              <View style={[s.streakBadge, { backgroundColor: alpha(accent, 0.13) }]}>
-                <FireIcon size={IconSize.sm} color={accent} weight="fill" />
-                <Text style={[s.streakBadgeText, { color: accent }]}>
-                  {data.currentStreak} day streak right now
-                </Text>
-              </View>
-            </Reveal>
-          )}
-
-          <Reveal delay={950}>
-            <Text style={s.quote}>
-              "Consistency is not perfection.{'\n'}It is returning."
+      {data.currentStreak > 0 && (
+        <Reveal delay={750}>
+          <View style={[s.streakBadge, { backgroundColor: alpha(accent, 0.13) }]}>
+            <FireIcon size={IconSize.sm} color={accent} weight="fill" />
+            <Text style={[s.streakBadgeText, { color: accent }]}>
+              {data.currentStreak} day streak right now
             </Text>
-          </Reveal>
-        </>
-      ) : (
-        <>
-          <ScaleReveal delay={250}>
-            <FireIcon size={IconSize['6xl']} color={DarkColors.textMuted} weight="thin" />
-          </ScaleReveal>
-          <Reveal delay={500}>
-            <Text style={s.emptyText}>
-              Your streak story{'\n'}is just beginning
-            </Text>
-          </Reveal>
-          <Reveal delay={700}>
-            <Text style={s.insight}>Come back tomorrow and the count begins.</Text>
-          </Reveal>
-        </>
+          </View>
+        </Reveal>
       )}
+
+      <Reveal delay={950}>
+        <Text style={s.quote}>
+          Consistency is not perfection.{'\n'}It is returning.
+        </Text>
+      </Reveal>
     </View>
   );
 }
@@ -1014,17 +936,19 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         <Text style={s.closingMessage}>{closingMessage}</Text>
       </Reveal>
 
-      <PressScale
-        accessibilityRole="button"
-        onPress={handleShare}
-        style={s.shareButton}
-        activeOpacity={PressOpacity.default}
-      >
-        <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
-        <Text style={s.shareButtonText}>
-          {isSharing ? 'Preparing...' : 'Share your story'}
-        </Text>
-      </PressScale>
+      {data.totalDaysRead > 0 && (
+        <PressScale
+          accessibilityRole="button"
+          onPress={handleShare}
+          style={s.shareButton}
+          activeOpacity={PressOpacity.default}
+        >
+          <ShareNetworkIcon size={IconSize.lg} color={DarkColors.background} weight="bold" />
+          <Text style={s.shareButtonText}>
+            {isSharing ? 'Preparing...' : 'Share your story'}
+          </Text>
+        </PressScale>
+      )}
 
       {/* Off-screen share card — captured as image when sharing */}
       <View style={s.shareCardOffscreen} pointerEvents="none">
@@ -1091,7 +1015,6 @@ export default function UnfoldedScreen() {
   const longRhythmDays = useMemo(() => recapLongRhythmDays(devotionals), [devotionals]);
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
   const checkIns = useUnfoldStore((s) => s.checkIns);
-  const usedScriptures = useUnfoldStore((s) => s.usedScriptures);
   const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
   const streakLongest = useUnfoldStore((s) => s.streakLongest);
   const userName = useUnfoldStore((s) => s.user?.name ?? 'Friend');
@@ -1102,12 +1025,20 @@ export default function UnfoldedScreen() {
         devotionals,
         journalEntries,
         checkIns,
-        usedScriptures,
         streakCurrent,
         streakLongest,
       }),
-    [devotionals, journalEntries, checkIns, usedScriptures, streakCurrent, streakLongest],
+    [devotionals, journalEntries, checkIns, streakCurrent, streakLongest],
   );
+  const pages = useMemo(() => recapPages(data), [data]);
+  const page = pages[currentCard] ?? RECAP_PAGE.closing;
+  const isLastPage = currentCard >= pages.length - 1;
+
+  // Pages turn on their own only for a reader who can see them turn: a screen
+  // reader would lose its place, and Reduce Motion asks for stillness.
+  const screenReaderOn = useScreenReaderEnabled();
+  const reducedMotion = useReducedMotion();
+  const turnsItself = !screenReaderOn && !reducedMotion;
 
   // Navigation
   const translateX = useSharedValue(0);
@@ -1123,7 +1054,7 @@ export default function UnfoldedScreen() {
   const goTo = useCallback(
     (index: number) => {
       if (isAnimating.current) return;
-      if (index < 0 || index >= TOTAL_CARDS) return;
+      if (index < 0 || index >= pages.length) return;
       isAnimating.current = true;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setCurrentCard(index);
@@ -1133,29 +1064,16 @@ export default function UnfoldedScreen() {
         isAnimating.current = false;
       }, 350);
     },
-    [],
+    [pages.length],
   );
 
   const goNext = useCallback(() => goTo(currentCard + 1), [currentCard, goTo]);
   const goPrev = useCallback(() => goTo(currentCard - 1), [currentCard, goTo]);
 
-  const handleRecapAccessibilityAction = useCallback(
-    (event: { nativeEvent: { actionName: string } }) => {
-      if (event.nativeEvent.actionName === 'next') {
-        goNext();
-      } else if (event.nativeEvent.actionName === 'previous') {
-        goPrev();
-      }
-    },
-    [goNext, goPrev],
-  );
-
   // Auto-advance when progress bar completes
   const handleSegmentComplete = useCallback(() => {
-    if (currentCard < TOTAL_CARDS - 1) {
-      goTo(currentCard + 1);
-    }
-  }, [currentCard, goTo]);
+    if (!isLastPage) goTo(currentCard + 1);
+  }, [currentCard, goTo, isLastPage]);
 
   // Swipe left/right to navigate
   const swipeGesture = Gesture.Pan()
@@ -1190,7 +1108,7 @@ export default function UnfoldedScreen() {
       if (tapX < windowWidth * 0.3) {
         runOnJS(goPrev)();
       } else {
-        if (currentCard < TOTAL_CARDS - 1) {
+        if (!isLastPage) {
           runOnJS(goNext)();
         }
       }
@@ -1199,7 +1117,7 @@ export default function UnfoldedScreen() {
   // Compose gestures: tap + long press are exclusive, swipe is simultaneous
   // Last card: no tap gesture — Share button needs to receive touches.
   // Swipe still works for going back.
-  const composedGesture = currentCard === TOTAL_CARDS - 1
+  const composedGesture = isLastPage
     ? swipeGesture
     : Gesture.Race(longPressGesture, Gesture.Simultaneous(swipeGesture, tapGesture));
 
@@ -1220,7 +1138,7 @@ export default function UnfoldedScreen() {
   }, [router, guardedBack, isClosing]);
 
   const renderCard = () => {
-    switch (currentCard) {
+    switch (page) {
       case 0:
         return <CardContent visible key="hook"><HookCard data={data} userName={userName} /></CardContent>;
       case 1:
@@ -1243,7 +1161,7 @@ export default function UnfoldedScreen() {
   };
 
   // Ember particles — more on archetype/closing
-  const emberCount = currentCard === 2 || currentCard === 7 ? 18 : 10;
+  const emberCount = page === RECAP_PAGE.archetype || page === RECAP_PAGE.closing ? 18 : 10;
   const embers = useMemo(
     () => Array.from({ length: emberCount }, (_, i) => i),
     [emberCount],
@@ -1253,16 +1171,12 @@ export default function UnfoldedScreen() {
     transform: [{ translateX: translateX.value * 0.3 }],
   }));
 
-  const bg = CARD_BACKGROUNDS[currentCard] ?? CARD_BACKGROUNDS[0];
-  const cardDuration = CARD_DURATIONS[currentCard] ?? 6000;
-  const emberColor = useMemo(() => CARD_ACCENTS[currentCard] ?? DarkColors.accent, [currentCard]);
+  const bg = CARD_BACKGROUNDS[page] ?? CARD_BACKGROUNDS[0];
+  const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? 6000 : 0;
+  const emberColor = useMemo(() => CARD_ACCENTS[page] ?? DarkColors.accent, [page]);
   const cardSurface = (
   <Animated.View
     style={[s.cardArea, swipeAnimStyle]}
-    accessible
-    accessibilityLabel={`Series recap, card ${currentCard + 1} of ${TOTAL_CARDS}`}
-    accessibilityActions={recapCardAccessibilityActions}
-    onAccessibilityAction={handleRecapAccessibilityAction}
   >
     <ScrollView
       key={currentCard}
@@ -1304,7 +1218,7 @@ export default function UnfoldedScreen() {
           <View style={s.progressAndClose}>
             <StoryProgressBar
               current={currentCard}
-              total={TOTAL_CARDS}
+              total={pages.length}
               paused={paused || cardContentHeight > cardViewportHeight + 1}
               duration={cardDuration}
               onSegmentComplete={handleSegmentComplete}
@@ -1323,16 +1237,40 @@ export default function UnfoldedScreen() {
         </View>
 
         {/* Card area — tap left/right to navigate, long-press to pause, swipe.
-            The tap-zone/long-press/swipe gestures have no screen-reader
-            equivalent, so the surface also exposes "next"/"previous"
-            accessibility actions that call the same goNext/goPrev used by
-            touch. */}
-        {currentCard === TOTAL_CARDS - 1 ? (
+            None of those exist for a screen reader, so it gets buttons below. */}
+        {isLastPage ? (
           cardSurface
         ) : (
           <GestureDetector gesture={composedGesture}>
             {cardSurface}
           </GestureDetector>
+        )}
+        {screenReaderOn && (
+          <View style={s.pageButtons}>
+            <TouchableOpacity
+              onPress={goPrev}
+              disabled={currentCard === 0}
+              style={[s.pageButton, currentCard === 0 && s.pageButtonOff]}
+              activeOpacity={PressOpacity.default}
+              accessibilityRole="button"
+              accessibilityLabel="Previous page"
+              accessibilityState={{ disabled: currentCard === 0 }}
+            >
+              <Text style={s.pageButtonText}>Previous</Text>
+            </TouchableOpacity>
+            <Text style={s.pageCount}>{`Page ${currentCard + 1} of ${pages.length}`}</Text>
+            <TouchableOpacity
+              onPress={goNext}
+              disabled={isLastPage}
+              style={[s.pageButton, isLastPage && s.pageButtonOff]}
+              activeOpacity={PressOpacity.default}
+              accessibilityRole="button"
+              accessibilityLabel="Next page"
+              accessibilityState={{ disabled: isLastPage }}
+            >
+              <Text style={s.pageButtonText}>Next</Text>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
     </View>
@@ -1370,6 +1308,31 @@ const s = StyleSheet.create({
     backgroundColor: DarkColors.buttonBackground,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  pageButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing['3'],
+  },
+  pageButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing['4'],
+  },
+  pageButtonOff: {
+    opacity: 0.4,
+  },
+  pageButtonText: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.sm,
+    color: DarkColors.text,
+  },
+  pageCount: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.footnote,
+    color: DarkColors.textMuted,
   },
 
   // ─── Card area ───
@@ -1512,14 +1475,6 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     maxWidth: 300,
   },
-  emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.body,
-    color: DarkColors.textMuted,
-    textAlign: 'center',
-    lineHeight: Leading[26],
-    marginTop: Spacing['4'],
-  },
 
   // ─── Archetype Card (3) ───
   ringsContainer: {
@@ -1631,20 +1586,6 @@ const s = StyleSheet.create({
   },
 
   // ─── Heart Card (5) ───
-  trendPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['1.5'],
-    borderRadius: Radius.md,
-    backgroundColor: DarkColors.fillSubtle,
-    marginBottom: Spacing['4'],
-  },
-  trendText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
-  },
   moodBars: {
     flexDirection: 'row',
     alignItems: 'flex-end',
