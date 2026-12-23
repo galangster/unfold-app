@@ -2,9 +2,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
@@ -272,6 +274,20 @@ export function SavedEmpty({ list, searching }: { list: SavedList; searching: bo
   );
 }
 
+/** A list this short leaves most of the page bare, so it says how to add more. */
+const SHORT_LIST = 3;
+
+/** How to save more, under a list with only a few things in it. */
+export function SavedMoreHint({ list, searching }: { list: SavedList; searching: boolean }) {
+  const { colors } = useTheme();
+  const count = list.visible.length;
+  if (searching || count === 0 || count > SHORT_LIST) return null;
+  const hint = list.source === 'all' && list.type === 'all'
+    ? 'Highlight a line or tap the bookmark while reading, and it lands here.'
+    : emptyCopy(list.source, list.type, false).body;
+  return <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text>;
+}
+
 /** One saved thing: tap to go back to where it was saved, swipe to remove it. */
 export const SavedEntryRow = memo(function SavedEntryRow({
   entry,
@@ -364,6 +380,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
       ) : (
         list.visible.map((entry) => <SavedEntryRow key={savedEntryKey(entry)} entry={entry} onRemove={onRemove} />)
       )}
+      <SavedMoreHint list={list} searching={searchQuery.trim().length > 0} />
     </View>
   );
 });
@@ -373,5 +390,13 @@ const styles = StyleSheet.create({
   // The row runs to both screen edges, and a chip fades as it leaves.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
   chipRow: { gap: Spacing['2'], paddingHorizontal: Spacing['6'] },
+  hint: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
+    textAlign: 'center',
+    paddingHorizontal: Spacing['6'],
+    paddingVertical: Spacing['6'],
+  },
   empty: { paddingVertical: Spacing[12] },
 });

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
-import { SavedEmpty, SavedEntryRow, SavedFilters, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
+import { SavedEmpty, SavedEntryRow, SavedFilters, SavedMoreHint, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
 import { UndoToast } from '@/components/UndoToast';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -122,6 +122,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           extraData={colors}
           ListHeaderComponent={<SavedFilters list={list} />}
           ListEmptyComponent={<SavedEmpty list={list} searching={searchQuery.trim().length > 0} />}
+          ListFooterComponent={<SavedMoreHint list={list} searching={searchQuery.trim().length > 0} />}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
