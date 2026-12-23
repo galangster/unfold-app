@@ -788,3 +788,11 @@ export function getEveningWindDownCopy(
     previousCue,
   );
 }
+
+/** Asked when the reader closes a check-in with words they have not saved. */
+export const CHECKIN_CLOSE_WITH_DRAFT = {
+  title: 'Leave this check-in?',
+  message: 'What you wrote has not been saved.',
+  stay: 'Keep writing',
+  close: 'Leave',
+} as const;

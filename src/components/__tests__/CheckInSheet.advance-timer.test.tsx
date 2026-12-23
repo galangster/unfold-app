@@ -556,3 +556,87 @@ describe('CheckInSheet crisis help', () => {
     expect(shownText(tree)).toContain(HELP);
   });
 });
+
+describe('CheckInSheet keeps what the reader has given', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    props.onClose.mockClear();
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (Alert.alert as jest.Mock).mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const type = (tree: renderer.ReactTestRenderer, text: string) =>
+    act(async () => { tree.root.findByType(TextInput).props.onChangeText(text); });
+  const value = (tree: renderer.ReactTestRenderer) => tree.root.findByType(TextInput).props.value;
+
+  it('shows the mood, the typed answer and the note again after Back', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Type my own answer');
+    await type(tree, 'A long week');
+    await press(tree, 'Submit answer');
+    await type(tree, 'Grateful anyway');
+
+    await press(tree, 'Back');
+    expect(value(tree)).toBe('A long week');
+    await press(tree, 'Back');
+    expect(buttons(tree, 'Good')[0].props.accessibilityState).toEqual({ checked: true });
+    expect(buttons(tree, 'Low')[0].props.accessibilityState).toEqual({ checked: false });
+
+    await press(tree, 'Good');
+    await press(tree, 'Submit answer');
+    expect(value(tree)).toBe('Grateful anyway');
+  });
+
+  it('offers Continue only to a reader who came back', async () => {
+    const continueButtons = (t: renderer.ReactTestRenderer) =>
+      t.root.findAll((node) => node.type === TouchableOpacity && node.findAllByProps({ children: 'Continue' }).length > 0);
+    const tree = await open();
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Good');
+    expect(continueButtons(tree)).toHaveLength(0);
+    await press(tree, 'Work stress');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain('Anything on your heart?');
+    await press(tree, 'Back');
+    await press(tree, 'Back');
+    await act(async () => { continueButtons(tree)[0].props.onPress(); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(shownText(tree)).toContain(props.question);
+  });
+
+  it('asks before it closes over words that are not saved', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Work stress');
+    await type(tree, 'Please help me rest');
+
+    expect(tree.root.findByProps({ testID: 'check-in-backdrop' }).props.onPress).toBeUndefined();
+    await press(tree, 'Close check-in');
+    expect(props.onClose).not.toHaveBeenCalled();
+    const [title, , choices] = (Alert.alert as jest.Mock).mock.calls[0];
+    expect(title).toBe('Leave this check-in?');
+    choices.find((choice: { text: string }) => choice.text === 'Leave').onPress();
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes at once when nothing was typed, and starts empty next time', async () => {
+    const tree = await open();
+    await press(tree, 'Good');
+    await press(tree, 'Close check-in');
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+
+    await press(tree, 'Type my own answer');
+    await type(tree, 'Old words');
+    await act(async () => { tree.update(<CheckInSheet {...props} visible={false} />); });
+    await act(async () => { tree.update(<CheckInSheet {...props} visible />); });
+    await press(tree, 'Good');
+    expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
+  });
+});
