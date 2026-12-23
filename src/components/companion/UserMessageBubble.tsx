@@ -37,6 +37,9 @@ const USER_BUBBLE_RADIUS = {
   bottomLeft: 20,
 };
 
+/** From the row's right edge to the bubble's, past the tail. */
+export const USER_BUBBLE_INSET = Spacing['4'] + USER_BUBBLE_TAIL_WIDTH;
+
 /** From here up the reader has chosen large text. */
 const LARGE_TEXT_SCALE = 1.3;
 

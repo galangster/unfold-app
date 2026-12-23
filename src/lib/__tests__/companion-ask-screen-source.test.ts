@@ -154,9 +154,10 @@ describe('finding and keeping older turns', () => {
     expect(source).toContain('animated: !reducedMotion');
   });
 
-  it('shows copy and share on an older reply when held, and on all with a screen reader', () => {
+  it('shows copy and share on any message when held, and on all with a screen reader', () => {
     expect(source).toContain("(isLastMessage || actionsOpen)");
-    expect(source).toContain('onLongPress={canToggleActions ? toggleActions : undefined}');
+    expect(source).toContain('isReader ? actionsOpen');
+    expect(source.match(/onLongPress=\{canToggleActions \? toggleActions : undefined\}/g)).toHaveLength(2);
     expect(source).toContain('actionsOpen={screenReaderOn || item.id === actionsMessageId}');
   });
 

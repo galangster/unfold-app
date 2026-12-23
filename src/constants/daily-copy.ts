@@ -538,12 +538,16 @@ export function companionGreeting(name: string | null, variation: CopyVariation)
     : drawCopy(COMPANION_GREETINGS, variation, 'companion-greeting');
 }
 
-/** Placeholder of the companion's message field on the Ask tab. */
+/**
+ * Placeholder of the companion's message field on the Ask tab. It sits under
+ * the greeting and is drawn apart from it, so it says how to answer and never
+ * asks what a greeting asks.
+ */
 export const COMPANION_INPUT_PLACEHOLDERS = [
-  'What’s on your mind?',
-  'Ask me anything…',
-  'What are you thinking about?',
-  'How can I help today?',
+  'Write a message…',
+  'Ask or share something…',
+  'Say it in your own words…',
+  'Write as much as you like…',
 ];
 
 export function companionInputPlaceholder(variation: CopyVariation): string {

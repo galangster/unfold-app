@@ -50,6 +50,7 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: { success: '#2E7D32', textMuted: '#666666' } }),
 }));
 jest.mock('../CompanionMessageContent', () => ({ COMPANION_TEXT_INDENT: 0 }));
+jest.mock('../UserMessageBubble', () => ({ USER_BUBBLE_INSET: 26 }));
 
 const REPLY = 'Grace is a gift, not a wage.';
 const COPY_LABEL = /^(Copy response|Copied)$/;
@@ -93,6 +94,18 @@ describe('CompanionActions copy', () => {
   afterEach(() => {
     announce.mockRestore();
     jest.useRealTimers();
+  });
+
+  it('says whose message it copies', async () => {
+    const tree = render(<CompanionActions content="I feel unseen." own reducedMotion />);
+    expect(tree.queryByLabelText('Copy response')).toBeNull();
+    expect(tree.getByLabelText('Share your message')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(tree.getByLabelText('Copy your message'));
+      await Promise.resolve();
+    });
+    expect(setStringAsync).toHaveBeenCalledWith('I feel unseen.');
+    expect(tree.getByLabelText('Copied')).toBeTruthy();
   });
 
   it('shows the copy icon and the copy label before a copy', () => {
