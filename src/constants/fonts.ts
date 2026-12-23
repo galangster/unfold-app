@@ -81,12 +81,6 @@ export const FontFamily = {
   bodyMedium: InterFontFamily.medium,
   bodyBold: InterFontFamily.bold,
 
-  // Legacy aliases kept for backwards compatibility. Do not use these as a
-  // generic metadata-label style; prefer ui/uiMedium unless the text is truly
-  // technical (timer, progress, error detail). They intentionally resolve to Inter.
-  mono: InterFontFamily.regular,
-  monoMedium: InterFontFamily.medium,
-
   // UI labels - Inter
   ui: InterFontFamily.regular,
   uiMedium: InterFontFamily.medium,
@@ -105,28 +99,29 @@ export const FontSize = {
   body: 17,
   lg: 18,
   xl: 20,
-  title: 21,
   '2xl': 24,
   headline: 28,
-  '3xl': 30,
   hero: 32,
   '4xl': 36,
   display: 44,
   '5xl': 48,
-  wordmark: 50,
   '6xl': 60,
 } as const;
 
-// Line heights
-export const LineHeight = {
-  tight: 1.2,
-  normal: 1.5,
-  relaxed: 1.7,
+/**
+ * Font stacks for HTML: the reading page, the notes page and the printed book.
+ * They name the embedded face first where one is embedded; interface labels use
+ * the system face, because Inter is not embedded in those pages.
+ */
+export const WebFontStack = {
+  display: "'PP Editorial New', Georgia, serif",
+  reading: "Georgia, 'Times New Roman', serif",
+  ui: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif",
 } as const;
 
 /**
  * Line heights in px on a 2pt grid. Pair one with a FontSize when a Typography
- * preset does not fit. Reading text that scales uses LineHeight ratios instead.
+ * preset does not fit.
  */
 export const Leading = {
   '12': 12,

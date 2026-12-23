@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xs,
   },
   progressText: {
-    fontFamily: FontFamily.mono,
+    fontFamily: FontFamily.ui,
     fontSize: FontSize.footnote,
     fontVariant: ['tabular-nums'],
   },

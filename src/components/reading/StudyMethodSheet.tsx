@@ -544,7 +544,7 @@ const smStyles = StyleSheet.create({
   },
   methodTitle: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['2.5'],
     paddingRight: Spacing['8'],
   },

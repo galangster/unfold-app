@@ -5,16 +5,6 @@ status: revised-record
 ratifiedBy: "Nick, 2026-09-28"
 revised: "2026-12-23. Token changes made to raise the design system score. Not ratified again yet."
 recordedFrom: "branch design-system-9, 2026-12-23, based on origin/main de245301b527"
-sources:
-  "src/constants/colors.ts": "1aedeae6ec85"
-  "src/constants/fonts.ts": "6b81be47cd25"
-  "src/constants/typography.ts": "ae77173eb80e"
-  "src/constants/spacing.ts": "1f6609a3d314"
-  "src/constants/radius.ts": "97bb19d136df"
-  "src/constants/shadows.ts": "1a880a643c74"
-  "src/constants/animations.ts": "ef134ca137ff"
-  "eslint-rules/design-tokens.js": "3faeed12c76d"
-  ".impeccable.md": "f3820e111040"
 colors:
   dark:
     background: "#0A0A0A"
@@ -31,7 +21,7 @@ colors:
 typography:
   display: "PP Editorial New Light"
   body: "Inter"
-  sizes: [11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 24, 28, 30, 32, 36, 44, 48, 50, 60]
+  sizes: [11, 12, 13, 14, 15, 16, 17, 18, 20, 24, 28, 32, 36, 44, 48, 60]
 spacing:
   scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192]
 radii:
@@ -43,7 +33,7 @@ radii:
 > The files in `src/constants` are authoritative. This file explains them.
 > Nick ratified the first version on 2026-09-28. The 2026-12-23 revision adds scale steps,
 > deepens four light accents, and records the shared components and the lint rule.
-> Each source value above is the Git blob ID of the file at the recorded commit.
+> `src/lib/__tests__/design-doc.test.ts` fails when a table here and the code disagree.
 
 ## Overview
 
@@ -126,39 +116,36 @@ The source gives two rules in its comments:
 
 | `FontSize` | Value | `FontSize` | Value |
 | --- | --- | --- | --- |
-| `micro` | 11 | `title` | 21 |
+| `micro` | 11 | `xl` | 20 |
 | `xs` | 12 | `2xl` | 24 |
 | `footnote` | 13 | `headline` | 28 |
-| `sm` | 14 | `3xl` | 30 |
-| `subhead` | 15 | `hero` | 32 |
-| `base` | 16 | `4xl` | 36 |
-| `body` | 17 | `display` | 44 |
-| `lg` | 18 | `5xl` | 48 |
-| `xl` | 20 | `wordmark` | 50 |
-| | | `6xl` | 60 |
+| `sm` | 14 | `hero` | 32 |
+| `subhead` | 15 | `4xl` | 36 |
+| `base` | 16 | `display` | 44 |
+| `body` | 17 | `5xl` | 48 |
+| `lg` | 18 | `6xl` | 60 |
 
 Line heights in points (`Leading`): even steps from 12 to 40, then 48 and 56.
-Line height ratios (`LineHeight`), for sizes that change at runtime: tight 1.2, normal 1.5, relaxed 1.7.
+HTML pages (the reading page, the notes page, the printed book) take their families from `WebFontStack`.
 Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, wider 0.5, label 1.2, ornament 4.
 
 | Preset | Family | Size | Line height | Tracking |
 | --- | --- | --- | --- | --- |
+| `wordmark` | Display | 48 | none | -0.5 |
 | `displayLg` | Display | 32 | 38 | -0.15 |
-| `displayMd` | Display | 21 | 25 | none |
-| `displaySm` | Display | 18 | 22 | none |
-| `bodyLg` | Inter regular | 18 | 27 | none |
+| `displayMd` | Display | 20 | 26 | none |
 | `bodyMd` | Inter regular | 16 | 24 | none |
-| `bodySm` | Inter regular | 14 | 21 | none |
 | `bodyRelaxed` | Inter regular | 16 | 26 | 0 |
-| `uiLg` | Inter semibold | 16 | 19 | none |
-| `uiMd` | Inter medium | 14 | 17 | none |
+| `uiHero` | Inter medium | 17 | 22 | 0.2 |
+| `uiLg` | Inter semibold | 16 | 20 | none |
+| `uiMd` | Inter medium | 14 | 18 | none |
 | `uiSm` | Inter regular | 12 | 14 | none |
-| `caption` | Inter regular | 11 | 17 | none |
+| `caption` | Inter regular | 11 | 16 | none |
 | `sectionHeader` | Inter semibold | 20 | 24 | 0 |
 | `cardMeta` | Inter regular | 12 | 18 | 0 |
-| `onboardingHeadline` | Display | 28 | 37 | -0.15 |
+| `onboardingHeadline` | Display | 28 | 36 | -0.15 |
 
-The source gives three rules in its comments:
+The rules for type:
 
 - `sectionHeader` uses sentence case. It replaces a label with a rule above a content group.
 - Every label, button and title uses sentence case ("Try again", "Select a day"). Names keep their capitals: Streak Society, Unfold Premium, Old Testament, Privacy Policy.
@@ -220,7 +207,7 @@ Source: `src/constants/animations.ts`.
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500 | Onboarding, reveals, celebrations |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
-| `Delay` | xs 40, sm 80, md 120 | Short cascades |
+| `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
 
 | Curve | Use |
 | --- | --- |
@@ -264,7 +251,8 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 - `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations and easing curves.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
-- `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1.
+- `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
+- `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`.
 
 ## Not defined

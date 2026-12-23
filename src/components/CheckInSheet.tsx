@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   stepTitle: {
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing[1],
   },
   stepSubtitle: {

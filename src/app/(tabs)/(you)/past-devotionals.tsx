@@ -330,5 +330,5 @@ const styles = StyleSheet.create({
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5], marginTop: 'auto' },
   position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing[5], padding: Spacing[7] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], textAlign: 'center' },
+  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, textAlign: 'center' },
 });

@@ -22,7 +22,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
-import { Duration, Ease, Stagger, SpringConfig } from '@/constants/animations';
+import { Duration, Ease, Delay, SpringConfig } from '@/constants/animations';
 import { PressOpacity, Spacing } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
@@ -223,7 +223,7 @@ export function CompanionActions({
         />
       </ActionButton>
       <ActionButton
-        delay={Stagger.normal}
+        delay={Delay.sm}
         onPress={handleShare}
         accessibilityLabel={own ? 'Share your message' : 'Share response'}
         motionActive={motionActive}

@@ -10,7 +10,7 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { ArrowClockwiseIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui';
-import { Duration, Ease, Stagger } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
 import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
@@ -171,7 +171,7 @@ function FeelingList({ onChoose, focusOnArrival }: { onChoose: (feeling: Feeling
       </Animated.View>
       <View style={styles.words}>
         {FEELINGS.map((feeling, i) => (
-          <Animated.View key={feeling.id} entering={arrive(WORDS_START + i * Stagger.fast)} style={cellStyle}>
+          <Animated.View key={feeling.id} entering={arrive(WORDS_START + i * Delay.xs)} style={cellStyle}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={feeling.word}
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['1.5'] + trimToLine(64, 72),
     marginBottom: Spacing['5'],
   },
-  passage: { fontSize: FontSize.title, lineHeight: Leading[34] },
+  passage: { fontSize: FontSize.xl, lineHeight: Leading[34] },
   verseNumber: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
   source: { ...Typography.cardMeta, marginTop: Spacing['4'] },

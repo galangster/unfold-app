@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize['3xl'],
+    fontSize: FontSize.headline,
     lineHeight: Leading[36],
     letterSpacing: Tracking.tight,
     marginBottom: Spacing['2'],

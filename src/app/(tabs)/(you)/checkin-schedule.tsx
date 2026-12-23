@@ -187,7 +187,7 @@ export default function CheckInScheduleScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
-          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.title, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
             Custom schedules
           </Text>
           <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>

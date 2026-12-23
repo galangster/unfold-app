@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginBottom: Spacing['8'],
     letterSpacing: Tracking.label,
   },
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   errorDetail: {
-    fontFamily: FontFamily.mono,
+    fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
     textAlign: 'center',
     marginTop: Spacing['2'],

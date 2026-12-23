@@ -1508,7 +1508,7 @@ const jStyles = StyleSheet.create({
   },
   freewriteTitle: {
     fontFamily: FontFamily.display,
-    // Rescaled from 30 (ex-FontSize['3xl']) for the display serif's larger optical size.
+    // Rescaled from 30 (ex-FontSize.headline) for the display serif's larger optical size.
     // "What's stirring?" is short enough not to wrap at common widths.
     fontSize: FontSize.headline,
     letterSpacing: Tracking.snug,

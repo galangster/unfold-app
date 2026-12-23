@@ -164,7 +164,7 @@ export default function JournalDetailScreen() {
                 accessibilityRole="header"
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: FontSize.title,
+                  fontSize: FontSize.xl,
                   color: colors.text,
                   marginBottom: Spacing['1'],
                 }}

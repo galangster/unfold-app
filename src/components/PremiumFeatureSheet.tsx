@@ -325,7 +325,7 @@ const pfStyles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },

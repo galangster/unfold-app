@@ -344,7 +344,7 @@ export const voiceSheetStyles = StyleSheet.create({
   kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
   liveDot: { width: 7, height: 7, borderRadius: Radius.full },
-  timer: { fontFamily: FontFamily.monoMedium, fontSize: FontSize.hero, lineHeight: Leading[40], fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
+  timer: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.hero, lineHeight: Leading[40], fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
   waveform: {
     width: '100%',
     height: 72,
@@ -378,7 +378,7 @@ export const voiceSheetStyles = StyleSheet.create({
   },
   playButton: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: Spacing['0.5'] },
-  playbackTime: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
+  playbackTime: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
   disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center', maxWidth: 320 },
   fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },

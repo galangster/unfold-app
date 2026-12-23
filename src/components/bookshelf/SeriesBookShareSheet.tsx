@@ -160,7 +160,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], flex: 1 },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, flex: 1 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },

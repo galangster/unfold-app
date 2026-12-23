@@ -867,7 +867,7 @@ export default function PaywallScreen() {
               accessibilityRole="header"
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: FontSize['3xl'],
+                fontSize: FontSize.headline,
                 color: colors.text,
                 letterSpacing: Tracking.snug,
                 lineHeight: Leading[36],

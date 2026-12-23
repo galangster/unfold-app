@@ -68,7 +68,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: FontSize['3xl'],
+              fontSize: FontSize.headline,
               color: colors.text,
               letterSpacing: Tracking.snug,
               maxWidth: '100%',

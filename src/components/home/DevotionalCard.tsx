@@ -147,7 +147,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
   return (
     <Animated.View style={containerStyle}>
       <Animated.Text
-        style={[{ fontFamily: FontFamily.display, fontSize: FontSize.wordmark, letterSpacing: Tracking.display }, textColorStyle]}
+        style={[{ fontFamily: FontFamily.display, fontSize: FontSize['5xl'], letterSpacing: Tracking.display }, textColorStyle]}
       >
         {char}
       </Animated.Text>

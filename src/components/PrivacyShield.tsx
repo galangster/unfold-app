@@ -45,6 +45,6 @@ const styles = StyleSheet.create({
   },
   wordmark: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
   },
 });

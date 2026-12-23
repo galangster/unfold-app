@@ -184,7 +184,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: FontSize.title,
+              fontSize: FontSize.xl,
               color: colors.textMuted,
             }}
           >

@@ -400,7 +400,7 @@ const ssStyles = StyleSheet.create({
   },
   tierName: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     marginTop: Spacing.px,
   },
   streakCountRight: {

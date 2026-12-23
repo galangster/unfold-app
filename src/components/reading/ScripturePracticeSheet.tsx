@@ -879,7 +879,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     lineHeight: Leading[28],
     textAlign: 'center',
   },
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
   },
   intro: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     lineHeight: Leading[30],
   },
   prompt: {

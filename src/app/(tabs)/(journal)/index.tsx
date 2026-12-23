@@ -387,7 +387,7 @@ const emptyStyles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     textAlign: 'center',
     marginTop: Spacing['4'],
     marginBottom: Spacing['2'],
@@ -2276,7 +2276,7 @@ const archiveStyles = StyleSheet.create({
   monthTitle: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     lineHeight: Leading[28],
   },
   monthCount: {
@@ -2322,7 +2322,7 @@ const archiveStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     lineHeight: Leading[28],
     marginBottom: Spacing['2'],
   },

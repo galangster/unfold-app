@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   timer: {
-    fontFamily: FontFamily.mono,
+    fontFamily: FontFamily.ui,
     fontSize: FontSize.micro,
     letterSpacing: Tracking.wider,
   },

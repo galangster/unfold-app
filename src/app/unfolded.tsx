@@ -1723,7 +1723,7 @@ const s = StyleSheet.create({
   },
   closingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: FontSize.wordmark,
+    fontSize: FontSize['5xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
     marginTop: Spacing['5'],
@@ -1733,7 +1733,7 @@ const s = StyleSheet.create({
   },
   closingName: {
     fontFamily: FontFamily.displayItalic,
-    fontSize: FontSize.title,
+    fontSize: FontSize.xl,
     color: DarkColors.accent,
     marginBottom: Spacing['1'],
     textAlign: 'center',

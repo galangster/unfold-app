@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[4], paddingVertical: Spacing['1.5'], gap: Spacing[1] },
   backAlone: { alignSelf: 'flex-start' },
   backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], lineHeight: Leading[36] },
+  seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading[36] },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },
   emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center', lineHeight: Leading[24], marginTop: Spacing[3] },

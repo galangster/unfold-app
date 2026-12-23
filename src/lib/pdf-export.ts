@@ -11,6 +11,7 @@ import { unwrapQuotes } from '@/lib/selection-share';
 import type { Devotional } from './store';
 import { pdfCoverSubtitle } from './series-length-copy';
 import { ACCENT_THEMES, LightColors } from '@/constants/colors';
+import { WebFontStack } from '@/constants/fonts';
 import { DISPLAY_SERIF_WOFF2_BASE64 } from './display-font-base64';
 
 // Paper is white, so the book prints in the light theme's ink.
@@ -438,7 +439,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         body {
-          font-family: Georgia, 'Times New Roman', serif;
+          font-family: ${WebFontStack.reading};
           font-size: 11pt;
           line-height: 1.7;
           color: ${BODY_COLOR};
@@ -489,7 +490,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .cover h1 {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 30pt;
           font-weight: normal;
           color: ${HEADING_COLOR};
@@ -499,7 +500,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .cover .subtitle {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 9pt;
           color: ${MUTED_COLOR};
           letter-spacing: 0.03em;
@@ -519,7 +520,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .cover .prepared-for {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           color: ${MUTED_COLOR};
           letter-spacing: 0.02em;
@@ -527,7 +528,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .cover .prepared-name {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 13pt;
           color: ${BODY_COLOR};
           font-weight: normal;
@@ -564,7 +565,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .day-number {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           font-weight: 600;
           letter-spacing: 0.04em;
@@ -574,7 +575,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .day-title {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 21pt;
           font-weight: normal;
           line-height: 1.25;
@@ -603,7 +604,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .scripture-ref {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           font-weight: 600;
           letter-spacing: 0.03em;
@@ -615,7 +616,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     .export-emphasis { font-style: normal; font-weight: 600; }
 
         .scripture-text {
-          font-family: Georgia, 'Times New Roman', serif;
+          font-family: ${WebFontStack.reading};
           font-style: normal;
           font-size: 11pt;
           color: ${BODY_COLOR};
@@ -654,7 +655,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .quotable p {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 12pt;
           line-height: 1.5;
           color: ${accent};
@@ -673,7 +674,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .section h4 {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           font-weight: 600;
           letter-spacing: 0.03em;
@@ -706,7 +707,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .ref-label {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           font-weight: 600;
           letter-spacing: 0.02em;
@@ -744,7 +745,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
 
         blockquote cite {
           display: block;
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 9pt;
           color: ${MUTED_COLOR};
           margin-top: 0.06in;
@@ -847,7 +848,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .mood-chip {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 10pt;
           color: ${BODY_COLOR};
           background-color: ${LightColors.border};
@@ -900,7 +901,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .prayer-text {
-          font-family: Georgia, 'Times New Roman', serif;
+          font-family: ${WebFontStack.reading};
           font-style: normal;
           font-size: 11pt;
           line-height: 1.75;
@@ -918,7 +919,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           border-top: 1px solid ${RULE_COLOR};
           display: flex;
           justify-content: space-between;
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 7pt;
           color: ${MUTED_COLOR};
         }
@@ -964,7 +965,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .stat-value {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 32pt;
           font-weight: normal;
           color: ${accent};
@@ -973,7 +974,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .stat-label {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 9pt;
           color: ${MUTED_COLOR};
           letter-spacing: 0.05em;
@@ -989,7 +990,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .journey-mood-summary h4 {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           font-weight: 600;
           letter-spacing: 0.03em;
@@ -1019,20 +1020,20 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         }
 
         .mood-label {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 9pt;
           color: ${BODY_COLOR};
         }
 
         .mood-count {
-          font-family: Helvetica, Arial, sans-serif;
+          font-family: ${WebFontStack.ui};
           font-size: 8pt;
           color: ${MUTED_COLOR};
           margin-left: 0.04in;
         }
 
         .final-reflection .reflection-prompt {
-          font-family: 'PP Editorial New', Georgia, serif;
+          font-family: ${WebFontStack.display};
           font-size: 10pt;
           color: ${MUTED_COLOR};
           margin-bottom: 0.2in;

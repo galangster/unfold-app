@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], marginBottom: Spacing['2'] },
   emptyBody: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
   monthHeader: { minHeight: 48, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
+  monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
   monthCount: { ...Typography.cardMeta },
   noteRow: { minHeight: 122, paddingVertical: Spacing['4'], borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dateColumn: { minWidth: 34, alignItems: 'center' },

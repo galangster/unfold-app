@@ -79,7 +79,7 @@ const SIZE_CONFIG = {
     height: undefined, // intrinsic
     paddingHorizontal: Spacing['2'],   // 8
     paddingVertical: Spacing[1],
-    fontSize: FontSize.micro,
+    fontSize: FontSize.xs,
     iconSize: IconSize.xs,
     badgeSize: 16,
     badgeFontSize: FontSize.micro,
