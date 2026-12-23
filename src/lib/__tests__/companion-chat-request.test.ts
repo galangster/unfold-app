@@ -64,6 +64,36 @@ describe('buildCompanionRequestMessages', () => {
     expect(request.reduce((total, turn) => total + turn.content.length, 0)).toBeLessThanOrEqual(50_000);
   });
 
+  it('includes the part of a stopped reply the reader saw, and never an error message', () => {
+    const messages = [
+      message('u1', 'user', 'sent', 'Tell me about Hagar'),
+      { ...message('c1', 'companion', 'error', 'Hagar was sent away with'), interrupted: true },
+      message('u2', 'user', 'sent', 'And her son?'),
+      message('c2', 'companion', 'error', 'Unable to reply. Check your connection and try again.'),
+      message('u3', 'user', 'sent', 'Hello?'),
+      { ...message('c3', 'companion', 'error', ' '), interrupted: true },
+      message('u4', 'user', 'sent', 'Go on'),
+      message('c4', 'companion', 'streaming', ''),
+    ];
+    expect(buildCompanionRequestMessages(messages, { userText: 'Go on', sanitize, maxChars: 4000 })).toEqual([
+      { role: 'user', content: 'Tell me about Hagar' },
+      { role: 'assistant', content: 'Hagar was sent away with' },
+      { role: 'user', content: 'And her son?' },
+      { role: 'user', content: 'Hello?' },
+      { role: 'user', content: 'Go on' },
+    ]);
+  });
+
+  it('drops the part of a reply that is being asked for again', () => {
+    const messages = [
+      message('u1', 'user', 'sent', 'Tell me about Hagar'),
+      { ...message('c1', 'companion', 'error', 'Hagar was sent away with'), interrupted: true },
+    ];
+    expect(buildCompanionRequestMessages(messages, {
+      userText: 'Tell me about Hagar', rewriteCompanionId: 'c1', sanitize, maxChars: 4000,
+    })).toEqual([{ role: 'user', content: 'Tell me about Hagar' }]);
+  });
+
   it('drops later exchanges when rewriting an older error', () => {
     const messages = [
       message('u1', 'user', 'sent', 'Older question'),

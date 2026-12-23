@@ -8,6 +8,18 @@ import type { CompanionMessage } from './companion-chat-store';
 export const COMPANION_REQUEST_HISTORY_LIMIT = 20;
 
 /**
+ * A reply that was stopped or cut off with text on the screen. The reader has
+ * read it, so the companion must know it said it, or "go on" has nothing to go
+ * on from. A failed reply without `interrupted` holds an error message instead.
+ */
+function isShownPartialReply(message: CompanionMessage): boolean {
+  return message.role === 'companion'
+    && message.status === 'error'
+    && message.interrupted === true
+    && message.content.trim() !== '';
+}
+
+/**
  * Model request history for one turn. Scoped to a single conversation.
  * A rewrite (retry/regenerate) drops the target reply and every later
  * exchange so an older error cannot pull in later questions.
@@ -29,7 +41,7 @@ export function buildCompanionRequestMessages(
   }
 
   const durableMessages = scoped.filter(
-    (message) => message.status === 'sent' || message.status === 'complete',
+    (message) => message.status === 'sent' || message.status === 'complete' || isShownPartialReply(message),
   );
   const last = durableMessages[durableMessages.length - 1];
   // Match the stored turn before applying different history/current limits.
