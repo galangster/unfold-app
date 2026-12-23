@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import {
   Canvas,
@@ -29,9 +29,13 @@ import { Narrative, Loop, Ease } from '@/constants/animations';
 
 // Page padding plus canvas margins, subtracted from the onboarding column.
 const GRAPH_WIDTH_INSET = Spacing['6'] * 2 + 32;
-const GRAPH_HEIGHT = 160;
+const FULL_GRAPH_HEIGHT = 160;
+// On a short window, such as a closed Duo, the way on stays in view.
+const SHORT_GRAPH_HEIGHT = 104;
+const SHORT_WINDOW = 700;
 
-const LABELS = ['3 Days', '7 Days', '30 Days'];
+// The same three days the words under the graph name.
+const LABELS = ['Day 1', 'Day 7', 'Day 30'];
 
 function buildCurvePath(w: number, h: number): string {
   const startX = 0;
@@ -50,23 +54,24 @@ interface GrowthGraphProps {
   colors: ColorTheme;
   /** Delay before animation starts (ms) — use to sync with parent fade-in */
   animationDelay?: number;
-  onDrawComplete?: () => void;
 }
 
-export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: GrowthGraphProps) {
+export function GrowthGraph({ colors, animationDelay = 0 }: GrowthGraphProps) {
   const accent = colors.accent;
   const reducedMotion = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  const graphHeight = windowHeight < SHORT_WINDOW ? SHORT_GRAPH_HEIGHT : FULL_GRAPH_HEIGHT;
   // The onboarding column is the cluster measure inside the side safe areas.
   // Read it live so an open, close, or resize keeps the graph inside it.
   const { clusterMaxWidth } = useAdaptiveLayout();
   const graphWidth = clusterMaxWidth - GRAPH_WIDTH_INSET;
   const path = useMemo(
-    () => Skia.Path.MakeFromSVGString(buildCurvePath(graphWidth, GRAPH_HEIGHT)),
-    [graphWidth],
+    () => Skia.Path.MakeFromSVGString(buildCurvePath(graphWidth, graphHeight)),
+    [graphWidth, graphHeight],
   );
   const fillPath = useMemo(
-    () => Skia.Path.MakeFromSVGString(buildFillPath(graphWidth, GRAPH_HEIGHT)),
-    [graphWidth],
+    () => Skia.Path.MakeFromSVGString(buildFillPath(graphWidth, graphHeight)),
+    [graphWidth, graphHeight],
   );
 
   // Animate clip width from 0 → graphWidth (reveals line left to right)
@@ -79,7 +84,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
       x: 0,
       y: 0,
       width: clipProgress.value * graphWidth,
-      height: GRAPH_HEIGHT,
+      height: graphHeight,
     };
   });
 
@@ -97,7 +102,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
     // Bezier control points (x-coordinates)
     const x0 = 0, x1 = graphWidth * 0.35, x2 = graphWidth * 0.5, x3 = graphWidth;
     // Bezier control points (y-coordinates)
-    const y0 = GRAPH_HEIGHT * 0.92, y1 = GRAPH_HEIGHT * 0.85, y2 = GRAPH_HEIGHT * 0.4, y3 = GRAPH_HEIGHT * 0.08;
+    const y0 = graphHeight * 0.92, y1 = graphHeight * 0.85, y2 = graphHeight * 0.4, y3 = graphHeight * 0.08;
 
     // Newton's method: find t where bezierX(t) = targetX
     let t = clipProgress.value; // good initial guess
@@ -134,35 +139,20 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
         true,
       ));
     }
-
-    const timer = setTimeout(() => onDrawComplete?.(), animationDelay + 6000);
-    return () => clearTimeout(timer);
   }, []);
 
   return (
     <View>
-      {/* Graph label — explicitly illustrative. This curve is a drawn illustration
-          of how Unfold is designed to grow more personal over time, not a chart of
-          measured data, so it must not read as real growth metrics. */}
-      <Text style={{
-        ...Typography.cardMeta,
-        color: colors.textMuted,
-        marginBottom: Spacing['3'],
-        textAlign: 'center',
-      }}>
-        Illustrative — how personal your devotionals are designed to become
-      </Text>
-
       {/* Canvas */}
-      <View style={{ height: GRAPH_HEIGHT + 40, marginHorizontal: Spacing[1] }}>
-        <Canvas style={{ width: graphWidth + 24, height: GRAPH_HEIGHT + 24 }}>
+      <View style={{ height: graphHeight + 40, marginHorizontal: Spacing[1] }}>
+        <Canvas style={{ width: graphWidth + 24, height: graphHeight + 24 }}>
         <Group transform={[{ translateX: 12 }, { translateY: 12 }]}>
           {/* Gradient fill under curve (fades in after draw) */}
           {fillPath && (
             <Path path={fillPath} opacity={fillOpacity}>
               <LinearGradient
                 start={vec(0, 0)}
-                end={vec(0, GRAPH_HEIGHT)}
+                end={vec(0, graphHeight)}
                 colors={[alpha(accent, 0.25), alpha(accent, 0)]}
               />
             </Path>
@@ -203,6 +193,18 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
           ))}
         </View>
       </View>
+
+      {/* Graph label — explicitly illustrative. This curve is a drawn illustration
+          of how Unfold is designed to grow more personal over time, not a chart of
+          measured data, so it must not read as real growth metrics. */}
+      <Text style={{
+        ...Typography.cardMeta,
+        color: colors.textMuted,
+        marginTop: Spacing['3'],
+        textAlign: 'center',
+      }}>
+        Illustrative, not measured
+      </Text>
     </View>
   );
 }

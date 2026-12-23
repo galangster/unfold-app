@@ -336,7 +336,6 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
       <View style={styles.heroCtaStack}>
         <Button
           variant="primary"
-          shape="pill"
           size="lg"
           fullWidth
           haptic={false}
@@ -532,7 +531,7 @@ function RevealReadyState({
   return (
     <Animated.View entering={announceReady ? entering(FadeIn.duration(Duration.normal).easing(Ease.out)) : undefined}>
       <View style={[styles.revealOpenHero, isCompactHero && styles.revealOpenHeroCompact, isVeryCompactHero && styles.revealOpenHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-        <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact]}>
+        <View style={[styles.openHeroContent]}>
           <HeroGround active={ambienceVisible}>
             <Text
               accessibilityRole="header"
@@ -556,7 +555,6 @@ function RevealReadyState({
           </HeroGround>
           <Button
             size="lg"
-            shape="pill"
             fullWidth
             haptic={false}
             label="Reveal your devotional"
@@ -587,8 +585,6 @@ function PreparingState({
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const isCompactHero = width < 400 || fontScale >= 1.18;
-  const isVeryCompactHero = width < 370 || fontScale >= 1.32;
   const textCap = heroCopyCap(ambienceVisible);
   const isActivityActive = state.activity === 'active';
 
@@ -660,7 +656,7 @@ function PreparingState({
       style={[styles.preparingContainer, styles.heroStateBlock]}
     >
       <View style={styles.preparingContent}>
-        <HeroGround active={ambienceVisible} style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, styles.preparingHero]}>
+        <HeroGround active={ambienceVisible} style={[styles.openHeroContent, styles.preparingHero]}>
           <View style={styles.preparingPulse}>
             <GenerationPulse color={isActivityActive ? colors.accent : colors.textMuted} size={128} active={motionActive && isActivityActive} />
           </View>
@@ -981,7 +977,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     <Animated.View style={[scaleStyle, readyFadeStyle]}>
       <View style={styles.heroTouchable}>
         <View style={[styles.openHero, isCompactHero && styles.openHeroCompact, isVeryCompactHero && styles.openHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-          <View style={[styles.openHeroContent, isCompactHero && styles.openHeroContentCompact, isVeryCompactHero && styles.openHeroContentVeryCompact, { alignItems: 'flex-start' }]}>
+          <View style={[styles.openHeroContent, { alignItems: 'flex-start' }]}>
             <HeroGround active={ambienceVisible}>
             <Text
               accessibilityRole="header"
@@ -1100,7 +1096,6 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               // The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet.
               <Button
                 size="lg"
-                shape="pill"
                 fullWidth
                 haptic={false}
                 label={ctaText}
@@ -1386,17 +1381,10 @@ const styles = StyleSheet.create({
   },
   openHeroContent: {
     width: '100%',
-    maxWidth: 356,
+    // Wide enough that the main button ends where the card below it does on any phone.
+    maxWidth: 480,
     zIndex: 2,
     position: 'relative',
-  },
-  openHeroContentCompact: {
-    width: '100%',
-    maxWidth: 340,
-  },
-  openHeroContentVeryCompact: {
-    width: '100%',
-    maxWidth: 320,
   },
   heroSeriesMeta: {
     ...Typography.cardMeta,

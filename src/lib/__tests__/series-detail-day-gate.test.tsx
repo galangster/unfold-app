@@ -162,7 +162,7 @@ jest.mock('phosphor-react-native', () => ({
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
-  ArrowRightIcon: 'ArrowRightIcon',
+ 
 }));
 
 jest.mock('@/components/ProfileEntryButton', () => ({
@@ -176,11 +176,12 @@ jest.mock('@/components/icons', () => ({
   PlusIcon: () => null,
   CaretLeftIcon: 'CaretLeftIcon',
   CaretRightIcon: 'CaretRightIcon',
+  ArrowRightIcon: 'ArrowRightIcon',
   CheckCircleIcon: 'CheckCircleIcon',
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
-  ArrowRightIcon: 'ArrowRightIcon',
+ 
 }));
 
 const seriesDetailModule = require('@/app/(tabs)/(you)/series-detail');

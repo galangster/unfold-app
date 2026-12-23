@@ -884,6 +884,14 @@ function OnboardingFlow() {
     }
   }, [currentStepId]);
 
+  // The growth page can be left as soon as its words are up. The curve keeps
+  // drawing, but nobody has to wait for it, and reduced motion waits for nothing.
+  useEffect(() => {
+    if (currentStepId !== 'growthGraph') return;
+    const timer = setTimeout(() => setScreenReady(true), reducedMotion ? 0 : beat(22));
+    return () => clearTimeout(timer);
+  }, [currentStepId, reducedMotion]);
+
   // Track pending auth data to merge into completeOnboarding's setUser/updateUser call.
   const pendingAuthDataRef = useRef<Partial<UserProfile> | null>(null);
 
@@ -2219,7 +2227,7 @@ function OnboardingFlow() {
                 marginBottom: Spacing['8'],
               }}
             >
-              Unfold writes devotionals around your life — every day more personal than the last.
+              Unfold writes devotionals around your life, each more personal than the last.
             </AnimatedText>
 
             {/* Growth graph — draws after copy lands */}
@@ -2227,9 +2235,6 @@ function OnboardingFlow() {
               <GrowthGraph
                 colors={colors}
                 animationDelay={600}
-                onDrawComplete={() => {
-                  setTimeout(() => setScreenReady(true), 1800);
-                }}
               />
             </Animated.View>
 
@@ -2244,7 +2249,7 @@ function OnboardingFlow() {
                 marginTop: Spacing['6'],
               }}
             >
-              Day 1, it's good. Day 7, it knows your story. Day 30, it feels like it was written by someone who's been walking beside you the whole time.
+              Day 1, it’s good. Day 7, it knows your story. Day 30, it feels like it was written by someone who’s been walking beside you the whole time.
             </AnimatedText>
 
             {/* Closer */}
@@ -2261,8 +2266,8 @@ function OnboardingFlow() {
               The more you share and reflect, the more it grows with you.
             </AnimatedText>
 
-            {/* Tap anywhere */}
-            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['8'] }}>
+            {/* Tap anywhere: shown at the moment it starts to work */}
+            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
               <TapPrompt color={colors.text} />
             </Animated.View>
           </TouchableOpacity>
@@ -3844,7 +3849,7 @@ function OnboardingFlow() {
         gap: Spacing['3'],
       }}>
         {/* The question sits with the two answers to it, not at the end of the text. */}
-        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center' }}>
+        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
         </Text>
         <Button
@@ -3858,7 +3863,6 @@ function OnboardingFlow() {
             // replaces the entire view, so the inputs need no fade-out.
             advanceToNextStep();
           }}
-          style={{ shadowColor: colors.accent, ...Glow.strong }}
         />
         <Button variant="ghost" size="lg" label="Let me adjust something" onPress={() => setShowMirrorCorrection(true)} />
       </View>

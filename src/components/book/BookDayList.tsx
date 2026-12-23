@@ -1,6 +1,7 @@
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize } from '@/constants/fonts';
+import { Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
@@ -29,21 +30,24 @@ function dayStatusLabel({ isRead, ready, canOpen, presentation }: {
 }
 
 /** Older series have no acts. Keep their existing readings within reach. */
-export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay }: {
+export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, exceptDay }: {
   devotional: Devotional;
   seriesPaused: boolean;
   now: Date;
   colors: ColorTheme;
   onOpenDay: (dayNumber: number) => void;
+  /** The day already shown in full above the list, so it isn't listed a second time. */
+  exceptDay?: number;
 }) {
   const totalDays = getServerOwnedSeriesTotalDays(devotional);
   const dayNumbers = [...new Set(listDaysInOrder(devotional.days)
     .filter((day) => Number.isInteger(day.dayNumber) && day.dayNumber >= 1 && day.dayNumber <= totalDays)
-    .map((day) => day.dayNumber))];
+    .map((day) => day.dayNumber))].filter((dayNumber) => dayNumber !== exceptDay);
   if (dayNumbers.length === 0) return null;
 
   return (
     <View testID="book-day-list">
+      {exceptDay == null ? null : <Text accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>Other days</Text>}
       {dayNumbers.map((dayNumber) => {
         const isRead = devotional.days.some((day) => day.dayNumber === dayNumber && day.isRead);
         const ready = selectRenderableDevotionalDay(devotional, dayNumber).status === 'ready';
@@ -79,6 +83,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: StyleSheet.hairlineWidth },
+  heading: { ...Typography.cardMeta, marginBottom: Spacing['1'] },
   number: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
   copy: { flex: 1, minWidth: 0 },
   title: { fontFamily: FontFamily.ui, fontSize: FontSize.base },

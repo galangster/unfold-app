@@ -16,6 +16,7 @@ jest.mock('react-native-reanimated', () => ({
   cancelAnimation: jest.fn(),
   Easing: { bezier: jest.fn() },
 }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }) }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('react-native-gesture-handler', () => {
   const gesture = new Proxy({}, { get: () => () => gesture });
@@ -88,7 +89,12 @@ it('offers a subtle first-use hint', async () => {
   const view = render(
     <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
   );
-  expect(await view.findByText('Swipe left to open')).toBeTruthy();
+  const hint = await view.findByText('Swipe left to open');
+  // It is about the book, so it comes straight after it and before the words and the button.
+  const order = JSON.stringify(view.toJSON());
+  expect(hint).toBeTruthy();
+  expect(order.indexOf('Swipe left to open')).toBeLessThan(order.indexOf('The Middle Hour', order.indexOf('series-book-cover')));
+  expect(order.indexOf('Swipe left to open')).toBeLessThan(order.indexOf('book-continue-reading'));
 });
 
 it('does not offer cover or continue while no day can open', async () => {
