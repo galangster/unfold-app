@@ -101,13 +101,13 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
       withTiming(1, { duration: COLOR_FADE_MS, easing: Ease.out }),
     );
 
-    // Shimmer — gentle brightness pulse after appearing
+    // Shimmer — gentle brightness pulse after appearing. Any lower and the gold reads as brown.
     if (shimmer) {
       shimmerOpacity.value = withDelay(
         beat(4),
         withRepeat(
           withSequence(
-            withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),
+            withTiming(0.8, { duration: Loop.breath, easing: Ease.loop }),
             withTiming(1, { duration: Loop.breath, easing: Ease.loop }),
           ),
           -1,

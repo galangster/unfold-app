@@ -1,8 +1,8 @@
 export const PURCHASE_CONFIRMATION_TITLE = 'Welcome to Unfold Premium.';
 
-export const PURCHASE_CONFIRMATION_SETUP_TEXT = "Now let's shape a devotional journey around where you are right now.";
+export const PURCHASE_CONFIRMATION_SETUP_TEXT = "Premium is on. Now let's shape a devotional journey around where you are right now.";
 
-export const PURCHASE_CONFIRMATION_AUTO_TRIAL_TEXT = "Your first series starts from what you've already shared.";
+export const PURCHASE_CONFIRMATION_AUTO_TRIAL_TEXT = "Premium is on. Your first series starts from what you've already shared.";
 
 const HIGHLIGHT_WORD = 'Unfold' as const;
 
