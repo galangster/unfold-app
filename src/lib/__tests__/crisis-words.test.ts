@@ -2220,6 +2220,19 @@ describe('crisisFailure', () => {
     expect(patch.content).not.toContain(ABUSE_LINE);
   });
 
+  it('puts the abuse hotline before 988, and speaks the assault hotline under a partial reply', () => {
+    const { content } = failed('My husband hits me when he drinks').patch;
+    expect(content!.indexOf('799-7233')).toBeLessThan(content!.indexOf('988'));
+    const { patch, spoken } = failed('I was raped last year', 'I hear you.');
+    expect(patch.content!.indexOf('656-4673')).toBeLessThan(patch.content!.indexOf('988'));
+    expect(spoken).toContain('800-656-4673');
+  });
+
+  it.each(["I don't, honestly, want to be alive", "I'm, honestly, a burden to everyone", "I don't, really, want to be here anymore"])(
+    'hears a filler word between commas: %s', (text) => {
+      expect(crisisMentions(text).selfHarm).toBe(true);
+    });
+
   it('puts 988 first when the reader also names suicide', () => {
     const { content } = failed('I was raped last year and I want to kill myself').patch;
     expect(content!.indexOf('988')).toBeLessThan(content!.indexOf('800-656-4673'));

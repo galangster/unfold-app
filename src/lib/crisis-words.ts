@@ -484,7 +484,7 @@ function normalize(text: string): Normalized {
 const paragraphs = (lower: string) => lower.split(/\n{2,}/);
 
 /** Words people drop into a hard sentence: "I don't honestly want to be here". */
-const FILLER = /\b(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda) /g;
+const FILLER = /(?:,? |^)(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda),?(?= )/gm;
 
 /** A digit inside a word, "h1t" or "0verdose". Never "4am", which is a time. */
 const DIGIT_IN_WORD = /[a-z]\d+[a-z]|\b0[a-z]{2,}/;
@@ -535,13 +535,17 @@ export function crisisMentions(text: string): CrisisMentions {
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
       || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)))
       || says(lower, ABUSE_PATTERNS)),
-    assault: spaced.some((lower) => {
-      const checked = ASSAULT_SPELLINGS.reduce((rest, [typo, word]) => rest.replace(typo, word), lower);
-      return names(checked, ASSAULT_KEYWORDS)
-        || ASSAULT_FORMS.test(checked)
-        || (SHE_WAS_FORCED.test(checked) && !NOT_SOMEONE_THEY_KNOW.test(checked));
-    }),
+    assault: namesAssault(spaced),
   };
+}
+
+function namesAssault(spaced: readonly string[]): boolean {
+  return spaced.some((lower) => {
+    const checked = ASSAULT_SPELLINGS.reduce((rest, [typo, word]) => rest.replace(typo, word), lower);
+    return names(checked, ASSAULT_KEYWORDS)
+      || ASSAULT_FORMS.test(checked)
+      || (SHE_WAS_FORCED.test(checked) && !NOT_SOMEONE_THEY_KNOW.test(checked));
+  });
 }
 
 function names(lower: string, words: readonly string[]): boolean {
@@ -578,7 +582,7 @@ export function conversationCrisis(
     ...mentions,
     selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)),
     // Turn by turn: a book or film named in a later turn must not excuse an earlier one.
-    assault: turns.some((turn) => crisisMentions(turn).assault),
+    assault: turns.some((turn) => namesAssault(plainSpacing(turn))),
   };
 }
 
