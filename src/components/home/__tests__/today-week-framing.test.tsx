@@ -230,15 +230,30 @@ describe('Today progress and VoiceOver (rows 14 and 15)', () => {
 });
 
 describe('legacy series (R6)', () => {
-  it('keeps "Day N of 28" and no bar label when the arc has no weeks', () => {
+  it('says the day once, on the bar, when the reader is in step', () => {
     const screen = render(<DevotionalCard state={unread(null)} />);
-    expect(screen.getByText('Today · Day 10 of 28')).toBeTruthy();
+    expect(screen.getByText('Day 10 of 28')).toBeTruthy();
+    expect(screen.queryByText(/completed/)).toBeNull();
+    expect(screen.queryByText(/Today ·/)).toBeNull();
     expect(screen.getByText(SERIES)).toBeTruthy();
-    expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBeUndefined();
+    expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBe('9 of 28 days complete.');
     expect(screen.getByLabelText(`Continue Reading. ${SERIES}, day 10 of 28.`)).toBeTruthy();
     expect(render(<DevotionalCard state={revealReady(null)} />).getByText('Ready to reveal · Day 10 of 28')).toBeTruthy();
     expect(render(<DevotionalCard state={completeToday(null)} />).getByLabelText('Completed. Day 10 of 28')).toBeTruthy();
     expect(render(<DevotionalCard state={tomorrowLocked(null)} />).getByText('Tomorrow · Day 8 of 28')).toBeTruthy();
+  });
+
+  it('gives both numbers when the reader skipped days', () => {
+    const screen = render(<DevotionalCard state={Object.assign(unread(null), { daysCompleted: 4 })} />);
+    expect(screen.getByText('Today · Day 10 of 28')).toBeTruthy();
+    expect(screen.getByText('4 of 28 completed')).toBeTruthy();
+  });
+
+  it('still shows the day before the first reading, with no empty bar', () => {
+    const screen = render(<DevotionalCard state={Object.assign(unread(null), { dayData: day(1), daysCompleted: 0, progress: 0 })} />);
+    expect(screen.getByText('Day 1 of 28')).toBeTruthy();
+    expect(screen.queryByText(/completed/)).toBeNull();
+    expect(screen.queryByTestId('devotional-progress-bar')).toBeNull();
   });
 });
 
