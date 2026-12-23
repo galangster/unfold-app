@@ -5,7 +5,8 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { Input } from '@/components/ui/Input';
-import { VoiceAnswerButton } from '@/components/onboarding/VoiceAnswerButton';
+import { MicrophoneIcon } from '@/components/icons';
+import { Button } from '@/components/ui/Button';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -32,14 +33,8 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
   return (
     <View style={styles.container}>
       <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
-        <CompanionAvatar size={compact ? 64 : 120} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
+        <CompanionAvatar size={compact ? 64 : 80} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
       </View>
-      <VoiceAnswerButton
-        colors={colors}
-        label="Record an update"
-        onPress={() => { Keyboard.dismiss(); setRecording(true); }}
-      />
-      <Text style={[styles.label, { color: colors.textMuted }]}>Or write here</Text>
       <Input
         key={inputKey}
         defaultValue={value}
@@ -47,12 +42,19 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
         onFocus={() => setEditing(true)}
         onBlur={() => setEditing(false)}
         accessibilityLabel="Your life update"
-        placeholder="A life update, a question, something you're learning…"
+        placeholder="Start anywhere…"
         multiline
         scrollEnabled
         invalid={overLimit}
         containerStyle={{ borderRadius: Radius.lg }}
-        style={styles.input}
+        style={[styles.input, compact && styles.inputCompact]}
+      />
+      <Button
+        variant="soft"
+        label={value.trim() ? 'Add by voice' : 'Say it instead'}
+        icon={<MicrophoneIcon />}
+        accessibilityHint="Record up to 2 minutes, then review the text before using it."
+        onPress={() => { Keyboard.dismiss(); setRecording(true); }}
       />
       <CrisisHelp words={value} />
       {value.length > LIFE_CONTEXT_MAX_LENGTH - 500 && (
@@ -60,9 +62,6 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
           {overLimit ? `Keep your update within ${LIFE_CONTEXT_MAX_LENGTH} characters to save it. ` : ''}{value.length} / {LIFE_CONTEXT_MAX_LENGTH}
         </Text>
       )}
-      <Text style={[styles.note, { color: colors.textMuted }]}>
-        Your words help shape your devotionals. You can review and edit them before saving.
-      </Text>
       {recording && (
         <OnboardingVoiceAnswerSheet
           visible
@@ -88,9 +87,9 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
 
 const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
-  companion: { height: 126, alignItems: 'center', justifyContent: 'center' },
+  companion: { height: 84, alignItems: 'center', justifyContent: 'center' },
   companionCompact: { height: 68 },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing[2] },
   input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[28] },
+  inputCompact: { minHeight: 88 },
   note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
 });

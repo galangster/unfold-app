@@ -313,7 +313,7 @@ export function CompletionCelebration({
                 {nextStep.detail}
               </Text>
               <Button fullWidth size="lg" label={nextStep.primaryLabel} onPress={() => runAction(nextStep.onPrimary)} />
-              <Button fullWidth variant="ghost" label={nextStep.secondaryLabel} onPress={() => runAction(nextStep.onSecondary)} />
+              <Button fullWidth variant="ghost" quiet label={nextStep.secondaryLabel} onPress={() => runAction(nextStep.onSecondary)} />
             </Animated.View>
           )}
         </ScrollView>

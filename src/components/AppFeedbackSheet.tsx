@@ -82,7 +82,7 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
               </Text>
             )}
             <Button label={status === 'sending' ? 'Sending…' : 'Send feedback'} onPress={() => { void submit(); }} loading={status === 'sending'} disabled={!draft.trim()} fullWidth />
-            <Button label="Not now" variant="ghost" onPress={dismiss} fullWidth />
+            <Button label="Not now" variant="ghost" quiet onPress={dismiss} fullWidth />
           </>
         )}
       </View>

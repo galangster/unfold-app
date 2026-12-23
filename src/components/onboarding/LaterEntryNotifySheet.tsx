@@ -95,7 +95,7 @@ export function LaterEntryNotifySheet() {
             }}
           />
         )}
-        <Button variant="ghost" label={unavailable ? 'Close' : 'Not now'} onPress={dismiss} />
+        <Button variant="ghost" quiet label={unavailable ? 'Close' : 'Not now'} onPress={dismiss} />
       </View>
       </>
       )}
