@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppState, TextInput, TouchableOpacity } from 'react-native';
+import { Alert, AppState, TextInput, TouchableOpacity } from 'react-native';
 import * as renderer from 'react-test-renderer';
 import { VoiceCheckInSheet } from '../VoiceCheckInSheet';
 import type { VoiceCheckInDraft, SavedVoiceCheckIn } from '@/lib/voice-check-ins';
@@ -206,6 +206,27 @@ describe('VoiceCheckInSheet save motion', () => {
     expect(tree!.root.findByProps({ testID: 'voice-save-check-static' })).toBeTruthy();
     expect(tree!.root.findAllByProps({ testID: 'voice-save-check-draw' })).toHaveLength(0);
     expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
+  });
+
+  it('asks before it deletes a saved check-in', async () => {
+    mockReadVoiceCheckInDraft.mockReturnValue(null);
+    mockListVoiceCheckIns.mockResolvedValue([savedNote]);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const button = (label: string) => tree!.root.findAll(
+      (node) => node.type === TouchableOpacity && String(node.props.accessibilityLabel ?? '').startsWith(label),
+    );
+    await act(async () => { button('Open voice check-in')[0].props.onPress(); });
+    await act(async () => { button('Delete saved voice check-in')[0].props.onPress(); });
+    expect(alert).toHaveBeenCalledWith('Delete this check-in?', expect.any(String), expect.any(Array));
+    // Nothing is gone yet: the saved words are still on screen.
+    expect(button('Delete saved voice check-in')).toHaveLength(1);
+    alert.mockRestore();
   });
 
   it.each([
