@@ -197,7 +197,7 @@ export default function StreakSettingsScreen() {
   return (
     <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
-      <ScreenHeader title="Streak settings" onBack={handleBack} />
+      <ScreenHeader title="Your streak" onBack={handleBack} />
 
       <ScrollView style={ssStyles.flex1} contentContainerStyle={[PAGE_FRAME, ssStyles.scrollContent]}>
         {/* Streak Society Tier Card */}
