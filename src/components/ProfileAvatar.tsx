@@ -4,7 +4,6 @@ import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { documentDirectory, copyAsync, deleteAsync, getInfoAsync } from 'expo-file-system/legacy';
-import * as Haptics from 'expo-haptics';
 import { CameraIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -12,7 +11,9 @@ import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { useUnfoldStore } from '@/lib/store';
 import { useCallback, useEffect, useState } from 'react';
-import { PressOpacity } from '@/constants/spacing';
+import { PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 interface ProfileAvatarProps {
   /** Circle diameter in points */
@@ -130,7 +131,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
 
       updateUser({ profilePicture: fileName });
       setResolvedProfilePicture(destPath);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Touch.success();
     } catch {
       Alert.alert('Error', 'Could not save photo. Please try again.');
     }
@@ -164,7 +165,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
     updateUser({ profilePicture: null });
     setResolvedProfilePicture(null);
     setImageLoadFailed(false);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
   }, [profilePicture, updateUser]);
 
   const handleImageError = useCallback(() => {
@@ -206,7 +207,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: hasRenderableProfilePicture ? 'transparent' : alpha(colors.accent, 0.13),
+          backgroundColor: hasRenderableProfilePicture ? 'transparent' : alpha(colors.accent, Tint.firm),
           justifyContent: 'center',
           alignItems: 'center',
           overflow: 'hidden',
@@ -249,11 +250,11 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
             backgroundColor: colors.accent,
             justifyContent: 'center',
             alignItems: 'center',
-            borderWidth: 2,
+            borderWidth: Stroke.ring,
             borderColor: colors.background,
           }}
         >
-          <CameraIcon size={badgeIconSize} color={colors.background} weight="fill" />
+          <CameraIcon size={badgeIconSize} color={colors.background} weight={IconWeight.on} />
         </View>
       )}
     </PressScale>

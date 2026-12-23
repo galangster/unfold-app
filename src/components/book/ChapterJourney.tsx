@@ -2,7 +2,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import {
@@ -68,7 +68,7 @@ export function ChapterJourney({
             key={`${chapter.fromDay}-${chapter.name}`}
             style={[
               styles.rowWrap,
-              index > 0 ? { borderTopColor: colors.border, borderTopWidth: 1 } : null,
+              index > 0 ? { borderTopColor: colors.border, borderTopWidth: Stroke.line } : null,
             ]}
           >
             <TouchableOpacity
@@ -85,7 +85,7 @@ export function ChapterJourney({
             >
               {week ? null : <View style={styles.numberSlot}>
                 {chapter.status === 'done' ? (
-                  <CheckIcon size={IconSize.lg} color={colors.accent} weight="regular" />
+                  <CheckIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.firm} />
                 ) : (
                   <Text
                     style={[
@@ -121,7 +121,7 @@ export function ChapterJourney({
                 <CaretRightIcon
                   size={IconSize.sm}
                   color={colors.textMuted}
-                  weight="regular"
+                  weight={IconWeight.firm}
                 />
               ) : null}
             </TouchableOpacity>
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   rowWrap: {},
   row: {
-    minHeight: 56,
+    minHeight: Size.action,
     paddingVertical: Spacing['4'],
     flexDirection: 'row',
     alignItems: 'center',

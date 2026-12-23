@@ -15,9 +15,10 @@ import { Button } from '@/components/ui/Button';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
 import { EmberSystem } from '@/components/EmberSystem';
-import { Duration, Ease } from '@/constants/animations';
+import type { ExclusionZone } from '@/lib/ember-system';
+import { Move } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Size, Page } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReturningReader } from '@/hooks/useReturningReader';
@@ -48,7 +49,7 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
       tint.value = 1;
       return;
     }
-    tint.value = withTiming(1, { duration: Duration.slow, easing: Ease.out });
+    tint.value = withTiming(1, Move.settle);
     return () => cancelAnimation(tint);
   }, [reducedMotion, tint]);
 
@@ -69,6 +70,12 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
     </AnimatedText>
   );
 }
+
+/** Keeps drifting specks off the words in the middle and the note and buttons at the foot. */
+const WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
+  { x: 0, y: 0.24, width: 1, height: 0.42 },
+  { x: 0, y: 0.76, width: 1, height: 0.24 },
+];
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -192,7 +199,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} />
+      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} exclusionZones={WELCOME_TEXT_EXCLUSION} />
       <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
         <ScrollView style={styles.screen} contentContainerStyle={[styles.content, welcomeFrameStyle]}>
           <ExpoImage
@@ -255,8 +262,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[6],
   },
   icon: {
-    width: Spacing[14],
-    height: Spacing[14],
+    width: Size.action,
+    height: Size.action,
     marginBottom: Spacing[7],
   },
   wordmark: {
@@ -268,5 +275,5 @@ const styles = StyleSheet.create({
   welcomeBack: { ...Typography.displayLg, textAlign: 'center', marginBottom: Spacing[8] },
   freshNote: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center', marginTop: Spacing[1] },
   tagline: { ...Typography.displayMd, textAlign: 'center' },
-  footer: { paddingHorizontal: Spacing[6], paddingBottom: Spacing[4] },
+  footer: { paddingHorizontal: Page.gutter, paddingBottom: Spacing[4] },
 });

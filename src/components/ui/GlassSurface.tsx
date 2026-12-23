@@ -2,10 +2,11 @@ import React, { useMemo } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '@/lib/theme';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { GLASS } from '@/constants/today-surfaces';
 import { alpha } from './utils';
 import { Fixed } from '@/constants/colors';
+import { Stroke } from '@/constants/spacing';
 
 type Props = {
   children: React.ReactNode;
@@ -18,7 +19,7 @@ type Props = {
 export function GlassSurface({
   children,
   style,
-  radius = Radius.xl,
+  radius = Corner.cardLead,
   testID,
   blurTestID = 'glass-surface-blur',
   ...rest
@@ -29,7 +30,7 @@ export function GlassSurface({
   const outerStyle = useMemo(() => ({
     borderRadius: radius,
     overflow: 'hidden' as const,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: Stroke.hair,
     borderColor: alpha(colors.text, GLASS.borderAlpha[mode]),
     backgroundColor: alpha(
       colors.backgroundElevated,

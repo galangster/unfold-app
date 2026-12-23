@@ -1,3 +1,4 @@
+import { ScreenChange } from '@/constants/animations';
 import { Stack } from 'expo-router';
 
 /**
@@ -11,11 +12,10 @@ export default function StudyLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: 'transparent' },
-        animation: 'ios_from_right',
-        animationDuration: 280,
+        ...ScreenChange.push,
       }}
     >
-      <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="index" options={ScreenChange.fade} />
       <Stack.Screen name="past-devotionals" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: false }} />
       <Stack.Screen name="series-detail" options={({ route }) => ({ animation: route.params && 'shelfOpening' in route.params ? 'none' : 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true })} />
       <Stack.Screen name="reading" options={({ route }) => ({ animation: route.params && 'bookOpening' in route.params ? 'none' : 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true, gestureResponseDistance: { end: 24 } })} />

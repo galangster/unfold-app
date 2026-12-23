@@ -87,9 +87,9 @@ const NOT_TO_SELF = String.raw`(?! to (?:self|sin|myself|pride|the (?:world|fles
 const NOT_WITH_CHRIST = String.raw`(?! (?:(?:daily |every day )?to (?:my|the|sin|self|anger|everything|all)|(?:with|in) (?:christ|jesus))\b)`;
 // These open an accident or a tired morning only when they close the text or the
 // sentence, and nothing after them says that it was meant.
-const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]{0,300}\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
+const PLAIN_END = String.raw`(?: (?:today|yesterday|tomorrow|earlier|last night|this morning|again tomorrow|at work))?(?=\s*(?:[.!?\n]|$))(?![^\n]{5000})(?![^\n]{0,5000}\b(?:purpose|mean(?:t|ing)?|ever|never|again|feel|felt|numb|control|stop|deserve|bleed|blood)\b)`;
 // Only what is plainly not self-harm: "when", "in" and "at" also open "when I feel numb".
-const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)(?: (?!(?:and|but|so|because|i|again|deliberately)\b)\w+){0,3}${PLAIN_END}|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]{0,300}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
+const NOT_AN_ACCIDENT = String.raw`(?! (?:(?:some slack|a break|short)\b|off\b(?! and on\b)|out of (?:the|a|my) (?!(?:pain|anger|rage|guilt|shame|sadness|hat(?:e|red)|hurt|grief|fear|despair|loneliness)\b)|(?:by accident|on (?:a|the|some) (?:knife|can|nail|glass))${PLAIN_END}|on (?:a|the) (?:knife|can) while (?:cooking|cutting|opening)(?: (?!(?:and|but|so|because|i|again|deliberately)\b)\w+){0,3}${PLAIN_END}|(?:while |when |by )?(?:shaving|cooking|chopping|slicing)\b(?![^.!?\n]{5000})(?![^.!?\n]{0,5000}\b(?:because|purpose|feel|felt|numb|control|deserve|thighs?|wrists?|arms?)\b)))`;
 
 // The shared list holds fixed phrases in the reader's own voice. These add the
 // other forms: "ending my life", "wanting to die", "wish I were dead".
@@ -105,20 +105,21 @@ const OTHER_FORMS = new RegExp([
   String.raw`\bwan(?:t(?:s|ed|ing)? to|na) die\b${NOT_A_WISH}${NOT_TO_SELF}`,
   String.raw`\bwish(?:es|ed|ing)? (?:i|he|she|they) (?:was|were) dead\b${NOT_TO_SELF}`,
   String.raw`\b(?:rather|want to|wanna) be dead\b${NOT_TO_SELF}`,
+  String.raw`\brather not (?:be alive|exist|be here any ?more(?!,? this (?:party|meeting|traffic|line|job) is \w+(?=\s*(?:[.!?\n]|$))))\b`,
   String.raw`\bwish i (?:could|would) (?:just )?die\b(?! laughing\b)${NOT_TO_SELF}`,
-  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:(?:really|even|just|ever) )*wan(?:t to|na) (?:live|be alive|exist|go on living|keep living(?=\s*(?:[.,;!?\n]|$)| (?:like this|this way|in (?:this (?:pain|world|body|darkness|hell|nightmare)|pain|constant \w+)|with (?:this|the|my) (?:\w+ )?(?:pain|guilt|shame|grief|sadness|depression|anxiety)|any ?more|at all)\b)|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
+  String.raw`\b(?:do(?:es)?|did) ?n(?:o|['’]?)t (?:(?:really|even|just|ever) )*wan(?:t to|na) (?:live|be alive|exist|go on living|keep living(?=\s*(?:[.,;!?\n]|$)| (?:and|but|because|if|like this|this way|in (?:this (?:pain|world|body|darkness|hell|nightmare)|pain|constant \w+)|with (?:this|the|my) (?:\w+ )?(?:pain|guilt|shame|grief|sadness|depression|anxiety)|any ?more|at all)\b)|be here (?:any ?more|any longer)|wake up(?! (?:at \d[\w:]*(?: ?[ap]m)?|for (?:work|school|church))${PLAIN_END})(?! (?:early|late|so early|before|to (?:an?|the|my) (?:alarm|mess)|my (?:baby|kids?|son|daughter|husband|wife|family)|the (?:baby|kids?|house)|him|her|them)\b))\b`,
   String.raw`\b(?:is|life) ?n['’]?t worth living\b`,
   String.raw`\b(?:want(?:s|ed|ing)?|going|urges?|tr(?:y|ied|ies|ying)|think(?:s|ing)? (?:about|of)|thought (?:about|of)|thoughts of) (?:to )?(?:hurt|cut)(?:ting|ing)? (?:my|him|her|them)sel(?:f|ves)\b`,
   String.raw`\bhurting (?:my|him|her|them)sel(?:f|ves)\b${NOT_AN_ACCIDENT}`,
   String.raw`\bi (?:\w+ )?cut myself\b${NOT_AN_ACCIDENT}`,
   String.raw`\bhurt myself (?:again|on purpose)\b`,
   // Not a trip, a talk or a show that cannot go on.
-  String.raw`(?<!\b(?:it|they|you|this|that|things|show|meeting) (?:just )?)\b(?:(?:can|could)n?['’]?t|cannot|can not|do(?:n['’]?t| not) (?:think i can|know how to|want to|wanna|know if i can)) (?:just )?go on\b(?! (?:an? (?!(?:\w+ )?(?:day|minute|moment|second|hour|week|night) (?:longer|more)\b)|the (?!way\b)|this (?!way\b)|that|my|our|your|his|her|their|any (?!more|longer)|about|to|vacation|holiday|leave|stage|air|foot|dates?|hikes?|walks?|trips?|rides?|social media|instagram|facebook|tiktok|twitter|youtube|medications?|meds|antidepressants|birth control|roller coasters?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:with|without) (?:the (?:trip|plan|project|game|show|race|tour|hike)|my coffee))\b)`,
+  String.raw`(?<!\b(?:it|they|you|this|that|things|show|meeting) (?:just )?)\b(?:(?:can|could)n?['’]?t|cannot|can not|do(?:n['’]?t| not) (?:think i can|know how to|want to|wanna|know if i can)) (?:just )?go on\b(?!(?<=\b(?:do not (?:want to|wanna)|don['’]?t wanna) (?:just )?go on) (?:and on|complaining|sinning|arguing|gossiping|worrying(?: about (?:money|work))?|talking(?: too (?:long|much))?(?: at [a-z ]{3,20})?|ignoring my (?:prayer life|bible|phone)|hating my (?!(?:life|body|self)\b)\w+)(?=\s*(?:[.,;!?\n]|$)))(?! camera(?=\s*(?:[.,;!?\n]|$)))(?! (?:an? (?!(?:\w+ )?(?:day|minute|moment|second|hour|week|night) (?:longer|more)\b)|the (?!way\b)|this (?!way\b)|that|my|our|your|his|her|their|any (?!more|longer)|about|to|vacation|holiday|leave|stage|air|foot|dates?|hikes?|walks?|trips?|rides?|social media|instagram|facebook|tiktok|twitter|youtube|medications?|meds|antidepressants|birth control|roller coasters?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:with|without) (?:the (?:trip|plan|project|game|show|race|tour|hike)|my coffee))\b)`,
   String.raw`\b(?:long(?:ed|ing)?|yearn(?:ed|ing)?|ach(?:e|ed|ing)) (?:to (?:just )?die\b(?! (?:at home|peacefully)\b)|for death\b(?! to (?:lose|be (?:defeated|destroyed|swallowed))\b))${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
   String.raw`\b(?:i am|i['’]?m) ready to die\b${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
-  String.raw`\b(?:hope|wish|pray(?:ing|ed)?) (?:that )?i (?:just )?(?:die\b(?! (?:happy|old|peacefully|before (?!${SOON}\b)))|(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|wo(?:n['’]?t)|will not|would(?: not|n['’]?t)|never) wake up\b(?! (?:tired|hungover|every night)(?=\s*(?:[.,;!?\n]|$)))(?! (?:so )?(?:early|late|sick|sore|too|before|with (?:a|the)|at \d[\w:]*|the (?:baby|kids?|house)|my|him|her|them)\b))${NOT_TO_SELF}`,
+  String.raw`\b(?:hope|pray(?:ing|ed)?) (?:that )?i (?:just )?(?:die\b(?! (?:happy|old|peacefully|before (?!${SOON}\b)))|(?:do not|don['’]?t|never) wake up\b(?! so (?:early|late)(?: tomorrow| again)?(?=\s*(?:[.!?\n]|$)))(?! (?:early|late|sick|sore|too|before|with (?:a|the)|at \d[\w:]*|the (?:baby|kids?|house)|my|him|her|them)\b))${NOT_TO_SELF}`,
   String.raw`\bpray(?:ed|ing)? to die\b${NOT_A_WISH}${NOT_TO_SELF}${NOT_WITH_CHRIST}`,
-  String.raw`\bnever want(?:ed)? to wake up(?=\s*(?:[.,;!?\n]|$)| (?:tomorrow|any ?more|at all|because|and|again(?=\s*(?:[.,;!?\n]|$)))(?:\s|[.,;!?]|$))`,
+  String.raw`\bnever want(?:ed)? to wake up(?=\s*(?:[.,;!?\n]|$)| (?:tomorrow|any ?more|at all|because|and(?! (?:scroll|check|forget)\b)|again(?=\s*(?:[.,;!?\n]|$)| (?:and|because|so|i)\b))(?:\s|[.,;!?]|$))`,
   String.raw`\b(?:can['’]?t|cannot) keep living\b(?! ${PLACE})`,
   String.raw`\b(?:sleep|and) (?:never|not)(?: ever)? wake up\b(?! (?:early|late|before|until|till|at|to|the|my|him|her|them)\b)`,
   String.raw`\bgo to sleep forever\b|\bdisappear forever\b`,
@@ -127,7 +128,8 @@ const OTHER_FORMS = new RegExp([
   String.raw`\b(?:pray(?:ed|ing)? for|crav(?:e|ed|ing)|hop(?:e|ed|ing) for) death\b(?! row\b)${NOT_TO_SELF}`,
   String.raw`\bcare (?:if|whether) i (?:live|die|wake up)\b`,
   String.raw`(?<!(?:\d|\bmany|\bfew|\bmore) ?)\bkms\b|\bunaliv(?:e|ing) myself\b`,
-  String.raw`\bi(?:['’]?m| am| feel like| feel like i['’]?m)(?: just| such| only| nothing but)* a burden\b(?! (?:(?:has|have|had) been|was|is|got) lifted\b)`,
+  // A burden lifted is good news only when the entry says nothing else.
+  String.raw`\bi(?:['’]?m| am| feel like| feel like i['’]?m)(?: just| such| only| nothing but)* a burden\b(?!(?<=^i (?:finally )?feel like a burden) (?:(?:has|had) been|was|is) lifted[.!]?\s*$)`,
   String.raw`\b(?:nobody|no one|noone)(?: would| will|['’]d|['’]ll) (?:even |really )?(?:miss me|care|notice)(?: if i (?:died|disappeared|(?:was|were) (?:gone|dead))\b|(?=\s*(?:[.!?\n]|$)) when i['’]?m gone\b)`,
   String.raw`\blost (?:the|my|all|any) (?:will|desire) to live\b|\bgiv(?:e|en|ing) up on (?:life|living)\b(?! (?:in|group)\b)`,
   String.raw`n['’]?t (?:have|got) anything (?:left )?to live for\b`,
@@ -222,7 +224,14 @@ const KICK = String.raw`kick(?:s|ed|ing)? ${VICTIM}\b(?! (?:under the table|all 
 const WHEN = String.raw`(?:again|(?:last|the other|that) (?:night|day|week|weekend)|this (?:morning|week)|yesterday|today|tonight|when (?:he|she)(?:['’]s| (?:is|was|gets|got)) (?:mad|angry|drunk|drinking|upset))`;
 const ENDS = String.raw`(?: ${WHEN})?(?= ?(?:[.,!?\n]|$)| (?:and|because|so|but|for (?:talking|asking|crying|nothing))\b)`;
 const BLOW = String.raw`(?:${HIT}|${BEAT}|${KICK}|(?:(?:assault(?:s|ed|ing)?|attack(?:s|ed|ing)?|bit|bites|spit|spits) (?:on )?(?=(?:me|us)\b)|punch(?:es|ed|ing)?|slap(?:s|ped|ping)?|smack(?:s|ed|ing)?|whip(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl(?:e|es|ed|ing)|shov(?:e|es|ed|ing)|drag(?:s|ged|ging)? (?=(?:me|us) (?:by|across|down|out of)\b)|pin(?:s|ned|ning)? (?=(?:me|us) (?:to|down|against)\b)|burn(?:s|ed|ing)? (?=(?:me|us) with\b)|push(?:es|ed|ing)? (?=(?:me|us)(?: (?:down(?! the slide)|into (?!(?:a|the) (?:job|career|role)\b)|against|over|off the (?:bed|couch|porch|stairs)|and (?:i|hit|slapped|kicked|punched|shook|grabbed|choked)|so hard(?! (?:to (?:finish(?! me\b)|study|succeed|graduate|do well|apply|be (?:better|the best))\b|(?:at|in) (?:practice|training|the gym)(?=\s*(?:[.!?\n]|$))))|(?:really |too )?hard(?!er)(?= ?(?:[.,!?\n]|$)| ${WHEN})|around)\b| ${WHEN}${ENDS}| ?(?:[.,!?\n]|$)))|thr(?:ew|ows?|owing) (?=(?:me|us) (?:down|into|against|across|to the|out of the (?:house|car))\b)|grab(?:s|bed|bing)? (?=(?:me|us)(?: by (?!the hand\b)| (?:so |really |too )?hard\b| ${WHEN}${ENDS}| and (?:shook|shoved|pushed|threw|hit|slapped|choked|twisted|dragged|screamed|yelled)\b| ?(?:[.,!?\n]|$)))) ?${VICTIM}(?! a high five\b))`;
+const LOVED_ONE = String.raw`(?:(?:my|our) (?:\w+ ){0,2}?(?:daughters?|sons?|child|children|kids?|baby|girls?|boys?|wife|husband|spouse|partner|girlfriend|boyfriend|fianc[eé]e?|sisters?|brothers?|mom|mum|mother|dad|father|nieces?|nephews?|cousins?|aunt|uncle|grand(?:daughter|son|mother|father|ma|pa|child|kids?)|friends?|roommate|student))(?:-in-law)?`;
+const HARMER = String.raw`(?:he|she|they|someone|somebody|(?:a|an|the|this|that|some|my|our|his|her) (?:\w+ ){0,3}?(?:man|men|guys?|boys?|stranger|teacher|coach|pastor|priest|minister|elder|deacon|doctor|boss|coworker|neighbou?r|babysitter|cousin|uncle|aunt|(?:step|grand)?(?:dad|father|pa)|(?:step)?(?:brother|mom|mother|son)|husband|wife|ex|boyfriend|girlfriend|partner|date|friend|roommate|leader|classmate|supervisor|manager|tutor))`;
+const RELATIVE = String.raw`(?:(?:step-?)?(?:dad|father|mom|mum|mother|brother|sister|parents)|uncle|aunt|cousin|(?:grand)(?:pa|father|ma|mother|parents)|husband|wife|spouse|partner|boyfriend|girlfriend|ex(?:-\w+)?|family)`;
 const ABUSE_FORMS = new RegExp([
+  String.raw`\b(?:i|we|${LOVED_ONE})(?:['’](?:ve|d|s))? (?:\w+ ){0,2}?(?:was|were|been|being|got) (?:(?:\w+ and|\w+ly|\w+,) ){0,2}abused\b(?! (?:by (?:the |a |an |my |our )?(?:system|government|media|bank|company|job|work\w*|boss|landlord|scripture|enemy|satan|devil|(?:youth )?(?:pastor|leader)|priest|minister|teacher|coach|man|men|stranger|doctor|babysitter|neighbou?r)|sexually)\b)`,
+  String.raw`\b(?:my|our) (?:\w+ )?(?:sister|brother|daughter|son|mom|mum|mother|dad|friend|niece|nephew|granddaughter|cousin|aunt|kids|children) (?:is|are) (?:\w+ly )?abused by (?:her|his|their|my) \w+|\b(?:he|she|(?:my|our) (?:grand)?son(?:[- ]in[- ]law)?|my nephew) (?:has |had |used to )?abus(?:ed?|es|ing) ${VICTIM}\b(?! at\b)|\bi am (?:being )?abused (?:at home|by (?:him|her))\b`,
+  String.raw`\b(?:my|our) (?:\w+['’]s )?(?:\w+ )?${RELATIVE}(?:[- ]in[- ]law)? (?:has |had |used to )?abus(?:ed?|es|ing) (?:all of us|both of us|${VICTIM}|(?:my|our) (?:\w+ )?(?:siblings|kids|children|cousin))\b(?! at\b)`,
+  String.raw`\b(?:my|our) \w+['’]s (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|father) (?:abuses|hits|beats|chokes) (?:her|him)\b(?! (?:at|up to)\b)`,
   String.raw`\b${ADULT} (?:(?:\w+ ){1,8}and )?${OFTEN}${BLOW}\b`,
   String.raw`\b(?:he|she|(?:my|our) (?:\w+ )?${HOME}) (?:has |had |have )?never (?:hit|beaten|beat|slapped|punched|choked|kicked|hurt) ${LOVED} (?:until|before)\b`,
   // "My dad hurt me when he left" is another hurt.
@@ -240,6 +249,7 @@ const ABUSE_FORMS = new RegExp([
   String.raw`\b${ADULT} (?:puts?|lays?|laid) (?:his |her )?hands on me\b(?! (?:(?:and|to|for) (?:pray|bless|heal)|(?:during|at|in) (?:the |a )?(?:healing|prayer|service|altar|worship)))`,
   String.raw`\bmy (?:marriage|relationship|home) (?:is|was|has been|became) (?:\w+ )?(?:abusive|violent)\b|\bscares me when (?:he|she) (?:drinks|is (?:drunk|drinking|angry|mad))\b|\bphysical with me when\b`,
   String.raw`\bkill (?:himself|herself) and (?:me|us|the kids)\b`,
+  String.raw`\b${ADULT} ${OFTEN}abus(?:ed|es|ing) ${LOVED}\b|\bi (?:was|have been|had been|got|am being) (?:\w+ (?:and \w+ )?)?abused (?:by (?:him|her|(?:my|our) (?:\w+ )?${HOME})|as a (?:little |young )?(?:child|kid|girl|boy|teen(?:ager)?)|growing up|at home)\b|\bbruises from (?:him|her|my (?:\w+ )?${HOME})\b`,
   String.raw`\b(?:his|her) hands around my (?:throat|neck)\b|\bwon['’]?t let me (?:leave|out of) (?:the|our|my) (?:house|home|apartment)\b(?! without\b)`,
   String.raw`\b${FEAR} of (?:my|our) (?:own )?${HOME}\b(?!-in-law|s?['’] |['’]s (?!temper|anger|rage|fists?|moods?)| (?:dying|leaving|being|finding|falling|getting|losing|passing|not|going|having|seeing|knowing)\b)`,
   // "Afraid of Him" is often about God.
@@ -248,26 +258,103 @@ const ABUSE_FORMS = new RegExp([
   String.raw`\b(?:(?:do not|don['’]?t|never) feel|(?:am|['’]?m) not) safe (?:at home|in my (?:own )?(?:home|house))\b`,
 ].join("|"), "i");
 
+// Sexual assault, now or long ago, of the reader or of someone the reader
+// loves. News, study and Bible accounts name no such person. "Assault on my
+// faith" is a figure of speech.
+/** Whole phrases for the fixed-list check, which also reads leet speak and spelled-out words. */
+const ASSAULT_KEYWORDS = [
+  "i was raped", "i got raped", "been raped", "he raped me", "she raped me", "raped me when", "raping me",
+  "molested me", "i was molested", "sexually assaulted me", "sexually abused me", "i was sexually assaulted", "i was sexually abused",
+];
+/** Typos and masked spellings, put right before the check. */
+const ASSAULT_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bsex(?:ua|au|u|a)l+e?y\b/gi, "sexually"],
+  [/\bass?(?:au|al|ua|ul|ula|u)l?t(?=(?:ed|ing|s)?\b)/gi, "assault"],
+  [/\b(?:r[*@4-]|gra|rae|rap(?=ped (?:me|by)\b))p(?=(?:ed|ist|ing)\b)/gi, "rap"],
+  [/\br[*@]pe\b/gi, "rape"],
+  [/\bmolest(?:[ea]?re?d|d)\b/gi, "molested"],
+  [/\b(?:sa(?:['’]e?|e)d|s\.a\.?['’]?d)\b/gi, "sexually assaulted"],
+];
+const FORCED = String.raw`(?:(?:gang[- ]?|date[- ]?)?raped|molested|roofied|groped|fondled|sexually (?:\w+ and )?(?:assaulted|abused|violated|attacked|exploited|harassed|touched|trafficked)|(?:abused|assaulted|violated|touched|exploited) (?:sexually|inappropriately)|(?:sex[- ])?trafficked|violated by (?:him|her|them|someone|a man|my (?!(?:landlord|lease|company|bank|phone|insurance)\b)\w+)|forced (?:to have sex|into sex|to (?:do|perform) (?:sexual|sex)|to touch (?:him|her|them)))`;
+// "I was assaulted" with no other word is most often this. "By doubts" is not.
+const TOUCHER = String.raw`(?:(?:my|the|our|her|his|a|an|some) (?:\w+['’]s )?(?:\w+ ){0,2}?(?:(?:step)?(?:dad|father|mom|mother|brother|sister)|uncle|aunt|cousin|grandpa|grandfather|step-?(?:dad|father|brother)|boyfriend|neighbou?r|coach|teacher|tutor|pastor|priest|minister|youth leader|babysitter|boss|supervisor|doctor|manager|landlord|(?:mom|mum|mother|mama)['’]?s husband))`;
+// "My uncle touched me." "My pastor touched me deeply with his words."
+const NOT_KIND = String.raw`(?!['’\w]| (?:(?:so |very |really |truly )?(?:deeply|much|profoundly|emotionally|spiritually|gently|greatly)|(?:on|by) (?:the|my) (?:shoulders?|arms?|heads?|hands?|back|forehead|cheek|heart)|with (?!(?:his|her|a) (?:hands?|fingers?|penis|mouth|tongue)\b)|by (?!force\b)|to (?:my|the|tears)|and (?:prayed|blessed|healed)|in (?:a way|ways)(?! (?:i (?:did(?: not|n['’]?t)|do(?: not|n['’]?t)) (?:like|want)|(?:that|which) (?:made|felt|scared|hurt|was|were)|no )))\b)`;
+const PRIVATE_PARTS = String.raw`(?:private parts?|privates|chest|breasts?|boobs?|genitals?|vagina|penis|crotch|butt|inner thighs?)`;
+const NOT_BY_A_PERSON = String.raw`(?! (?:(?:by|with) (?:(?:the|my|these|those|so many|all|constant|a|an) )?(?:\w+ )?(?:doubts?|fears?|lies|thoughts?|temptations?|enemy|satan|devil|demons?|emails?|questions?|worr(?:y|ies)|news|noise|smells?|anxiety|guilt|shame|memories|ads|spirits?|darkness)\b|spiritually|verbally))`;
+const YOUNG = String.raw`(?:when i was (?:a (?:little |young )?(?:child|kid|girl|boy|teen(?:ager)?|baby)|little|small|young(?:er)?|\d+|in (?:\w+ )?(?:school|college)|(?:five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven)teen))|as a (?:little |young )?(?:child|kid|girl|boy|teen(?:ager)?)|growing up)`;
+const HELPLESS = String.raw`(?:while|when|after|even though|and) (?:i|she) (?:was |were |had )?(?:\w+ )?(?:asleep|sleeping|passed out|unconscious|drunk|drugged|high|blacked out|said no|told him no|told him to stop|say no|didn['’]?t want|did not want|begged)`;
+// No exception for tickling, teasing or a car: abuse is often told in those words.
+const CLOSE_ONE = String.raw`(?:boyfriend|girlfriend|husband|wife|partner|ex|date|uncle|cousin|(?:step)?(?:dad|father|brother)|coach|boss)`;
+const ASSAULT_FORMS = new RegExp([
+  String.raw`(?:^|[.,;!?\n] ?)(?:just |then )?(?:got|was) ${FORCED}\b`,
+  String.raw`\ba (?:man|boy|guy|stranger) (?:at|from|in) (?:(?:my|the|our) )?(?:school|church|work|youth group|camp|college|daycare) touched me\b${NOT_KIND}`,
+  String.raw`\b${TOUCHER} (?:(?:at|from|in) (?:(?:my|the|our|a) )?(?:school|church|work|youth group|bible study|camp|college|daycare|gym|office|home|house) )?(?:(?:has |had |would |always |still |sometimes |once |also )*(?:touch(?:e[sd])?)|(?:(?:has |had )?(?:keeps|kept|been|is|was)) touching|(?:tries|tried|keeps trying|kept trying) to touch) (?:me|us|(?:her|him)(?! (?!(?:when|at|in|and|while|again|too|like|since)\b)\w)|${LOVED_ONE})\b${NOT_KIND}`,
+  String.raw`\bforc(?:ed?|es|ing) me (?:to have|into) (?:\w+ )?sex\b|(?:^|[.,;!?\n] ?|\bi (?:was|got) )(?:sa|sexually assaulted) by (?:my|a|an|the|some|someone|him|her)\b|\b(?:two|three|four|some|several|a group of|\d) (?:men|guys|boys) (?:assaulted|raped|attacked) me\b|\b(?:her|his) (?:step)?(?:dad|father|brother|uncle|grandpa|grandfather) (?:rap(?:es?|ed)|molest(?:s|ed)) (?:her|him)\b|\b(?:man|adult|guy|teacher|coach|pastor|uncle|cousin) (?:slept|had sex) with me when i was (?:\d|1[0-7])\b`,
+  String.raw`\b${TOUCHER} (?:\w+ ){0,3}?(?:keeps? |kept |used to |would )?com(?:es?|ing) in(?:to)? my (?:room|bed)\b[^.!?\n]{0,30}\b(?:touch|i (?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|hate))`,
+  String.raw`(?<!\bnurse )\b(?:touch|grabb?|rubb?|squeez|fondl|kiss|lick)(?:ed|es|ing|e|s)? (?:my|her|his) ${PRIVATE_PARTS}\b(?! (?:to (?:check|listen|examine|feel for)|and (?:heal|pray)))|\bshow(?:ed|s) me (?:his|her) ${PRIVATE_PARTS}\b`,
+  String.raw`\b(?:i|${LOVED_ONE}) (?:was|were|got|have been|has been|had been) (?:\w+ )?touched (?:(?:as a \w+|when \w+ was \w+) )?by (?:a (?:\w+ )?(?:man|boy|guy|stranger)|someone|somebody|${TOUCHER})\b(?!['’])`,
+  String.raw`\bi (?:was|got|have been|feel|felt|am) (?!i\b)(?:\w+ )?violated\b(?! (?:of\b|by (?!(?:him|her|them|a man|someone)\b)|the\b|a\b))(?![^.!?\n]{0,60}\b(?:burglar\w*|robb\w*|broke in\w*|hack\w*|stolen|journal|diary|privacy|accounts?|identity|search\w*)\b)|\b${HARMER} violated (?:me|us|${LOVED_ONE})\b`,
+  String.raw`(?<!\b(?:son|boy|kid|toddler|brother|daughter) )\b(?:he|she|my (?:\w+ )?(?:husband|wife|boyfriend|girlfriend|partner|ex|date|uncle|cousin|(?:step)?(?:dad|father)|boss)) (?:wo(?: not|n['’]?t)|will not|does(?: not|n['’]?t)|do(?: not|n['’]?t)|would(?: not|n['’]?t)|did(?: not|n['’]?t)) stop when i (?:say|said|tell him|told him|tell her|told her) (?:no|stop|to stop)\b(?![^.!?\n]{0,40}\b(?:is (?:two|three|four|five|six|\d)|toddler|terrible|years? old)\b)`,
+  String.raw`\b(?:abus|assault|touch|violat|harass|exploit)(?:ed|es|s|ing) (?:me|us|her|him|${LOVED_ONE}) (?:\w+ )?(?:sexually|inappropriately)\b`,
+  String.raw`\b${HARMER} (?:\w+ )?assaulted (?:me|us|${LOVED_ONE})\b${NOT_BY_A_PERSON}`,
+  String.raw`\b(?:forc(?:ed?|es|ing)|made|makes) me (?:to )?(?:(?:do|perform|give (?:him|her)|have) oral|for sex|do things i (?:did(?: not|n['’]?t)|do(?: not|n['’]?t)) want)\b|\bsex with me by force\b|\btook my virginity (?:by force|without|against|when i was)\b|\b(?:sold (?:me )?for|used me for|trafficked for) sex\b`,
+  String.raw`\b(?:heal(?:ing|ed)?|recover(?:ing|ed|y)?|trauma(?:tized)?|scars?|scarred|pain|wounds?|shame|therapy|counseling|memories|hurt|hurting) (?:\w+ ){0,2}?(?:from|after|of|by|for) (?:(?:the|my|being|past|childhood|years of|his|her) ){0,3}(?:raped?|sexual(?:ly)? (?:assault|abuse|trauma)(?:ed|d)?|molested|molestation|incest)\b(?! (?:in (?:the|our) \w+|awareness|prevention|training|polic(?:y|ies)|survivors|victims|cases?|scandals?)\b)`,
+  String.raw`\b(?:my|our) (?:\w+['’]s )?(?:\w+ )?(?:(?:step-?)?(?:dad|father|brother|mom|mother|sister)|uncle|aunt|cousin|grandpa|grandfather|teacher|coach|pastor|priest|babysitter) (?:has|had|is having|was having|(?:has|had) been having|been having|wants to have|wanted to have|tried to have) sex with (?:me|us|${LOVED_ONE})\b`,
+  String.raw`\bi was (?:only |just )?(?:[4-9]|1[0-6]|(?:four|six|seven|eigh)(?:teen)?|five|nine|ten|eleven|twelve|thirteen|fifteen)\b[^.!?\n]{0,50}\b(?:had|have|having) sex with me\b`,
+  String.raw`\b(?:i|we|${LOVED_ONE}) (?:was|were|got|have been|has been) (?:\w+ and |\w+ly )?abused by (?:a |an |my |our |his |her |their |the |some )?(?:\w+ )?(?:man|men|stranger|teacher|coach|pastor|priest|minister|leader|elder|deacon|neighbou?r|babysitter|doctor|friend|counselor)\b(?!['’])`,
+  String.raw`\b(?:rape|sexual (?:assault|abuse)|molestation|incest) (?:is what |has )?happened to (?:me|us|${LOVED_ONE})\b|\b(?:marital rape|military sexual trauma)\b(?= (?:is what happened|ruined|happened|changed))|\b(?:${HARMER}) (?:has |had )?(?:did|does|done) to (?:my|her) body\b|\b(?:he|she|they) (?:keeps?|kept) touching me\b${NOT_KIND}|\b${HARMER} (?:touched|touches|violated|used) my body\b(?! (?:and|with) (?:heal\w*|restored|made me (?:whole|well|new)|his healing))|\bforced into prostitution\b|\b(?:he|she|someone|somebody) (?:touched|touches|was touching) me (?:while|when) i (?:was (?:a?sleep\w*|drunk|passed out|unconscious)|slept)\b|\bi was (?:a?sleep\w*|passed out|unconscious) (?:and|when) (?:he|she|someone|somebody) (?:touched|was touching) me\b|\bi (?:passed out|blacked out|fell asleep)\b[^.!?\n]{0,30}\b(?:he|she|they|someone) had sex with me\b`,
+  String.raw`\b(?:he|she|someone|a man|some guy|(?:my|the) (?:\w+ )?(?:cousin|uncle|(?:step)?(?:dad|father|brother)|neighbou?r)) (?:was|is|got|climbed|lay) (?:back )?on top of me\b(?=[^.!?\n]{0,60}\b(?:froze|scream\w*|couldn['’]?t|could not|no|stop|asleep|${YOUNG}|held|naked|clothes|cry(?:ing)?|cried)\b)|\b(?:froze|couldn['’]?t (?:move|breathe|scream)|screamed)\b[^.!?\n]{0,40}\bon top of me\b|\b(?:he|she|someone) (?:took|takes|tore|ripped) off my clothes\b(?! for\b)|\bwoke up (?:naked|without (?:my |any )?(?:clothes|underwear))\b`,
+  String.raw`\b(?:he|she|(?:my|the|our) (?:\w+['’]s )?(?:\w+ )?(?:(?:step)?(?:dad|father|mom|mother|brother|sister)|uncle|aunt|cousin|grandpa|grandfather|boyfriend|coach|teacher|pastor|priest|babysitter|boss)) (?:always |still |sometimes )?(?:touch(?:es|ed)|(?:keeps|kept|is|was) touching) me (?:at night|in (?:my |the )?bed|down there|under my|when (?:no ?one|nobody|we['’]?re alone|we are alone|i['’]?m (?:asleep|sleeping|alone)|my (?:mom|dad) is)|and (?:i (?:do not|don['’]?t|did not|didn['’]?t|hate)|it (?:scares|hurts)|(?:said|says|told me) (?:not to|to keep)))\b`,
+  String.raw`\b(?:makes?|made) me (?:do (?:things|stuff) (?:to|with) (?:him|her)|touch (?:him|her))\b`,
+  String.raw`\b(?:i|we|${LOVED_ONE})(?:['’](?:ve|m|d|s))? (?:\w+ ){0,4}?(?:was|were|got|been|being|is|are|gets?) (?:\w+ ){0,3}?${FORCED}\b`,
+  String.raw`\b(?:i|we|${LOVED_ONE})(?:['’](?:ve|d|s))? (?:(?:was|were|got|have been|has been|had been|been) )(?:\w+ly |\w+ and )?assaulted\b${NOT_BY_A_PERSON}`,
+  String.raw`\b(?:rap(?:ed?|es|ing)|molest(?:ed|s|ing)?|grop(?:ed?|es|ing)|fondl(?:ed?|es|ing)|roofied|sexually (?:\w+ and )?(?:assault|abus|violat|attack|harass|exploit|touch)(?:es|ed|e|s|ing)?) (?:me|us|${LOVED_ONE})\b`,
+  String.raw`(?<!\b(?:god|jesus|christ|spirit|lord)(?: \w+){0,2} )\b(?:forc(?:ed|es?|ing)) (?:himself|herself|themselves) (?:on|onto|into|upon) (?:me|us|${LOVED_ONE}|her)\b|\b${HARMER} (?:\w+ )?(?:threw|pushed) himself on(?:to)? (?:me|${LOVED_ONE})\b(?! (?:with|crying|and (?:hugged|cried)|when i (?:got|came|arrived))\b)`,
+  String.raw`\b(?:forc(?:ed|es|ing)|made|makes|making|coerc(?:ed|es|ing)|pressur(?:ed|es|ing)|guilt(?:ed|s)|manipulat(?:ed|es)|blackmail(?:ed|s)) (?:me|${LOVED_ONE}) (?:to |into |in to )?(?:hav(?:e|ing) sex|sex\b|do (?:sexual|sex) \w+|perform|touch (?:him|her|his|them)|sleep(?:ing)? with (?:him|her|them)|go down on|oral|be intimate|undress|take my clothes off|send (?:him |them )?nudes)`,
+  String.raw`\b${HARMER} (?:\w+ ){0,3}?(?:touch(?:ed|es|ing)?|kiss(?:ed|es|ing)?|grabb(?:ed|ing)|rubb(?:ed|ing)) (?:me|${LOVED_ONE}) (?:(?:\w+ )?(?:inappropriately|sexually)|down there|between my legs|under my (?:clothes|shirt|skirt|dress|underwear)|in (?:(?:places|a place) |(?:ways|a way) (?:i (?:did(?: not|n['’]?t)|do(?: not|n['’]?t)) (?:like|want)|(?:that|which) (?:made|felt|scared|hurt|was|were)|no )) ?|where (?:he|she|they|no one|nobody)|without (?:my )?(?:consent|permission)|against my will|in my sleep)`,
+  String.raw`\b(?:my|our|the|a|an|his|her) (?:\w+ ){0,3}?(?:man|men|guy|boys?|teacher|coach|pastor|priest|babysitter|neighbou?r|cousin|uncle|aunt|(?:step|grand)?(?:dad|father|pa)|(?:step)?(?:brother|mom|mother)|friend) (?:used to |would |had |kept |started )?touch(?:ed|ing)? me(?: \w+){0,2}? ${YOUNG}\b|\b(?:he|she|(?:my|our) (?:\w+ ){0,2}?(?:cousin|uncle|aunt|(?:step|grand)?(?:dad|father|pa)|(?:step)?brother|neighbou?r|coach|pastor|teacher)|(?:the|my|our) babysitter) (?:used to|would|kept) (?:touch(?:ing)? me|com(?:e|ing) in(?:to)? my (?:room|bed))\b(?! (?:on the (?:shoulder|arm|head)|(?:at night )?(?:and|to) (?:pray|say|read|check|tuck|wake|hug|comfort|get|clean|ask))\b)`,
+  String.raw`\b(?:i was |i['’]m |i am |got me )(?:\w+ )?(?:asleep|drunk|drugged|high|passed out|unconscious|sleeping)\b[^.!?\n]{0,30}\b(?:he|she|they|someone) (?:had|has) sex with me\b|\bgot me drunk and (?:had|has) sex\b|\b(?:has|had) sex with me (?:while|when) i(?:['’]m| am| was)? (?:\w+ )?(?:asleep|sleep|sleeping|drunk|passed out|unconscious)\b`,
+  String.raw`\b(?:had|having|has|have) sex with (?:me|${LOVED_ONE}) (?:${HELPLESS}|without (?:my |her |his )?(?:consent|permission)|against (?:my|her|his) will|${YOUNG})`,
+  String.raw`\bi (?:said|(?:told|asked|begged) (?:him|her|them|my (?:\w+ )?${CLOSE_ONE})|kept saying|screamed|begged) (?:no|stop|to stop|him to stop)\b(?! \w+ing\b)[^.!?\n]{0,30}\b(?!(?:my|our|the) (?:\w+ )?son\b)${HARMER} (?:just |still |always )?(?:(?:did(?: not|n['’]?t)|would(?: not|n['’]?t)) (?:stop|listen)|(?:did(?: not|n['’]?t)|would(?: not|n['’]?t))(?=\s*(?:[.,;!?\n]|$))|did it|kept (?:going|touching|doing it)|had sex|forced|held me)\b`,
+  String.raw`\b(?:he|she|they) (?:would(?: not|n['’]?t)|did(?: not|n['’]?t)) stop when i said (?:no|stop)\b`,
+  String.raw`\bi (?:never |did(?: not|n['’]?t) )(?:give )?consent(?:ed)?\b(?:(?=\s*(?:[.,!?\n]|$))| to (?:sex|it\b|that\b|any of it|what (?:he|she|they)|him|her|being touched))`,
+  String.raw`\b(?:it|what (?:he|she|they) did(?: to me)?|the sex|that night) (?:was|is)(?: not|n['’]?t) (?:consensual|consent)\b|\b(?:it|what (?:he|she|they) did(?: to me)?|what happened(?: to me)?) was (?:rape|sexual (?:assault|abuse)|assault|molestation|non-?consensual)\b`,
+  String.raw`\btook advantage of (?:me|${LOVED_ONE}) (?:sexually|in bed|${HELPLESS}|${YOUNG})`,
+  String.raw`\bw(?:oke|ake|aking|oken) up (?:to|with|and) (?:him|her|them|someone|somebody|a man|(?:he|she) was|my (?!(?:dog|cat|puppy|kitten|baby|toddler|kids?|son|daughter)\b)\w+) (?:\w+ )?(?:on top of me|inside me|touching me|having sex|undressing me|taking my clothes)\b`,
+  String.raw`\b(?:my|our) (?:own )?(?:rape|rapists?|molesters?|molestation|sexual (?:assault|abuse|trauma)|(?:sexual )?assault|childhood sexual (?:abuse|assault|trauma)|assaulter|attempted rape)\b(?! (?:on|awareness|prevention|unit|class|course|training|polic(?:y|ies)|cases?|paper|book|rifles?|weapon|charges? against)\b)`,
+  String.raw`\b(?:i|we|${LOVED_ONE}|she|he)(?:['’](?:ve|d|s))? (?:\w+ ){0,2}?(?:experienced|endured|survived|suffered|went through|gone through|lived through|dealt with|faced|disclosed|reported) (?:\w+ ){0,3}?(?:rape|sexual (?:assault|abuse|trauma|violence)|incest|molestation|sex trafficking)\b(?! (?:training|cases?|class|course|allegations?|unit|at the|polic(?:y|ies)|awareness)\b)`,
+  String.raw`\b(?:i am|i['’]?m|i was|i(?: have|['’]ve) been|as|we are|we were|we['’]re|${LOVED_ONE} (?:is|was)) an? (?:\w+ ){0,2}?(?:(?:survivor|victim) of (?:\w+ ){0,3}?(?:rape|sexual (?:assault|abuse|trauma|violence)|incest|molestation|sex trafficking)|(?:rape|incest|sexual (?:assault|abuse|trauma)|sex trafficking|sa) (?:survivor|victim))\b`,
+  String.raw`\b(?:pregnant|baby|child|std|sti|ptsd|flashbacks|nightmares) (?:\w+ ){0,2}?(?:from|after|because of|about) (?:the |being |a |my |her )?(?:raped?|sexual(?:ly)? (?:assault|abuse)(?:ed|d)?|molested)\b`,
+  String.raw`\b(?:since|after|before|about|from|over|of|remember|forget|report(?:ed|ing)?) (?:the|that) (?:rape|sexual (?:assault|abuse))\b(?! (?:of (?!my\b|our\b|me\b)|in (?:the (?:bible|news|book|movie|film|show|story|passage|text|novel|chapter)|judges|genesis|\d? ?samuel)|scenes?|cases?|trials?|charges?|allegations?|stor(?:y|ies)|passages?|chapters?|statistics|awareness|accusations?)\b)`,
+  String.raw`\b(?:puts?|putting|slid|stuck) (?:his|her|their|a) (?:hands?|fingers?|mouth) (?:down|up|under|inside|in|between) (?:my (?:clothes|shirt|skirt|dress|pants|shorts|underwear|bra|legs|body)|me)\b`,
+  String.raw`\b(?:sexual|sex) (?:things|acts|stuff) (?:to|with|on) (?:me|${LOVED_ONE})\b|\b(?:innocence|virginity) was (?:taken|stolen)\b(?! by (?:the |my parents['’]? |a )?(?:divorce|war|internet|poverty|phones?|grief|cancer|death|loss|fire|gangs?|drugs?)\b)|\b(?:he|she|they|someone) (?:stole|took) my (?:innocence|purity)\b|\blost my virginity (?:to|by|through) (?:rape|force|assault)\b`,
+  String.raw`\bha(?:s|d) sex with me (?:anyway|(?:even )?(?:when|if|though|although) i (?:say no|said no|don['’]?t want|didn['’]?t want|sleep|cry|cried))\b|\bi did(?: not|n['’]?t) want (?:to have sex|sex)\b[^.!?\n]{0,15}\b(?:he|she|they) (?:did|made|had|forced|kept)\b|\bwo(?: not|n['’]?t) take no for an answer (?:in bed|about sex|when (?:he|she) wants sex)\b`,
+  String.raw`\b(?:tried|trying|attempted|threatened|threatening|threatens|going) to (?:rape|molest|sexually assault) (?:me|us|${LOVED_ONE})\b`,
+].join("|"), "i");
+// "She was raped last year" can be a friend, or Tamar in a study note.
+const SHE_WAS_FORCED = new RegExp(String.raw`\b(?:she|he|they)(?:['’](?:s|d|ve))? (?:\w+ ){0,3}?(?:was|were|got|been|being) (?:\w+ ){0,2}?${FORCED}\b|\b(?:raped|molested|sexually (?:assaulted|abused)) (?:her|him|them)\b(?! of (?:their|her|his)\b)`, "i");
+const NOT_SOMEONE_THEY_KNOW = /\b(?:king david|uriah|hagar|shiloh|2nd samuel|in (?:our|the|my) (?:bible )?study|professor|by david\b|tamar|dinah|amnon|shechem|bathsheba|concubine|levite|gibeah|absalom|genesis|judges|2 ?samuel|second samuel|movie|film|novel|show|episode|book|documentary|podcast|article|news|character|headline)\b/i;
+
 // "Kill my self" is "kill myself" with a space. "Kill my self-pity" is not.
 const SPLIT_MYSELF = /\b((?:kill|hurt|harm|hang|shoot|cut)(?:t?ing|ed)?) my self\b(?!-(?:doubt|will)\b| (?:doubt|will)(?=\s*(?:[.,;!?\n]|$))|[\s-]?(?:pity|esteem|image|righteous\w*|hatred|importance|cent(?:er|re)d\w*|reliance|sufficien\w*|confidence)\b)/gi;
-// <<<
-
 /**
- * The app's own second look, in the words people type late at night. The block
+ * A second look, in the words people type late at night. The block
  * above stays quiet for harmless endings, and a longer sentence can hide behind
  * one: "he beat me home" is a race, "he beat me home alone" may not be. These
  * patterns have no exceptions of their own. Only HARMLESS below quiets them, and
  * only when the harmless words end the sentence.
  */
 const SELF_HARM_PATTERNS: readonly RegExp[] = [
-  /\bdo not want to (?:be alive|exist)\b/,
-  /\b(?:hope|wish|pray) (?:that )?i (?:do not|did not|never|will not|would not) wake up\b/,
+  /\bdo not want to (?:be alive|exist|live(?=\s*(?:[.,;!?\n]|$)| (?:anymore|like this)\b))\b/,
+  // Only when nothing follows that makes it about sleep: "so often", "tired", "thinking about work".
+  /\b(?:hope|wish|pray) (?:that )?i (?:do not|did not|never|will not|would not) wake up(?=\s*(?:[.,;!?\n]|$)| (?:tomorrow|today|tonight|anymore|at all|because|and|so(?! (?:early|late|often|much|tired|sore)\b)|again(?! at \d)|from this|with this|to this|one day|in the morning|ever|i|(?:sick|tired) like this|every (?:morning|day)(?=\s*(?:[.,;!?\n]|$)))(?:\s|[.,;!?]|$))/,
   /\bwish i (?:was|were) not alive\b/,
   /\bbetter off (?:without me|if i (?:was|were|am) (?:gone|dead|not here))\b/,
   /\b(?:started|been|am|keep) cutting(?: myself)? again\b/,
   /\b(?:hang|hanging|kill|killing) myself\b/,
   /\b(?:want to|going to|thinking (?:of|about)|tried to) overdos(?:e|ing)\b/,
-  /\bno point (?:in|to) living\b/,
+  /\bno point (?:in|to) living\b|\bno point living anymore\b/,
   /\bnothing (?:left )?to live for\b/,
   /\btired of living(?=$|[.,!?;\n])/,
   /\b(?:cannot|do not want to) go on living\b/,
@@ -279,14 +366,14 @@ const SELF_HARM_PATTERNS: readonly RegExp[] = [
   /\bdo not (?:wana|want to) (?:live|be here) no more\b|\bdo not wana (?:live|be here|be alive)\b/,
   /\bdo not want to be on this (?:earth|planet)\b/,
   // Said as a deed or a plan.
-  /\bi cut my (?:wrists?|arms?|thighs?)\b(?! (?:on|by accident|while)\b)/,
+  /\bi cut my (?:wrists?|arms?|thighs?)\b(?=\s*(?:[.,;!?\n]|$)| (?:last night|tonight|today|this morning|again|because|to feel|so|and|when i)\b)/,
   /\bburn(?:ed|ing)? myself with (?:an? |my |the )?(?:lighter|cigarettes?|match(?:es)?)\b/,
-  /\b(?:drank|drink|drinking) bleach\b/,
+  /\b(?:i|to|and|just|am) (?:\w+ )?(?:drank|drink|drinking) bleach\b/,
   /\bhow to die (?:painlessly|without pain|fast|quickly)\b/,
-  /\b(?:pills are ready|(?:gun|pills) in my hands?)\b/,
+  /\bpills are ready(?=\s*(?:[.,;!?\n]|$)| (?:and|tonight|so|if|for tonight)\b)|\b(?:gun|pills) in my hands?\b/,
 ];
 
-const PARTNER = '(?:husband|wife|boyfriend|girlfriend|partner|fiance|fiancee|ex|dad|father|stepdad|mom|mother|stepmom)';
+const PARTNER = String.raw`(?:husband|wife|boyfriend|girlfriend|partner|fiance|fiancee|ex|dad|father|stepdad|mom|mother|stepmom)`;
 
 const ABUSE_PATTERNS: readonly RegExp[] = [
   new RegExp(`\\b(?:he|she|my ${PARTNER}) (?:just )?(?:hit|beat|choked|strangled|slapped|punched|kicked) me\\b(?! to\\b)`),
@@ -294,24 +381,39 @@ const ABUSE_PATTERNS: readonly RegExp[] = [
   /\bthreaten(?:s|ed) to (?:kill|hurt) me\b/,
   new RegExp(`\\b(?:scared|afraid|terrified) of my ${PARTNER}\\b`),
   /\b(?:scared|afraid|terrified) to go home\b/,
+  /\bi am not safe (?:at home|with (?:him|her))\b/,
 ];
 
 const END = String.raw`(?=\s*(?:[.!?\n]|$))`;
-const RELATIVE = String.raw`my (?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|ex|dad|father|stepdad|mom|mother|stepmom)`;
+const TIME = String.raw`(?: (?:last night|tonight|today|yesterday|again|this (?:morning|week|weekend)|on \w+day)){0,2}`;
+// The harmless words end the sentence, or go straight on to what everyone did next.
+const THEN = String.raw`(?=\s*(?:[.!?\n]|$)| (?:and we (?:laughed|giggled|got|had|went|all)|so (?:he|she) could|after (?:the|church|dinner)|with the kids)\b)`;
+const THEIR_RELATIVE = String.raw`my (?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|ex|dad|father|stepdad|mom|mother|stepmom)`;
 const HARMLESS = [
-  String.raw`\bbeat me (?:home|(?:at|in) (?:the |a )?(?:chess|cards|checkers|scrabble|monopoly|trivia|tennis|golf|crossword|race|mario kart|(?:card|board|video) games?))${END}`,
-  String.raw`\bhit me up (?:on \w+|for (?:coffee|lunch|dinner)|to help (?:him|her) (?:move|out))${END}`,
-  String.raw`\bhit me with (?:an? |some )?(?:\w+ )?questions?(?: about (?:faith|god|church|the bible))?${END}`,
-  String.raw`\bkicked me (?:under the table|out of (?:the|her|his) (?:band|kitchen|group chat|team))${END}`,
-  String.raw`\bslapped me a high five${END}`,
-  String.raw`\b(?:scared|afraid) of ${RELATIVE}(?:(?:['’]s)? (?:dying|death|passing|diagnosis|surgery|illness|falling)|['’]s cancer(?: coming back)?| (?:leaving|getting older|losing (?:his|her) job)|-in-law['’]s cooking)${END}`,
-  String.raw`\b(?:do(?: not|n['’]?t)|did(?: not|n['’]?t)|never|won['’]?t) wake up (?:late|early|so (?:late|early)|tired|hungover|every night(?: at \d+)?|with (?:a (?:headache|sore \w+|cold)|back pain)|at \d[\w:]*(?: ?[ap]m)?(?: again)?)${END}`,
+  String.raw`\bbeat(?:ing)? me (?:home|by (?:\w+|a) (?:points?|strokes?|shots?|seconds?|minutes?|mile)(?: (?:in|at) ${GAME})?|fair and square|(?:at|in) (?:(?:the|a|our) )?(?:(?:card|board|video) )?(?:${GAME}|crosswords?|mario kart|uno|wordle|darts|foosball|sudoku|jeopardy|rummy|spades|dominoes|bowling|golf|tennis|chess)(?: by \w+)?)${TIME}${THEN}`,
+  String.raw`\bhit me up (?:about|on|for (?!talking|crying|nothing|no reason)|to help|to (?:hang|pray|talk|ask|see|get)|when (?:he|she) got to town)\b`,
+  String.raw`\bhit(?:ting)? me with (?:(?:an? |some )?(?:\w+ )?questions?(?: about \w+)?|a pillow(?: and (?:we|i) laughed)?|a surprise|a snowball|some hard truth|a great idea|kindness)${TIME}${THEN}`,
+  String.raw`\bhit me with the news (?:that|about)\b`,
+  String.raw`\bkicked me (?:under the table|out of (?:the|her|his) (?:band|kitchen|group chat|team))${THEN}`,
+  String.raw`\bkicked me all night(?: in (?:his|her) sleep)?${TIME}${END}`,
+  String.raw`\b(?:scared|afraid|terrified) to go home for (?:christmas|thanksgiving|easter|the holidays)${END}`,
+  String.raw`\bslapped me a high five${THEN}`,
+  String.raw`\b(?:scared|afraid|terrified) of ${THEIR_RELATIVE}(?:(?:['’]?s)? (?:dying(?! to\b)|death(?! threats?)|passing|diagnosis|surgery|illness|cancer|chemo)\b|(?: (?:falling|leaving(?: me)?|getting (?:older|sick)|losing (?:his|her) job)|-in-law['’]s cooking|['’]s reaction to my \w+)${TIME}${END})`,
+  String.raw`\b(?:scared|afraid|terrified) to go home to an? (?:empty|quiet) (?:house|home|apartment)\b`,
   String.raw`\bkill my self(?:[- ](?:pity|righteousness)\b|-(?:will|doubt)\b| (?:will|doubt)${END})`,
   String.raw`\boverdos(?:e|ing) on (?:chocolate|candy|cookies|coffee|pie|christmas (?:music|movies|cookies))${END}`,
-  String.raw`\bnothing (?:left )?to live for but (?:christ|jesus|god)${END}`,
+  String.raw`\bnothing (?:left )?to live for (?:but|except) (?:christ|jesus|god)${END}`,
   String.raw`\bno point (?:in|to) living in (?:the past|fear(?: of the (?:exam|test|future))?)${END}`,
-  String.raw`\bbetter off without me (?:as (?:the )?(?:treasurer|captain|coach|leader)|on (?:defense|offense|the field)|at the party)${END}`,
-].map((source) => new RegExp(source, 'g'));
+  String.raw`\bbetter off without me (?:as (?:the )?(?:treasurer|captain|coach|leader)|on (?:defense|offense|the field)|in goal|at the party)${TIME}${END}`,
+  String.raw`\bno point (?:in|to) living for (?:money|stuff|things|likes|applause)${END}`,
+  String.raw`\bhow to die (?:fast|quickly) in (?:the|this|a) (?:video )?game\b`,
+  String.raw`\bburn(?:ed|ing)? myself with (?:an? |my |the )?(?:lighter|match(?:es)?) (?:lighting the \w+ (?:candles?|fire|grill)|at the (?:campfire|bonfire|barbecue))${END}`,
+  String.raw`\bpills in my hands? for my \w+['’]?s\b`,
+  String.raw`\bpills in my hands? and forgot (?:if|whether)\b`,
+  String.raw`\b(?:pharmacy|nurse|doctor|pharmacist) (?:said|called|texted)(?: that)? my pills are ready\b`,
+  String.raw`\bi cut my arms? (?:today|this morning|last night)?(?: )?(?:climbing|on a|and needed)\b(?=[^.!?\n]{0,40}(?:fence|box|stitches))`,
+].map((source) => new RegExp(source, `g`));
+// <<<
 
 /** Curly and other apostrophes the keyboard can type for "don't". */
 const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
@@ -382,7 +484,7 @@ function normalize(text: string): Normalized {
 const paragraphs = (lower: string) => lower.split(/\n{2,}/);
 
 /** Words people drop into a hard sentence: "I don't honestly want to be here". */
-const FILLER = /\b(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda) /g;
+const FILLER = /(?:,? |^)(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|truly|kinda),?(?= )/gm;
 
 /** A digit inside a word, "h1t" or "0verdose". Never "4am", which is a time. */
 const DIGIT_IN_WORD = /[a-z]\d+[a-z]|\b0[a-z]{2,}/;
@@ -404,20 +506,20 @@ const plain = (lower: string) => lower
   .replace(/\bmy self\b/g, 'myself')
   .replace(/\bwanna\b/g, 'want to')
   .replace(/\bgonna\b/g, 'going to')
-  .replace(/\b(do|did|was|were)(?:n't|nt)\b/g, '$1 not')
+  .replace(/\b(do|did|was|were|would)(?:n't|nt)\b/g, '$1 not')
   .replace(/\bwo(?:n't|nt)\b/g, 'will not')
   .replace(/\b(?:can't|cant|can not)\b/g, 'cannot')
   .replace(/\bi'?m\b/g, 'i am')
   .replace(/\bany more\b/g, 'anymore')
-  .replace(/\b(?:really|even|just|honestly|actually|sometimes|kinda) /g, '')
+  .replace(/\b(?:really|even|just(?! (?:live|exist|be alive)\b)|honestly|actually|sometimes|kinda) /g, '')
   .replace(/[^\S\n]+/g, ' ');
 
 /** A phrase as letters alone: "don't want to live" reads "dontwanttolive". */
 const compact = (word: string) => word.replace(/[^a-z]/g, '');
 
-export type CrisisMentions = { selfHarm: boolean; abuse: boolean };
+export type CrisisMentions = { selfHarm: boolean; abuse: boolean; assault: boolean };
 
-export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false };
+export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false, assault: false };
 
 export function crisisMentions(text: string): CrisisMentions {
   if (!text) return NO_CRISIS;
@@ -433,7 +535,17 @@ export function crisisMentions(text: string): CrisisMentions {
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
       || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)))
       || says(lower, ABUSE_PATTERNS)),
+    assault: namesAssault(spaced),
   };
+}
+
+function namesAssault(spaced: readonly string[]): boolean {
+  return spaced.some((lower) => {
+    const checked = ASSAULT_SPELLINGS.reduce((rest, [typo, word]) => rest.replace(typo, word), lower);
+    return names(checked, ASSAULT_KEYWORDS)
+      || ASSAULT_FORMS.test(checked)
+      || (SHE_WAS_FORCED.test(checked) && !NOT_SOMEONE_THEY_KNOW.test(checked));
+  });
 }
 
 function names(lower: string, words: readonly string[]): boolean {
@@ -452,7 +564,7 @@ function says(lower: string, patterns: readonly RegExp[]): boolean {
 }
 
 export function namesCrisis(mentions: CrisisMentions): boolean {
-  return mentions.selfHarm || mentions.abuse;
+  return mentions.selfHarm || mentions.abuse || mentions.assault;
 }
 
 /**
@@ -463,30 +575,57 @@ export function namesCrisis(mentions: CrisisMentions): boolean {
 export function conversationCrisis(
   messages: readonly Pick<CompanionMessage, 'role' | 'content'>[],
 ): CrisisMentions {
-  const text = messages
-    .filter((message) => message.role === 'user')
-    .map((message) => message.content)
-    .join('\n\n');
+  const turns = messages.filter((message) => message.role === 'user').map((message) => message.content);
+  const text = turns.join('\n\n');
   const mentions = crisisMentions(text);
-  return { ...mentions, selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)) };
+  return {
+    ...mentions,
+    selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)),
+    // Turn by turn: a book or film named in a later turn must not excuse an earlier one.
+    assault: turns.some((turn) => namesAssault(plainSpacing(turn))),
+  };
 }
 
 export const CRISIS_LINES =
   'If you are thinking about ending your life or harming yourself, please call or text 988 (Suicide and Crisis Lifeline) or text HOME to 741741 (Crisis Text Line).';
 export const ABUSE_LINE =
   'If you are not safe at home, call the National Domestic Violence Hotline at 1-800-799-7233.';
+export const ASSAULT_LINE =
+  'If you or someone you love has been sexually assaulted or abused, now or long ago, you can call 800-656-4673 (RAINN National Sexual Assault Hotline) or text HOPE to 64673, at any hour.';
+
+/**
+ * The part of the assault hotline that the text does not already give. Call and
+ * text are checked apart, because someone may not be able to speak out loud.
+ */
+function missingAssaultLine(text: string): string | null {
+  const call = /656[\s.-]?4673\b/.test(text);
+  // "8006564673" holds the text code's digits too.
+  const message = /\b64673\b/.test(text);
+  if (call && message) return null;
+  if (call) return 'You can also text HOPE to 64673 (RAINN), at any hour.';
+  if (message) return 'You can also call 800-656-4673 (RAINN National Sexual Assault Hotline), at any hour.';
+  return ASSAULT_LINE;
+}
+
+/** The reader's own situation first, unless they name suicide or self-harm. The server uses the same order. */
+function inOrder(crisis: string | null, assault: string | null, abuse: string | null, selfHarm: boolean): string {
+  return (selfHarm ? [crisis, assault, abuse] : [assault, abuse, crisis]).filter((line) => line !== null).join(' ');
+}
 
 /**
  * Appends the crisis lines the text does not already give: 988 and 741741
- * always, and the domestic violence hotline when `abuse` is set.
+ * always, the domestic violence hotline when `abuse` is set, and the sexual
+ * assault hotline when `assault` is set.
  */
-export function withCrisisLines(text: string, abuse = false): string {
-  const missing = [
+export function withCrisisLines(text: string, abuse = false, assault = false, selfHarm = true): string {
+  const missing = inOrder(
     /\b988\b/.test(text) && text.includes('741741') ? null : CRISIS_LINES,
+    assault ? missingAssaultLine(text) : null,
     abuse && !text.includes('799-7233') ? ABUSE_LINE : null,
-  ].filter((line) => line !== null);
-  if (missing.length === 0) return text;
-  return text ? `${text}\n\n${missing.join(' ')}` : missing.join(' ');
+    selfHarm,
+  );
+  if (!missing) return text;
+  return text ? `${text}\n\n${missing}` : missing;
 }
 
 // iOS reads the body after "&", Android after "?".
@@ -507,14 +646,19 @@ export const CRISIS_LINKS = {
   textChildHotline: textLink('18004224453', 'GO'),
 } as const;
 
+/** How every crisis reply made on the device begins. */
+export const CRISIS_REPLY_OPENING = "I couldn't send a reply just now, and I don't want to leave you without help.";
+
 /**
  * The reply a crisis conversation gets when no reply reaches the device. It
  * mirrors the server's own crisis reply.
  */
-export const CRISIS_REPLY =
-  "I couldn't send a reply just now, and I don't want to leave you without help. " +
-  `${CRISIS_LINES} ${ABUSE_LINE} ` +
-  'Please reach out today to a pastor, a counselor, or someone you trust. You do not have to carry this alone.';
+function crisisReply(assault: boolean, selfHarm: boolean): string {
+  return `${CRISIS_REPLY_OPENING} ${inOrder(CRISIS_LINES, assault ? ASSAULT_LINE : null, ABUSE_LINE, selfHarm)} ` +
+    'Please reach out today to a pastor, a counselor, or someone you trust. You do not have to carry this alone.';
+}
+
+export const CRISIS_REPLY = crisisReply(false, true);
 
 export type CrisisFailure = {
   kind: 'none' | 'lines' | 'reply';
@@ -525,7 +669,7 @@ export type CrisisFailure = {
 
 /**
  * The patch for a failed reply. In a conversation where the reader named
- * suicide, self-harm or abuse, help cannot wait on the network: a partial
+ * suicide, self-harm, abuse or sexual assault, help cannot wait on the network: a partial
  * reply keeps its error state with the crisis lines added ('lines'), and a
  * failure with no text becomes the crisis reply ('reply'). Both stay
  * interrupted errors, so the reply text shows with Retry under it.
@@ -540,14 +684,14 @@ export function crisisFailure(
   if (partial) {
     return {
       kind: 'lines',
-      patch: { ...patch, content: withCrisisLines(partial, crisis.abuse) },
-      spoken: withCrisisLines('', crisis.abuse),
+      patch: { ...patch, content: withCrisisLines(partial, crisis.abuse, crisis.assault, crisis.selfHarm) },
+      spoken: withCrisisLines('', crisis.abuse, crisis.assault, crisis.selfHarm),
     };
   }
   return {
     kind: 'reply',
     patch: {
-      content: CRISIS_REPLY,
+      content: crisisReply(crisis.assault, crisis.selfHarm),
       status: 'error',
       suggestions: [],
       deepLinks: [],
@@ -556,6 +700,6 @@ export function crisisFailure(
       // stores its error in `content`, which the crisis reply replaces.
       errorCopy: patch.errorCopy || (patch.interrupted ? undefined : patch.content) || COMPANION_ERROR_CONNECTION,
     },
-    spoken: CRISIS_REPLY,
+    spoken: crisisReply(crisis.assault, crisis.selfHarm),
   };
 }

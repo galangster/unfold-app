@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useRef } from 'react';
 import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
@@ -6,12 +7,11 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Delay, Duration, Ease, stagger } from '@/constants/animations';
+import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
+import { Delay, stagger } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
@@ -21,6 +21,7 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 import { CHECKIN_DAY_KEYS as DAYS } from '@/lib/check-in-schedule';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 // NOTE: scheduleMiddayCheckIn / scheduleEveningWindDown are NOT imported here.
 // `useCheckInNotifications` owns the OS queue — this screen only mutates
 // store state (setMiddayCheckInTime / setEveningWindDownTime / setByDay),
@@ -96,7 +97,7 @@ export default function CheckInScheduleScreen() {
   }, [setByDay]);
 
   const handleToggleCustomize = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setActivePicker(null);
     if (byDay) {
       lastByDay.current = byDay;
@@ -125,12 +126,12 @@ export default function CheckInScheduleScreen() {
 
   const handleToggleDaySkip = useCallback((day: string) => {
     if (!byDay) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     saveDays({ ...byDay, [day]: byDay[day] === null ? defaultTime : null });
   }, [byDay, defaultTime, saveDays]);
 
   const handleBack = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     guardedBack();
   }, [guardedBack]);
 
@@ -177,10 +178,10 @@ export default function CheckInScheduleScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingTop: Spacing['1'], paddingBottom: Spacing['5'] }]}
+        contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Page.gutter, paddingTop: Spacing['1'], paddingBottom: Spacing['5'] }]}
       >
         {/* What it does, right under the title it explains */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ marginBottom: Spacing['8'] }}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ marginBottom: Spacing['8'] }}>
           <Text
             style={{
               fontFamily: FontFamily.ui,
@@ -196,7 +197,7 @@ export default function CheckInScheduleScreen() {
         </Animated.View>
 
         {/* Default time */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
             accessibilityRole="header"
             style={{
@@ -211,7 +212,7 @@ export default function CheckInScheduleScreen() {
           <TouchableOpacity
             activeOpacity={PressOpacity.default}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               setActivePicker(activePicker === 'default' ? null : 'default');
             }}
             accessibilityRole="button"
@@ -247,7 +248,7 @@ export default function CheckInScheduleScreen() {
           </TouchableOpacity>
 
           {activePicker === 'default' && (
-            <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
+            <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
               <DateTimePicker
                 value={timeStringToDate(defaultTime)}
                 mode="time"
@@ -263,7 +264,7 @@ export default function CheckInScheduleScreen() {
         </Animated.View>
 
         {/* Customize by day toggle */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)}>
           <View
             style={[getSettingsCardStyle(colors), {
               flexDirection: 'row',
@@ -312,7 +313,7 @@ export default function CheckInScheduleScreen() {
         {/* Per-day schedule */}
         {byDay && (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.rise()}
             style={[getSettingsCardStyle(colors), { paddingHorizontal: Spacing['5'] }]}
           >
             {DAYS.map((day, i) => {
@@ -322,16 +323,16 @@ export default function CheckInScheduleScreen() {
               return (
                 <Animated.View
                   key={day}
-                  entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(stagger(i)).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : Arrive.rise(stagger(i))}
                 >
                   <View
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: Spacing['4'],
-                      minHeight: 52,
+                      minHeight: Size.field,
                       paddingVertical: Spacing['2'],
-                      borderBottomWidth: i < DAYS.length - 1 ? 1 : 0,
+                      borderBottomWidth: i < DAYS.length - 1 ? Stroke.line : 0,
                       borderBottomColor: colors.border,
                     }}
                   >
@@ -362,7 +363,7 @@ export default function CheckInScheduleScreen() {
                       <TouchableOpacity
                         activeOpacity={PressOpacity.default}
                         onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          Touch.tap();
                           setActivePicker(activePicker === day ? null : day);
                         }}
                         accessibilityRole="button"
@@ -401,7 +402,7 @@ export default function CheckInScheduleScreen() {
                   </View>
 
                   {activePicker === day && !isSkipped && (
-                    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.fast).easing(Ease.out)}>
+                    <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
                       <DateTimePicker
                         value={timeStringToDate(dayTime)}
                         mode="time"

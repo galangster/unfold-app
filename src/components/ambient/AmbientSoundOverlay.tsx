@@ -44,8 +44,8 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { PressOpacity, Spacing, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { PressOpacity, Spacing, IconSize, Size } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
 function EndedTimerNotice({
@@ -67,7 +67,7 @@ function EndedTimerNotice({
         justifyContent: 'space-between',
         paddingHorizontal: Spacing['3.5'],
         paddingVertical: Spacing['2.5'],
-        borderRadius: Radius.card,
+        borderRadius: Corner.card,
         backgroundColor: colors.backgroundElevated,
       }}
     >
@@ -79,7 +79,7 @@ function EndedTimerNotice({
         accessibilityRole="button"
         accessibilityLabel="Dismiss timer notice"
         onPress={onDismiss}
-        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
       >
         <XIcon size={IconSize.lg} color={colors.textMuted} />
       </TouchableOpacity>
@@ -247,7 +247,7 @@ function EnabledAmbientSoundOverlay() {
             left: 16 + insets.left,
             padding: Spacing['3.5'],
             backgroundColor: colors.backgroundElevated,
-            borderRadius: Radius.card,
+            borderRadius: Corner.card,
           }}
         >
           <AmbientText style={{ fontFamily: FontFamily.ui, color: colors.accent }}>
@@ -325,7 +325,8 @@ function EnabledAmbientSoundOverlay() {
         onTry={(songId) => {
           if (!audioEnabled || !todayHome || !todayReadingAvailable || !canStartAmbientPlayback()) return false;
           void playAmbientSound(songId);
-          router.push('/(tabs)/(today)/reading');
+          const { currentDevotionalId: devotionalId } = useUnfoldStore.getState();
+          router.push({ pathname: '/(tabs)/(today)/reading', params: devotionalId ? { devotionalId } : {} });
           return true;
         }}
       />

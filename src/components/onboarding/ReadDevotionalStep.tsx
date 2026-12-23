@@ -11,14 +11,14 @@ import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
-import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Page } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { useUnfoldStore } from '@/lib/store';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { Touch } from '@/lib/haptics';
 
 interface Props {
   devotionalDay: any | null;
@@ -56,7 +56,7 @@ export function ReadDevotionalStep({
   }, [devotionalDay]);
 
   const handleComplete = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     persistOnboardingFirstReading({ id: devotionalId, day: devotionalDay });
     markDayAsRead(devotionalId, 1);
     onComplete();
@@ -99,7 +99,7 @@ export function ReadDevotionalStep({
       >
         {/* Devotional content. The top padding separates the title from the
             onboarding progress line above it. */}
-        <View style={{ paddingHorizontal: Spacing['6'], paddingTop: Spacing['8'] }}>
+        <View style={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['8'] }}>
           <DevotionalContent
             day={devotionalDay}
             fontSize="medium"
@@ -108,7 +108,7 @@ export function ReadDevotionalStep({
         </View>
 
         {/* Complete button — inline at end of content, not fixed */}
-        <View style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['8'] }}>
+        <View style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['8'] }}>
           <Button size="lg" haptic={false} label="I’ve finished reading" onPress={handleComplete} />
         </View>
       </ScrollView>

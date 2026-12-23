@@ -39,7 +39,6 @@ import {
   NotePencil,
   SidebarSimpleIcon,
 } from '@/components/icons';
-import * as Haptics from 'expo-haptics';
 import {
   useSharedValue,
   withSpring,
@@ -77,7 +76,7 @@ import { SuggestionChips } from '@/components/companion/SuggestionChips';
 import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import {
@@ -92,6 +91,7 @@ import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { SpringConfig } from '@/constants/animations';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { Touch } from '@/lib/haptics';
 
 // ── Message item ───────────────────────────────────────────────────────────
 
@@ -152,7 +152,7 @@ const MessageItem = React.memo(function MessageItem({
   const canToggleActions = isReader || (item.status === 'complete' && !isLastMessage);
   const showActions = isReader ? actionsOpen : item.status === 'complete' && (isLastMessage || actionsOpen);
   const toggleActions = () => {
-    Haptics.selectionAsync();
+    Touch.select();
     onToggleActions(item.id);
   };
 
@@ -442,7 +442,7 @@ export default function CompanionScreen() {
         return true;
       }
       if (!isPremium && !canSendCompanionMessage()) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Touch.warning();
         setShowPremiumSheet(true);
         return false;
       }
@@ -488,7 +488,7 @@ export default function CompanionScreen() {
     (text: string) => {
       const trimmed = text.trim();
       if (trimmed.length > COMPANION_MESSAGE_MAX_CHARS) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Touch.warning();
         return false;
       }
 
@@ -586,7 +586,7 @@ export default function CompanionScreen() {
     const store = useCompanionChatStore.getState();
     const target = store.conversations.find((conversation) => conversation.id === chat.conversationId);
     if (!target) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     stopGeneration();
     store.setActiveConversation(target.id);
     // The message it saw, so the reader lands on the words themselves.
@@ -661,7 +661,7 @@ export default function CompanionScreen() {
     flexShrink: 0,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['4'],
     gap: Spacing['1.5'],
@@ -670,7 +670,7 @@ export default function CompanionScreen() {
     ? null
     : dailyLimitExhausted ? (
     <>
-      <CrownIcon size={IconSize.sm} color={colors.accent} weight="fill" />
+      <CrownIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />
       <Text
         key={`quota-font-${fontScale}`}
         style={{
@@ -715,21 +715,21 @@ export default function CompanionScreen() {
               it opens the overlay drawer. */}
           <PressScale
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               if (docked) setDockedHistoryHidden((hidden) => !hidden);
               else handleDrawerOpen();
             }}
             activeOpacity={PressOpacity.default}
             accessibilityLabel={historyToggleLabel}
             accessibilityRole="button"
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           >
             {/* A paired window shows the pane it toggles, filled while the
                 history is in view. */}
             {docked ? (
-              <SidebarSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={dockedHistoryHidden ? 'light' : 'fill'} />
+              <SidebarSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={dockedHistoryHidden ? IconWeight.base : IconWeight.on} />
             ) : (
-              <List size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+              <List size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             )}
           </PressScale>
         </View>
@@ -738,7 +738,7 @@ export default function CompanionScreen() {
         <PressScale
           testID="companion-talk-button"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Touch.tap();
             setTalkOpen(true);
           }}
           activeOpacity={PressOpacity.default}
@@ -771,15 +771,15 @@ export default function CompanionScreen() {
         >
           <PressScale
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              Touch.tap();
               handleNewChat();
             }}
             activeOpacity={PressOpacity.default}
             accessibilityLabel="New chat"
             accessibilityRole="button"
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           >
-            <NotePencil size={IconSize['2xl']} color={colors.textMuted} weight="light" />
+            <NotePencil size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
           </PressScale>
           <ProfileEntryButton from="companion" testID="companion-profile-button" size={32} />
         </View>
@@ -861,7 +861,7 @@ export default function CompanionScreen() {
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Touch.warning();
             setShowPremiumSheet(true);
           }}
           style={dailyLimitStyle}

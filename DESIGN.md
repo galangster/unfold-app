@@ -187,6 +187,19 @@ Scale: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64,
 Icons (`IconSize`): xs 12, sm 14, md 16, lg 18, xl 20, 2xl 24, 3xl 28, 4xl 32, 5xl 40, 6xl 48, 7xl 64.
 Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything else, none 1.
 
+## Names by job
+
+Screens ask for a value by what it is for. The size scales below and above only feed these.
+
+| For | Use |
+|---|---|
+| Corners | `Corner.card`, `Corner.button`, `Corner.field`, `Corner.sheet` … (`constants/radius`) |
+| A color laid over the page | `alpha(color, Tint.soft)`; `Veil` for how much a surface hides (`constants/tint`) |
+| Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
+| Vibration | `Touch.tap()`, `Touch.success()` … (`lib/haptics`) |
+| Coming and going | `Arrive.soft()`, `Leave.quick()` … (`lib/arrive`) |
+| Timed moves, screen changes | `Move`, `ScreenChange` (`constants/animations`) |
+
 ## Radius
 
 Source: `src/constants/radius.ts`.
@@ -274,8 +287,9 @@ Source: `src/components/ui`.
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
-| `Sheet` | A bottom sheet with standard layout |
-| `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet with its own layout. `verticalOnly` for a drag region beside buttons |
+| `Sheet` | A bottom sheet with standard layout. The default |
+| `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
+| `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |

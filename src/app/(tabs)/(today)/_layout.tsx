@@ -1,3 +1,4 @@
+import { ScreenChange } from '@/constants/animations';
 import { Stack } from 'expo-router';
 
 export default function TodayLayout() {
@@ -6,11 +7,10 @@ export default function TodayLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: 'transparent' },
-        animation: 'ios_from_right',
-        animationDuration: 280,
+        ...ScreenChange.push,
       }}
     >
-      <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="index" options={ScreenChange.fade} />
       <Stack.Screen name="reading" options={({ route }) => ({ animation: route.params && 'bookOpening' in route.params ? 'none' : 'fade' })} />
       <Stack.Screen name="journal" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen name="journal-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />

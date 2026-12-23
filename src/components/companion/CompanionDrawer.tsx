@@ -24,7 +24,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
-import * as Haptics from 'expo-haptics';
 import { UndoToast } from '@/components/UndoToast';
 import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
@@ -47,8 +46,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui';
 import {
   useCompanionChatStore,
@@ -68,6 +67,8 @@ import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { easeLayout } from '@/lib/ease-layout';
+import { Touch } from '@/lib/haptics';
+import { Tint } from '@/constants/tint';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
   const dateLabel = formatRelativeDate(conversation.lastMessageAt);
 
   const handleLongPress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Touch.press();
     onOpenActions(conversation);
   }, [conversation, onOpenActions]);
 
@@ -186,8 +187,8 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
       style={[
         styles.conversationRow,
         isCurrent && {
-          backgroundColor: alpha(colors.accent, 0.14),
-          borderRadius: Radius.sm,
+          backgroundColor: alpha(colors.accent, Tint.wash),
+          borderRadius: Corner.rowTight,
         },
       ]}
     >
@@ -228,7 +229,7 @@ function ConversationRow({ conversation, excerpt, isCurrent, onSelect, onOpenAct
         accessibilityLabel={`Chat options for ${title}`}
         accessibilityHint="Star, rename, or delete this chat"
       >
-        <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
+        <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.small} />
       </PressScale>
     </View>
   );
@@ -557,7 +558,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     (id: string) => {
       const conv = allWithMessages.find(c => c.id === id);
       const isPinned = conv?.pinned ?? false;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Touch.tap();
       easeLayout(reducedMotion);
       updateConversation(id, { pinned: !isPinned });
     },
@@ -580,19 +581,19 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     if (!activeActionConversation) return;
     const title = renameDraft.trim();
     if (!title) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     updateConversation(activeActionConversation.id, { title });
     closeActionPanel();
   }, [activeActionConversation, renameDraft, updateConversation, closeActionPanel]);
 
   const handleStartDelete = useCallback(() => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Touch.warning();
     setActionMode('delete');
   }, []);
 
   const handleConfirmDelete = useCallback(() => {
     if (!activeActionConversation) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     if (!reducedMotion) {
       easeLayout(reducedMotion);
     }
@@ -613,7 +614,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const forgetDeleted = useCallback(() => setDeleted([]), []);
 
   const handleUndoDelete = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     for (const { conversation, draft, wasActive } of deleted) {
       restoreConversation(conversation);
       if (draft) writeCompanionDraft(conversation.id, draft);
@@ -721,7 +722,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           accessibilityRole="button"
           accessibilityLabel="Start new chat"
         >
-          <PlusCircle size={IconSize.xl} color={colors.accent} weight="light" />
+          <PlusCircle size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
           <Text style={[styles.newChatLabel, { color: colors.accent }]}>
             New chat
           </Text>
@@ -899,8 +900,8 @@ const styles = StyleSheet.create({
     lineHeight: Leading[28],
   },
   headerClose: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: Size.touch,
+    minHeight: Size.touch,
     paddingHorizontal: Spacing['2'],
     alignItems: 'center',
     justifyContent: 'center',
@@ -915,7 +916,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
   },
   newChatLabel: {
     fontFamily: FontFamily.bodyMedium,
@@ -925,12 +926,12 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing['4'],
   },
   helpRow: {
-    minHeight: 48,
+    minHeight: Size.large,
     justifyContent: 'center',
     paddingHorizontal: Spacing['4'],
     // Large text wraps to two lines.
     paddingVertical: Spacing['2'],
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Stroke.hair,
   },
   talkRow: {
     borderTopWidth: 0,
@@ -958,19 +959,19 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['1'],
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['3'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.cardNested,
     flexDirection: 'row',
     alignItems: 'center',
   },
   conversationMain: {
     flex: 1,
     minWidth: 0,
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
   },
   conversationOptions: {
-    width: 44,
-    height: 44,
+    width: Size.touch,
+    height: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1029,8 +1030,8 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     minHeight: 58,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
+    borderWidth: Stroke.hair,
+    borderRadius: Corner.iconButton,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
     justifyContent: 'center',

@@ -13,6 +13,7 @@ import {
 import { selectSyncedCurrentDevotionalId } from './devotional-resume-selection';
 import { clampCurrentDayToSeriesBoundary } from './devotional-series-boundary';
 import { isSeriesComplete } from './book-of-seasons';
+import { followNewestSeries } from './follow-newest-series';
 import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
@@ -824,6 +825,17 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
         ? [{ id: record.id, createdAt, generationMode: asString(data.generationMode) }]
         : [];
     });
+    // Kept on the row too: a series that landed here first carries its first
+    // day's noon instead, and a later pull without the row would rank by that.
+    // The mode too: a shell built from a pull of one series assumes progressive,
+    // and the server writes days only for a series that is.
+    const pulledById = new Map(pulledCreation.map((row) => [row.id, row]));
+    devotionals = devotionals.map((item) => {
+      const row = pulledById.get(item.id);
+      const createdAt = row?.createdAt ?? item.createdAt;
+      const generationMode = (row?.generationMode ?? item.generationMode) as Devotional['generationMode'];
+      return createdAt === item.createdAt && generationMode === item.generationMode ? item : { ...item, createdAt, generationMode };
+    });
 
     return {
       devotionals,
@@ -1114,6 +1126,8 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     // every later pull.
     // A replacement the pull brought is part of what must be on disk.
     landReplacementFoundByPull();
+    // Last, so a choice made on this phone settles before another device's is followed.
+    followNewestSeries();
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, payload.timestamp);

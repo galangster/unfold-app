@@ -7,8 +7,8 @@ import {
   TextAaIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
 import { PressScale } from '@/components/ui/PressScale';
@@ -117,7 +117,7 @@ export function ReaderAppearanceControls({
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionLabelRow}>
-            <SunDimIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+            <SunDimIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
             <Text style={[styles.label, { color: colors.textMuted }]}>Brightness</Text>
           </View>
           {onResetBrightness ? (
@@ -158,7 +158,7 @@ export function ReaderAppearanceControls({
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionLabelRow}>
-              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
               <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
             </View>
             <TextSizeStepper
@@ -174,7 +174,7 @@ export function ReaderAppearanceControls({
         <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionLabelRow}>
-              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
+              <TextAaIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
               <Text style={[styles.label, { color: colors.textMuted }]}>Text size</Text>
             </View>
             <TextSizeStepper
@@ -219,7 +219,7 @@ export function ReaderAppearanceControls({
                   <Text style={[styles.fontName, { color: colors.text }]}>{font.name}</Text>
                   <Text style={[styles.fontPreview, { color: colors.textMuted }]}>{font.preview}</Text>
                 </View>
-                {locked ? <LockSimpleIcon size={IconSize.md} color={colors.textSubtle} weight="regular" /> : null}
+                {locked ? <LockSimpleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} /> : null}
               </PressScale>
             );
           })}
@@ -235,12 +235,12 @@ const styles = StyleSheet.create({
   },
   block: {
     gap: Spacing['3'],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
+    borderWidth: Stroke.hair,
+    borderRadius: Corner.cardPanel,
     padding: Spacing['3.5'],
   },
   sectionHeaderRow: {
-    minHeight: 44,
+    minHeight: Size.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   segment: { flex: 1 },
   resetButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     justifyContent: 'center',
     paddingHorizontal: Spacing['2'],
   },
@@ -279,12 +279,12 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   fontRow: {
-    minHeight: 52,
+    minHeight: Size.field,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
+    borderWidth: Stroke.hair,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2'],
   },

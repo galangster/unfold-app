@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, TextAaIcon } from '@/components/icons';
-import { Spacing } from '@/constants/spacing';
+import { Page } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import { areNotificationsEnabled } from '@/lib/notifications';
@@ -13,6 +12,7 @@ import { SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { DEPTH_OPTIONS, TONE_OPTIONS } from './WritingStyleSection';
 import type { SettingsSection } from './settings-section-scroll';
+import { Touch } from '@/lib/haptics';
 
 /** The reminders that are on, in the order the day meets them. */
 export function remindersSummary(on: { daily: boolean; midday: boolean; evening: boolean }): string {
@@ -40,7 +40,7 @@ export function SettingsDoors() {
   }, [wantsDaily]);
 
   const open = (section?: SettingsSection) => () => {
-    void Haptics.selectionAsync();
+    void Touch.select();
     router.push({ pathname: '/(tabs)/(you)/settings', params: section ? { section } : {} });
   };
   const tone = TONE_OPTIONS.find((option) => option.value === (user?.writingStyle?.tone ?? 'warm'))?.label;
@@ -77,5 +77,5 @@ export function SettingsDoors() {
 }
 
 const styles = StyleSheet.create({
-  block: { paddingHorizontal: Spacing['6'] },
+  block: { paddingHorizontal: Page.gutter },
 });

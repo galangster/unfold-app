@@ -1,3 +1,5 @@
+import { Arrive } from '@/lib/arrive';
+import { Veil } from '@/constants/tint';
 import { useState, useCallback } from 'react';
 import { View, useWindowDimensions, TextInput } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -6,9 +8,7 @@ import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } fro
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
 import {
   BookOpenIcon,
   BookmarkSimpleIcon,
@@ -19,7 +19,7 @@ import {
   ClockCounterClockwiseIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -29,7 +29,7 @@ import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
@@ -38,6 +38,7 @@ import {
   ProfileSettingsSections,
   useSettingsSectionScroll,
 } from '@/components/settings/ProfileSettingsSections';
+import { Touch } from '@/lib/haptics';
 
 interface MenuItem {
   icon: typeof BookOpenIcon;
@@ -78,7 +79,7 @@ export default function YouScreen() {
   const { section, from } = useLocalSearchParams<{ section?: string; from?: string }>();
   /** You has no tab of its own to press, so it leads back to the tab it was opened from. */
   const leaveYou = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     router.navigate((from && from !== 'you' && FROM_TO_ROUTE[from]) || FROM_TO_ROUTE.home);
   };
   const [settingsWrapperY, setSettingsWrapperY] = useState(0);
@@ -146,9 +147,9 @@ export default function YouScreen() {
             onLayout={(event) => setProfileHeight(event.nativeEvent.layout.height)}
           >
           <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            entering={reducedMotion ? undefined : Arrive.soft()}
             style={{
-              paddingHorizontal: Spacing['6'],
+              paddingHorizontal: Page.gutter,
               paddingTop: Spacing['4'],
               paddingBottom: Spacing['8'],
               alignItems: 'center',
@@ -160,9 +161,9 @@ export default function YouScreen() {
                 onPress={leaveYou}
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
-                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
               >
-                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
               </TouchableOpacity>
             </View>
             <ProfileAvatar size={64} editable />
@@ -188,10 +189,10 @@ export default function YouScreen() {
                   marginTop: Spacing['2.5'],
                   textAlign: 'center',
                   minWidth: 120,
-                  minHeight: 44,
+                  minHeight: Size.touch,
                   paddingHorizontal: Spacing[3],
                   paddingVertical: Spacing[1],
-                  borderBottomWidth: 1,
+                  borderBottomWidth: Stroke.line,
                   borderBottomColor: colors.accent,
                 }}
               />
@@ -201,14 +202,14 @@ export default function YouScreen() {
                 onPress={() => {
                   setNameDraft(user?.name ?? '');
                   setIsEditingName(true);
-                  Haptics.selectionAsync();
+                  Touch.select();
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Edit your name"
                 accessibilityHint="Tap to change your display name"
                 style={{
                   minWidth: 120,
-                  minHeight: 44,
+                  minHeight: Size.touch,
                   marginTop: Spacing['2.5'],
                   paddingHorizontal: Spacing[3],
                   alignItems: 'center',
@@ -236,19 +237,19 @@ export default function YouScreen() {
           </Animated.View>
 
           {!isPremium && (
-            <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['5'] }}>
+            <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['5'] }}>
               <TouchableOpacity
                 accessibilityRole="button"
                 activeOpacity={PressOpacity.default}
                 onPress={() => {
                   logger.log('[YOU] Premium banner tapped!');
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  Touch.press();
                   router.push('/paywall');
                 }}
               >
                 <View
                   style={{
-                    borderRadius: Radius.xl,
+                    borderRadius: Corner.cardLead,
                     overflow: 'hidden',
                     shadowColor: colors.accent,
                     ...Glow.action,
@@ -258,12 +259,12 @@ export default function YouScreen() {
                     style={{
                       backgroundColor: colors.accent,
                       padding: Spacing[6],
-                      borderRadius: Radius.xl,
+                      borderRadius: Corner.cardLead,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2], flexShrink: 1 }}>
-                        <CrownIcon size={IconSize.xl} color={colors.background} weight="fill" />
+                        <CrownIcon size={IconSize.xl} color={colors.background} weight={IconWeight.on} />
                         <Text
                           style={{
                             fontFamily: FontFamily.uiSemiBold,
@@ -276,7 +277,7 @@ export default function YouScreen() {
                           Upgrade to Premium
                         </Text>
                       </View>
-                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, 0.67)} weight="fill" />
+                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, Veil.muted)} weight={IconWeight.on} />
                     </View>
                   </View>
                 </View>
@@ -284,12 +285,12 @@ export default function YouScreen() {
             </View>
           )}
 
-          <View style={{ paddingHorizontal: Spacing['6'], marginBottom: Spacing['6'] }}>
+          <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['6'] }}>
             <View
               style={{
                 backgroundColor: colors.backgroundElevated,
-                borderRadius: Radius.lg,
-                borderWidth: 1,
+                borderRadius: Corner.cardPanel,
+                borderWidth: Stroke.line,
                 borderColor: colors.border,
                 ...elevated('sm', isDark),
                 overflow: 'hidden',
@@ -300,7 +301,7 @@ export default function YouScreen() {
                   activeOpacity={PressOpacity.default}
                   key={item.label}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    Touch.tap();
                     router.push(item.route as never);
                   }}
                   accessibilityRole="button"
@@ -312,22 +313,22 @@ export default function YouScreen() {
                       alignItems: 'center',
                       paddingVertical: Spacing['3.5'],
                       paddingHorizontal: Spacing['4'],
-                      borderBottomWidth: index < menuItems.length - 1 ? 1 : 0,
+                      borderBottomWidth: index < menuItems.length - 1 ? Stroke.line : 0,
                       borderBottomColor: colors.border,
                     }}
                   >
                     <View
                       style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: Radius.chip,
+                        width: Size.compact,
+                        height: Size.compact,
+                        borderRadius: Corner.wellSmall,
                         backgroundColor: colors.buttonBackground,
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginRight: Spacing['3.5'],
                       }}
                     >
-                      <item.icon size={IconSize.lg} color={colors.text} weight="light" />
+                      <item.icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text
@@ -352,7 +353,7 @@ export default function YouScreen() {
                         </Text>
                       )}
                     </View>
-                    <CaretRightIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
+                    <CaretRightIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
                   </View>
                 </TouchableOpacity>
               ))}

@@ -24,6 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { DarkColors } from '@/constants/colors';
 import { Delay, Duration, Ease } from '@/constants/animations';
+import { Stroke } from '@/constants/spacing';
 
 interface RippleLoaderProps {
   /** Outer ring diameter at full expansion. Default 140. */
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   },
   ring: {
     position: 'absolute',
-    borderWidth: 1.5,
+    borderWidth: Stroke.strong,
   },
   center: {
     position: 'absolute',

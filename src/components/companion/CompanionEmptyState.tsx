@@ -4,17 +4,16 @@
  * in reach of a thumb, where a reply's suggestions appear later.
  * The greeting and cards fade in together, one short step apart.
  */
+import { Leave } from '@/lib/arrive';
 import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withDelay,
-  FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
 import {
@@ -28,15 +27,16 @@ import {
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { Duration, Ease, Delay } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { companionStarters, type StarterKind } from '@/lib/companion-starters';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { Touch } from '@/lib/haptics';
 
 const EASE_OUT = Ease.out;
 
@@ -118,14 +118,14 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
 
   return (
     <Animated.View
-      exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
+      exiting={reducedMotion ? undefined : Leave.quick()}
       style={{ flex: 1 }}
     >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: Spacing['6'],
+          paddingHorizontal: Page.gutter,
           paddingTop: Spacing['4'],
           paddingBottom: Spacing['4'],
         }}
@@ -162,7 +162,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                 <PressScale
                   activeOpacity={PressOpacity.soft}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    Touch.select();
                     onSelectStarter(starter.text);
                   }}
                   accessibilityRole="button"
@@ -172,18 +172,18 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     backgroundColor: colors.inputBackground,
-                    borderWidth: 1,
+                    borderWidth: Stroke.line,
                     borderColor: colors.border,
-                    borderRadius: Radius.card,
+                    borderRadius: Corner.card,
                     paddingHorizontal: Spacing['4'],
                     paddingVertical: Spacing['3.5'],
-                    minHeight: 44,
+                    minHeight: Size.touch,
                   }}
                 >
                   <Icon
                     size={IconSize.xl}
                     color={colors.accent}
-                    weight="light"
+                    weight={IconWeight.base}
                     style={{ marginRight: Spacing['3'] }}
                   />
                   <Text

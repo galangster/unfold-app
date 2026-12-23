@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   AccessibilityInfo,
@@ -15,7 +16,6 @@ import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -29,7 +29,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import LottieView from 'lottie-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -37,9 +36,9 @@ import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
-import { Radius } from '@/constants/radius';
-import { Duration, Ease, Spring, Narrative, Loop } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Corner, Radius } from '@/constants/radius';
+import { Ease, Spring, Narrative, Loop, Move } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   POST_PURCHASE_ENTITLEMENT_WAIT_MS,
@@ -84,6 +83,8 @@ import { DarkColors } from '@/constants/colors';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
+import { Veil } from '@/constants/tint';
+import { Touch } from '@/lib/haptics';
 
 /** The halo behind the action breathes between this and full. */
 const HALO_REST = 0.55;
@@ -194,6 +195,8 @@ function ctaLabel(page: number, totalPages: number, hasFreeTrial: boolean): stri
   // conspicuous price on the screen, competing with the billed amount (3.1.2c).
   return 'Start my free trial';
 }
+
+const PREMIUM_BENEFITS_LINE = 'Unlimited series and companion chats,\nplus daily check-ins.';
 
 const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
 const TRIAL_REMINDER_PERMISSION_REASON = 'Allow notifications to get this reminder.';
@@ -324,7 +327,7 @@ function StackCard({
         styles.stackCard,
         {
           backgroundColor: colors.backgroundElevated,
-          borderWidth: 1,
+          borderWidth: Stroke.line,
           borderColor: colors.border,
         },
         animStyle,
@@ -433,7 +436,7 @@ function ScreenProductInAction({
     opacity: posterOpacity.value,
   }));
   const handleFirstFrame = useCallback(() => {
-    posterOpacity.value = withTiming(0, { duration: Duration.normal, easing: Ease.out });
+    posterOpacity.value = withTiming(0, Move.arrive);
   }, [posterOpacity]);
 
   // Deferred VideoView mount. VideoView is a heavy native view —
@@ -512,6 +515,15 @@ function ScreenProductInAction({
               >
                 {headline}
               </Text>
+              {/* The film shows the app but never says what Premium adds. These
+                  are the paywall comparison table's own Premium entries. */}
+              <Text
+                accessibilityLabel={spokenHeadline(PREMIUM_BENEFITS_LINE)}
+                style={[styles.screen1Benefits, { color: colors.textMuted }]}
+                maxFontSizeMultiplier={1.3}
+              >
+                {PREMIUM_BENEFITS_LINE}
+              </Text>
             </View>
 
             {/* Device bezel -- sized to fit the wrapper so the rounded frame
@@ -582,7 +594,7 @@ function ScreenProductInAction({
       {mockupSize?.overflows && (
         <LinearGradient
           testID="paywall-mockup-fade"
-          colors={[alpha(colors.background, 0), alpha(colors.background, 0.85), colors.background]}
+          colors={[alpha(colors.background, 0), alpha(colors.background, Veil.strong), colors.background]}
           style={styles.screen1Gradient}
           pointerEvents="none"
         />
@@ -746,7 +758,7 @@ function ScreenPricing({
       if (Math.abs(e.translationX) > Math.abs(SWIPE_THRESHOLD)) {
         // Dismiss: animate card off in the direction of swipe
         const direction = e.translationX < 0 ? -1 : 1;
-        dismissX.value = withTiming(direction * screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
+        dismissX.value = withTiming(direction * screenWidth, Move.arrive, () => {
           activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
           dismissX.value = 0;
           runOnJS(advanceCard)();
@@ -758,9 +770,9 @@ function ScreenPricing({
     });
 
   const handleCardTap = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     AccessibilityInfo.announceForAccessibility(spokenReview((activeReviewIndex + 1) % REVIEWS.length));
-    dismissX.value = withTiming(-screenWidth, { duration: Duration.normal, easing: Ease.out }, () => {
+    dismissX.value = withTiming(-screenWidth, Move.arrive, () => {
       activeIndex.value = (activeIndex.value + 1) % REVIEWS.length;
       dismissX.value = 0;
       runOnJS(advanceCard)();
@@ -782,7 +794,7 @@ function ScreenPricing({
       <View style={styles.screen3Header}>
         <ExpoImage
           source={require('../../../assets/icon-paywall.png')}
-          style={{ width: 32, height: 32, opacity: 0.9 }}
+          style={{ width: Size.small, height: Size.small, opacity: 0.9 }}
           contentFit="contain"
           tintColor={colors.accent}
           cachePolicy="memory-disk"
@@ -860,7 +872,7 @@ function ScreenPricing({
                 : colors.inputBackground,
               borderColor:
                 selectedPlan === 'monthly' ? colors.accent : colors.border,
-              borderWidth: selectedPlan === 'monthly' ? 2 : 1,
+              borderWidth: selectedPlan === 'monthly' ? Stroke.ring : Stroke.line,
             },
           ]}
         >
@@ -952,7 +964,7 @@ function ScreenPricing({
                   : colors.inputBackground,
                 borderColor:
                   selectedPlan === 'yearly' ? colors.accent : colors.border,
-                borderWidth: selectedPlan === 'yearly' ? 2 : 1,
+                borderWidth: selectedPlan === 'yearly' ? Stroke.ring : Stroke.line,
               },
             ]}
           >
@@ -1205,7 +1217,7 @@ function BottomCTA({
           (and dropping "free" from the CTA/disclosure) keeps us honest. */}
       {effectiveHasTrial && (
         <View style={styles.noPaymentRow}>
-          <CheckIcon size={IconSize.sm} color={colors.accent} weight="bold" />
+          <CheckIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} />
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
@@ -1386,7 +1398,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   // -----------------------------------------------------------------------
 
   const nextPage = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     setCurrentPage((p) => Math.min(p + 1, totalPages - 1));
   }, [totalPages]);
 
@@ -1457,7 +1469,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     if (advancedRef.current) return false;
     advancedRef.current = true;
     setEntitlementPendingMessage(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Touch.success();
     try {
       onPurchaseSuccessRef.current(exit);
     } catch (error: unknown) {
@@ -1490,7 +1502,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       }
       setEntitlementPendingMessage(null);
       setPurchaseError(entitlementPendingMessage);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Touch.warning();
     });
     return () => controller.abort();
   }, [entitlementPendingMessage, advanceOnce]);
@@ -1502,7 +1514,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   const handlePurchase = useCallback(() => runGuardedPaywallFlow({
     setLoading: setIsLoading,
     setError: setPurchaseError,
-    onError: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+    onError: () => Touch.error(),
     run: async () => {
       let pkg = selectedPlan === 'yearly' ? yearlyPackage : monthlyPackage;
       if (!pkg) {
@@ -1547,7 +1559,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           return;
         case 'error':
           setPurchaseError(decision.message);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          Touch.error();
           return;
       }
     },
@@ -1564,7 +1576,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
 
   const handleDecideLater = useCallback(() => {
     if (entitlementPendingMessage !== null) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onDecideLater();
   }, [entitlementPendingMessage, onDecideLater]);
 
@@ -1577,7 +1589,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     setLoading: setIsLoading,
     setError: setPurchaseError,
     errorMessage: 'Could not restore purchases. Please try again.',
-    onError: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+    onError: () => Touch.warning(),
     run: async () => {
       setIsLoading(true);
       setPurchaseError(null);
@@ -1593,9 +1605,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       }
 
       setPurchaseError(outcome.kind === 'error' ? outcome.message : null);
-      Haptics.notificationAsync(
-        Haptics.NotificationFeedbackType.Warning,
-      );
+      Touch.warning();
     },
   }), [advanceOnce]);
 
@@ -1650,7 +1660,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
       <View style={[styles.flex1, styles.pageClip]}>
         <Animated.View
           key={currentPage}
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+          entering={reducedMotion ? undefined : Arrive.soft()}
           style={styles.flex1}
         >
           {currentPage === 0 && (
@@ -1728,7 +1738,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             <TouchableOpacity
               activeOpacity={PressOpacity.none}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 onSkip();
               }}
               hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
@@ -1742,7 +1752,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
               activeOpacity={PressOpacity.none}
               testID="paywall-qa-simulate-trial"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Touch.tap();
                 simulateTrialPurchase({
                   trialLengthMs: QA_TRIAL_LENGTH_OPTIONS[0].trialLengthMs,
                   handle: (exit) => {
@@ -1887,6 +1897,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingTop: Spacing['2'],
   },
+  screen1Benefits: {
+    fontFamily: FontFamily.body,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
+    textAlign: 'center',
+    marginTop: Spacing['3'],
+  },
   screen1DeviceWrapper: {
     flex: 1,
     alignItems: 'center',
@@ -1907,7 +1924,7 @@ const styles = StyleSheet.create({
   screen2Root: {
     flexGrow: 1,
     paddingVertical: Spacing['6'],
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1926,7 +1943,7 @@ const styles = StyleSheet.create({
   // ------- Device bezel (Screen 1) -------
   deviceBezel: {
     alignSelf: 'center',
-    borderWidth: 1,
+    borderWidth: Stroke.line,
     // The drawn phone's own corner, not a UI radius.
     // eslint-disable-next-line unfold/design-tokens
     borderRadius: 36,
@@ -1959,7 +1976,7 @@ const styles = StyleSheet.create({
   // ------- Screen 3 -------
   screen3Content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['3'],
     paddingBottom: Spacing['4'],
     gap: Spacing['5'],
@@ -1997,7 +2014,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     padding: Spacing['4'],
   },
   stackDotsRow: {
@@ -2023,11 +2040,11 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   pricingCard: {
-    borderRadius: Radius.card,
+    borderRadius: Corner.card,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['4'],
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: Size.touch,
     flexShrink: 0,
   },
   yearlyCardWrapper: {
@@ -2049,7 +2066,7 @@ const styles = StyleSheet.create({
 
   // ------- Bottom CTA -------
   bottomSection: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
     paddingTop: Spacing['2'],
   },
   ctaContainer: {
@@ -2072,9 +2089,9 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['3'],
   },
   ctaButton: {
-    minHeight: 44,
+    minHeight: Size.touch,
     paddingVertical: Spacing['3.5'],
-    borderRadius: Radius.md,
+    borderRadius: Corner.buttonCompact,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',

@@ -17,6 +17,7 @@ import { alpha } from '@/components/ui';
 import type { TextStyle, LayoutChangeEvent } from 'react-native';
 import { Fixed } from '@/constants/colors';
 import { Ease } from '@/constants/animations';
+import { Tint } from '@/constants/tint';
 
 interface ShimmerTextProps {
   text: string;
@@ -98,7 +99,7 @@ export function ShimmerText({
             <LinearGradient
               colors={[
                 'transparent',
-                alpha(colors.accent, 0.18),
+                alpha(colors.accent, Tint.line),
                 'transparent',
               ]}
               start={{ x: 0, y: 0.5 }}

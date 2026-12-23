@@ -51,7 +51,7 @@ describe('onboarding key-people step wiring', () => {
     // Belt and braces: a stale press at the cap returns before the haptic.
     const addPerson = sliceBetween('const addPerson = (relationship: string) => {', 'const removePerson =');
     expect(addPerson.indexOf('if (maxPeopleReached) return;')).toBeGreaterThan(-1);
-    expect(addPerson.indexOf('if (maxPeopleReached) return;')).toBeLessThan(addPerson.indexOf('Haptics.impactAsync'));
+    expect(addPerson.indexOf('if (maxPeopleReached) return;')).toBeLessThan(addPerson.indexOf('Touch.'));
 
     // The caption is the sighted explanation for the locked chips: it is the
     // same sentence VoiceOver reads as the hint, and it renders at readable

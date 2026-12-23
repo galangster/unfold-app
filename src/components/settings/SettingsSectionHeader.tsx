@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ViewStyle } from 'react-native';
-import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
@@ -29,8 +29,8 @@ export function SettingsSectionHeader({ label }: { label: string }) {
 export function getSettingsCardStyle(colors: { backgroundElevated: string; border: string }): ViewStyle {
   return {
     backgroundColor: colors.backgroundElevated,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderRadius: Corner.cardPanel,
+    borderWidth: Stroke.line,
     borderColor: colors.border,
     marginBottom: Spacing['6'],
   };

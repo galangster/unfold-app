@@ -47,8 +47,8 @@ describe('Profile name touch target contract', () => {
     const buttonLabel = youSrc.indexOf('accessibilityLabel="Edit your name"');
     const buttonBlock = youSrc.slice(buttonLabel, buttonLabel + 500);
 
-    expect(inputBlock).toContain('minHeight: 44');
-    expect(buttonBlock).toContain('minHeight: 44');
+    expect(inputBlock).toContain('minHeight: Size.touch');
+    expect(buttonBlock).toContain('minHeight: Size.touch');
   });
 });
 

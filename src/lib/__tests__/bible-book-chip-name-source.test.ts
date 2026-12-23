@@ -27,10 +27,10 @@ describe('BookChapterNavigator book chip source contract', () => {
 
   it('keeps normal last-row widths and accessible touch targets', () => {
     const styleBlock = source.slice(source.indexOf('bookChip: {'), source.indexOf('chipText: {'));
-    expect(styleBlock).toContain('minHeight: 44');
+    expect(styleBlock).toContain('minHeight: Size.touch');
     expect(styleBlock).not.toContain('flexGrow');
     expect(source).toContain('accessibilityRole="button"');
     expect(source).toContain('selectedAccentSurface(colors.accent)');
-    expect(source).toContain('alpha(colors.text, isDark ? 0.05 : 0.035)');
+    expect(source).toContain('alpha(colors.text, Tint.whisper)');
   });
 });

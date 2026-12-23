@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { ClockCounterClockwiseIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import { IconSize, Spacing } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import { earlierChatLabel, type EarlierChat } from '@/lib/companion-earlier-chats';
@@ -40,7 +40,7 @@ export function EarlierChatLinks({ chats, onOpen }: EarlierChatLinksProps) {
           accessibilityHint="Opens that chat"
           style={styles.link}
         >
-          <ClockCounterClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight="regular" />
+          <ClockCounterClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.firm} />
           <Text style={[styles.label, { color: colors.textMuted }]}>{earlierChatLabel(chat.at, Date.now())}</Text>
         </PressScale>
       ))}
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: Spacing['2'],
-    minHeight: 44,
+    minHeight: Size.touch,
   },
   label: { ...Typography.cardMeta, flexShrink: 1, textDecorationLine: 'underline' },
 });

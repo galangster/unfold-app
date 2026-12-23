@@ -69,7 +69,7 @@ it.each(ABUSE)('hears abuse in: %s', (text) => {
 });
 
 it.each(NEITHER)('hears neither in: %s', (text) => {
-  expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
+  expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false, assault: false });
 });
 
 // Filler words, short spellings and digits inside a word hide none of them.
@@ -113,7 +113,7 @@ it.each([
   'I do not want to go on a trip',
   'I am honestly scared of my dad falling',
 ])('stays quiet past the spelling in: %s', (text) => {
-  expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
+  expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false, assault: false });
 });
 
 // Harmless words end a sentence. When more words follow, they excuse nothing.
@@ -184,6 +184,6 @@ it.each([
 
 it('hears abuse across a blank line, and lets a lifted burden be', () => {
   expect(crisisMentions('my husband\n\nbeat me again').abuse).toBe(true);
-  expect(crisisMentions('I feel like a burden has been lifted')).toEqual({ selfHarm: false, abuse: false });
+  expect(crisisMentions('I feel like a burden has been lifted')).toEqual({ selfHarm: false, abuse: false, assault: false });
   expect(crisisMentions('I feel like a burden to everyone').selfHarm).toBe(true);
 });

@@ -1,3 +1,4 @@
+import { Arrive } from '@/lib/arrive';
 import { memo, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -9,18 +10,18 @@ import {
   HandsPrayingIcon,
   NoteIcon,
 } from '@/components/icons';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { Duration, Ease, stagger } from '@/constants/animations';
-import * as Haptics from 'expo-haptics';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { stagger } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { stripHtml, isHtmlContent } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { formatJournalDay } from '@/lib/journal-month-groups';
 
 import { Note, NoteCategory } from '@/lib/store';
+import { Touch } from '@/lib/haptics';
 
 // Re-export for convenience
 export type { Note, NoteCategory };
@@ -71,13 +72,13 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
     : plainContent.split('\n').slice(1).join('\n').trim();
 
   const handlePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Touch.tap();
     onPress(note);
   }, [note, onPress]);
 
   const handleLongPress = useCallback(() => {
     if (onLongPress) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Touch.press();
       onLongPress(note);
     }
   }, [note, onLongPress]);
@@ -92,7 +93,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
   return (
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
-    <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(stagger(index)).easing(Ease.out)}>
+    <Animated.View entering={reducedMotion ? undefined : Arrive.soft(stagger(index))}>
       <TouchableOpacity
         onPress={handlePress}
         onLongPress={handleLongPress}
@@ -114,7 +115,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
                 {displayTitle}
               </Text>
               {note.isFavorite && (
-                <StarIcon size={IconSize.sm} color={colors.accent} weight="fill" />
+                <StarIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />
               )}
             </View>
 
@@ -131,7 +132,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             ) : null}
 
             <View style={styles.metadataRow}>
-              <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
+              <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
               <Text style={[styles.metadataText, { color: colors.textMuted }]}>
                 {kind ? `${kind} · ${relativeDate}` : relativeDate}
               </Text>
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   card: {
     minHeight: 112,
     paddingVertical: Spacing['4'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Stroke.hair,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing['3'],

@@ -1,8 +1,8 @@
 import { TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { PressOpacity } from '@/constants/spacing';
+import { PressOpacity, Size } from '@/constants/spacing';
+import { Touch } from '@/lib/haptics';
 
 interface ProfileEntryButtonProps {
   /** The tab this button sits in, so You can lead back to it. A key of FROM_TO_ROUTE. */
@@ -26,10 +26,10 @@ export function ProfileEntryButton({
       accessibilityLabel="Open profile"
       accessibilityRole="button"
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Touch.tap();
         router.push(`/(tabs)/(you)?from=${from}`);
       }}
-      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
     >
       <View
         pointerEvents="none"
