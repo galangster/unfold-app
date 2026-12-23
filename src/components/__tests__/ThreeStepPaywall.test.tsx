@@ -953,13 +953,13 @@ describe('the reader quotes with VoiceOver', () => {
     await pressPrimaryCTA(tree);
     const stack = () => findByTestId(tree, 'paywall-review-stack')[0].props;
 
-    expect(stack().accessibilityLabel).toMatch(/^Sarah M\., Nashville, TN\. /);
-    expect(stack().accessibilityLabel).not.toContain('Marcus');
+    expect(stack().accessibilityLabel).toMatch(/^slotplayer25\.\., App Store review\. /);
+    expect(stack().accessibilityLabel).not.toContain('AJ.22.B');
     expect(stack().accessibilityValue).toEqual({ text: '1 of 3' });
 
     await act(async () => { stack().onPress(); });
     expect(announce).toHaveBeenCalledTimes(1);
-    expect(announce.mock.calls[0][0]).toMatch(/^Marcus, Denver, CO\. /);
+    expect(announce.mock.calls[0][0]).toMatch(/^AJ\.22\.B, App Store review\. /);
 
     announce.mockRestore();
     await act(async () => tree.unmount());

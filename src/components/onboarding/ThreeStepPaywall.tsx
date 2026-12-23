@@ -127,10 +127,8 @@ interface ThreeStepPaywallProps {
 const TOTAL_PAGES_WITH_TRIAL = 3;
 const TOTAL_PAGES_NO_TRIAL = 2;
 
-// No aggregate store rating is shown anywhere on this surface: the app has no
-// App Store rating yet (first release), and inventing one is a Guideline
-// 2.3.1 misrepresentation. If a real store rating exists later, reintroduce it
-// from live App Store data, never a hardcoded constant.
+// No aggregate store rating is shown on this surface. If one is added, read it
+// from live App Store data, never a hardcoded constant (Guideline 2.3.1).
 
 // Shared SAVE-badge dim level — the badge is full strength while the yearly
 // plan is selected and dims to this opacity when the user focuses monthly.
@@ -148,31 +146,28 @@ const PAYWALL_COPY_EXCLUSION: ReadonlyArray<ExclusionZone> = [
   { x: 0.25, y: 0.66, width: 0.5, height: 0.06 },
 ];
 
+// Excerpts from reviews on Unfold's own App Store page (id6760814444), read
+// 2026-12-23. Keep the reviewer's displayed name and exact words, and end with
+// an ellipsis where the review goes on. Never write one of these ourselves.
 const REVIEWS = [
   {
-    name: 'Sarah M.',
-    location: 'Nashville, TN',
-    quote:
-      'I opened this on a random Tuesday morning and the devotional was EXACTLY what I needed to hear. Like eerily specific to what I was going through. Genuinely grateful for this app.',
+    name: 'slotplayer25..',
+    quote: 'I’m closer to my God than I have been in 15+ years.',
   },
   {
-    name: 'Marcus',
-    location: 'Denver, CO',
-    quote:
-      'My wife asked what\'s been different with me lately. It\'s literally just 5 minutes in this app every morning lol. The writing feels like it was made for ME specifically',
+    name: 'AJ.22.B',
+    quote: 'The personalization is second to none and ministers directly to where I currently am…',
   },
   {
-    name: 'Priya J.',
-    location: 'Austin, TX',
-    quote:
-      'This is the first quiet time app where I actually WANT to come back every day. The journal prompts are so good and the companion actually asks good questions back',
+    name: 'beer.troupes',
+    quote: 'The personalized devotionals have been surprisingly thoughtful…',
   },
 ] as const;
 
 /** The one card on top, as VoiceOver reads it. The cards behind it stay silent. */
 function spokenReview(index: number): string {
-  const { name, location, quote } = REVIEWS[index];
-  return `${name}, ${location}. ${quote}`;
+  const { name, quote } = REVIEWS[index];
+  return `${name}, App Store review. ${quote}`;
 }
 
 const STACK_CARD_HEIGHT = 140;
@@ -352,7 +347,7 @@ function StackCard({
             marginTop: Spacing['0.5'],
           }}
         >
-          {review.location}
+          App Store review
         </Text>
       </View>
       <Text
@@ -798,9 +793,6 @@ function ScreenPricing({
           {PRICING_HEADLINE}
         </Text>
 
-        {/* Social proof — honest framing only: these are quotes from early
-            testers, not App Store reviews, and there is no store rating yet
-            to cite (2.3.1). */}
         <View style={styles.socialProofCaption}>
           <Text
             style={{
@@ -809,7 +801,7 @@ function ScreenPricing({
               color: colors.textMuted,
             }}
           >
-            What early readers are saying
+            What readers say on the App Store
           </Text>
         </View>
       </View>
@@ -1991,7 +1983,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   // Social proof caption — sits just above the testimonial card carousel so
-  // the early-reader framing reads as a caption attached to the quotes.
+  // it reads as a caption attached to the quotes.
   socialProofCaption: {
     alignItems: 'center',
     marginTop: Spacing['4'],
