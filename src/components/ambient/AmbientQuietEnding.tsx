@@ -90,7 +90,7 @@ export function AmbientQuietEnding({
       onRequestClose={back}
       presentationStyle="fullScreen"
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaView onAccessibilityEscape={back} style={{ flex: 1, backgroundColor: colors.background }}>
         <ScrollView
           contentContainerStyle={styles.container}
           accessibilityElementsHidden={settings}

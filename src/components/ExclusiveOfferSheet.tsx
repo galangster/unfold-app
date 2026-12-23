@@ -265,6 +265,7 @@ export function ExclusiveOfferSheet({
     >
       <Animated.View
         entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+        onAccessibilityEscape={handleDismiss}
         style={[
           styles.root,
           { backgroundColor: colors.background },

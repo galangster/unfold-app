@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import * as ts from 'typescript';
 
-const PRESSABLES = new Set(['TouchableOpacity', 'Pressable']);
+const PRESSABLES = new Set(['TouchableOpacity', 'Pressable', 'PressScale']);
 
 function screens(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -36,5 +36,20 @@ describe('controls people can press', () => {
     const root = join(__dirname, '../..');
     const missing = [...screens(join(root, 'app')), ...screens(join(root, 'components'))].flatMap(unnamedControls);
     expect(missing.map((line) => line.replace(`${root}/`, ''))).toEqual([]);
+  });
+});
+
+describe('sheets and full-screen covers', () => {
+  // The celebration is one big button, the tips have a Skip button on every step,
+  // and the practice page inside the reading handles leaving itself.
+  const LEAVES_ANOTHER_WAY = ['EveningCelebration.tsx', 'HomeOnboardingTooltips.tsx', 'reading.tsx'];
+
+  it('close with the VoiceOver two-finger gesture', () => {
+    const root = join(__dirname, '../..');
+    const stuck = [...screens(join(root, 'app')), ...screens(join(root, 'components'))].filter((path) => {
+      const source = readFileSync(path, 'utf8');
+      return /<Modal\b/.test(source) && !source.includes('onAccessibilityEscape') && !LEAVES_ANOTHER_WAY.some((name) => path.endsWith(name));
+    });
+    expect(stuck.map((path) => path.replace(`${root}/`, ''))).toEqual([]);
   });
 });

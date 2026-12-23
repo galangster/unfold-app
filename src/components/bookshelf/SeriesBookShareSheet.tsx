@@ -110,7 +110,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
     }
   };
 
-  return <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+  return <SafeAreaView onAccessibilityEscape={() => { if (!busy.current) onClose(); }} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
         <Pressable onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? 0.4 : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></Pressable>

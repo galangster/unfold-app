@@ -177,6 +177,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
               entering={reducedMotion ? undefined : SlideInDown.duration(Duration.normal).easing(Ease.out)}
               exiting={reducedMotion ? undefined : SlideOutDown.duration(Duration.fast).easing(Ease.out)}
               testID="bible-note-sheet"
+              accessibilityViewIsModal
+              onAccessibilityEscape={handleDismiss}
               style={[
                 styles.sheet,
                 { marginLeft: placement.left, width: placement.width },

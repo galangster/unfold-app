@@ -360,7 +360,6 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: 44,
     paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing['1.5'],
     borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',
@@ -369,7 +368,8 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   pillLabelTouchable: {
-    minHeight: 44,
+    // The pill's border makes up the rest of its 44 points.
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['1.5'],
