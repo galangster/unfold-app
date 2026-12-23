@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { BookOpenIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { BookOpenIcon, BooksIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
@@ -250,7 +250,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           // Nothing to search, sort or lay out until there is a series.
           right={devotionals.length > 0 ? <>
             <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
-            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BookOpenIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
+            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BooksIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
           </> : undefined}
         />
         {devotionals.length > 0 && <View style={styles.filterRow}>

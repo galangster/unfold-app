@@ -76,7 +76,9 @@ describe('claiming', () => {
   it('says why a code cannot be claimed before signing in', async () => {
     const view = render(<GiftsScreen />);
     await waitFor(() => view.getByText('Buy gift · $59.99'));
-    expect(view.getByText('Sign in with Apple above to claim.')).toBeTruthy();
+    expect(view.getByText('Have a code? Sign in with Apple above, then enter it here.')).toBeTruthy();
+    expect(view.queryByLabelText('Gift code')).toBeNull();
+    expect(view.queryByText('Claim gift')).toBeNull();
   });
 
   it('puts claiming first, with the code filled in, for a reader who opened a gift link', async () => {
@@ -85,6 +87,7 @@ describe('claiming', () => {
     await waitFor(() => view.getByText('Buy gift · $59.99'));
     expect(view.getByText('A year of Unfold is yours.')).toBeTruthy();
     expect(view.getByLabelText('Gift code').props.value).toBe('UNFOLD-1234');
+    expect(view.getByText('Sign in with Apple above to claim.')).toBeTruthy();
     const texts = order(view);
     expect(texts.indexOf('Claim a gift')).toBeLessThan(texts.indexOf('Buy a gift'));
   });

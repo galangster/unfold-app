@@ -106,10 +106,10 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
             <Input
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search your library..."
+              placeholder="Search saved..."
               autoFocus
               icon={<MagnifyingGlassIcon />}
-              accessibilityLabel="Search your library"
+              accessibilityLabel="Search saved"
             />
           </Animated.View>
         )}
