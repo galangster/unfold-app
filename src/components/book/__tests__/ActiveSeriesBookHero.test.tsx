@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useBookOpening } from '@/lib/book-opening';
@@ -105,4 +106,17 @@ it('does not offer cover or continue while no day can open', async () => {
   expect(view.queryByTestId('book-continue-reading')).toBeNull();
   await act(async () => fireEvent.press(view.getByTestId('active-series-cover')));
   expect(open).not.toHaveBeenCalled();
+});
+
+it('keeps the paper page out of the open corners of the book', async () => {
+  const view = render(
+    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
+  );
+  const hidden = { includeHiddenElements: true };
+  const clip = StyleSheet.flatten(view.getByTestId('book-interior-clip', hidden).props.style);
+  const interior = StyleSheet.flatten(view.getByTestId('book-interior-capture', hidden).props.style);
+  expect(clip.overflow).toBe('hidden');
+  expect(clip.width).toBeLessThan(interior.width);
+  expect(clip.height).toBeLessThan(interior.height);
+  await act(async () => {});
 });

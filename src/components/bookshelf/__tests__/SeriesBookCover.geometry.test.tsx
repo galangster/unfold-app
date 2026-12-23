@@ -1,7 +1,8 @@
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 import { getSeriesCover } from "@/lib/series-cover";
-import { SeriesBookCover } from "../SeriesBookCover";
+import { Platform } from "react-native";
+import { bookShadow, SeriesBookCover } from "../SeriesBookCover";
 
 jest.mock("expo-linear-gradient", () => ({
   LinearGradient: "LinearGradient",
@@ -95,6 +96,24 @@ function allPoints(paths: string[]) {
     parseSubpaths(path).flatMap((subpath) => subpath.points),
   );
 }
+
+describe("book shadow", () => {
+  const original = Platform.OS;
+  afterEach(() => { Platform.OS = original; });
+
+  it("follows the drawn book in a browser instead of framing its open corners", () => {
+    Platform.OS = "web";
+    const shadow = bookShadow(200, 500);
+    expect(shadow.filter).toMatch(/^drop-shadow\(4px 13px 15px /);
+    expect(Object.keys(shadow)).toEqual(["filter"]);
+  });
+
+  it("keeps the native shadow on iOS", () => {
+    Platform.OS = "ios";
+    expect(bookShadow(200, 500)).toMatchObject({ shadowOpacity: 0.21, shadowRadius: 15, shadowOffset: { width: 4, height: 13 } });
+    expect(bookShadow(200, 500)).not.toHaveProperty("backgroundColor");
+  });
+});
 
 describe.each([
   { variant: 10, layers: 1 },
