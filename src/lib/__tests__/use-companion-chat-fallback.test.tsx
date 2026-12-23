@@ -471,6 +471,52 @@ describe('sendMessage outcome', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it('answers a message whose reply was stopped early, without writing it twice', async () => {
+    const stream = heldOpenStream();
+    mockFetch.mockResolvedValueOnce(stream.response as any);
+    let hook: ReturnType<typeof useCompanionChat> | null = null;
+    await act(async () => {
+      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
+      await Promise.resolve();
+    });
+
+    let pending!: Promise<unknown>;
+    await act(async () => {
+      pending = hook!.sendMessage('Why wait?');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      hook!.stopGeneration();
+      await pending;
+    });
+    const stored = () => useCompanionChatStore.getState().conversations[0]?.messages ?? [];
+    expect(stored().map((message) => message.role)).toEqual(['user']);
+    const userId = stored()[0].id;
+    const callsBefore = mockFetch.mock.calls.length;
+
+    mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
+      'data: {"t":"Because you hope."}\n\n',
+      'data: {"d":true,"s":[]}\n\n',
+    ]) as any);
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await hook!.answerLastMessage();
+    });
+
+    expect(outcome).toBe('sent');
+    expect(stored().map((message) => message.role)).toEqual(['user', 'companion']);
+    expect(stored()[0].id).toBe(userId);
+    expect(stored()[1]).toMatchObject({ status: 'complete', content: 'Because you hope.' });
+    const body = JSON.parse((mockFetch.mock.calls[callsBefore][1] as { body: string }).body);
+    expect(body.messages).toEqual([{ role: 'user', content: 'Why wait?' }]);
+
+    // With a reply in place there is nothing left to ask again.
+    await act(async () => {
+      outcome = await hook!.answerLastMessage();
+    });
+    expect(outcome).toBe('noop');
+  });
+
   it('sends streamConversationId and includes the current user turn once', async () => {
     mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
       'data: {"t":"Hello"}\n\n',

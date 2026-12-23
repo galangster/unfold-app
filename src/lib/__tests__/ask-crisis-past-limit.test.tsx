@@ -72,6 +72,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
     activeRequestCompanionId: null,
     suggestions: [],
     sendMessage: mockSend,
+    answerLastMessage: jest.fn(),
     regenerateReply: mockRegenerate,
     stopGeneration: jest.fn(),
     startNewConversation: jest.fn(),
