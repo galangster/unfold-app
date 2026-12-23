@@ -321,7 +321,7 @@ describe('journal writing desk', () => {
 
   it('offers Done once something is written', () => {
     const tree = render(PHONE);
-    const done = () => tree.root.findAll((node) => node.props.testID === 'journal-done');
+    const done = () => tree.root.findAll((node: { props: { testID?: string } }) => node.props.testID === 'journal-done');
     expect(done()).toHaveLength(0);
 
     act(() => {
