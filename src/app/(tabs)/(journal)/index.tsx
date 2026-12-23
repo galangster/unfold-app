@@ -1706,7 +1706,7 @@ export default function JournalHubScreen() {
                           activeOpacity={PressOpacity.default}
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
-                          onPress={() => router.push({ pathname: '/(tabs)/(today)/journal-detail', params: { entryId: entry.id } })}
+                          onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
                         >
                           <View
                             style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}
@@ -1898,7 +1898,7 @@ export default function JournalHubScreen() {
                   <View style={archiveStyles.archiveHeadingRow}>
                     <TouchableOpacity
                       activeOpacity={PressOpacity.default}
-                      onPress={() => router.push('/(tabs)/(you)/past-devotionals')}
+                      onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
                       accessibilityRole="link"
                       accessibilityLabel="See all studies"
                       style={archiveStyles.viewAllAction}
@@ -1921,7 +1921,7 @@ export default function JournalHubScreen() {
                           activeOpacity={PressOpacity.default}
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
-                          onPress={() => router.push({ pathname: '/(tabs)/(today)/journal-detail', params: { entryId: entry.id } })}
+                          onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
                         >
                           <View style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}>
                             <View style={archiveStyles.dateColumn}>
