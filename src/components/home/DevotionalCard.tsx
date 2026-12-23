@@ -962,7 +962,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
   const completedState = state.type === 'complete-today' ? state : null;
   const lockedCompletedReflection = useCompletedDayReflection(lockedState?.devotionalId ?? '', lockedCompletedDay);
   // `state` is held still while the reader writes. The saved words are not.
-  const { storedText } = useCompletedDayReflection(
+  const { storedText, readStoredText } = useCompletedDayReflection(
     lockedState?.devotionalId ?? seriesKey,
     completedState ? dayData : lockedCompletedDay,
   );
@@ -1092,6 +1092,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   key={`reflect-${identityKey}:${seriesKey}:${composer.dayNumber}`}
                   initialDraft={composer.draft}
                   storedText={storedText}
+                  readStoredText={readStoredText}
                   reflectionStatus={composer.status}
                   onSaveDraft={(text) => composer.onSave(composer.dayNumber, text)}
                   onOpenFull={() => composer.onOpenFull(composer.dayNumber)}

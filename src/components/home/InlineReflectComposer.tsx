@@ -31,6 +31,8 @@ interface Props {
   initialDraft: string;
   /** The day's saved words now, also while the field is in use. Undefined without an entry. */
   storedText?: string;
+  /** Reads those words at once, for a save made before the field has rendered them. */
+  readStoredText?: () => string | undefined;
   reflectionStatus: ReflectionStatus;
   /** Persist the draft. Called debounced while typing and flushed on blur/unmount. */
   onSaveDraft: (text: string) => void;
@@ -56,6 +58,7 @@ interface Props {
 export function InlineReflectComposer({
   initialDraft,
   storedText,
+  readStoredText,
   reflectionStatus,
   onSaveDraft,
   onOpenFull,
@@ -79,6 +82,8 @@ export function InlineReflectComposer({
   const savedRef = useRef(initialDraft);
   const onSaveDraftRef = useRef(onSaveDraft);
   onSaveDraftRef.current = onSaveDraft;
+  const readStoredTextRef = useRef(readStoredText);
+  readStoredTextRef.current = readStoredText;
   const [syncSession] = useState(captureSyncSession);
 
   const autosave = useMemo(
@@ -87,8 +92,15 @@ export function InlineReflectComposer({
         save: () => {
           if (!isSyncSessionCurrent(syncSession)) return;
           if (textRef.current === savedRef.current) return;
+          // A change that removes this field, such as a finished reflection
+          // from another device, unmounts it before its effect can run.
+          const stored = readStoredTextRef.current?.();
+          if (stored !== undefined && stored !== savedRef.current) {
+            textRef.current = rebaseJournalDraft(savedRef.current, stored, textRef.current);
+            setText(textRef.current);
+          }
           savedRef.current = textRef.current;
-          onSaveDraftRef.current(textRef.current);
+          if (stored !== textRef.current) onSaveDraftRef.current(textRef.current);
           setSavedText(textRef.current);
         },
       }),
@@ -130,6 +142,9 @@ export function InlineReflectComposer({
   }, [autosave, onBlur, screenFocused]);
 
   const handleChange = useCallback((value: string) => {
+    // iOS can correct a word as the field loses focus: the blur then saves
+    // before the change has rendered.
+    textRef.current = value;
     setText(value);
     autosave.schedule();
   }, [autosave]);

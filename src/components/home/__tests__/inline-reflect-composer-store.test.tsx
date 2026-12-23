@@ -49,6 +49,7 @@ function Today({ seriesId = 'series', day = DAY, screenFocused = true }: { serie
       key={`${seriesId}:${day.dayNumber}`}
       initialDraft={reflection.freeWriteDraft}
       storedText={reflection.storedText}
+      readStoredText={reflection.readStoredText}
       reflectionStatus={reflection.reflectionStatus}
       onSaveDraft={(text) => {
         const store = useUnfoldStore.getState();
@@ -132,6 +133,17 @@ it.each([
   act(() => { [...listeners].forEach((fn) => fn('background')); });
   wait(5000);
   expect(entries()).toEqual(['series:3:For day three']);
+});
+
+it.each([
+  ['the field', () => box().props.onBlur()],
+  ['the app', () => [...listeners].forEach((fn) => fn('inactive'))],
+])('a word corrected in the same moment as leaving %s is saved', (_name, leave) => {
+  type('I trust teh');
+  wait(900);
+  act(() => { box().props.onChangeText('I trust the'); leave(); });
+  wait(5000);
+  expect(entries()).toEqual(['series:3:I trust the']);
 });
 
 describe('words added to the same day elsewhere', () => {

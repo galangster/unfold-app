@@ -5,6 +5,8 @@ export interface CompletedDayReflection {
   freeWriteDraft: string;
   /** The words saved for the day. Undefined while the day has no entry. */
   storedText: string | undefined;
+  /** The same words, read from the store when called. */
+  readStoredText: () => string | undefined;
   reflectionStatus: ReflectionStatus;
 }
 
@@ -23,9 +25,14 @@ export function useCompletedDayReflection(
     completedDayNumber === null ? undefined : state.getJournalEntry(devotionalId, completedDayNumber)
   ));
 
+  const getJournalEntry = useUnfoldStore((state) => state.getJournalEntry);
+
   return {
     freeWriteDraft: entry?.content ?? '',
     storedText: entry?.content,
+    readStoredText: () => (
+      completedDayNumber === null ? undefined : getJournalEntry(devotionalId, completedDayNumber)?.content
+    ),
     reflectionStatus: deriveReflectionStatus(entry, completedDay?.reflectionQuestions?.length ?? 0),
   };
 }
