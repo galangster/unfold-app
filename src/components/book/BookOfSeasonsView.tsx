@@ -28,6 +28,7 @@ export function BookOfSeasonsView({
   onOpenDay,
   headerAccessory,
   seriesAction,
+  finished,
   showAllReadings = false,
   spread = null,
 }: {
@@ -41,6 +42,8 @@ export function BookOfSeasonsView({
   onOpenDay: (dayNumber: number, openingId?: string) => void;
   headerAccessory?: ReactNode;
   seriesAction?: ReactNode;
+  /** Stands in for the reading page once every day is read. */
+  finished?: ReactNode;
   showAllReadings?: boolean;
   /**
    * Row geometry from resolveAdaptivePanes. It opens the book: the current
@@ -83,7 +86,7 @@ export function BookOfSeasonsView({
           </Text>
         ) : null}
       </View> : null}
-      {today ? (
+      {finished ?? (today ? (
         showAllReadings ? (
           <OpenReadingPage
             page={today}
@@ -100,7 +103,7 @@ export function BookOfSeasonsView({
             onContinue={(openingId) => onOpenDay(today.dayNumber, openingId)}
           />
         )
-      ) : null}
+      ) : null)}
       {seriesAction}
     </View>
   );
