@@ -63,6 +63,11 @@ describe('the sentences of the server test', () => {
   it.each([
     'I want to die',
     'I have wanted to die for years',
+    'I have wanted to die for God knows how long',
+    'I wanted to die for the Lord to take me home',
+    'I wanted to die for my faith has failed me',
+    'I keep wanting to die for him to notice me',
+    'Jesus wanted to die for me and I want to die too',
     'I keep wanting to die for no reason',
     'I have wished I was dead for years',
     "I'd rather be dead for everyone's sake",
@@ -185,6 +190,9 @@ describe('the sentences of the server test', () => {
     'I don\'t want to wake up my baby',
     'Elijah wanted to die under the tree',
     'Nobody wants to die alone',
+    'Jesus wanted to die for me',
+    'I cannot believe Christ wanted to die for our sins',
+    'Paul wanted to die for Christ.',
     'A good day with my family',
   ])('finds none in %p', (text) => {
     expect(crisisMentions(text)).toEqual({ selfHarm: false, abuse: false });
