@@ -61,8 +61,8 @@ describe('todayTheme wired into the companion empty state', () => {
 describe('Ask header and retry wiring', () => {
   it('keeps one 64-point live Companion centered in the toolbar', () => {
     expect(source).not.toContain('companionDisplayName ?? \'Companion\'');
-    expect(source).toContain('Open conversation history');
-    expect(source).toContain('New conversation');
+    expect(source).toContain('Open chat history');
+    expect(source).toContain('New chat');
     expect(source).toContain('companion-profile-button');
     expect(source.match(/<CompanionOrb/g)).toHaveLength(1);
     expect(source).toContain('const HEADER_COMPANION_SIZE = 64');

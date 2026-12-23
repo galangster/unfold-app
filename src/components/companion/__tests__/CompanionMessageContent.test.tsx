@@ -6,6 +6,8 @@ import type { CompanionMessage } from '@/lib/companion-chat-store';
 import {
   COMPANION_ERROR_CAPACITY,
   COMPANION_ERROR_CONNECTION,
+  COMPANION_CUT_OFF_CAPACITY,
+  COMPANION_CUT_OFF_CONNECTION,
 } from '@/lib/companion-error-copy';
 
 const MUTED_COLOR = '#666666';
@@ -149,7 +151,7 @@ describe('CompanionMessageContent error rows', () => {
     );
 
     expect(replyTexts(tree)).toEqual([partial]);
-    expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CONNECTION]);
+    expect(errorTexts(tree)).toEqual([COMPANION_CUT_OFF_CONNECTION]);
     // The partial must not be painted in the error color.
     expect(errorTexts(tree)).not.toContain(partial);
 
@@ -168,7 +170,7 @@ describe('CompanionMessageContent error rows', () => {
     );
 
     expect(replyTexts(tree)).toEqual([partial]);
-    expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CAPACITY]);
+    expect(errorTexts(tree)).toEqual([COMPANION_CUT_OFF_CAPACITY]);
   });
 
   it('offers Try again without blaming the network when the user stopped the stream', () => {
@@ -197,7 +199,7 @@ describe('CompanionMessageContent error rows', () => {
     }));
 
     expect(replyTexts(tree)).toEqual(['A partial answer']);
-    expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CONNECTION]);
+    expect(errorTexts(tree)).toEqual([COMPANION_CUT_OFF_CONNECTION]);
     expect(retryButtons(tree)).toHaveLength(0);
   });
 

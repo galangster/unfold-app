@@ -281,10 +281,10 @@ export default function CompanionScreen() {
   }, []);
   const visiblePanes = dockedHistoryHidden ? null : dockedPanes;
   const historyToggleLabel = !docked
-    ? 'Open conversation history'
+    ? 'Open chat history'
     : dockedHistoryHidden
-      ? 'Show conversation history'
-      : 'Hide conversation history';
+      ? 'Show chat history'
+      : 'Hide chat history';
   const listRef = useRef<any>(null);
 
   // Full tab bar height including safe area (home indicator)
@@ -766,7 +766,7 @@ export default function CompanionScreen() {
               handleNewChat();
             }}
             activeOpacity={PressOpacity.default}
-            accessibilityLabel="New conversation"
+            accessibilityLabel="New chat"
             accessibilityRole="button"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >

@@ -147,7 +147,7 @@ describe('CompanionDrawer docked mode', () => {
     expect(hasText(tree, 'Morning psalm')).toBe(true);
     expect(hasText(tree, 'Anxious week')).toBe(true);
     expect(hasControl(tree, 'Close history')).toBe(false);
-    expect(hasControl(tree, 'Start new conversation')).toBe(true);
+    expect(hasControl(tree, 'Start new chat')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true)).toHaveLength(0);
     expect(tree.root.findAll((node: any) => node.props.accessibilityElementsHidden === true)).toHaveLength(0);
   });
@@ -173,12 +173,22 @@ describe('CompanionDrawer docked mode', () => {
 
     press('testID', 'companion-help-row');
     expect(byTestId(tree, 'companion-help-sheet')).toHaveLength(1);
-    expect(JSON.stringify(tree.toJSON())).toContain('Your companion is AI, not a person.');
+    const shown = tree.root
+      .findAll((node: any) => typeof node.props.children === 'string')
+      .map((node: any) => node.props.children)
+      .join(' ');
+    expect(shown).toContain('Your companion is AI, not a person.');
 
     press('label', 'Call or text 988');
     press('label', 'Text HOME to 741741');
     press('label', 'Call 1-800-799-7233');
     expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233']);
+  });
+
+  it('leaves how the companion talks out of search results', () => {
+    const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'zzz' });
+    expect(byTestId(tree, 'companion-talk-row')).toHaveLength(0);
+    expect(byTestId(tree, 'companion-help-row').length).toBeGreaterThan(0);
   });
 
   it('shows how the companion talks at the foot of the history, and changes it there', () => {
@@ -211,21 +221,21 @@ describe('CompanionDrawer docked mode', () => {
     const type = (text: string) =>
       act(() => {
         tree.root
-          .findAll((node: any) => node.props.accessibilityLabel === 'Conversation title' && node.props.onChangeText)[0]
+          .findAll((node: any) => node.props.accessibilityLabel === 'Chat title' && node.props.onChangeText)[0]
           .props.onChangeText(text);
       });
 
-    press('Conversation options for Morning psalm');
-    press('Rename conversation');
+    press('Chat options for Morning psalm');
+    press('Rename chat');
     type('  ');
-    expect(find('accessibilityLabel', 'Save conversation title').props.disabled).toBe(true);
+    expect(find('accessibilityLabel', 'Save chat title').props.disabled).toBe(true);
     type('Psalm at dawn');
-    press('Save conversation title');
+    press('Save chat title');
     expect(useCompanionChatStore.getState().conversations.find((c) => c.id === 'a')?.title).toBe('Psalm at dawn');
 
-    press('Conversation options for Psalm at dawn');
-    press('Delete conversation');
-    press('Permanently delete conversation');
+    press('Chat options for Psalm at dawn');
+    press('Delete chat');
+    press('Confirm delete chat');
     expect(useCompanionChatStore.getState().conversations.map((c) => c.id)).toEqual(['b']);
   });
 
@@ -234,9 +244,9 @@ describe('CompanionDrawer docked mode', () => {
       tree.root.findAll((node: any) => node.props.accessibilityLabel === label && node.props.onPress)[0].props.onPress();
     });
     const remove = (press: (label: string) => void, title: string) => {
-      press(`Conversation options for ${title}`);
-      press('Delete conversation');
-      press('Permanently delete conversation');
+      press(`Chat options for ${title}`);
+      press('Delete chat');
+      press('Confirm delete chat');
     };
     const ids = () => useCompanionChatStore.getState().conversations.map((c) => c.id).sort();
 
@@ -246,7 +256,7 @@ describe('CompanionDrawer docked mode', () => {
       const press = controls(tree);
       remove(press, 'Morning psalm');
       expect(ids()).toEqual(['b']);
-      expect(hasText(tree, 'Conversation deleted')).toBe(true);
+      expect(hasText(tree, 'Chat deleted')).toBe(true);
 
       press('Undo');
       expect(ids()).toEqual(['a', 'b']);
@@ -266,7 +276,7 @@ describe('CompanionDrawer docked mode', () => {
       remove(press, 'Morning psalm');
       act(() => useCompanionChatStore.getState().setActiveConversation('c'));
       remove(press, 'Anxious week');
-      expect(hasText(tree, '2 conversations deleted')).toBe(true);
+      expect(hasText(tree, '2 chats deleted')).toBe(true);
       press('Undo');
       expect(ids()).toEqual(['a', 'b', 'c']);
       expect(useCompanionChatStore.getState().activeConversationId).toBe('c');
@@ -315,7 +325,7 @@ describe('CompanionDrawer docked mode', () => {
     const onSearchQueryChange = jest.fn();
     const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'psalm', onSearchQueryChange });
     const [field] = tree.root.findAll(
-      (node: any) => node.props.accessibilityLabel === 'Search conversations' && typeof node.type === 'string',
+      (node: any) => node.props.accessibilityLabel === 'Search chats' && typeof node.type === 'string',
     );
 
     expect(field.props.value).toBe('psalm');
@@ -341,7 +351,7 @@ describe('CompanionDrawer docked mode', () => {
     expect(hasText(renderDrawer({ docked: true }).tree, 'Chats')).toBe(true);
     const { tree } = renderDrawer({ docked: true, hideHeading: true });
     expect(hasText(tree, 'Chats')).toBe(false);
-    expect(hasText(tree, 'New Chat')).toBe(true);
+    expect(hasText(tree, 'New chat')).toBe(true);
   });
 
   it('switches conversations from the docked list as the drawer does', () => {

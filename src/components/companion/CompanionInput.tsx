@@ -202,7 +202,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   return (
     <View
       style={{
-        backgroundColor: colors.backgroundElevated,
+        backgroundColor: colors.background,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.border,
         paddingHorizontal: Spacing['2'],
