@@ -39,6 +39,7 @@ import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
 import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
+import { PressScale } from '@/components/ui/PressScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -403,7 +404,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
               onAccessibilityEscape={handleClose}
             >
               {/* Close button */}
-              <TouchableOpacity
+              <PressScale
                 style={[
                   smStyles.closeButton,
                   { backgroundColor: colors.buttonBackground },
@@ -419,7 +420,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                   color={colors.textMuted}
                   weight="bold"
                 />
-              </TouchableOpacity>
+              </PressScale>
 
               <ScrollView
                 showsVerticalScrollIndicator={false}

@@ -24,6 +24,7 @@ import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 import { GLASS } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
@@ -93,7 +94,7 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
   if (!card.onDismiss) return null;
 
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       onPress={card.onDismiss}
       accessibilityRole="button"
@@ -103,7 +104,7 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
       style={styles.dismissButton}
     >
       <XIcon size={IconSize.md} color={colors.textSubtle} weight="regular" />
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

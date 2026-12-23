@@ -33,6 +33,7 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PressScale } from '@/components/ui/PressScale';
 
 
 type Tab = 'highlights' | 'bookmarks';
@@ -355,7 +356,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
         title="My library"
         onBack={handleBack}
         right={
-          <TouchableOpacity
+          <PressScale
             activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -371,7 +372,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
             ) : (
               <MagnifyingGlassIcon size={IconSize.xl} color={colors.textMuted} weight="light" />
             )}
-          </TouchableOpacity>
+          </PressScale>
         }
       />
 

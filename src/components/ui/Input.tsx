@@ -17,13 +17,13 @@ import {
   View,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { XCircleIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
+import { PressScale } from './PressScale';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
@@ -192,7 +192,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 
         {/* Clear button */}
         {showClear && (
-          <TouchableOpacity
+          <PressScale
             onPress={handleClear}
             style={styles.clearButton}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -200,7 +200,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             accessibilityLabel={clearLabel}
           >
             <XCircleIcon size={IconSize.lg} weight="fill" color={colors.textMuted} />
-          </TouchableOpacity>
+          </PressScale>
         )}
       </View>
 

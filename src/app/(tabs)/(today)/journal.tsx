@@ -81,6 +81,7 @@ import {
 } from '@/lib/autosave-controller';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import { getReflectionTypography } from '@/lib/reflection-typography';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
@@ -929,7 +930,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           {/* Header */}
           <View style={clusterFrameStyle}>
           <View style={jStyles.headerRow}>
-            <TouchableOpacity
+            <PressScale
               onPress={handleSkip}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               activeOpacity={PressOpacity.default}
@@ -938,9 +939,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               style={jStyles.headerButton}
             >
               <XIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
 
-            <TouchableOpacity
+            <PressScale
               onPress={handleDone}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               activeOpacity={PressOpacity.default}
@@ -949,7 +950,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               style={jStyles.headerButton}
             >
               <CheckIcon size={IconSize['2xl']} color={content.trim() || soapCompletedCount > 0 ? colors.text : colors.textHint} weight="bold" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
 
           {/* Mode Selector */}

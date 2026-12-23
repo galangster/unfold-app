@@ -21,6 +21,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { fetchVerse, fetchVerseLocal, type VerseResult } from '@/lib/bible-api';
 import { referenceToRoute } from '@/lib/bible-constants';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import { canonicalizeScriptureReference, findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { Fixed } from '@/constants/colors';
 
@@ -254,7 +255,7 @@ export function ScriptureTapSheet({
                 <View style={s.headerActions}>
                   {/* Copy */}
                   {verse && (
-                    <TouchableOpacity
+                    <PressScale
                       activeOpacity={PressOpacity.default}
                       onPress={handleCopy}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -267,7 +268,7 @@ export function ScriptureTapSheet({
                       ) : (
                         <CopyIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       )}
-                    </TouchableOpacity>
+                    </PressScale>
                   )}
 
                   {/* Bookmark */}
@@ -293,7 +294,7 @@ export function ScriptureTapSheet({
                   )}
 
                   {/* Close */}
-                  <TouchableOpacity
+                  <PressScale
                     activeOpacity={PressOpacity.default}
                     onPress={onClose}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -302,7 +303,7 @@ export function ScriptureTapSheet({
                     accessibilityRole="button"
                   >
                     <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
-                  </TouchableOpacity>
+                  </PressScale>
                 </View>
               </View>
             </View>

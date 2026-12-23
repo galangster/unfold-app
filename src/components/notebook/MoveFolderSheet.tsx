@@ -66,6 +66,7 @@ import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { PressScale } from '@/components/ui/PressScale';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 // ---------------------------------------------------------------------------
@@ -622,7 +623,7 @@ function DraggableFolderRow({
             delete affordance — the swipe-move sheet always shows delete, and
             gating the chevron on it made subfolders unreachable there (WR-08). */}
         {hasChildren && onDrillIn && (
-          <TouchableOpacity
+          <PressScale
             onPress={onDrillIn}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
             activeOpacity={PressOpacity.default}
@@ -631,13 +632,13 @@ function DraggableFolderRow({
             style={styles.drillInButton}
           >
             <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight="bold" />
-          </TouchableOpacity>
+          </PressScale>
         )}
         {isSelected && !showDeleteButton && (
           <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
         )}
         {showDeleteButton && onDelete && (
-          <TouchableOpacity
+          <PressScale
             onPress={onDelete}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             activeOpacity={PressOpacity.default}
@@ -646,7 +647,7 @@ function DraggableFolderRow({
             style={styles.deleteButton}
           >
             <TrashIcon size={IconSize.md} color={colors.error} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
         )}
       </TouchableOpacity>
     </Animated.View>

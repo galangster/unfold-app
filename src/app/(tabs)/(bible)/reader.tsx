@@ -58,6 +58,7 @@ import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 // VerseShareModal removed — now uses share-card route
 
@@ -1460,14 +1461,14 @@ export default function BibleReaderScreen() {
       }]}>
         <View style={[styles.headerActions, { width: chapterNotebookNotes.length > 0 ? 88 : 44 }]} testID="reader-header-leading">
           {params.fromSearch === 'true' && (
-            <TouchableOpacity
+            <PressScale
               onPress={guardedBack}
               style={styles.headerButton}
               accessibilityRole="button"
               accessibilityLabel="Back to search"
             >
               <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           )}
         </View>
         {chapterTitle}
@@ -1490,7 +1491,7 @@ export default function BibleReaderScreen() {
               </View>
             </TouchableOpacity>
           )}
-          <TouchableOpacity
+          <PressScale
             onPress={() => setShowSettings(true)}
             style={styles.headerButton}
             testID="reader-settings-button"
@@ -1499,7 +1500,7 @@ export default function BibleReaderScreen() {
             hitSlop={8}
           >
             <GearSixIcon size={IconSize.xl} color={colors.text} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
         </View>
       </View>
       )}
@@ -1666,18 +1667,18 @@ export default function BibleReaderScreen() {
             /* Color picker mode */
             <View style={styles.contextRow}>
               {existingHighlightColor && (
-                <TouchableOpacity onPress={handleRemoveHighlight} style={styles.contextColorButton} testID="bible-highlight-remove" accessibilityLabel="Remove highlight" accessibilityRole="button" hitSlop={8}>
+                <PressScale onPress={handleRemoveHighlight} style={styles.contextColorButton} testID="bible-highlight-remove" accessibilityLabel="Remove highlight" accessibilityRole="button" hitSlop={8}>
                   <View style={[styles.contextRemoveCircle, {
                     backgroundColor: HIGHLIGHT_COLORS.find((c) => c.key === existingHighlightColor)?.color ?? DarkColors.textSubtle,
                   }]}>
                     <XIcon size={IconSize.xs} color={Fixed.white} weight="bold" />
                   </View>
-                </TouchableOpacity>
+                </PressScale>
               )}
               {HIGHLIGHT_COLORS.map((c) => {
                 const isLocked = !isPremium && !isHighlightColorFree(c.key);
                 return (
-                  <TouchableOpacity
+                  <PressScale
                     key={c.key}
                     onPress={() => {
                       if (isLocked) {
@@ -1699,7 +1700,7 @@ export default function BibleReaderScreen() {
                         <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight="fill" />
                       )}
                     </View>
-                  </TouchableOpacity>
+                  </PressScale>
                 );
               })}
             </View>

@@ -55,6 +55,7 @@ import { recapClosingMessage, recapLongRhythmDays } from '@/lib/series-length-co
 import { SparkleBurst } from '@/components/SparkleBurst';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
 
 const TOTAL_CARDS = 8;
@@ -1309,7 +1310,7 @@ export default function UnfoldedScreen() {
               duration={cardDuration}
               onSegmentComplete={handleSegmentComplete}
             />
-            <TouchableOpacity
+            <PressScale
               onPress={handleClose}
               hitSlop={CLOSE_HIT_SLOP}
               style={s.closeButton}
@@ -1318,7 +1319,7 @@ export default function UnfoldedScreen() {
               accessibilityRole="button"
             >
               <XIcon size={IconSize.lg} color={DarkColors.textMuted} weight="bold" />
-            </TouchableOpacity>
+            </PressScale>
           </View>
         </View>
 

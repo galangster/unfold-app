@@ -27,6 +27,7 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { PencilSimpleIcon, HeartIcon, CheckIcon, BookOpenIcon, CaretLeftIcon } from '@/components/icons';
+import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -1122,7 +1123,7 @@ export default function HowItWorksScreen() {
         {/* Header */}
         <View style={[PAGE_FRAME, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }]}>
           {currentPage > 0 ? (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleSwipeRight}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -1131,7 +1132,7 @@ export default function HowItWorksScreen() {
               accessibilityRole="button"
             >
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
-            </TouchableOpacity>
+            </PressScale>
           ) : (
             <View style={{ width: 40, height: 40 }} />
           )}

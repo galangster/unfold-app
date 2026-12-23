@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -26,6 +25,7 @@ import {
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
 import { Button } from '@/components/ui/Button';
+import { PressScale } from '@/components/ui/PressScale';
 
 interface ScriptureExplainSheetProps {
   visible: boolean;
@@ -204,7 +204,7 @@ export function ScriptureExplainSheet({
           </View>
         </View>
 
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.default}
           onPress={onClose}
           style={styles.iconButton}
@@ -212,7 +212,7 @@ export function ScriptureExplainSheet({
           accessibilityRole="button"
         >
           <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
-        </TouchableOpacity>
+        </PressScale>
       </View>
 
       <View style={styles.content}>

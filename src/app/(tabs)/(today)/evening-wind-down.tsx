@@ -51,6 +51,7 @@ import {
 } from '@/lib/evening-wind-down-state';
 import { localDayKey } from '@/lib/home-devotional-state';
 import { SideRailAmbient } from '@/components/SideRail';
+import { PressScale } from '@/components/ui/PressScale';
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -421,7 +422,7 @@ export default function EveningWindDownScreen() {
             paddingVertical: Spacing['3'],
           }}
         >
-          <TouchableOpacity activeOpacity={PressOpacity.default}
+          <PressScale activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               exitWindDown();
@@ -432,7 +433,7 @@ export default function EveningWindDownScreen() {
             accessibilityRole="button"
           >
             <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
-          </TouchableOpacity>
+          </PressScale>
           <View style={{ flex: 1 }} />
           {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
         </View>
