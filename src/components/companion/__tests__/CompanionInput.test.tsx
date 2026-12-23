@@ -392,6 +392,18 @@ describe('CompanionInput after a recording that added nothing', () => {
     expect(fieldHidden()).toBe(false);
   });
 
+  it('can add to what is written by speaking, and not while a reply arrives', () => {
+    const tree = renderInput(jest.fn(() => true));
+    enterText(tree, 'I am worried about my dad.');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Send message' }).length).toBeGreaterThan(0);
+    startRecording(tree);
+    expect((mockVoiceProps as unknown as { value: string }).value).toBe('I am worried about my dad.');
+    act(() => {
+      tree.update(<CompanionInput onSend={jest.fn()} onStop={jest.fn()} isStreaming conversationId="conversation-b" />);
+    });
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Voice input' })).toHaveLength(0);
+  });
+
   it('clears the line once the reader types', () => {
     const tree = renderInput(jest.fn(() => true));
     startRecording(tree);

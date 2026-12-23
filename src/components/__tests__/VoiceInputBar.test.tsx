@@ -221,12 +221,24 @@ describe('VoiceInputBar', () => {
     await act(async () => tree.unmount());
   });
 
+  it('shows what is already written before the new words, when asked to', async () => {
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="Dear God," onChangeText={jest.fn()} autoStart showsValue />);
+    });
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'thank you' }] }));
+    const shown = JSON.stringify(tree.toJSON());
+    expect(shown.indexOf('Dear God, ')).toBeGreaterThan(-1);
+    expect(shown.indexOf('thank you')).toBeGreaterThan(shown.indexOf('Dear God, '));
+    await act(async () => tree.unmount());
+  });
+
   it('shows the words as they are heard, across pauses', async () => {
     let tree: any;
     await act(async () => {
       tree = renderer.create(<VoiceInputBar value="" onChangeText={jest.fn()} autoStart />);
     });
-    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children;
+    const line = () => tree.root.findAllByProps({ testID: 'voice-heard' })[0].props.children[1];
     expect(line()).toBe('Listening…');
     act(() => dispatchSpeechEvent('result', { isFinal: true, results: [{ transcript: 'I am tired.' }] }));
     expect(line()).toBe('I am tired.');

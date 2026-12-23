@@ -131,7 +131,6 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   const placeholder = passageReference ? `Ask about ${passageReference}` : dailyPlaceholder;
 
   const canSend = text.trim().length > 0 && !isStreaming;
-  const showMic = !canSend && !isStreaming;
   const opening = passageReference ? passageOpening(passageReference) : '';
   const messageLength = opening.length + text.trim().length;
   const showCharacterCounter = messageLength > COMPANION_MESSAGE_COUNTER_THRESHOLD;
@@ -213,6 +212,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
             onChangeText={handleVoiceText}
             accentColor={colors.accent}
             autoStart
+            showsValue
             onCancel={() => setIsVoiceMode(false)}
             onStarted={() => setIsRecording(true)}
             onPermissionDenied={handleMicPermissionDenied}
@@ -316,52 +316,50 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           </Text>
         )}
 
-        {/* Action button: mic / send / stop */}
-        <View style={styles.actionFrame}>
-          {isStreaming ? (
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={handleStop}
-              accessibilityLabel="Stop generating"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
-                <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
-              </View>
-            </PressScale>
-          ) : showMic ? (
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={handleMicPress}
-              accessibilityLabel="Voice input"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
-                <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
-              </View>
-            </PressScale>
-          ) : (
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={handleSend}
-              disabled={!canSend}
-              testID="companion-send"
-              accessibilityLabel="Send message"
-              accessibilityRole="button"
-              style={styles.actionFrame}
-            >
-              <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
-                <ArrowUpIcon
-                  size={IconSize.lg}
-                  color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
-                  weight="bold"
-                />
-              </View>
-            </PressScale>
-          )}
-        </View>
+        {/* The mic stays beside send, so a reader can add to what is written. */}
+        {isStreaming ? null : (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleMicPress}
+            accessibilityLabel="Voice input"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
+              <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+            </View>
+          </PressScale>
+        )}
+        {isStreaming ? (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleStop}
+            accessibilityLabel="Stop generating"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
+              <StopIcon size={IconSize.sm} color={colors.background} weight="fill" />
+            </View>
+          </PressScale>
+        ) : canSend ? (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={handleSend}
+            testID="companion-send"
+            accessibilityLabel="Send message"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
+              <ArrowUpIcon
+                size={IconSize.lg}
+                color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
+                weight="bold"
+              />
+            </View>
+          </PressScale>
+        ) : null}
       </View>
     </View>
   );

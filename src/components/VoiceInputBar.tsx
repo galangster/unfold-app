@@ -154,6 +154,8 @@ interface VoiceInputBarProps {
   accentColor?: string;
   /** Place mic icon inside the input card (absolute bottom-right) instead of below it */
   inline?: boolean;
+  /** Show what is already written before the new words, where the bar hides the field */
+  showsValue?: boolean;
   /** Start recording immediately on mount (skip idle mic button state) */
   autoStart?: boolean;
   /** Called when recording is cancelled — lets parent exit voice mode */
@@ -169,7 +171,7 @@ interface VoiceInputBarProps {
 }
 
 // ── Component ────────────────────────────────────────────
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
@@ -487,6 +489,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, autoSt
         keyboardShouldPersistTaps="handled"
       >
         <Text testID="voice-heard" style={[styles.heard, { color: heard ? colors.text : colors.textMuted }]}>
+          {showsValue && value.trim() ? <Text style={{ color: colors.textMuted }}>{`${value.trim()} `}</Text> : null}
           {heard || 'Listening…'}
         </Text>
       </ScrollView>
