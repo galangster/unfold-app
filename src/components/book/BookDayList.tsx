@@ -66,7 +66,8 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay }
             <Text style={[styles.number, { color: colors.textMuted }]}>{String(dayNumber).padStart(2, '0')}</Text>
             <View style={styles.copy}>
               <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              <Text style={[styles.status, { color: colors.textMuted }]}>{status}</Text>
+              {/* The check already says a read day is read; VoiceOver still hears it. */}
+              {status === 'Read' ? null : <Text style={[styles.status, { color: colors.textMuted }]}>{status}</Text>}
             </View>
             {isRead ? <CheckIcon size={IconSize.lg} color={colors.accent} /> : canOpen ? <CaretRightIcon size={IconSize.md} color={colors.textMuted} /> : null}
           </TouchableOpacity>
