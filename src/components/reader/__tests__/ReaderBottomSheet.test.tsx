@@ -118,7 +118,7 @@ describe('ReaderBottomSheet', () => {
     expect(tree.toJSON()).toBeNull();
   });
 
-  it('renders children, footer, backdrop, grabber, and surface when visible (no title/close chrome)', () => {
+  it('renders children, footer, backdrop, grabber, and surface when visible, with a title and a close button', () => {
     const { tree } = renderSheet({ footer: <Text>Footer action</Text> });
 
     expect(tree.root.findByProps({ testID: 'reader-bottom-sheet-backdrop' })).toBeTruthy();
@@ -127,8 +127,7 @@ describe('ReaderBottomSheet', () => {
     expect(tree.root.findByProps({ testID: 'reader-preferences-sheet' })).toBeTruthy();
     expect(JSON.stringify(tree.toJSON())).toContain('Sheet body');
     expect(JSON.stringify(tree.toJSON())).toContain('Footer action');
-    // Title text + close button chrome were removed — dismissal is swipe-down + backdrop.
-    expect(() => tree.root.findByProps({ testID: 'reader-bottom-sheet-close' })).toThrow();
+    expect(JSON.stringify(tree.toJSON())).toContain('"children":["Reader preferences"]');
   });
 
   it('centers the surface inside asymmetric left and right safe areas', () => {
@@ -141,6 +140,14 @@ describe('ReaderBottomSheet', () => {
     expect(style.left).toBeGreaterThan(80);
     expect(style.width).toBe(520);
     expect(style.left + style.width).toBeLessThanOrEqual(1024 - 20);
+  });
+
+  it('closes from its close button', () => {
+    const { tree, onClose } = renderSheet();
+    act(() => {
+      tree.root.findAllByProps({ testID: 'reader-bottom-sheet-close' })[0].props.onPress();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes from a backdrop press', () => {

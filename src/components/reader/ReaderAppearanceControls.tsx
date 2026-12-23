@@ -101,8 +101,6 @@ export function ReaderAppearanceControls({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.groupTitle, { color: colors.text }]}>Appearance</Text>
-
       <View style={[styles.block, { borderColor: colors.border, backgroundColor: surfaceColor }]}>
         <Text style={[styles.label, { color: colors.textMuted }]}>Theme</Text>
         <View style={styles.segmentRow}>
@@ -234,10 +232,6 @@ export function ReaderAppearanceControls({
 const styles = StyleSheet.create({
   container: {
     gap: Spacing['3'],
-  },
-  groupTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.base,
   },
   block: {
     gap: Spacing['3'],

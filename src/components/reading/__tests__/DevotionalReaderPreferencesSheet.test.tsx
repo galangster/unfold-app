@@ -161,8 +161,7 @@ describe('DevotionalReaderPreferencesSheet', () => {
     const tree = renderSheet();
     const content = JSON.stringify(tree.toJSON());
 
-    // Visible "Reader preferences" title + close X were removed (dismissal is
-    // swipe-down/backdrop); the sheet keeps its accessible name.
+    // The sheet keeps its own accessible name beside the visible title.
     expect(content).toContain('Devotional reader preferences');
     expect(content).toContain('Appearance');
     expect(content).toContain('Theme');

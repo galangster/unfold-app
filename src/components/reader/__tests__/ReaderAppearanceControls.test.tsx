@@ -84,7 +84,6 @@ describe('ReaderAppearanceControls', () => {
       />,
     );
 
-    expect(JSON.stringify(tree.toJSON())).toContain('Appearance');
     expect(JSON.stringify(tree.toJSON())).toContain('Theme');
     expect(JSON.stringify(tree.toJSON())).toContain('Brightness');
     expect(JSON.stringify(tree.toJSON())).toContain('Text size');
