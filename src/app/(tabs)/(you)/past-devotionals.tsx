@@ -240,6 +240,12 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     selectedCover.current.measureInWindow((x, y) => openBook(selected, { x: x + shelfStart, y: y + 14, width: coverWidth, height: coverHeight }));
   };
   const empty = devotionals.length === 0 ? 'Your collection begins here.' : query.trim() ? 'No books found.' : filter === 'completed' ? 'No completed series yet.' : 'No series in progress.';
+  // A few books are all in view, so searching and filtering wait for a fuller shelf.
+  const manyBooks = devotionals.length >= SHELF_TOOLS_FROM;
+  const showFilter = manyBooks || filter !== 'all';
+  // The options are for the book on the shelf. In the grid no book is chosen, so they
+  // stay on each cover, behind a long press.
+  const showOptions = !grid && !!selected;
   return <View style={{ flex: 1, backgroundColor: background }}>
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, Spacing[2]) + (sideRail ? 0 : Spacing['14']) }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
@@ -249,15 +255,15 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           color={textColor}
           // Nothing to search, sort or lay out until there is a series.
           right={devotionals.length > 0 ? <>
-            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>
+            {(manyBooks || searchVisible) && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => { setSearchVisible(v => !v); if (!searchVisible) setGrid(true); else { setQuery(''); Keyboard.dismiss(); } }} accessibilityRole="button" accessibilityLabel={searchVisible ? 'Close search' : 'Search series'} style={styles.icon}><MagnifyingGlassIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
             <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => setGrid(v => !v)} accessibilityRole="button" accessibilityLabel={grid ? 'Show bookshelf' : 'Show grid'} style={styles.icon}>{grid ? <BooksIcon size={IconSize['2xl']} color={quietColor} /> : <SquaresFourIcon size={IconSize['2xl']} color={quietColor} />}</TouchableOpacity>
           </> : undefined}
         />
-        {devotionals.length > 0 && <View style={styles.filterRow}>
-          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
+        {devotionals.length > 0 && (showFilter || showOptions) && <View style={styles.filterRow}>
+          {showFilter ? <TouchableOpacity activeOpacity={PressOpacity.default} onPress={filterMenu} style={styles.filter} accessibilityRole="button" accessibilityLabel={`Filter: ${FILTER_LABELS[filter]}`}>
             <Text style={[styles.meta, { color: quietColor }]}>{FILTER_LABELS[filter]}</Text><CaretDownIcon size={IconSize.sm} color={quietColor} />
-          </TouchableOpacity>
-          {selected && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
+          </TouchableOpacity> : <View />}
+          {showOptions && <TouchableOpacity activeOpacity={PressOpacity.default} onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></TouchableOpacity>}
         </View>}
         {searchVisible && <Input
           ref={searchInput}
@@ -335,6 +341,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   </View>;
 }
 export default function PastDevotionalsScreen() { return <PastSeriesLibraryScreen />; }
+/** Six books fill the grid's first screen. */
+const SHELF_TOOLS_FROM = 7;
+
 const styles = StyleSheet.create({
   icon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[6], minHeight: 44 },

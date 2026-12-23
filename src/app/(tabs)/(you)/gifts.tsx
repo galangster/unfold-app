@@ -351,7 +351,11 @@ export default function GiftsScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Gift Unfold" onBack={goBack} />
         <KeyboardAwareScrollView bottomOffset={Spacing[24]} keyboardShouldPersistTaps="handled" contentContainerStyle={[PAGE_FRAME, { paddingHorizontal: Spacing['6'], paddingBottom: Spacing[24] }]}>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['5'] }}>
+          {/* The page is already titled, so the invitation is a line, not a second title. A gift link's news is one. */}
+          <Text
+            accessibilityRole={linkCode ? 'header' : 'text'}
+            style={{ color: colors.text, fontFamily: linkCode ? FontFamily.display : FontFamily.uiMedium, fontSize: linkCode ? FontSize.headline : FontSize.lg, marginTop: Spacing['5'] }}
+          >
             {linkCode ? 'A year of Unfold is yours.' : 'Give them a year to unfold.'}
           </Text>
           <Text style={{ color: colors.textMuted, fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[24], marginTop: Spacing['3'], marginBottom: Spacing['8'] }}>
