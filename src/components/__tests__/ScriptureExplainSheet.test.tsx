@@ -69,6 +69,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { companionName: 'Theo' }, companionName: null }),
 }));

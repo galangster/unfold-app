@@ -21,7 +21,7 @@ import {
   CrossIcon,
   HandsPrayingIcon,
   HeartIcon,
-  LightbulbIcon,
+  PencilLineIcon,
   MagnifyingGlassIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
@@ -48,7 +48,7 @@ const STARTER_ICONS: Record<StarterKind, React.ComponentType<any>> = {
   week: ClockCounterClockwiseIcon,
   prayers: HandsPrayingIcon,
   hard: HeartIcon,
-  pray: LightbulbIcon,
+  pray: PencilLineIcon,
   passage: MagnifyingGlassIcon,
   question: CrossIcon,
 };

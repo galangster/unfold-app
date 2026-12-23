@@ -22,6 +22,7 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import { useReadingFont } from '@/lib/useReadingFont';
 import type { AskedPassage } from '@/lib/ask-companion';
 import { useTheme } from '@/lib/theme';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -109,6 +110,7 @@ export function ScriptureExplainSheet({
   onAsk,
 }: ScriptureExplainSheetProps) {
   const { colors } = useTheme();
+  const readingFont = useReadingFont();
   const insets = useSafeAreaInsets();
   const companionName = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName));
   const reducedMotion = useReducedMotion();
@@ -263,7 +265,7 @@ export function ScriptureExplainSheet({
                 },
               ]}
             >
-              <Text style={[styles.scriptureText, { color: colors.text }]} numberOfLines={6}>
+              <Text style={[styles.scriptureText, { fontFamily: readingFont.body, color: colors.text }]} numberOfLines={6}>
                 {passageText.trim() || 'Select a verse first.'}
               </Text>
             </View>
@@ -284,7 +286,7 @@ export function ScriptureExplainSheet({
                   {explanationParagraphs(response).map((paragraph, index) => (
                     <Text
                       key={`${index}-${paragraph.slice(0, 12)}`}
-                      style={[styles.explanationText, { color: colors.textMuted }]}
+                      style={[styles.explanationText, { color: colors.text }]}
                     >
                       {paragraph}
                     </Text>
@@ -423,9 +425,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['5'],
   },
   scriptureText: {
-    fontFamily: FontFamily.display,
     fontSize: FontSize.lg,
-    lineHeight: Leading[30],
+    lineHeight: Leading[28],
   },
   ask: {
     borderTopWidth: StyleSheet.hairlineWidth,
