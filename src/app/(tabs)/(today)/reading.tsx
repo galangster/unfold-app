@@ -1491,23 +1491,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   }, [currentDayData, currentDevotional, viewingDay, router]);
 
-  // UI-thread scroll handler — tracks progress bar + scroll hint visibility.
-  // The old JS handler spawned a withTiming per event at 60Hz and set state on
-  // every frame; progress now writes directly on the UI thread and the hint
-  // flips via runOnJS only when its hysteresis threshold is actually crossed.
-  // (The native scroll target for scrollTo fallbacks comes from onLayout.)
-  const saveReaderScrollY = useCallback((contentOffsetY: number) => {
-    if (!userScrollActiveRef.current) return;
-    readerScrollYRef.current = contentOffsetY;
-    reflowAnchorRef.current = resolveVisibleReaderAnchor({
-      sectionOffsets: sectionLocationsRef.current.offsets,
-      paragraphYs: paragraphLocationsRef.current.ys,
-      webViewTop: sectionLocationsRef.current.offsets.devotional ?? 0,
-      contentOffsetY,
-      headerOffset: SECTION_TARGET_TOP_INSET,
-    });
-    userScrollActiveRef.current = false;
-  }, []);
   // Reading on hides the tab bar and scrolling back shows it, as in the Bible.
   // The side rail covers no text, so it stays.
   const tabBarScrollY = useSharedValue(0);
@@ -1527,6 +1510,24 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       commitTabBarHidden(false);
     };
   }, [commitTabBarHidden, hidesTabBarOnScroll, tabBarScrollHidden]);
+
+  // UI-thread scroll handler — tracks progress bar + scroll hint visibility.
+  // The old JS handler spawned a withTiming per event at 60Hz and set state on
+  // every frame; progress now writes directly on the UI thread and the hint
+  // flips via runOnJS only when its hysteresis threshold is actually crossed.
+  // (The native scroll target for scrollTo fallbacks comes from onLayout.)
+  const saveReaderScrollY = useCallback((contentOffsetY: number) => {
+    if (!userScrollActiveRef.current) return;
+    readerScrollYRef.current = contentOffsetY;
+    reflowAnchorRef.current = resolveVisibleReaderAnchor({
+      sectionOffsets: sectionLocationsRef.current.offsets,
+      paragraphYs: paragraphLocationsRef.current.ys,
+      webViewTop: sectionLocationsRef.current.offsets.devotional ?? 0,
+      contentOffsetY,
+      headerOffset: SECTION_TARGET_TOP_INSET,
+    });
+    userScrollActiveRef.current = false;
+  }, []);
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       const offsetY = event.contentOffset.y;
