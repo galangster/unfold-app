@@ -330,7 +330,7 @@ describe('DevotionalCard composer integration', () => {
     const state: DevotionalCardState = {
       ...makeCompleteTodayState(), type: 'unread', dayLabel: 'Overdue',
       dayData: makeDayData({ dayNumber: 5, isRead: false, isRevealed: true }),
-      ctaText: 'Keep Going', onContinue,
+      onContinue,
     };
     const tree = renderInAct(<DevotionalCard state={state} />);
     const copy = textContent(tree.root);
@@ -357,7 +357,7 @@ describe('DevotionalCard composer integration', () => {
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-devotional-cta')).toHaveLength(0);
   });
 
-  it('renders the CTA pill with Read Again (not the composer) when reflectionStatus is complete', () => {
+  it('renders the CTA pill that reads the day again (not the composer) when reflectionStatus is complete', () => {
     const state = makeCompleteTodayState({ reflectionStatus: 'complete', freeWriteDraft: 'Finished thoughts.' });
     const tree = renderInAct(<DevotionalCard state={state} />);
 
@@ -365,7 +365,7 @@ describe('DevotionalCard composer integration', () => {
     expect(cta).toBeTruthy();
     expect(
       tree.root.findAll(
-        (node: any) => node.type === 'Text' && node.children?.includes('Read Again'),
+        (node: any) => node.type === 'Text' && /^Read Day \d+ again$/.test(node.children?.join('') ?? ''),
       ).length,
     ).toBeGreaterThan(0);
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
@@ -1088,7 +1088,6 @@ describe('DevotionalCard pending-initial-resume', () => {
           totalDays: 7,
           onContinue: noop,
           onCreateNew: noop,
-          ctaText: 'Begin Your Journey',
         }}
         nonblockingResume={{ onResume }}
       />,
@@ -1404,7 +1403,6 @@ describe('DevotionalCard meaningful motion', () => {
       totalDays: 7,
       onContinue: noop,
       onCreateNew: noop,
-      ctaText: 'Continue Reading',
       ...overrides,
     };
   }
@@ -1553,7 +1551,7 @@ describe('DevotionalCard meaningful motion', () => {
   });
 });
 
-describe('DevotionalCard reveal-ready blur host', () => {
+describe('DevotionalCard reveal-ready main button', () => {
   const originalOS = require('react-native').Platform.OS;
 
   afterEach(() => {
@@ -1563,7 +1561,7 @@ describe('DevotionalCard reveal-ready blur host', () => {
     });
   });
 
-  it('keeps BlurView mounts bounded when reveal-ready layout dimensions change', () => {
+  it('is a solid button that mounts no blur, before and after a resize', () => {
     Object.defineProperty(require('react-native').Platform, 'OS', {
       configurable: true,
       value: 'ios',
@@ -1586,11 +1584,9 @@ describe('DevotionalCard reveal-ready blur host', () => {
     expect(
       tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
     ).toBeGreaterThan(0);
-    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(1);
+    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(0);
 
-    const mountsAfterFirst = blurStats.mounts;
-    expect(mountsAfterFirst).toBe(1);
-    expect(blurStats.renders).toBeLessThan(5);
+    expect(blurStats.mounts).toBe(0);
 
     dimensions.mockReturnValue({ width: 844, height: 390, scale: 3, fontScale: 1 });
     act(() => {
@@ -1602,9 +1598,8 @@ describe('DevotionalCard reveal-ready blur host', () => {
       );
     });
 
-    expect(blurStats.mounts).toBe(mountsAfterFirst);
-    expect(blurStats.renders).toBeLessThan(8);
-    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(1);
+    expect(blurStats.mounts).toBe(0);
+    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(0);
 
     dimensions.mockRestore();
   });

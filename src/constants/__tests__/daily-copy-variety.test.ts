@@ -15,7 +15,6 @@ import {
   DAY_COMPLETE_TITLES,
   GENERATING_FINAL_LINE,
   GENERATING_STATUS_LINES,
-  HERO_CTA_LABELS,
   NEXT_STEP_DETAILS,
   QUIET_ENDING_COPY,
   REFLECTION_COMPOSER_PLACEHOLDERS,
@@ -30,7 +29,6 @@ import {
   completionCopy,
   completionVariation,
   generatingStatusLines,
-  heroCtaLabel,
   quietEndingCopy,
   reflectionComposerPlaceholder,
   rhythmLine,
@@ -122,7 +120,6 @@ const NEW_LINES: Record<string, readonly string[]> = {
   ...prefixed('nextStep', NEXT_STEP_DETAILS),
   ...prefixed('card', TODAY_CARD_COPY),
   ...prefixed('rhythm', RHYTHM_LINES),
-  ...prefixed('cta', HERO_CTA_LABELS),
   ...prefixed('greeting', TODAY_GREETINGS),
   ...prefixed('quiet', QUIET_ENDING_COPY),
   ...prefixed('act', ACT_OUTCOME_NOTES),
@@ -170,7 +167,6 @@ describe('rotating copy — house style', () => {
       ...DAY_COMPLETE_TITLES, ...SERIES_COMPLETE_TITLES,
       ...Object.values(NEXT_STEP_DETAILS).flat(),
       ...Object.values(TODAY_CARD_COPY).flat(),
-      ...Object.values(HERO_CTA_LABELS).flat(),
       ...Object.values(ACT_OUTCOME_NOTES).flat(),
       ...REFLECTION_COMPOSER_PLACEHOLDERS, ...COMPANION_INPUT_PLACEHOLDERS,
       ...NEW_LINES.generating, ...NEW_LINES.companion, ...NEW_LINES.companionNamed,
@@ -258,8 +254,8 @@ describe('rotating copy — house style', () => {
     for (const pool of [OVERDUE_TITLES, IDLE_TITLES]) expect(pool.length).toBeGreaterThanOrEqual(30);
   });
 
-  it('puts no greeting in two parts of the day, and no hero label in two streak tiers', () => {
-    for (const pools of [Object.values(TODAY_GREETINGS), Object.values(HERO_CTA_LABELS)]) {
+  it('puts no greeting in two parts of the day', () => {
+    for (const pools of [Object.values(TODAY_GREETINGS)]) {
       const lines: readonly string[] = pools.flat();
       expect(new Set(lines).size).toBe(lines.length);
     }
@@ -297,9 +293,8 @@ describe('rotating copy — house style', () => {
   });
 });
 
-/** One hour in each part of the day, and one streak in each hero tier. */
+/** One hour in each part of the day. */
 const GREETING_HOURS = [2, 9, 14, 19, 22];
-const CTA_STREAKS = [0, 1, 4, 9];
 
 /** A draw for every field this change rotates, keyed by field. */
 const FIELDS: Record<string, (variation: CopyVariation) => string> = {
@@ -312,7 +307,6 @@ const FIELDS: Record<string, (variation: CopyVariation) => string> = {
       .map((kind) => [`card.${kind}`, (v: CopyVariation) => todayCardCopy(v)[kind]]),
   ),
   ...Object.fromEntries([0, 1, 4, 12, 45].map((streak) => [`rhythm@${streak}`, (v: CopyVariation) => rhythmLine(streak, v)])),
-  ...Object.fromEntries(CTA_STREAKS.map((streak) => [`cta@${streak}`, (v: CopyVariation) => heroCtaLabel(streak, v)])),
   ...Object.fromEntries(GREETING_HOURS.map((hour) => [`greeting@${hour}h`, (v: CopyVariation) => todayGreeting(hour, v)])),
   composer: reflectionComposerPlaceholder,
   companionPlaceholder: companionInputPlaceholder,
@@ -353,19 +347,6 @@ describe('rotating copy — no repeats', () => {
         for (const earlier of GREETING_HOURS) {
           for (const later of GREETING_HOURS) {
             expect(todayGreeting(later, day(START + offset + 1, seed))).not.toBe(todayGreeting(earlier, day(START + offset, seed)));
-          }
-        }
-      }
-    }
-  });
-
-  it('never repeats the hero label when the streak moves to another tier overnight', () => {
-    // Up a tier as the streak grows, or down to the returning tier after a missed day.
-    for (const seed of INSTALLS) {
-      for (let offset = 0; offset < 150; offset += 1) {
-        for (const before of CTA_STREAKS) {
-          for (const after of CTA_STREAKS) {
-            expect(heroCtaLabel(after, day(START + offset + 1, seed))).not.toBe(heroCtaLabel(before, day(START + offset, seed)));
           }
         }
       }

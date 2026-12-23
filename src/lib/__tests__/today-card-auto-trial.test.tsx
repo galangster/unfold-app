@@ -291,7 +291,6 @@ function input(over: Partial<ComputeInput> = {}): ComputeInput {
     onOpenBible: noop,
     onRenewPremium: noop,
     onReveal: noop,
-    ctaText: 'Begin Your Journey',
     reflectionStatus: 'empty',
     ...over,
   };

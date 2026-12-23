@@ -41,7 +41,7 @@ function filterFromLink(params: { tab?: string; source?: string; type?: string }
   return { source, type: SAVED_TYPE_FILTERS.find((id) => id === params.type) ?? 'all' };
 }
 
-/** My library: the same list as Journal › Saved, opened from You, a reader or a link. */
+/** Saved, as its own page: the same list as Journal › Saved, opened from You, a reader or a link. */
 export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -74,7 +74,7 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[clusterFrameStyle, styles.screen]}>
         <ScreenHeader
-          title="My library"
+          title="Saved"
           onBack={handleBack}
           right={
             <PressScale

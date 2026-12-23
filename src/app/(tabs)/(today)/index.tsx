@@ -56,7 +56,7 @@ import {
   getContentAwareEveningMessage,
   getMiddayCheckInBody,
 } from '@/constants/check-in-messages';
-import { heroCtaLabel, todayCardCopy } from '@/constants/daily-copy';
+import { todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -1515,8 +1515,6 @@ export default function HomeScreen() {
   // --- Derived state for zone components ---
 
   const isJourneyComplete = isCurrentDevotionalComplete;
-  const isFirstDay = currentDevotional ? currentDevotional.currentDay === 1 && daysCompleted === 0 : false;
-  const isLastDay = currentDevotional ? currentDevotional.currentDay === totalDays : false;
   const showDay1Review = daysCompleted >= 1 && !hasSeenDay1Review && !isJourneyComplete;
 
   // True when today's reading is done and the card is previewing tomorrow's content
@@ -1532,15 +1530,6 @@ export default function HomeScreen() {
     const firstSentence = stripped.match(/^.+?[.!?]/s);
     return firstSentence ? firstSentence[0].trim() : stripped.slice(0, 130) + '\u2026';
   }, [isTomorrow, currentDayData?.bodyText]);
-
-  // Drawn once per streak and day, not on every render.
-  const heroCta = useMemo(() => heroCtaLabel(streakCurrent, variation), [streakCurrent, variation]);
-  const getCtaText = () => {
-    if (isFirstDay && streakCurrent === 0) return 'Begin Your Journey';
-    if (isFirstDay) return "Start today's reading";
-    if (isLastDay && !isJourneyComplete) return 'Finish Your Series';
-    return heroCta;
-  };
 
   const handleReveal = useCallback(() => {
     if (!currentDevotional || !currentDayData) return;
@@ -2001,7 +1990,6 @@ export default function HomeScreen() {
     onOpenBible: handleOpenBible,
     onRenewPremium: handleRenewPremium,
     onReveal: handleReveal,
-    ctaText: getCtaText(),
     reflectionStatus: currentDayReflectionStatus,
     freeWriteDraft: currentDayFreeWriteDraft,
     onSaveFreeWrite: handleSaveFreeWrite,
@@ -2062,7 +2050,7 @@ export default function HomeScreen() {
               quiet={devotionalState.type === 'empty'}
               now={clockNow}
               avatarTestID="home-avatar-button"
-              onAvatarPress={() => router.push('/(tabs)/(you)')}
+              onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
               headerActions={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
             />
           </HeroGround>

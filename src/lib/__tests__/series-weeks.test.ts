@@ -77,7 +77,7 @@ describe('week framing strings', () => {
     expect(dayFraming(weeks, 10, 28)).toEqual({
       inWeek: true,
       label: 'Week 2 · Day 3 of 7',
-      spoken: 'Week 2, day 3 of 7',
+      spoken: 'Week 2, day 3 of 7', short: 'Day 3',
       caption: 'Synthetic Week Two',
     });
     expect(weekProgressLabel(weeks, 9, 28)).toBe('9 of 28 days complete. Week 2 of 4.');
@@ -90,7 +90,7 @@ describe('week framing strings', () => {
     expect(dayFraming(null, 10, 28)).toEqual({
       inWeek: false,
       label: 'Day 10 of 28',
-      spoken: 'day 10 of 28',
+      spoken: 'day 10 of 28', short: 'Day 10',
       caption: null,
     });
     expect(weekProgressLabel(null, 9, 28)).toBeUndefined();

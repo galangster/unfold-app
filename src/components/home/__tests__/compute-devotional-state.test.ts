@@ -51,7 +51,6 @@ const baseInput: ComputeInput = {
   onOpenBible: noop,
   onRenewPremium: noop,
   onReveal: noop,
-  ctaText: 'Begin Your Journey',
   reflectionStatus: 'empty',
 };
 
@@ -465,7 +464,6 @@ describe('computeDevotionalState', () => {
       dayLabel: 'Overdue',
       daysCompleted: 3,
       progress: 42.9,
-      ctaText: 'Keep Going',
       currentDayData: makeDayData({ dayNumber: 4, isRead: false, isRevealed: true }),
     });
     expect(state.type).toBe('unread');
@@ -479,13 +477,11 @@ describe('computeDevotionalState', () => {
       ...baseInput,
       daysCompleted: 3,
       progress: 42.9,
-      ctaText: 'Keep Going',
       currentDayData: makeDayData({ dayNumber: 4, isRead: false, isRevealed: true }),
     });
     expect(state.type).toBe('unread');
     if (state.type === 'unread') {
       expect(state.daysCompleted).toBe(3);
-      expect(state.ctaText).toBe('Keep Going');
     }
   });
 
@@ -495,7 +491,6 @@ describe('computeDevotionalState', () => {
     if (state.type === 'unread') {
       expect(state.totalDays).toBe(7);
       expect(state.daysCompleted).toBe(0);
-      expect(state.ctaText).toBe('Begin Your Journey');
       expect(typeof state.onContinue).toBe('function');
     }
   });

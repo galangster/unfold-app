@@ -30,7 +30,7 @@ export function finishedSeriesSummary(series: Pick<Devotional, 'id' | 'days'>, k
   ];
   const list = things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${things[things.length - 1]}` : things[0];
   return {
-    finished: ended ? `You finished this series on ${ended}` : 'You finished this series',
+    finished: ended ? `Finished ${ended}` : 'Finished',
     kept: list ? `You kept ${list} from it.` : null,
     firstDay: series.days.length > 0 ? Math.min(...series.days.map((day) => day.dayNumber)) : 1,
   };

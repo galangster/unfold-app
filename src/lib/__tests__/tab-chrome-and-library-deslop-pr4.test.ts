@@ -78,7 +78,7 @@ describe('PR4 My Library de-slop (#28)', () => {
   const library = readSource('app/(tabs)/(you)/my-content.tsx');
   const savedList = readSource('components/saved/SavedSegment.tsx');
 
-  it('builds My library from the same pieces as Journal › Saved', () => {
+  it('builds the Saved page from the same pieces as Journal › Saved', () => {
     for (const piece of ['useSavedList(', '<SavedFilters', '<SavedEntryRow', '<SavedEmpty']) {
       expect(library).toContain(piece);
       expect(savedList).toContain(piece);
