@@ -528,3 +528,23 @@ describe('onboarding series length cards', () => {
     expect(radios(root).map((radio) => radio.props.accessibilityLabel)).toEqual(['3 days', '7 days', '14 days', '30 days']);
   });
 });
+
+describe('optional first-run steps', () => {
+  const labels = (root: Tree) =>
+    ['Skip', 'Skip for now', 'Continue'].filter((label) => textNodes(root, label).length > 0
+      || root.root.findAll((n: { props?: { label?: string } }) => n.props?.label === label).length > 0);
+
+  it('has one way on, which becomes Continue once a person is added', async () => {
+    const root = await openAt('keyPeople');
+    expect(labels(root)).toEqual(['Skip for now']);
+    const [spouse] = root.root.findAll((n: { props?: { accessibilityLabel?: string; onPress?: unknown } }) =>
+      /Spouse/.test(n.props?.accessibilityLabel ?? '') && typeof n.props?.onPress === 'function');
+    await act(async () => { spouse.props.onPress(); });
+    expect(labels(root)).toEqual(['Continue']);
+  });
+
+  it('offers to skip an upcoming event until one is entered', async () => {
+    const root = await openAt('upcomingEvent');
+    expect(labels(root)).toEqual(['Skip for now']);
+  });
+});

@@ -1287,6 +1287,10 @@ function OnboardingFlow() {
     return STEPS.findIndex((s) => s.id === currentStepId);
   }, [STEPS, currentStepId]);
   const isLastStep = currentStepIndex === STEPS.length - 1;
+  /** Optional steps have one way on. Its button says "Skip for now" until there is an answer. */
+  const isOptionalAndEmpty =
+    (step?.type === 'keyPeople' && data.keyPeople.length === 0) ||
+    (step?.type === 'upcomingEvent' && !data.upcomingEvent?.label?.trim() && !data.upcomingEvent?.date);
   const stepLayoutMode = getOnboardingStepLayoutMode({
     baseStepType: baseStep?.type,
     themeSelectionMode,
@@ -3107,8 +3111,7 @@ function OnboardingFlow() {
     // Key people — fully optional. Tapping a relationship chip adds a name
     // field for it, and tapping the same chip again adds another (two friends,
     // each with a name); each row carries its own remove control. The header
-    // Continue is always enabled, plus an explicit Skip link since there's
-    // nothing to require here.
+    // Nothing is required here: the button below says "Skip for now" until a person is added.
     if (step.type === 'keyPeople') {
       const people = data.keyPeople;
       const maxPeopleReached = people.length >= KEY_PEOPLE_MAX_COUNT;
@@ -3248,18 +3251,6 @@ function OnboardingFlow() {
               })}
             </View>
           )}
-
-          <PressScale activeOpacity={PressOpacity.none}
-            onPress={handleNext}
-            style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
-            accessibilityRole="button"
-            accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
-          >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
-              Skip
-            </Text>
-          </PressScale>
         </View>
       );
     }
@@ -3369,18 +3360,6 @@ function OnboardingFlow() {
               style={{ marginTop: Spacing['2'] }}
             />
           )}
-
-          <PressScale activeOpacity={PressOpacity.none}
-            onPress={handleNext}
-            style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
-            accessibilityRole="button"
-            accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
-          >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
-              Skip
-            </Text>
-          </PressScale>
         </View>
       );
     }
@@ -4447,8 +4426,9 @@ function OnboardingFlow() {
                   <Animated.View entering={FadeIn.duration(Duration.fast)}>
                     <Button
                       size="lg"
+                      variant={isOptionalAndEmpty ? 'secondary' : 'primary'}
                       haptic={false}
-                      label={isLastStep ? 'Create' : 'Continue'}
+                      label={isOptionalAndEmpty ? 'Skip for now' : isLastStep ? 'Create' : 'Continue'}
                       onPress={handleNext}
                     />
                   </Animated.View>
