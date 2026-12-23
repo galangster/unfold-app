@@ -57,6 +57,8 @@ interface SheetProps {
   contentPadding?: number;
   /** Extra bottom padding beyond safe area. Default: 200 (for keyboard clearance) */
   bottomPadding?: number;
+  /** Stays below the scrolling content, for an action that must always be in reach. */
+  footer?: React.ReactNode;
 }
 
 // ---------------------------------------------------------------------------
@@ -69,6 +71,7 @@ export function Sheet({
   children,
   contentPadding = 28,
   bottomPadding = 200,
+  footer,
 }: SheetProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
@@ -162,6 +165,11 @@ export function Sheet({
             >
               {children}
             </ScrollView>
+            {footer ? (
+              <View style={[styles.footer, { borderTopColor: colors.border, paddingHorizontal: contentPadding }]}>
+                {footer}
+              </View>
+            ) : null}
           </Animated.View>
           </View>
         </KeyboardAvoidingView>
@@ -198,5 +206,10 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: Spacing['2'],
+  },
+  footer: {
+    marginTop: Spacing['4'],
+    paddingTop: Spacing['4'],
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

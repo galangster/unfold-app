@@ -57,6 +57,10 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+}));
+
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockRouterPush }),
   useSegments: () => [],

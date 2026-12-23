@@ -148,6 +148,7 @@ import type { ReviewCompletion } from '@/lib/review-prompt-policy';
 import { countReadDaysWithinBoundary } from '@/lib/series-path';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
+import { beginQuestionAbout } from '@/lib/ask-companion';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
@@ -3563,6 +3564,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         dayNumber={viewingDay}
         dayTitle={currentDayData?.title}
         devotionalTitle={currentDevotional.title}
+        onAsk={(reference) => {
+          beginQuestionAbout(reference);
+          router.navigate('/(tabs)/(ask)');
+        }}
       />
 
       <PremiumFeatureSheet

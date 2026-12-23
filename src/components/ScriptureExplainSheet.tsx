@@ -14,7 +14,10 @@ import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
+import { Button } from '@/components/ui/Button';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
+import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { useTheme } from '@/lib/theme';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
 import {
@@ -35,6 +38,8 @@ interface ScriptureExplainSheetProps {
   translation: string;
   source: ScriptureExplainSource;
   devotionalContext?: ScriptureExplainDevotionalContext;
+  /** Takes the passage to the companion. Left out where the reader is already in the chat. */
+  onAsk?: (reference: string) => void;
 }
 
 type ExplainStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -97,8 +102,10 @@ export function ScriptureExplainSheet({
   translation,
   source,
   devotionalContext,
+  onAsk,
 }: ScriptureExplainSheetProps) {
   const { colors } = useTheme();
+  const companionName = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName));
   const reducedMotion = useReducedMotion();
   const [status, setStatus] = useState<ExplainStatus>('idle');
   const [response, setResponse] = useState<ScriptureExplanationResponse | null>(null);
@@ -189,7 +196,24 @@ export function ScriptureExplainSheet({
   const showRetry = status === 'error' && errorCode !== 'SCRIPTURE_EXPLAIN_INVALID_INPUT';
 
   return (
-    <Sheet visible={visible} onClose={onClose} contentPadding={Spacing['5']} bottomPadding={Spacing['6']}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      contentPadding={Spacing['5']}
+      bottomPadding={Spacing['6']}
+      // Always in reach: a reader with a question need not wait for the
+      // explanation, and has somewhere to go when it does not load.
+      footer={onAsk && reference.trim() ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          label={`Ask ${companionName ?? 'your companion'} about this`}
+          accessibilityHint="Starts a new chat with this passage"
+          testID="scripture-explain-ask"
+          onPress={() => onAsk(reference.trim())}
+        />
+      ) : null}
+    >
       <View style={styles.header}>
         <View style={styles.headerTextGroup}>
           <View style={styles.referenceRow}>

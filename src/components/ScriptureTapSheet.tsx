@@ -39,6 +39,8 @@ interface ScriptureTapSheetProps {
   dayTitle?: string;
   devotionalTitle?: string;
   savedPassage?: SavedScripturePassage;
+  /** Takes the passage to the companion, from under its explanation. */
+  onAsk?: (reference: string) => void;
 }
 
 
@@ -64,6 +66,7 @@ export function ScriptureTapSheet({
   dayTitle,
   devotionalTitle,
   savedPassage,
+  onAsk,
 }: ScriptureTapSheetProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -419,6 +422,11 @@ export function ScriptureTapSheet({
           ...(dayNumber ? { dayNumber } : {}),
           ...(dayTitle ? { dayTitle } : {}),
         }}
+        onAsk={onAsk && ((asked) => {
+          setShowExplainSheet(false);
+          onClose();
+          onAsk(asked);
+        })}
       />
     )}
     </>
