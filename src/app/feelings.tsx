@@ -12,7 +12,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui';
 import { Duration, Ease, Stagger } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -297,21 +297,21 @@ const styles = StyleSheet.create({
   kicker: {
     ...Typography.cardMeta,
     fontFamily: FontFamily.uiMedium,
-    letterSpacing: 0.96,
+    letterSpacing: Tracking.label,
     textTransform: 'uppercase',
   },
   prompt: {
     fontFamily: FontFamily.display,
-    fontSize: 42,
-    lineHeight: 46,
-    letterSpacing: -0.84,
+    fontSize: FontSize.display,
+    lineHeight: Leading[48],
+    letterSpacing: Tracking.display,
     marginTop: Spacing['2.5'],
     marginBottom: Spacing['2.5'],
   },
   subtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     marginBottom: Spacing['8'],
   },
   words: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing['5'] },
@@ -320,17 +320,17 @@ const styles = StyleSheet.create({
   wholeRow: { flexBasis: '100%' },
   // A 1 pt rule above each word, as the approved prototype draws it.
   word: { minHeight: 58, justifyContent: 'center', borderTopWidth: 1, paddingVertical: Spacing['2'] },
-  wordText: { fontFamily: FontFamily.display, fontSize: 29, letterSpacing: -0.29, marginTop: trimToLine(29, 34) },
+  wordText: { fontFamily: FontFamily.display, fontSize: FontSize.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(29, 34) },
   answerWord: {
     fontFamily: FontFamily.display,
-    fontSize: 64,
-    letterSpacing: -1.6,
+    fontSize: FontSize['6xl'],
+    letterSpacing: Tracking.display,
     marginTop: Spacing['1.5'] + trimToLine(64, 72),
     marginBottom: Spacing['5'],
   },
-  passage: { fontSize: 22, lineHeight: 34 },
-  verseNumber: { fontFamily: FontFamily.uiMedium, fontSize: 12, fontVariant: ['tabular-nums'] },
-  smallCaps: { fontSize: 16, letterSpacing: 0.8 },
+  passage: { fontSize: FontSize.title, lineHeight: Leading[34] },
+  verseNumber: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
+  smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
   source: { ...Typography.cardMeta, marginTop: Spacing['4'] },
   actions: { marginTop: 'auto', paddingTop: Spacing['9'], gap: Spacing['1'] },
   another: { alignSelf: 'center' },

@@ -3,12 +3,13 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Radius } from '@/constants/radius';
 
 export function CompanionPersonalitySection() {
   const { colors } = useTheme();
@@ -33,7 +34,7 @@ export function CompanionPersonalitySection() {
             accessibilityHint={option.description}
             accessibilityState={{ checked: selected === option.value, disabled: !user }}
             disabled={!user}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               if (stored === option.value) return;
               void Haptics.selectionAsync();
@@ -61,6 +62,6 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0 },
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
   optionDescription: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['1'] },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  radio: { width: 22, height: 22, borderRadius: Radius.full, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 10, height: 10, borderRadius: Radius.full },
 });

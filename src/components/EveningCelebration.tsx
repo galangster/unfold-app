@@ -39,9 +39,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Narrative } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   SKY_INTRO_MS,
@@ -115,7 +115,7 @@ function DarkExpansion({ bgColor, width, height }: { bgColor: string; width: num
 
   useEffect(() => {
     scale.value = withTiming(1, {
-      duration: 800,
+      duration: Narrative.linger,
       easing: Easing.out(Easing.cubic),
     });
   }, [scale]);
@@ -234,24 +234,24 @@ export function EveningCelebration({
 
       // Overlay appears
       overlayOpacity.value = withTiming(1, {
-        duration: 400,
+        duration: Narrative.settle,
         easing: Easing.out(Easing.cubic),
       });
 
       // Message text fades in after stars have populated
       textOpacity.value = withDelay(
         2400,
-        withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) })
+        withTiming(1, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
       );
       textTranslateY.value = withDelay(
         2400,
-        withTiming(0, { duration: 800, easing: Easing.out(Easing.cubic) })
+        withTiming(0, { duration: Narrative.linger, easing: Easing.out(Easing.cubic) })
       );
 
       // Dismiss hint
       hintOpacity.value = withDelay(
         3600,
-        withTiming(1, { duration: 600 })
+        withTiming(1, { duration: Narrative.reveal })
       );
     } else {
       overlayOpacity.value = withTiming(0, { duration: Duration.slow });
@@ -278,7 +278,7 @@ export function EveningCelebration({
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={onDismiss}>
+      <TouchableOpacity activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
         <Animated.View style={[StyleSheet.absoluteFill, overlayStyle]}>
 
           {/* Expanding dark circle fills the screen */}
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize['2xl'],
     textAlign: 'center',
-    letterSpacing: -0.3,
+    letterSpacing: Tracking.tight,
   },
   hintContainer: {
     position: 'absolute',
@@ -359,6 +359,6 @@ const styles = StyleSheet.create({
   },
   hintText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

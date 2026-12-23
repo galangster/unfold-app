@@ -14,10 +14,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease, Stagger } from '@/constants/animations';
+import { Duration, Ease, Stagger, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -67,7 +67,7 @@ function SeriesCardInner({
       style={[{ width: CARD_WIDTH, marginRight: CARD_GAP }, animatedStyle]}
     >
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${devotional.title}, Day ${devotional.currentDay} of ${devotional.totalDays}`}
@@ -171,7 +171,7 @@ export function SeriesCarousel() {
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(320).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out))}
       style={styles.wrapper}
     >
       {/* Header row */}
@@ -182,7 +182,7 @@ export function SeriesCarousel() {
 
         {showSeeAll && (
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleSeeAll}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="link"
@@ -192,7 +192,7 @@ export function SeriesCarousel() {
               <Text style={[styles.seeAllText, { color: colors.textMuted }]}>
                 See all
               </Text>
-              <CaretRightIcon size={12} color={colors.textMuted} weight="bold" />
+              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
             </View>
           </TouchableOpacity>
         )}
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   seeAllRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: Spacing['0.5'],
   },
   seeAllText: {
     fontFamily: FontFamily.ui,
@@ -245,13 +245,13 @@ const styles = StyleSheet.create({
     width: CARD_WIDTH,
     borderRadius: Radius.card,
     borderWidth: 1,
-    padding: 14,
+    padding: Spacing['3.5'],
   },
   cardTitle: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
-    marginBottom: 4,
+    lineHeight: Leading[20],
+    marginBottom: Spacing[1],
   },
   cardSubtitle: {
     fontFamily: FontFamily.ui,

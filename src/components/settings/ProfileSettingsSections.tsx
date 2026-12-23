@@ -9,7 +9,7 @@ import * as Application from 'expo-application';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { performFullLocalReset } from '@/lib/full-reset';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
@@ -101,13 +101,13 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <SettingsSectionHeader label="Premium" />
         <View style={getSettingsCardStyle(colors)}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => router.push('/(tabs)/(you)/gifts')}
             accessibilityRole="button"
             accessibilityLabel="Gift a year of Unfold or claim a gift"
             style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing['4'] }}
           >
-            <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: 15 }}>
+            <Text style={{ color: colors.text, fontFamily: FontFamily.ui, fontSize: FontSize.subhead }}>
               Gift a year of Unfold
             </Text>
           </TouchableOpacity>
@@ -143,7 +143,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
 
         <View style={getSettingsCardStyle(colors)}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleResetData}
             disabled={isDeletingAccount}
             accessibilityState={{ disabled: isDeletingAccount }}
@@ -162,12 +162,12 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               {isDeletingAccount ? (
                 <ActivityIndicator size="small" color={colors.error} />
               ) : (
-                <TrashIcon size={20} color={colors.error} weight="light" />
+                <TrashIcon size={IconSize.xl} color={colors.error} weight="light" />
               )}
               <Text
                 style={{
                   fontFamily: FontFamily.ui,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: colors.error,
                   marginLeft: Spacing['3'],
                   flex: 1,
@@ -184,7 +184,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 21,
+              fontSize: FontSize.title,
               color: colors.textHint,
             }}
           >

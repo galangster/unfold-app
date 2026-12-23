@@ -26,9 +26,9 @@ import Animated, {
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Duration } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
@@ -369,7 +369,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
         <Animated.View style={[smStyles.backdrop, backdropStyle]}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={handleClose}
             accessible={false}
           />
@@ -402,13 +402,13 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                   { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' },
                 ]}
                 onPress={handleClose}
-                activeOpacity={0.6}
+                activeOpacity={PressOpacity.default}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityRole="button"
                 accessibilityLabel="Close study method"
               >
                 <XIcon
-                  size={14}
+                  size={IconSize.sm}
                   color={isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)'}
                   weight="bold"
                 />
@@ -465,7 +465,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 {guide.steps.length > 0 && (
                   <>
                     <View
-                      style={[smStyles.divider, { backgroundColor: `${colors.border}40`, marginTop: 20 }]}
+                      style={[smStyles.divider, { backgroundColor: `${colors.border}40`, marginTop: Spacing[5] }]}
                     />
 
                     <Text style={[smStyles.sectionLabel, { color: colors.accent }]}>
@@ -536,8 +536,8 @@ const smStyles = StyleSheet.create({
   },
   methodTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
-    marginBottom: 10,
+    fontSize: FontSize.title,
+    marginBottom: Spacing['2.5'],
     paddingRight: Spacing['8'],
   },
   metaRow: {
@@ -549,33 +549,33 @@ const smStyles = StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dot: {
     width: 7,
     height: 7,
-    borderRadius: 3.5,
+    borderRadius: Radius.full,
   },
   difficultyLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.micro,
     textTransform: 'capitalize',
-    marginLeft: 6,
+    marginLeft: Spacing['1.5'],
   },
   styleBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
+    paddingHorizontal: Spacing['2.5'],
+    paddingVertical: Spacing[1],
+    borderRadius: Radius.chip,
   },
   styleBadgeText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.3,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wide,
   },
   description: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     marginBottom: Spacing['5'],
   },
   divider: {
@@ -584,34 +584,34 @@ const smStyles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 10,
-    letterSpacing: 2,
-    marginBottom: 14,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.label,
+    marginBottom: Spacing['3.5'],
   },
   bulletList: {
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   bulletRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: Spacing['2.5'],
   },
   bullet: {
     width: 5,
     height: 5,
-    borderRadius: 2.5,
-    marginTop: 7,
+    borderRadius: Radius.full,
+    marginTop: Spacing[2],
   },
   bulletText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     flex: 1,
   },
   guideSummary: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
   },
   stepsList: {
@@ -625,19 +625,19 @@ const smStyles = StyleSheet.create({
   stepNumber: {
     minWidth: 22,
     minHeight: 22,
-    borderRadius: 11,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
+    marginTop: Spacing.px,
   },
   stepNumberText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 11,
+    fontSize: FontSize.micro,
   },
   stepText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     flex: 1,
   },
 });

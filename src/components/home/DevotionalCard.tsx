@@ -26,10 +26,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CheckIcon, PlusIcon } from '@/components/icons';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -123,10 +123,10 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
       };
     }
 
-    opacity.value = withDelay(animDelay, withTiming(1, { duration: 600, easing: REVEAL_EASE }));
+    opacity.value = withDelay(animDelay, withTiming(1, { duration: Duration.slow, easing: REVEAL_EASE }));
     colorProgress.value = withDelay(
       animDelay,
-      withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: Duration.slow, easing: Easing.out(Easing.cubic) }),
     );
     return () => {
       cancelAnimation(opacity);
@@ -145,7 +145,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
   return (
     <Animated.View style={containerStyle}>
       <Animated.Text
-        style={[{ fontFamily: FontFamily.display, fontSize: 50, letterSpacing: -0.5 }, textColorStyle]}
+        style={[{ fontFamily: FontFamily.display, fontSize: FontSize.wordmark, letterSpacing: Tracking.display }, textColorStyle]}
       >
         {char}
       </Animated.Text>
@@ -274,7 +274,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
 
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={onCreateNew}
           accessibilityRole="button"
           accessibilityLabel="Start a new devotional series"
@@ -335,7 +335,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       style={styles.heroStateBlock}
     >
       <HeroGround active={ambienceVisible}>
@@ -345,7 +345,7 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
 
       <View style={styles.heroCtaRow}>
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={onCreateNew}
           accessibilityRole="button"
           accessibilityLabel="Start a new study"
@@ -405,7 +405,7 @@ function FirstSeriesFailedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       testID="home-first-series-failed"
       style={styles.heroStateBlock}
     >
@@ -416,7 +416,7 @@ function FirstSeriesFailedState({
 
       <View style={styles.heroCtaRow}>
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={state.onTryAgain}
           accessibilityRole="button"
           accessibilityLabel="Try again"
@@ -427,7 +427,7 @@ function FirstSeriesFailedState({
         </TouchableOpacity>
 
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={state.onDismiss}
           accessibilityRole="button"
           accessibilityLabel="Not now"
@@ -450,7 +450,7 @@ function NonblockingInitialResume({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.72}
+      activeOpacity={PressOpacity.default}
       onPress={onResume}
       accessibilityRole="button"
       accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
@@ -480,7 +480,7 @@ function PendingInitialResumeState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       testID="home-pending-initial-resume"
       style={styles.heroStateBlock}
     >
@@ -495,7 +495,7 @@ function PendingInitialResumeState({
 
       <View style={styles.heroCtaRow}>
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           onPress={state.onResume}
           accessibilityRole="button"
           accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
@@ -560,7 +560,7 @@ function RevealReadyState({
             </Text>
           </HeroGround>
           <TouchableOpacity
-            activeOpacity={0.74}
+            activeOpacity={PressOpacity.default}
             onPress={state.onReveal}
             accessibilityRole="button"
             accessibilityLabel={`Reveal ${state.seriesTitle}, ${framing.inWeek ? framing.spoken : `day ${state.dayNumber}`}`}
@@ -684,7 +684,7 @@ function PreparingState({
         {action ? (
           <View style={styles.heroCtaRow}>
             <TouchableOpacity
-              activeOpacity={0.74}
+              activeOpacity={PressOpacity.default}
               onPress={() => void action.onPress()}
               disabled={isChecking}
               accessibilityRole="button"
@@ -728,7 +728,7 @@ function PremiumPausedState({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.duration(Duration.normal).delay(80).easing(Ease.out))}
+      entering={entering(FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out))}
       accessible
       accessibilityRole="summary"
       accessibilityLabel="Premium paused. Your personal series is saved."
@@ -748,7 +748,7 @@ function PremiumPausedState({
 
       <View style={styles.heroCtaRow}>
         <TouchableOpacity
-          activeOpacity={0.74}
+          activeOpacity={PressOpacity.default}
           onPress={state.onOpenBible}
           accessibilityRole="button"
           accessibilityLabel="Open the Bible tab"
@@ -759,7 +759,7 @@ function PremiumPausedState({
         </TouchableOpacity>
 
         <TouchableOpacity
-          activeOpacity={0.74}
+          activeOpacity={PressOpacity.default}
           onPress={state.onRenewPremium}
           accessibilityRole="button"
           accessibilityLabel="Renew Premium"
@@ -812,7 +812,7 @@ function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void 
   return (
     <View style={styles.heroCtaRow}>
       <TouchableOpacity
-        activeOpacity={0.72}
+        activeOpacity={PressOpacity.default}
         onPress={onCreateNew}
         accessibilityRole="button"
         accessibilityLabel="Create a new devotional series"
@@ -1038,7 +1038,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                       style={StyleSheet.absoluteFill}
                     />
                   )}
-                  <CheckIcon size={12} color={colors.accent} weight="bold" />
+                  <CheckIcon size={IconSize.xs} color={colors.accent} weight="bold" />
                   <Text style={[styles.completedStatusText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                     Completed
                   </Text>
@@ -1105,10 +1105,10 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
               </View>
             ) : (
             <TouchableOpacity
-              activeOpacity={0.74}
+              activeOpacity={PressOpacity.default}
               onPress={onPress}
               onPressIn={() => {
-                scale.value = withTiming(0.96, { duration: 120 });
+                scale.value = withTiming(0.96, { duration: Duration.instant });
               }}
               onPressOut={() => {
                 scale.value = withTiming(1, { duration: Duration.fast });
@@ -1146,7 +1146,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 
             {lockedState && !showInlineComposer && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={() => lockedState.onReflect(continueDayNumber)}
                 accessibilityRole="button"
                 accessibilityLabel="Reflect on today's reading"
@@ -1161,7 +1161,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 
             {onCreateNew && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={onCreateNew}
                 accessibilityRole="button"
                 accessibilityLabel="Start a new devotional series"
@@ -1169,7 +1169,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 style={styles.heroNewSeriesButton}
               >
                 <View style={styles.heroNewSeriesInner}>
-                  <PlusIcon size={16} color={colors.accent} weight="regular" />
+                  <PlusIcon size={IconSize.md} color={colors.accent} weight="regular" />
                   <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
                 </View>
               </TouchableOpacity>
@@ -1250,7 +1250,7 @@ export function DevotionalCard({
 
   return (
     <Animated.View
-      entering={entering(FadeIn.delay(100).duration(Duration.normal).easing(Ease.out))}
+      entering={entering(FadeIn.delay(Delay.sm).duration(Duration.normal).easing(Ease.out))}
       style={[inStack ? styles.rootInStack : styles.root, parallaxStyle,
         reservesReadySpace && !relaxHeroMinHeight && { minHeight: heroMinHeight }]}
     >
@@ -1336,12 +1336,12 @@ const styles = StyleSheet.create({
   nonblockingResumeTitle: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   nonblockingResumeCta: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   },
   rootInStack: {
     // No padding/margin — the stack handles layout
@@ -1419,25 +1419,25 @@ const styles = StyleSheet.create({
   },
   heroDayTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 37,
-    lineHeight: 42,
-    letterSpacing: -0.35,
+    fontSize: FontSize['4xl'],
+    lineHeight: Leading[40],
+    letterSpacing: Tracking.tight,
     marginBottom: Spacing['3'],
   },
   heroDayTitleCompact: {
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.15,
+    fontSize: FontSize.hero,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['4'],
   },
   heroDayTitleVeryCompact: {
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[34],
+    letterSpacing: Tracking.snug,
   },
   heroQuoteBlock: {
     position: 'relative',
-    paddingLeft: 24,
+    paddingLeft: Spacing[6],
     marginBottom: Spacing['6'],
   },
   heroQuoteMark: {
@@ -1445,27 +1445,27 @@ const styles = StyleSheet.create({
     left: 0,
     top: -2,
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    lineHeight: 25,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[26],
+    letterSpacing: Tracking.snug,
   },
   heroQuoteText: {
     fontFamily: FontFamily.displayItalic,
-    fontSize: 18,
-    lineHeight: 27,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[28],
   },
   heroQuoteTextCompact: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   heroQuoteTextVeryCompact: {
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
   },
   heroTomorrowTeaser: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     marginTop: Spacing['3'],
   },
   heroMethodRow: {
@@ -1513,15 +1513,15 @@ const styles = StyleSheet.create({
   },
   heroActionArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+    fontSize: FontSize.body,
+    lineHeight: Leading[20],
+    marginTop: -Spacing.px,
   },
   heroActionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.35,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    letterSpacing: Tracking.wide,
   },
   heroComposerBlock: {
     alignSelf: 'stretch',
@@ -1546,17 +1546,17 @@ const styles = StyleSheet.create({
   heroNewSeriesInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
+    gap: Spacing['1.5'],
+    paddingVertical: Spacing[2],
   },
   // Progress bar
   progressTrack: {
     height: 3,
-    borderRadius: 1.5,
+    borderRadius: Radius.full,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 1.5,
+    borderRadius: Radius.bar,
   },
   progressHidden: {
     display: 'none',
@@ -1577,21 +1577,21 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.lg,
     textAlign: 'center',
-    lineHeight: 28,
-    marginBottom: 32,
+    lineHeight: Leading[28],
+    marginBottom: Spacing[8],
   },
   emptyCta: {
-    paddingVertical: 18,
+    paddingVertical: Spacing[5],
     paddingHorizontal: Spacing['12'],
-    borderRadius: 28,
+    borderRadius: Radius['2xl'],
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
   },
   emptyCtaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    letterSpacing: 0.3,
+    fontSize: FontSize.body,
+    letterSpacing: Tracking.wide,
   },
 
   // Returning user empty state
@@ -1615,16 +1615,16 @@ const styles = StyleSheet.create({
   },
   returningTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 28,
-    lineHeight: 35,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
+    letterSpacing: Tracking.snug,
     textAlign: 'left',
     marginBottom: Spacing['3'],
   },
   returningSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     textAlign: 'left',
     marginBottom: Spacing['7'],
   },
@@ -1635,22 +1635,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['2'],
-    paddingVertical: 13,
-    paddingHorizontal: 24,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[6],
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   returningCtaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.3,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    letterSpacing: Tracking.wide,
   },
   returningCtaArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+    fontSize: FontSize.body,
+    lineHeight: Leading[20],
+    marginTop: -Spacing.px,
   },
   failedDismiss: {
     alignSelf: 'flex-start',
@@ -1659,8 +1659,8 @@ const styles = StyleSheet.create({
   },
   failedDismissText: {
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
   },
   premiumPausedProgress: {
     ...Typography.cardMeta,
@@ -1672,7 +1672,7 @@ const styles = StyleSheet.create({
   },
   premiumPausedSecondaryCta: {
     alignSelf: 'auto',
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing[5],
   },
 
   // Reveal-ready open hero
@@ -1718,15 +1718,15 @@ const styles = StyleSheet.create({
   },
   preparingTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 35,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[36],
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   preparingSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     textAlign: 'center',
     marginBottom: Spacing['4'],
     maxWidth: 310,
@@ -1747,9 +1747,9 @@ const styles = StyleSheet.create({
   },
   preparingStatusText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.2,
+    fontSize: FontSize.micro,
+    lineHeight: Leading[16],
+    letterSpacing: Tracking.wide,
   },
   preparingCta: {
     width: '100%',
@@ -1765,13 +1765,13 @@ const styles = StyleSheet.create({
   },
   preparingCtaText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
   },
   preparingCtaArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 18,
-    lineHeight: 20,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[20],
     marginLeft: Spacing['1'],
   },
   preparingRecoveryButton: {
@@ -1788,8 +1788,8 @@ const styles = StyleSheet.create({
   },
   preparingRecoveryButtonText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
   },
 
   // Journey complete
@@ -1802,16 +1802,16 @@ const styles = StyleSheet.create({
   },
   journeyCompleteTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    letterSpacing: Tracking.snug,
     textAlign: 'left',
     marginBottom: Spacing['2'],
   },
   journeyCompleteSubtitle: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'left',
-    lineHeight: 23,
+    lineHeight: Leading[24],
     marginBottom: Spacing['7'],
     paddingHorizontal: 0,
   },
@@ -1821,22 +1821,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing['2'],
-    paddingVertical: 13,
-    paddingHorizontal: 28,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[7],
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   journeyCompleteCtaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.3,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    letterSpacing: Tracking.wide,
   },
   journeyCompleteCtaArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+    fontSize: FontSize.body,
+    lineHeight: Leading[20],
+    marginTop: -Spacing.px,
   },
 
   // Main card
@@ -1866,7 +1866,7 @@ const styles = StyleSheet.create({
     top: -46,
     width: 156,
     height: 156,
-    borderRadius: 78,
+    borderRadius: Radius.full,
   },
   sacredMetaRow: {
     flexDirection: 'row',
@@ -1885,21 +1885,21 @@ const styles = StyleSheet.create({
   },
   sacredStatusText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.2,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wide,
   },
   sacredTitleBlock: {
     marginBottom: Spacing['3'],
   },
   sacredDayTitle: {
-    fontSize: 34,
-    lineHeight: 40,
+    fontSize: FontSize.hero,
+    lineHeight: Leading[40],
     marginBottom: 0,
   },
   sacredScripture: {
     fontFamily: FontFamily.bodyItalic,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     marginBottom: Spacing['4'],
   },
   sacredQuotePanel: {
@@ -1915,8 +1915,8 @@ const styles = StyleSheet.create({
   },
   tomorrowTeaserText: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     marginTop: Spacing['3'],
   },
   sacredMethodChip: {
@@ -1948,12 +1948,12 @@ const styles = StyleSheet.create({
   },
   mainCardSeriesTitle: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
     flex: 1,
   },
   mainCardDayPill: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingVertical: Spacing['1.5'],
+    paddingHorizontal: Spacing['2.5'],
     borderRadius: Radius.xl,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1961,20 +1961,20 @@ const styles = StyleSheet.create({
   },
   mainCardDayPillText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    letterSpacing: 0.3,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wide,
   },
   mainCardDayTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 34,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[34],
     marginBottom: Spacing['2'],
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
   },
   mainCardScripture: {
     fontFamily: FontFamily.bodyItalic,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     opacity: 0.8,
   },
   mainCardMethodRow: {
@@ -1983,9 +1983,9 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   mainCardMethodChip: {
-    paddingHorizontal: 10,
+    paddingHorizontal: Spacing['2.5'],
     paddingVertical: Spacing['1'],
-    borderRadius: 6,
+    borderRadius: Radius.tag,
   },
   mainCardProgressSection: {
     marginBottom: Spacing['6'],
@@ -1993,7 +1993,7 @@ const styles = StyleSheet.create({
   mainCardProgressLabels: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 10,
+    marginTop: Spacing['2.5'],
   },
   mainCardProgressLeft: {
     fontFamily: FontFamily.ui,
@@ -2008,30 +2008,30 @@ const styles = StyleSheet.create({
   // Completed state (complete-today / tomorrow-locked)
   completedQuoteLine: {
     fontFamily: FontFamily.displayItalic,
-    fontSize: 18,
-    lineHeight: 27,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[28],
     textAlign: 'left',
     marginBottom: Spacing['4'],
     paddingHorizontal: Spacing['2'],
   },
   completedTomorrowNote: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
     textAlign: 'left',
     marginBottom: Spacing['5'],
   },
 
   // CTA
   ctaButton: {
-    paddingVertical: 15,
+    paddingVertical: Spacing[4],
     borderRadius: Radius.md,
     alignItems: 'center',
   },
   ctaButtonText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    letterSpacing: 0.3,
+    fontSize: FontSize.subhead,
+    letterSpacing: Tracking.wide,
   },
 
 
@@ -2044,11 +2044,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
+    gap: Spacing['1.5'],
+    paddingVertical: Spacing['2.5'],
   },
   newSeriesText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

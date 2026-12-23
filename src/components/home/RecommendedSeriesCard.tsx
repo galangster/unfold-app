@@ -14,8 +14,8 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
@@ -224,7 +224,7 @@ export function RecommendedSeriesCard({
   const otherLabel = isCompletion ? 'Create your own series' : 'Choose another direction';
   const otherAction = (
     <TouchableOpacity
-      activeOpacity={0.72}
+      activeOpacity={PressOpacity.default}
       onPress={onChooseOther}
       accessibilityRole="button"
       accessibilityLabel={isCompletion ? otherLabel : 'Choose a different devotional direction'}
@@ -237,7 +237,7 @@ export function RecommendedSeriesCard({
 
   if (loading) {
     return (
-      <Animated.View entering={entering(FadeIn.duration(200).easing(Ease.out))}>
+      <Animated.View entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out))}>
         <GlassSurface
           radius={Radius.xl}
           style={[
@@ -321,7 +321,7 @@ export function RecommendedSeriesCard({
           </View>
 
           <TouchableOpacity
-            activeOpacity={0.72}
+            activeOpacity={PressOpacity.default}
             onPress={handleStartStudy}
             accessibilityRole="button"
             accessibilityLabel={`${actionLabel}: ${themeName}`}
@@ -365,16 +365,16 @@ const styles = StyleSheet.create({
   loadingTitle: {
     width: '100%',
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    lineHeight: 30,
-    letterSpacing: -0.15,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[30],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['2'],
   },
   loadingCopy: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
     marginBottom: Spacing['5'],
   },
   loadingMetaRow: {
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   loadingPill: {
     width: 74,
     height: 28,
-    borderRadius: 999,
+    borderRadius: Radius.full,
     borderWidth: 1,
   },
   loadingSpinner: {
@@ -395,16 +395,16 @@ const styles = StyleSheet.create({
   themeName: {
     width: '100%',
     fontFamily: FontFamily.display,
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[34],
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   descriptor: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     marginBottom: Spacing['5'],
   },
   metaRow: {
@@ -415,15 +415,15 @@ const styles = StyleSheet.create({
   },
   metaPill: {
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: Radius.full,
     paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['3'],
   },
   metaText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.4,
+    fontSize: FontSize.micro,
+    lineHeight: Leading[16],
+    letterSpacing: Tracking.wider,
   },
   primaryAction: {
     alignSelf: 'flex-start',
@@ -434,20 +434,20 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['5'],
-    borderRadius: 999,
+    borderRadius: Radius.full,
     borderWidth: 1,
   },
   primaryText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    letterSpacing: 0.2,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    letterSpacing: Tracking.wide,
   },
   primaryArrow: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 17,
-    lineHeight: 20,
-    marginTop: -1,
+    fontSize: FontSize.body,
+    lineHeight: Leading[20],
+    marginTop: -Spacing.px,
   },
   secondaryAction: {
     alignSelf: 'flex-start',
@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
   },
 });

@@ -5,8 +5,8 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { CheckIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { getNoteDetailSaveIndicatorLayout, type NoteDetailSaveState } from '@/lib/note-detail-save-indicator';
 
 export function NoteDetailSaveIndicator({
@@ -43,7 +43,7 @@ export function NoteDetailSaveIndicator({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={styles.indicator}
         >
-          <CheckIcon size={14} color={iconColor} weight="bold" />
+          <CheckIcon size={IconSize.sm} color={iconColor} weight="bold" />
           <Text testID="note-detail-save-indicator-label" style={[styles.text, { color: textColor }]}>Saved</Text>
         </Animated.View>
       )}
@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.micro,
   },
 });

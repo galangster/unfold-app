@@ -15,9 +15,9 @@ import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -265,7 +265,7 @@ export function ScriptureTapSheet({
     >
       <GestureHandlerRootView style={s.container}>
         {/* Backdrop */}
-        <TouchableOpacity activeOpacity={1} onPress={onClose} style={s.backdrop} />
+        <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onClose} style={s.backdrop} />
 
         {/* Sheet shell owns mount/unmount layout animation; inner sheet owns gesture transform. */}
         <Animated.View
@@ -297,7 +297,7 @@ export function ScriptureTapSheet({
                   {/* Copy */}
                   {verse && (
                     <TouchableOpacity
-                      activeOpacity={0.6}
+                      activeOpacity={PressOpacity.default}
                       onPress={handleCopy}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, 0.10) : 'transparent' }]}
@@ -305,9 +305,9 @@ export function ScriptureTapSheet({
                       accessibilityLabel="Copy verse text"
                     >
                       {copied ? (
-                        <CheckIcon size={16} color={colors.accent} weight="bold" />
+                        <CheckIcon size={IconSize.md} color={colors.accent} weight="bold" />
                       ) : (
-                        <CopyIcon size={16} color={colors.textMuted} weight="light" />
+                        <CopyIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       )}
                     </TouchableOpacity>
                   )}
@@ -315,7 +315,7 @@ export function ScriptureTapSheet({
                   {/* Bookmark */}
                   {verse && devotionalId && dayNumber && (
                     <TouchableOpacity
-                      activeOpacity={0.6}
+                      activeOpacity={PressOpacity.default}
                       onPress={handleBookmark}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, 0.10) : 'transparent' }]}
@@ -324,7 +324,7 @@ export function ScriptureTapSheet({
                       accessibilityState={{ selected: alreadyBookmarked }}
                     >
                       <BookmarkSimpleIcon
-                        size={16}
+                        size={IconSize.md}
                         color={alreadyBookmarked ? colors.accent : colors.textMuted}
                         weight={alreadyBookmarked ? 'fill' : 'light'}
                       />
@@ -336,14 +336,14 @@ export function ScriptureTapSheet({
 
                   {/* Close */}
                   <TouchableOpacity
-                    activeOpacity={0.6}
+                    activeOpacity={PressOpacity.default}
                     onPress={onClose}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     style={s.iconBtn}
                     accessibilityLabel="Close scripture view"
                     accessibilityRole="button"
                   >
-                    <XIcon size={18} color={colors.textSubtle} weight="light" />
+                    <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -380,32 +380,32 @@ export function ScriptureTapSheet({
 
                 {/* Explain — explicit opt-in, no hidden AI call on sheet open */}
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={handleExplain}
                   style={[s.explainCta, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, 0.16) }]}
                   accessibilityLabel="Explain this passage"
                   accessibilityRole="button"
                 >
-                  <BookOpenIcon size={16} color={colors.accent} weight="light" />
+                  <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
                   <View style={s.explainCtaTextGroup}>
                     <Text style={[s.explainCtaText, { color: colors.text }]}>Explain this passage</Text>
                     <Text style={[s.explainCtaSubtext, { color: colors.textSubtle }]}>Meaning, context, and a prompt for prayer</Text>
                   </View>
-                  <ArrowRightIcon size={14} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+                  <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
                 </TouchableOpacity>
 
                 {/* Read in Bible — primary CTA */}
                 {canNavigate && (
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     onPress={handleReadInBible}
                     style={[s.readCta, { backgroundColor: alpha(colors.accent, 0.07) }]}
                   >
-                    <BookOpenIcon size={16} color={colors.accent} weight="light" />
+                    <BookOpenIcon size={IconSize.md} color={colors.accent} weight="light" />
                     <Text style={[s.readCtaText, { color: colors.accent }]}>
                       Read in Bible
                     </Text>
-                    <ArrowRightIcon size={14} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
+                    <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" style={{ marginLeft: 'auto' }} />
                   </TouchableOpacity>
                 )}
               </>
@@ -469,7 +469,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing['5'],
     paddingTop: Spacing['2'],
-    paddingBottom: 14,
+    paddingBottom: Spacing['3.5'],
   },
   headerLeft: {
     flex: 1,
@@ -479,23 +479,23 @@ const s = StyleSheet.create({
   },
   reference: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 17,
+    fontSize: FontSize.body,
     flexShrink: 1,
   },
   translationPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 5,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing['0.5'],
+    borderRadius: Radius.tag,
   },
   translationPillText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 10,
-    letterSpacing: 0.6,
+    fontSize: FontSize.micro,
+    letterSpacing: Tracking.wider,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing[1],
     marginLeft: Spacing['2'],
   },
   iconBtn: {
@@ -513,7 +513,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   saveLabel: {
     fontFamily: FontFamily.uiMedium,
@@ -542,16 +542,16 @@ const s = StyleSheet.create({
   },
   verseText: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[30],
   },
 
   // ─── Explain CTA ─────────────────────────────────
   explainCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 14,
+    gap: Spacing['2.5'],
+    paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
@@ -559,7 +559,7 @@ const s = StyleSheet.create({
   },
   explainCtaTextGroup: {
     flex: 1,
-    gap: 2,
+    gap: Spacing['0.5'],
   },
   explainCtaText: {
     fontFamily: FontFamily.uiMedium,
@@ -574,8 +574,8 @@ const s = StyleSheet.create({
   readCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 14,
+    gap: Spacing['2.5'],
+    paddingVertical: Spacing['3.5'],
     paddingHorizontal: Spacing['4'],
     borderRadius: Radius.md,
   },
@@ -587,8 +587,8 @@ const s = StyleSheet.create({
   // ─── Error ──────────────────────────────────────
   errorText: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    paddingVertical: 30,
+    paddingVertical: Spacing[8],
   },
 });

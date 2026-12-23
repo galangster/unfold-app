@@ -43,11 +43,11 @@ import {
   CalendarIcon,
   HourglassIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 
 // ---------------------------------------------------------------------------
@@ -317,7 +317,7 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
               </View>
 
               {/* CTA button */}
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 onPress={handleStartTrial}
                 accessibilityRole="button"
                 accessibilityLabel={config.cta}
@@ -330,14 +330,14 @@ export function PremiumFeatureSheet({ visible, onClose, feature }: PremiumFeatur
 
               {/* Trial reassurance */}
               <View style={pfStyles.reassuranceRow}>
-                <ShieldCheckIcon size={13} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
+                <ShieldCheckIcon size={IconSize.sm} color={colors.textSubtle} weight="light" style={pfStyles.shieldIcon} />
                 <Text style={[pfStyles.reassuranceText, { color: colors.textSubtle }]}>
                   Cancel anytime. No commitment.
                 </Text>
               </View>
 
               {/* Maybe later */}
-              <TouchableOpacity activeOpacity={0.7}
+              <TouchableOpacity activeOpacity={PressOpacity.default}
                 onPress={handleMaybeLater}
                 accessibilityRole="button"
                 accessibilityLabel="Maybe later"
@@ -391,15 +391,15 @@ const pfStyles = StyleSheet.create({
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.title,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   description: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: Leading[22],
     marginBottom: Spacing['6'],
     paddingHorizontal: Spacing['2'],
   },
@@ -411,7 +411,7 @@ const pfStyles = StyleSheet.create({
   ctaText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.base,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
   reassuranceRow: {
     flexDirection: 'row',
@@ -420,7 +420,7 @@ const pfStyles = StyleSheet.create({
     marginTop: Spacing['3'],
   },
   shieldIcon: {
-    marginRight: 5,
+    marginRight: Spacing['1.5'],
   },
   reassuranceText: {
     fontFamily: FontFamily.ui,
@@ -433,6 +433,6 @@ const pfStyles = StyleSheet.create({
   },
   maybeLaterText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
 });

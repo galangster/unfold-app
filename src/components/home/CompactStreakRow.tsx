@@ -5,9 +5,9 @@ import { BlurView } from 'expo-blur';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -29,9 +29,9 @@ export function CompactStreakRow({ streakCount, onPress }: Props) {
   const freezeDots = streakCount > 0 && freezeProgress === 0 ? 7 : freezeProgress;
 
   return (
-    <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(400).easing(Ease.out))}>
+    <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out))}>
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${streakCount} day streak. Open streak settings`}
@@ -61,7 +61,7 @@ export function CompactStreakRow({ streakCount, onPress }: Props) {
 
           {/* Sun icon */}
           <SunIcon
-            size={20}
+            size={IconSize.xl}
             color={colors.accent}
             weight={streakCount >= 7 ? 'fill' : 'light'}
           />
@@ -85,7 +85,7 @@ export function CompactStreakRow({ streakCount, onPress }: Props) {
           {streakCount > 0 && (
             <View style={styles.freezeSection}>
               <SnowflakeIcon
-                size={10}
+                size={IconSize.xs}
                 color={colors.textSubtle}
                 weight="light"
               />
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     overflow: 'hidden',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   countText: {
     fontFamily: FontFamily.uiSemiBold,
@@ -134,15 +134,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: 'auto',
-    gap: 4,
+    gap: Spacing[1],
   },
   freezeDotsRow: {
     flexDirection: 'row',
-    gap: 3,
+    gap: Spacing[1],
   },
   freezeDot: {
     width: 5,
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Radius.full,
   },
 });

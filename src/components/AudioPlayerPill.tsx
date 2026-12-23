@@ -40,8 +40,8 @@ import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Ease, Loop } from '@/constants/animations';
 import { Shadow } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 
@@ -85,8 +85,8 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     if (isPlaying) {
       dotOpacity.value = withRepeat(
         withSequence(
-          withTiming(0.4, { duration: 1000 }),
-          withTiming(1, { duration: 1000 }),
+          withTiming(0.4, { duration: Loop.breath }),
+          withTiming(1, { duration: Loop.breath }),
         ),
         -1, // infinite
         false,
@@ -211,7 +211,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
         >
           {/* Body — tap to expand to sheet */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleExpand}
             style={styles.bodyTouchable}
             accessible={false}
@@ -245,7 +245,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
           {/* Play / Pause — separate tap target */}
           {!isCompleted && (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleToggle}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.iconTouchable}

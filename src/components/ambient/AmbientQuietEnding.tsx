@@ -17,7 +17,7 @@ import {
   PlayIcon,
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
@@ -29,6 +29,8 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 export function AmbientQuietEnding({
   visible,
@@ -95,9 +97,9 @@ export function AmbientQuietEnding({
         >
           <View style={styles.symbol}>
             {quiet ? (
-              <MoonIcon size={29} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight="light" />
             ) : (
-              <CheckIcon size={29} color={colors.accent} />
+              <CheckIcon size={IconSize['3xl']} color={colors.accent} />
             )}
           </View>
           <AmbientText
@@ -125,9 +127,9 @@ export function AmbientQuietEnding({
                 style={[styles.play, { borderColor: colors.borderStrong }]}
               >
                 {status === 'playing' ? (
-                  <PauseIcon size={27} color={colors.accent} />
+                  <PauseIcon size={IconSize['3xl']} color={colors.accent} />
                 ) : (
-                  <PlayIcon size={27} color={colors.accent} />
+                  <PlayIcon size={IconSize['3xl']} color={colors.accent} />
                 )}
               </Pressable>
               <Pressable
@@ -140,7 +142,7 @@ export function AmbientQuietEnding({
                 <AmbientText style={[styles.label, { color: colors.text }]}>
                   {track.title}
                 </AmbientText>
-                <CaretDownIcon size={16} color={colors.textMuted} />
+                <CaretDownIcon size={IconSize.md} color={colors.textMuted} />
               </Pressable>
               <AmbientText
                 accessibilityLiveRegion="polite"
@@ -194,40 +196,40 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 28,
+    padding: Spacing[7],
   },
-  symbol: { marginBottom: 28 },
+  symbol: { marginBottom: Spacing[7] },
   heading: {
     fontFamily: FontFamily.display,
-    fontSize: 43,
-    lineHeight: 48,
+    fontSize: FontSize.display,
+    lineHeight: Leading[48],
     textAlign: 'center',
   },
   verse: {
     fontFamily: FontFamily.display,
-    fontSize: 25,
-    lineHeight: 35,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[36],
     textAlign: 'center',
-    marginTop: 34,
+    marginTop: Spacing[9],
   },
   source: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
-    marginTop: 15,
-    letterSpacing: 1,
+    fontSize: FontSize.micro,
+    marginTop: Spacing[4],
+    letterSpacing: Tracking.label,
   },
   body: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 27,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[28],
     textAlign: 'center',
-    marginTop: 31,
-    marginBottom: 30,
+    marginTop: Spacing[8],
+    marginBottom: Spacing[8],
   },
   play: {
     width: 68,
     height: 68,
-    borderRadius: 34,
+    borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -235,18 +237,18 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing[2],
     minHeight: 48,
-    marginTop: 9,
+    marginTop: Spacing['2.5'],
   },
-  label: { fontFamily: FontFamily.ui, fontSize: 14, textAlign: 'center' },
-  finish: { minHeight: 48, justifyContent: 'center', marginTop: 19 },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, textAlign: 'center' },
+  finish: { minHeight: 48, justifyContent: 'center', marginTop: Spacing[5] },
   primary: {
     width: '100%',
     maxWidth: 360,
-    borderRadius: 14,
+    borderRadius: Radius.card,
     minHeight: 50,
     justifyContent: 'center',
-    padding: 14,
+    padding: Spacing['3.5'],
   },
 });

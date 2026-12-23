@@ -16,9 +16,9 @@ import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layo
 import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
@@ -306,7 +306,7 @@ export function ScripturePracticeSheet({
             testID="scripture-practice-back"
             style={styles.iconButton}
           >
-            <CaretLeftIcon size={22} color={colors.text} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
@@ -318,7 +318,7 @@ export function ScripturePracticeSheet({
             testID="scripture-practice-close"
             style={styles.iconButton}
           >
-            <XIcon size={20} color={colors.text} weight="light" />
+            <XIcon size={IconSize.xl} color={colors.text} weight="light" />
           </TouchableOpacity>
         </View>
 
@@ -534,7 +534,7 @@ function IntroBody({
         testID="scripture-practice-read-in-bible"
         style={[styles.primaryAction, { backgroundColor: colors.accent, opacity: onReadInBible ? 1 : 0.5 }]}
       >
-        <BookOpenIcon size={18} color={colors.background} weight="light" />
+        <BookOpenIcon size={IconSize.lg} color={colors.background} weight="light" />
         <Text style={[styles.primaryActionLabel, { color: colors.background }]}>Read in Bible</Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -890,8 +890,8 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: FontSize.title,
+    lineHeight: Leading[28],
     textAlign: 'center',
   },
   iconButton: {
@@ -906,16 +906,16 @@ const styles = StyleSheet.create({
   },
   reference: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: FontSize.base,
+    lineHeight: Leading[22],
   },
   block: {
     gap: Spacing['3'],
   },
   intro: {
     fontFamily: FontFamily.display,
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: FontSize.title,
+    lineHeight: Leading[30],
   },
   prompt: {
     ...Typography.bodyMd,
@@ -925,13 +925,13 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[32],
   },
   verse: {
     fontFamily: FontFamily.body,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[30],
   },
   unavailable: {
     ...Typography.bodyMd,
@@ -984,8 +984,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     fontFamily: FontFamily.body,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   choices: {
     gap: Spacing['2'],

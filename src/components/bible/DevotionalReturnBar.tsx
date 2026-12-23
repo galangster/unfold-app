@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { resolveStackRoute } from '@/lib/tab-stack-routes';
 import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
@@ -79,7 +79,7 @@ export function DevotionalReturnBar() {
       >
         <TouchableOpacity
           onPress={handleContinue}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel={`${label}. Returns to the ${context.target.hostTab === '(study)' ? 'Devotional' : 'Today'} reader.`}
           testID="devotional-return-continue"
@@ -89,13 +89,13 @@ export function DevotionalReturnBar() {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={handleClose}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Dismiss return to reading"
           testID="devotional-return-close"
           style={styles.close}
         >
-          <XIcon size={18} color={colors.text} weight="light" />
+          <XIcon size={IconSize.lg} color={colors.text} weight="light" />
         </TouchableOpacity>
       </View>
     </View>

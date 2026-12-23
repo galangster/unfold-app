@@ -6,7 +6,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 
 interface UndoToastProps {
   visible: boolean;
@@ -53,7 +53,7 @@ export function UndoToast({
       </Text>
       <TouchableOpacity
         onPress={onUndo}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
         accessibilityLabel="Undo"
@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     borderRadius: Radius.card,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    paddingVertical: Spacing['3.5'],
+    paddingHorizontal: Spacing[5],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

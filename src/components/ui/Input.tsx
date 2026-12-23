@@ -24,8 +24,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { XCircleIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
 
@@ -183,7 +183,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             style={styles.clearButton}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <XCircleIcon size={18} weight="fill" color={colors.textMuted} />
+            <XCircleIcon size={IconSize.lg} weight="fill" color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   multilineInput: {
-    lineHeight: 24,
+    lineHeight: Leading[24],
   },
   iconLeft: {
     marginRight: Spacing[2], // 8

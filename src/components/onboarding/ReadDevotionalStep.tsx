@@ -12,8 +12,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
@@ -76,7 +76,7 @@ export function ReadDevotionalStep({
           </Text>
           {onRetry && (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onRetry();
@@ -119,7 +119,7 @@ export function ReadDevotionalStep({
         {/* Complete button — inline at end of content, not fixed */}
         <View style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['8'] }}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleComplete}
             accessibilityRole="button"
             style={[styles.button, { backgroundColor: colors.accent }]}
@@ -151,15 +151,15 @@ const styles = StyleSheet.create({
   },
   recoveryTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 27,
-    lineHeight: 34,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    lineHeight: Leading[34],
+    letterSpacing: Tracking.snug,
     textAlign: 'center',
   },
   recoveryText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 24,
+    lineHeight: Leading[24],
     maxWidth: 320,
     textAlign: 'center',
   },
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.base,
-    letterSpacing: 0.3,
+    letterSpacing: Tracking.wide,
   },
 });

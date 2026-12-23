@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon, XCircleIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
@@ -48,7 +48,7 @@ import {
   type BibleHubView,
 } from '@/lib/bible-hub-view-preference';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -221,7 +221,7 @@ export default function BibleHomeScreen() {
         accessibilityHint={bibleHubBookAccessibilityHint(book)}
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
-        activeOpacity={0.6}
+        activeOpacity={PressOpacity.default}
         style={isGrid
           ? [styles.overviewTile, {
               width: overviewMetrics.tileWidth,
@@ -357,7 +357,7 @@ export default function BibleHomeScreen() {
       <View
         style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}
       >
-        <MagnifyingGlassIcon size={16} color={colors.textHint} weight="light" />
+        <MagnifyingGlassIcon size={IconSize.md} color={colors.textHint} weight="light" />
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -378,7 +378,7 @@ export default function BibleHomeScreen() {
             accessibilityRole="button"
             style={styles.clearSearch}
           >
-            <XCircleIcon size={18} color={colors.textMuted} weight="fill" />
+            <XCircleIcon size={IconSize.lg} color={colors.textMuted} weight="fill" />
           </TouchableOpacity>
         )}
       </View>
@@ -424,14 +424,14 @@ export default function BibleHomeScreen() {
               style={[styles.continueCard, {
                 backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
               }]}
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={`Continue reading ${citationBookName(lastPosition.bookName)} ${lastPosition.chapter}`}
             >
               <Text key={fontScale} style={[styles.continueRef, { color: colors.text }]}>
                 {citationBookName(lastPosition.bookName)} {lastPosition.chapter}
               </Text>
-              <CaretRightIcon size={12} color={colors.textMuted} weight="light" />
+              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -462,7 +462,7 @@ export default function BibleHomeScreen() {
         <TouchableOpacity
           accessible={false}
           style={styles.modalOverlay}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={() => setSelectedBook(null)}
         >
           <Animated.View
@@ -474,7 +474,7 @@ export default function BibleHomeScreen() {
               backgroundColor: isDark ? '#1C1C1E' : colors.backgroundElevated,
             }]}
           >
-            <TouchableOpacity accessible={false} activeOpacity={1} onPress={(e) => e.stopPropagation()} style={{ flexShrink: 1 }}>
+            <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={(e) => e.stopPropagation()} style={{ flexShrink: 1 }}>
               {/* Modal Header */}
               <View style={styles.chapterModalHeader}>
                 <Text style={[styles.chapterModalTitle, { color: colors.text, fontFamily: FontFamily.display }]}>
@@ -487,7 +487,7 @@ export default function BibleHomeScreen() {
                   hitSlop={8}
                   style={styles.closeButton}
                 >
-                  <XIcon size={18} color={colors.textMuted} weight="light" />
+                  <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
                 </TouchableOpacity>
               </View>
 
@@ -504,7 +504,7 @@ export default function BibleHomeScreen() {
                       style={[styles.chapterCell, {
                         backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
                       }]}
-                      activeOpacity={0.6}
+                      activeOpacity={PressOpacity.default}
                       accessibilityLabel={`Chapter ${ch}`}
                       accessibilityRole="button"
                     >
@@ -544,8 +544,8 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 27,
-    letterSpacing: -0.15,
+    fontSize: FontSize.headline,
+    letterSpacing: Tracking.snug,
   },
   headerTrailing: {
     flexDirection: 'row',
@@ -563,9 +563,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: Spacing['6'],
-    paddingHorizontal: 14,
+    paddingHorizontal: Spacing['3.5'],
     minHeight: 44,
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     gap: Spacing['2'],
     marginBottom: Spacing['5'],
   },
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: FontFamily.ui,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     padding: 0,
   },
   searchStatus: {
@@ -587,24 +587,24 @@ const styles = StyleSheet.create({
   },
   searchMessage: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     paddingVertical: Spacing['8'],
     textAlign: 'center',
   },
   searchResult: {
-    paddingVertical: 14,
+    paddingVertical: Spacing['3.5'],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   searchResultRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    marginBottom: 4,
+    fontSize: FontSize.footnote,
+    marginBottom: Spacing[1],
   },
   searchResultText: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
   },
   scrollContent: {
     paddingHorizontal: Spacing['6'],
@@ -614,45 +614,45 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: Spacing['4'],
-    paddingVertical: 14,
-    borderRadius: 10,
+    paddingVertical: Spacing['3.5'],
+    borderRadius: Radius.chip,
     marginBottom: Spacing['7'],
   },
   continueRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
   },
   sectionHeader: {
     ...Typography.sectionHeader,
     marginBottom: Spacing['3'],
-    marginTop: 4,
+    marginTop: Spacing[1],
   },
   categoryLabel: {
     ...Typography.cardMeta,
-    marginBottom: 8,
+    marginBottom: Spacing[2],
   },
   bookGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   bookPill: {
     minHeight: BIBLE_HUB_OVERVIEW_MIN_TILE,
     justifyContent: 'center',
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     borderRadius: Radius.sm,
     borderWidth: 1,
   },
   bookName: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
     textAlign: 'center',
   },
   overviewGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: Spacing['1.5'],
     marginBottom: Spacing['6'],
   },
   overviewTile: {
@@ -661,13 +661,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
-    paddingVertical: 4,
+    paddingVertical: Spacing[1],
     borderRadius: Radius.sm,
     borderWidth: BIBLE_HUB_OVERVIEW_TILE_BORDER,
   },
   overviewAbbrev: {
     fontFamily: FontFamily.ui,
-    fontSize: 11,
+    fontSize: FontSize.micro,
     textAlign: 'center',
   },
   modalOverlay: {
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
   },
   chapterModalTitle: {
     flexShrink: 1,
-    fontSize: 20,
+    fontSize: FontSize.xl,
   },
   closeButton: {
     width: 36,
@@ -710,19 +710,19 @@ const styles = StyleSheet.create({
   chapterGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   chapterCell: {
     minWidth: 46,
     minHeight: 46,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing[2],
+    borderRadius: Radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chapterNumber: {
     fontFamily: FontFamily.ui,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
   },
 });

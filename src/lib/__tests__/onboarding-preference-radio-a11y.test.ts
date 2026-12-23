@@ -15,7 +15,7 @@ function expectRadioCards(block: string, includeExampleHint = false) {
   expect(block).toContain('accessibilityRole="radio"');
   expect(block).toContain('accessibilityState={{ checked: isSelected }}');
   expect(block).toContain('accessibilityLabel={`${opt.label}, ${opt.description}`}');
-  expect(block).toContain('width: 20, height: 20, borderRadius: 10');
+  expect(block).toContain('width: 20, height: 20, borderRadius: Radius.full');
   expect(block).toContain('selectedAccentSurface(colors.accent)');
   if (includeExampleHint) {
     expect(block).toContain('accessibilityHint={opt.example}');

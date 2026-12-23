@@ -20,10 +20,10 @@ import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -210,20 +210,20 @@ export function SupportSection() {
         ].map(({ label, detail, icon: Icon, onPress }) => (
           <TouchableOpacity
             key={label}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={label}
             style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], borderBottomWidth: 1, borderBottomColor: colors.border }}
           >
-            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: colors.buttonBackground, justifyContent: 'center', alignItems: 'center' }}>
-              <Icon size={18} color={colors.text} weight="light" />
+            <View style={{ width: 36, height: 36, borderRadius: Radius.chip, backgroundColor: colors.buttonBackground, justifyContent: 'center', alignItems: 'center' }}>
+              <Icon size={IconSize.lg} color={colors.text} weight="light" />
             </View>
             <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>{label}</Text>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
               <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>{detail}</Text>
             </View>
-            <CaretRightIcon size={16} color={colors.textMuted} weight="light" />
+            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         ))}
         <View
@@ -238,26 +238,26 @@ export function SupportSection() {
         >
           <View
             style={{
-              width: 36, height: 36, borderRadius: 10,
+              width: 36, height: 36, borderRadius: Radius.chip,
               backgroundColor: colors.buttonBackground,
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <FingerprintIcon size={18} color={colors.text} weight="light" />
+            <FingerprintIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, lineHeight: 20, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[20], color: colors.text }}>
               Support ID
             </Text>
             <Text
               numberOfLines={1}
-              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: 18, color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
+              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
             >
               {supportId ? shortenSupportId(supportId) : 'For help with your account'}
             </Text>
           </View>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleCopySupportId}
             accessibilityRole="button"
             testID="copy-support-id"
@@ -275,7 +275,7 @@ export function SupportSection() {
               backgroundColor: colors.buttonBackground,
             }}
           >
-            <CopyIcon size={16} color={colors.text} weight="light" />
+            <CopyIcon size={IconSize.md} color={colors.text} weight="light" />
             <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.text }}>Copy</Text>
           </TouchableOpacity>
           {supportIdCopied && (
@@ -301,7 +301,7 @@ export function SupportSection() {
                 elevated('md', isDark),
               ]}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 13, letterSpacing: 0.2, color: '#FFFFFF' }}>
+              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, letterSpacing: Tracking.wide, color: '#FFFFFF' }}>
                 {COPIED_MESSAGE}
               </Text>
             </Animated.View>
@@ -309,7 +309,7 @@ export function SupportSection() {
         </View>
 
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleReportBug}
           disabled={isExportingData}
           testID="report-a-bug"
@@ -327,7 +327,7 @@ export function SupportSection() {
         >
           <View
             style={{
-              width: 36, height: 36, borderRadius: 10,
+              width: 36, height: 36, borderRadius: Radius.chip,
               backgroundColor: colors.buttonBackground,
               justifyContent: 'center', alignItems: 'center',
             }}
@@ -335,11 +335,11 @@ export function SupportSection() {
             {isExportingData ? (
               <ActivityIndicator size="small" color={colors.accent} />
             ) : (
-              <ChatDotsIcon size={18} color={colors.text} weight="light" />
+              <ChatDotsIcon size={IconSize.lg} color={colors.text} weight="light" />
             )}
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               {isExportingData ? 'Sending report...' : 'Report a bug'}
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -350,7 +350,7 @@ export function SupportSection() {
 
         {isPremium && (
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}
             accessibilityRole="link"
             accessibilityLabel="Manage subscription"
@@ -364,23 +364,23 @@ export function SupportSection() {
           >
             <View
               style={{
-                width: 36, height: 36, borderRadius: 10,
+                width: 36, height: 36, borderRadius: Radius.chip,
                 backgroundColor: colors.buttonBackground,
                 justifyContent: 'center', alignItems: 'center',
               }}
             >
-              <CreditCardIcon size={18} color={colors.text} weight="light" />
+              <CreditCardIcon size={IconSize.lg} color={colors.text} weight="light" />
             </View>
             <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
                 Manage subscription
               </Text>
             </View>
-            <CaretRightIcon size={16} color={colors.textMuted} weight="light" />
+            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         )}
 
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={handleRateApp}
           accessibilityRole="link"
           accessibilityLabel="Rate Unfold"
@@ -394,15 +394,15 @@ export function SupportSection() {
         >
           <View
             style={{
-              width: 36, height: 36, borderRadius: 10,
+              width: 36, height: 36, borderRadius: Radius.chip,
               backgroundColor: colors.buttonBackground,
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <StarIcon size={18} color={colors.text} weight="fill" />
+            <StarIcon size={IconSize.lg} color={colors.text} weight="fill" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Rate Unfold
             </Text>
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -411,7 +411,7 @@ export function SupportSection() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
           accessibilityRole="link"
           accessibilityLabel="Privacy Policy"
@@ -425,21 +425,21 @@ export function SupportSection() {
         >
           <View
             style={{
-              width: 36, height: 36, borderRadius: 10,
+              width: 36, height: 36, borderRadius: Radius.chip,
               backgroundColor: colors.buttonBackground,
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <LockIcon size={18} color={colors.text} weight="light" />
+            <LockIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Privacy Policy
             </Text>
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
           accessibilityRole="link"
           accessibilityLabel="Terms of Use"
@@ -451,15 +451,15 @@ export function SupportSection() {
         >
           <View
             style={{
-              width: 36, height: 36, borderRadius: 10,
+              width: 36, height: 36, borderRadius: Radius.chip,
               backgroundColor: colors.buttonBackground,
               justifyContent: 'center', alignItems: 'center',
             }}
           >
-            <BookIcon size={18} color={colors.text} weight="light" />
+            <BookIcon size={IconSize.lg} color={colors.text} weight="light" />
           </View>
           <View style={{ marginLeft: Spacing['3.5'], flex: 1 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 15, color: colors.text }}>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>
               Terms of Use
             </Text>
           </View>

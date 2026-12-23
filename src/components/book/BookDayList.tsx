@@ -1,7 +1,7 @@
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
@@ -60,7 +60,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay }
             accessibilityLabel={`Day ${dayNumber}, ${title}, ${status}`}
             disabled={!canOpen}
             onPress={() => { if (canOpen) onOpenDay(dayNumber); }}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[styles.row, { borderBottomColor: colors.border }]}
           >
             <Text style={[styles.number, { color: colors.textMuted }]}>{String(dayNumber).padStart(2, '0')}</Text>
@@ -68,7 +68,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay }
               <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
               <Text style={[styles.status, { color: colors.textMuted }]}>{status}</Text>
             </View>
-            {isRead ? <CheckIcon size={18} color={colors.accent} /> : canOpen ? <CaretRightIcon size={16} color={colors.textMuted} /> : null}
+            {isRead ? <CheckIcon size={IconSize.lg} color={colors.accent} /> : canOpen ? <CaretRightIcon size={IconSize.md} color={colors.textMuted} /> : null}
           </TouchableOpacity>
         );
       })}

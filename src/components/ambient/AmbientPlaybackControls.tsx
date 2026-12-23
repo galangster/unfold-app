@@ -8,6 +8,8 @@ import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AMBIENT_TRACKS, formatTrackDuration } from '@/lib/ambient-audio-catalog';
 import { seekAmbientSound, skipAmbientSound } from '@/lib/ambient-audio';
 import { AmbientText } from './AmbientText';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { FontSize } from '@/constants/fonts';
 
 export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) {
   const { colors } = useTheme();
@@ -52,13 +54,13 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
       </View>
       <View style={styles.buttons}>
         <Pressable accessibilityRole="button" accessibilityLabel="Previous song" onPress={() => skipAmbientSound('previous')} style={styles.button}>
-          <SkipBackIcon size={24} color={colors.accent} />
+          <SkipBackIcon size={IconSize['2xl']} color={colors.accent} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={status === 'playing' ? 'Pause music' : 'Resume music'} onPress={onToggle} style={styles.button}>
-          {status === 'playing' ? <PauseIcon size={28} color={colors.accent} /> : <PlayIcon size={28} color={colors.accent} />}
+          {status === 'playing' ? <PauseIcon size={IconSize['3xl']} color={colors.accent} /> : <PlayIcon size={IconSize['3xl']} color={colors.accent} />}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next song" onPress={() => skipAmbientSound('next')} style={styles.button}>
-          <SkipForwardIcon size={24} color={colors.accent} />
+          <SkipForwardIcon size={IconSize['2xl']} color={colors.accent} />
         </Pressable>
       </View>
     </View>
@@ -66,11 +68,11 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  player: { paddingBottom: 16, marginBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 18, textAlign: 'center', marginBottom: 12 },
+  player: { paddingBottom: Spacing[4], marginBottom: Spacing[4], borderBottomWidth: StyleSheet.hairlineWidth },
+  title: { fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing[3] },
   slider: { width: '100%', height: 44 },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { fontSize: 13, fontVariant: ['tabular-nums'] },
-  buttons: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 8 },
+  time: { fontSize: FontSize.footnote, fontVariant: ['tabular-nums'] },
+  buttons: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[7], marginTop: Spacing[2] },
   button: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });

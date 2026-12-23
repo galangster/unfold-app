@@ -15,7 +15,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
 import { DevotionalCard } from './DevotionalCard';
@@ -58,7 +58,7 @@ interface Props {
 
 const ENTERING = FadeIn.duration(Duration.normal).easing(Ease.out);
 const TEXT_ENTERING = FadeIn.duration(Duration.fast).easing(Ease.out);
-const SURFACE_GROWTH = LinearTransition.duration(180).easing(Ease.out).reduceMotion(ReduceMotion.Never);
+const SURFACE_GROWTH = LinearTransition.duration(Duration.fast).easing(Ease.out).reduceMotion(ReduceMotion.Never);
 
 // Row inset plus bubble padding aligns actions and suggestions with reply text.
 const BUBBLE_HORIZONTAL_PADDING = Spacing['4'] + Spacing['0.5'];
@@ -139,7 +139,7 @@ export function CompanionMessageContent({
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
     color: colors.textMuted,
-    lineHeight: 20,
+    lineHeight: Leading[20],
   };
 
   return (

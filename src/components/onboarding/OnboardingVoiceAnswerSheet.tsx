@@ -41,9 +41,9 @@ import {
 import { alpha } from '@/components/ui';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -72,6 +72,7 @@ import {
   formatRecordingTime,
   meterToLevel,
 } from '@/lib/voice-recording';
+import { Duration } from '@/constants/animations';
 
 export type OnboardingVoiceAnswerPhase =
   | 'idle'
@@ -122,7 +123,7 @@ function RoundIconButton({
 }) {
   return (
     <TouchableOpacity
-      activeOpacity={0.72}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
@@ -687,14 +688,14 @@ export function OnboardingVoiceAnswerSheet({
   const renderIdle = () => (
     <View style={styles.stateContent}>
       <View style={[styles.micWell, { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.24) }]}>
-        <MicrophoneIcon size={28} color={colors.accent} weight="regular" />
+        <MicrophoneIcon size={IconSize['3xl']} color={colors.accent} weight="regular" />
       </View>
       <Text style={[styles.title, { color: colors.text }]}>Record your answer</Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>
         {prompt}
       </Text>
       <TouchableOpacity
-        activeOpacity={0.76}
+        activeOpacity={PressOpacity.default}
         disabled={isBusy}
         onPress={() => void startRecording()}
         accessibilityRole="button"
@@ -702,7 +703,7 @@ export function OnboardingVoiceAnswerSheet({
         accessibilityHint={demoMode ? 'Starts a microphone-free preview' : 'Requests microphone access and starts recording'}
         style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
       >
-        <MicrophoneIcon size={18} color={colors.background} weight="fill" />
+        <MicrophoneIcon size={IconSize.lg} color={colors.background} weight="fill" />
         <Text style={[styles.primaryButtonText, { color: colors.background }]}>Start recording</Text>
       </TouchableOpacity>
     </View>
@@ -734,7 +735,7 @@ export function OnboardingVoiceAnswerSheet({
         ))}
       </View>
       <TouchableOpacity
-        activeOpacity={0.76}
+        activeOpacity={PressOpacity.default}
         disabled={isBusy}
         onPress={() => void stopRecording()}
         accessibilityRole="button"
@@ -742,7 +743,7 @@ export function OnboardingVoiceAnswerSheet({
         accessibilityHint="Stops recording and opens playback review"
         style={[styles.stopButton, { backgroundColor: colors.text, opacity: isBusy ? 0.55 : 1 }]}
       >
-        <StopCircleIcon size={20} color={colors.background} weight="fill" />
+        <StopCircleIcon size={IconSize.xl} color={colors.background} weight="fill" />
         <Text style={[styles.stopButtonText, { color: colors.background }]}>Stop & review</Text>
       </TouchableOpacity>
     </View>
@@ -762,8 +763,8 @@ export function OnboardingVoiceAnswerSheet({
         >
           <View style={[styles.playButton, { backgroundColor: alpha(colors.accent, 0.14) }]}>
             {isPlaying
-              ? <PauseIcon size={20} color={colors.accent} weight="fill" />
-              : <PlayIcon size={20} color={colors.accent} weight="fill" />}
+              ? <PauseIcon size={IconSize.xl} color={colors.accent} weight="fill" />
+              : <PlayIcon size={IconSize.xl} color={colors.accent} weight="fill" />}
           </View>
           <View style={styles.reviewWaveform}>
             {waveform.slice(0, 19).map((bar, index) => (
@@ -787,18 +788,18 @@ export function OnboardingVoiceAnswerSheet({
 
         <View style={[styles.reviewActions, fontScale > 1.3 && styles.stackedActions]}>
           <TouchableOpacity
-            activeOpacity={0.72}
+            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Discard recording"
             accessibilityHint="Deletes this recording from this device"
             onPress={() => void discard()}
             style={[styles.secondaryButton, { borderColor: colors.border }]}
           >
-            <TrashIcon size={17} color={colors.textMuted} weight="regular" />
+            <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
             <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            activeOpacity={0.76}
+            activeOpacity={PressOpacity.default}
             disabled={isBusy}
             accessibilityRole="button"
             accessibilityLabel="Transcribe recording"
@@ -806,7 +807,7 @@ export function OnboardingVoiceAnswerSheet({
             onPress={() => void transcribe()}
             style={[styles.sendButton, { backgroundColor: colors.accent, opacity: isBusy ? 0.55 : 1 }]}
           >
-            {isBusy ? <ActivityIndicator size="small" color={colors.background} /> : <CheckIcon size={17} color={colors.background} weight="bold" />}
+            {isBusy ? <ActivityIndicator size="small" color={colors.background} /> : <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />}
             <Text style={[styles.sendButtonText, { color: colors.background }]}>Transcribe</Text>
           </TouchableOpacity>
         </View>
@@ -866,17 +867,17 @@ export function OnboardingVoiceAnswerSheet({
       </View>
       <View style={[styles.reviewActions, fontScale > 1.3 && styles.stackedActions]}>
         <TouchableOpacity
-          activeOpacity={0.72}
+          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Discard recording"
           onPress={() => void discard()}
           style={[styles.secondaryButton, { borderColor: colors.border }]}
         >
-          <TrashIcon size={17} color={colors.textMuted} weight="regular" />
+          <TrashIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
           <Text style={[styles.secondaryButtonText, { color: colors.textMuted }]}>Discard</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          activeOpacity={0.76}
+          activeOpacity={PressOpacity.default}
           disabled={!acceptance.canAccept}
           accessibilityRole="button"
           accessibilityLabel="Use this answer"
@@ -888,7 +889,7 @@ export function OnboardingVoiceAnswerSheet({
             opacity: acceptance.canAccept ? 1 : 0.45,
           }]}
         >
-          <CheckIcon size={17} color={colors.background} weight="bold" />
+          <CheckIcon size={IconSize.lg} color={colors.background} weight="bold" />
           <Text style={[styles.sendButtonText, { color: colors.background }]}>Use this answer</Text>
         </TouchableOpacity>
       </View>
@@ -898,7 +899,7 @@ export function OnboardingVoiceAnswerSheet({
   const renderError = () => (
     <View style={styles.stateContent}>
       <View style={[styles.resultIcon, { backgroundColor: alpha(colors.error, 0.1), borderColor: alpha(colors.error, 0.22) }]}>
-        <WarningCircleIcon size={28} color={colors.error} weight="regular" />
+        <WarningCircleIcon size={IconSize['3xl']} color={colors.error} weight="regular" />
       </View>
       <Text style={[styles.title, { color: colors.text }]}>
         {errorKind === 'microphone'
@@ -909,19 +910,19 @@ export function OnboardingVoiceAnswerSheet({
       </Text>
       <Text accessibilityRole="alert" style={[styles.body, { color: colors.textMuted }]}>{errorMessage}</Text>
       <TouchableOpacity
-        activeOpacity={0.76}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={recordedDurationMs > 0 || audioUri ? 'Review recording and retry' : 'Return to voice answer'}
         onPress={retryAfterError}
         style={[styles.primaryButton, { backgroundColor: colors.accent }]}
       >
-        <ArrowCounterClockwiseIcon size={18} color={colors.background} weight="bold" />
+        <ArrowCounterClockwiseIcon size={IconSize.lg} color={colors.background} weight="bold" />
         <Text style={[styles.primaryButtonText, { color: colors.background }]}>
           {recordedDurationMs > 0 || audioUri ? 'Review & retry' : 'Try again'}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
-        activeOpacity={0.72}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel="Discard failed recording"
         onPress={() => void discard()}
@@ -937,8 +938,8 @@ export function OnboardingVoiceAnswerSheet({
       {modalContentVisible ? <View collapsable={false} pointerEvents={visible ? 'auto' : 'none'} style={styles.modalRoot}>
         <Animated.View
           pointerEvents="none"
-          entering={FadeIn.duration(180).easing(Easing.bezier(0.19, 1, 0.22, 1))}
-          exiting={FadeOut.duration(160).easing(Easing.bezier(0.4, 0, 1, 1))}
+          entering={FadeIn.duration(Duration.fast).easing(Easing.bezier(0.19, 1, 0.22, 1))}
+          exiting={FadeOut.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))}
           style={[styles.backdrop, { backgroundColor: alpha('#000000', isDark ? 0.46 : 0.28) }]}
         />
         <Pressable
@@ -951,11 +952,11 @@ export function OnboardingVoiceAnswerSheet({
           <View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), { width: '100%' }]}>
           <Animated.View
             entering={reducedMotion
-              ? FadeIn.duration(180).easing(Easing.bezier(0.19, 1, 0.22, 1))
-              : FadeInDown.duration(280).easing(Easing.bezier(0.32, 0.72, 0, 1))}
+              ? FadeIn.duration(Duration.fast).easing(Easing.bezier(0.19, 1, 0.22, 1))
+              : FadeInDown.duration(Duration.normal).easing(Easing.bezier(0.32, 0.72, 0, 1))}
             exiting={reducedMotion
-              ? FadeOut.duration(160).easing(Easing.bezier(0.4, 0, 1, 1))
-              : FadeOutDown.duration(180).easing(Easing.bezier(0.4, 0, 1, 1))}
+              ? FadeOut.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))
+              : FadeOutDown.duration(Duration.fast).easing(Easing.bezier(0.4, 0, 1, 1))}
             accessibilityViewIsModal
             style={[
               styles.sheet,
@@ -984,7 +985,7 @@ export function OnboardingVoiceAnswerSheet({
                 color={colors.text}
                 backgroundColor={alpha(colors.text, 0.06)}
               >
-                <XIcon size={18} color={colors.textMuted} weight="regular" />
+                <XIcon size={IconSize.lg} color={colors.textMuted} weight="regular" />
               </RoundIconButton>
             </View>
 
@@ -1043,8 +1044,8 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetScroll: { flexShrink: 1 },
   sheetScrollContent: { paddingBottom: Spacing['1'] },
-  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: 11, letterSpacing: 1.35 },
-  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: 10, letterSpacing: 0.65, marginTop: 3 },
+  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
+  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, letterSpacing: Tracking.wider, marginTop: Spacing[1] },
   roundButton: {
     width: 44,
     height: 44,
@@ -1072,12 +1073,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing['1'],
   },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: 30, textAlign: 'center' },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: 21, textAlign: 'center', maxWidth: 310 },
-  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: 11, letterSpacing: 1.4 },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], textAlign: 'center' },
+  body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], textAlign: 'center', maxWidth: 310 },
+  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
   liveDot: { width: 7, height: 7, borderRadius: Radius.full },
-  timer: { fontFamily: FontFamily.monoMedium, fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'], letterSpacing: -0.7 },
+  timer: { fontFamily: FontFamily.monoMedium, fontSize: FontSize.hero, lineHeight: Leading[40], fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
   waveform: {
     width: '100%',
     height: 72,
@@ -1120,11 +1121,11 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   playButton: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
-  reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: Spacing['0.5'] },
   playbackTime: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
-  disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: 18, textAlign: 'center', maxWidth: 320 },
-  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: 10, letterSpacing: 1 },
+  disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center', maxWidth: 320 },
+  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, letterSpacing: Tracking.label },
   transcriptInput: {
     width: '100%',
     minHeight: 120,
@@ -1135,11 +1136,11 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3'],
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
     textAlignVertical: 'top',
   },
   countLabel: { fontFamily: FontFamily.mono, fontSize: FontSize.xs, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  limitNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: 18 },
+  limitNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
   reviewActions: { width: '100%', flexDirection: 'row', gap: Spacing['2'] },
   stackedActions: { flexDirection: 'column' },
   secondaryButton: {
@@ -1165,5 +1166,5 @@ const styles = StyleSheet.create({
   sendButtonText: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
   textButton: { minHeight: 44, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
   textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  privacyLine: { fontFamily: FontFamily.ui, fontSize: 10, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: 0.2 },
+  privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.micro, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
 });

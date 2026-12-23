@@ -2,6 +2,7 @@ import { TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { PressOpacity } from '@/constants/spacing';
 
 interface ProfileEntryButtonProps {
   testID?: string;
@@ -17,7 +18,7 @@ export function ProfileEntryButton({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       testID={testID}
       accessibilityLabel="Open profile"
       accessibilityRole="button"

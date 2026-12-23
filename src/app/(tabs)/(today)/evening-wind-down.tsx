@@ -24,10 +24,10 @@ import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { Duration, Ease, Loop, Delay, beat } from '@/constants/animations';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -84,7 +84,7 @@ function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
     progress.value = withDelay(
       delay,
       withRepeat(
-        withTiming(1, { duration: 3000, easing: Easing.out(Easing.cubic) }),
+        withTiming(1, { duration: Loop.float, easing: Easing.out(Easing.cubic) }),
         -1,
         false
       )
@@ -98,7 +98,7 @@ function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
       position: 'absolute' as const,
       width: 120,
       height: 120,
-      borderRadius: 60,
+      borderRadius: Radius.full,
       borderWidth: 1.5,
       borderColor: color,
       opacity,
@@ -143,9 +143,9 @@ function MovementCard({
       <Text
         style={{
           fontFamily: FontFamily.bodyItalic,
-          fontSize: 17,
+          fontSize: FontSize.body,
           color: textColor,
-          lineHeight: 28,
+          lineHeight: Leading[28],
           opacity: 0.9,
         }}
       >
@@ -380,7 +380,7 @@ export default function EveningWindDownScreen() {
   // in a stacked window.
   const goodnight = !askToReadFirst && (examen || scriptureText) ? (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(600 + (examen?.movements.length ?? 5) * 150).easing(Ease.out)} style={{ marginTop: Spacing['4'], marginBottom: Spacing['2'] }}>
-      <TouchableOpacity activeOpacity={0.7}
+      <TouchableOpacity activeOpacity={PressOpacity.default}
         onPress={handleShowCelebration}
       >
         <View
@@ -394,7 +394,7 @@ export default function EveningWindDownScreen() {
           <Text
             style={{
               fontFamily: FontFamily.uiMedium,
-              fontSize: 15,
+              fontSize: FontSize.subhead,
               color: colors.background,
             }}
           >
@@ -420,7 +420,7 @@ export default function EveningWindDownScreen() {
             paddingVertical: Spacing['3'],
           }}
         >
-          <TouchableOpacity activeOpacity={0.7}
+          <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               exitWindDown();
@@ -430,7 +430,7 @@ export default function EveningWindDownScreen() {
             accessibilityLabel="Go back"
             accessibilityRole="button"
           >
-            <CaretLeftIcon size={22} color={colors.text} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
           </TouchableOpacity>
           <View style={{ flex: 1 }} />
           {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
@@ -464,15 +464,15 @@ export default function EveningWindDownScreen() {
           >
             <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['6'] }}>
               <MoonRipples color={colors.accent} />
-              <MoonIcon size={40} color={colors.accent} weight="light" />
+              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
             </View>
 
             <Text
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 28,
+                fontSize: FontSize.headline,
                 color: colors.text,
-                letterSpacing: -0.15,
+                letterSpacing: Tracking.snug,
                 marginBottom: Spacing['2'],
               }}
             >
@@ -481,7 +481,7 @@ export default function EveningWindDownScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.bodyItalic,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.textMuted,
               }}
             >
@@ -501,15 +501,15 @@ export default function EveningWindDownScreen() {
             {askToReadFirst ? (
               <Animated.View
                 entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                style={{ alignItems: 'center', paddingTop: 40 }}
+                style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <Text
                   style={{
                     fontFamily: FontFamily.body,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: 23,
+                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
@@ -519,7 +519,7 @@ export default function EveningWindDownScreen() {
                       + (currentDay?.title ? ' ' + currentDay.title : ' Day ' + eveningDayNumber) + ' yet.'}
                 </Text>
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     if (!currentDevotional) return;
@@ -546,7 +546,7 @@ export default function EveningWindDownScreen() {
                     <Text
                       style={{
                         fontFamily: FontFamily.uiMedium,
-                        fontSize: 15,
+                        fontSize: FontSize.subhead,
                         color: colors.background,
                       }}
                     >
@@ -556,7 +556,7 @@ export default function EveningWindDownScreen() {
                 </TouchableOpacity>
                 {readiness === 'unread' && (
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setReflectAnyway(true);
@@ -582,7 +582,7 @@ export default function EveningWindDownScreen() {
             ) : loading || entryDecision === 'wait' ? (
               <Animated.View
                 entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                style={{ alignItems: 'center', paddingTop: 40 }}
+                style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <ActivityIndicator size="small" color={colors.accent} />
                 <Text
@@ -599,21 +599,21 @@ export default function EveningWindDownScreen() {
             ) : error ? (
               <Animated.View
                 entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                style={{ alignItems: 'center', paddingTop: 40 }}
+                style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
                 <Text
                   style={{
                     fontFamily: FontFamily.body,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: 23,
+                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
                   Couldn't prepare your prayer right now.{'\n'}Check your connection and try again.
                 </Text>
-                <TouchableOpacity activeOpacity={0.7}
+                <TouchableOpacity activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     refetchExamen();
@@ -630,14 +630,14 @@ export default function EveningWindDownScreen() {
                   }}
                 >
                   <View style={{ width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
-                    <ArrowClockwiseIcon size={16} color={colors.accent} weight="light" />
+                    <ArrowClockwiseIcon size={IconSize.md} color={colors.accent} weight="light" />
                   </View>
                   <Text
                     style={{
                       fontFamily: FontFamily.uiMedium,
                       fontSize: FontSize.sm,
                       color: colors.accent,
-                      lineHeight: 16,
+                      lineHeight: Leading[16],
                     }}
                   >
                     Try Again
@@ -648,14 +648,14 @@ export default function EveningWindDownScreen() {
               <>
                 {/* Thin divider */}
                 <Animated.View
-                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(100).easing(Ease.out)}
+                  entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}
                   style={{
                     width: 24,
                     height: 1,
                     backgroundColor: colors.accent,
                     marginBottom: Spacing['8'],
                     opacity: 0.4,
-                    borderRadius: 1,
+                    borderRadius: Radius.full,
                   }}
                 />
                 {examen.movements.map((movement, index) => (
@@ -684,7 +684,7 @@ export default function EveningWindDownScreen() {
                       testID="evening-wind-down-closing-line"
                       style={{
                         fontFamily: FontFamily.bodyItalic,
-                        fontSize: 13,
+                        fontSize: FontSize.footnote,
                         color: colors.textSubtle,
                       }}
                     >
@@ -694,14 +694,14 @@ export default function EveningWindDownScreen() {
                 ) : null}
               </>
             ) : (
-              <View style={{ alignItems: 'center', paddingTop: 40, paddingBottom: 20 }}>
+              <View style={{ alignItems: 'center', paddingTop: Spacing[10], paddingBottom: Spacing[5] }}>
                 <Text
                   style={{
                     fontFamily: FontFamily.bodyItalic,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: 23,
+                    lineHeight: Leading[24],
                   }}
                 >
                   {entryDecision === 'gate'
@@ -713,7 +713,7 @@ export default function EveningWindDownScreen() {
 
             {/* === EVENING SCRIPTURE SECTION === */}
             {entryAllowed && !askToReadFirst && currentDay?.eveningScriptureRef && (
-              <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(examen ? 800 : 200).easing(Ease.out)}>
+              <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(examen ? beat(4) : beat(1)).easing(Ease.out)}>
                 {/* Section divider */}
                 <View
                   style={{
@@ -735,7 +735,7 @@ export default function EveningWindDownScreen() {
                 </Text>
 
                 {scriptureLoading ? (
-                  <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 20 }}>
+                  <View style={{ alignItems: 'center', paddingTop: Spacing[3], paddingBottom: Spacing[5] }}>
                     <ActivityIndicator size="small" color={colors.accent} />
                     <Text
                       style={{
@@ -752,9 +752,9 @@ export default function EveningWindDownScreen() {
                   <Text
                     style={{
                       fontFamily: FontFamily.bodyItalic,
-                      fontSize: 19,
+                      fontSize: FontSize.xl,
                       color: colors.text,
-                      lineHeight: 32,
+                      lineHeight: Leading[32],
                       marginBottom: Spacing['6'],
                       opacity: 0.9,
                     }}

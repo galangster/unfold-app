@@ -59,7 +59,7 @@ import { heroCtaLabel, todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
 import {
@@ -2102,7 +2102,7 @@ export default function HomeScreen() {
             style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}
           >
             <Animated.View
-              entering={entering(FadeIn.duration(Duration.normal).delay(200).easing(Ease.out))}
+              entering={entering(FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out))}
               style={styles.streakWrapper}
             >
               <StreakBox

@@ -21,7 +21,7 @@ import {
   Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
@@ -154,7 +154,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
       </Text>
 
       {/* Canvas */}
-      <View style={{ height: GRAPH_HEIGHT + 40, marginHorizontal: 4 }}>
+      <View style={{ height: GRAPH_HEIGHT + 40, marginHorizontal: Spacing[1] }}>
         <Canvas style={{ width: graphWidth + 24, height: GRAPH_HEIGHT + 24 }}>
         <Group transform={[{ translateX: 12 }, { translateY: 12 }]}>
           {/* Gradient fill under curve (fades in after draw) */}
@@ -193,7 +193,7 @@ export function GrowthGraph({ colors, animationDelay = 0, onDrawComplete }: Grow
           {LABELS.map((label, i) => (
             <Text key={label} style={{
               fontFamily: FontFamily.ui,
-              fontSize: 11,
+              fontSize: FontSize.micro,
               color: colors.textHint,
               width: graphWidth / 3,
               textAlign: i === 0 ? 'left' : i === 2 ? 'right' : 'center',

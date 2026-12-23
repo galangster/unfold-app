@@ -10,7 +10,7 @@ import Animated, {
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 
 // ─── Deterministic pseudo-random shuffle ─────────────────────────
@@ -79,7 +79,7 @@ const ScatterChar = React.memo(function ScatterChar({
           {
             fontFamily: FontFamily.display,
             fontSize,
-            lineHeight: 50,
+            lineHeight: Leading[48],
           },
           textColorStyle,
         ]}
@@ -161,7 +161,7 @@ export function ScatterTitle({
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize,
-                  lineHeight: 50,
+                  lineHeight: Leading[48],
                   color: endColor,
                 }}
               >
@@ -174,7 +174,7 @@ export function ScatterTitle({
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize,
-                  lineHeight: 50,
+                  lineHeight: Leading[48],
                   color: endColor,
                 }}
               >

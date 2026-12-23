@@ -7,7 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import {
@@ -34,7 +34,7 @@ export default function SettingsScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <View style={styles.header}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleBack}
             style={styles.backButton}
             testID="settings-back-button"
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <CaretLeftIcon size={24} color={colors.text} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
         </View>
@@ -51,7 +51,7 @@ export default function SettingsScreen() {
           key={fontScale}
           ref={scrollViewRef}
           onLayout={handleScrollLayout}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingBottom: Spacing[24] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={settingsFrameStyle}>

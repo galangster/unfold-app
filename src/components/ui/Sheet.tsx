@@ -38,7 +38,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { SheetHandle } from './SheetHandle';
@@ -174,7 +174,7 @@ export function Sheet({
           <Animated.View style={[styles.dismissArea, backdropAnimatedStyle]}>
             <TouchableOpacity
               style={styles.dismissArea}
-              activeOpacity={1}
+              activeOpacity={PressOpacity.none}
               onPress={dismissSheet}
               accessible={false}
             />

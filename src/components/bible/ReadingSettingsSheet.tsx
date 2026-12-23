@@ -6,9 +6,9 @@ import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
@@ -97,7 +97,7 @@ export function ReadingSettingsSheet({
                         borderColor: selected ? colors.borderStrong : colors.border,
                       },
                     ]}
-                    activeOpacity={0.72}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => updateSettings({ lineHeightMultiplier: option.value })}
                     accessibilityRole="button"
                     accessibilityLabel={`${option.label} line height`}
@@ -127,7 +127,7 @@ export function ReadingSettingsSheet({
                         borderColor: selected ? colors.borderStrong : colors.border,
                       },
                     ]}
-                    activeOpacity={0.72}
+                    activeOpacity={PressOpacity.default}
                     onPress={() => updateSettings({ translation })}
                     accessibilityRole="button"
                     accessibilityLabel={`${translation} translation`}
@@ -157,7 +157,7 @@ export function ReadingSettingsSheet({
             useCrossTabBack return to the Bible tab on back. */}
         <ReaderLibraryRow
           label="All settings"
-          icon={<GearSixIcon size={18} color={colors.text} weight="regular" />}
+          icon={<GearSixIcon size={IconSize.lg} color={colors.text} weight="regular" />}
           testID="reader-all-settings-row"
           onPress={() => {
             onClose();
@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
   translationText: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
 });

@@ -2,9 +2,9 @@ import { memo } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookmarkSimpleIcon, PencilLineIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -46,12 +46,12 @@ export const SavedRow = memo(function SavedRow({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
         borderRadius: SAVED_CARD_RADIUS,
-        padding: 20,
+        padding: Spacing[5],
         marginBottom: SAVED_CARD_GAP,
       }}
       accessibilityRole="button"
@@ -69,7 +69,7 @@ export const SavedRow = memo(function SavedRow({
               fontFamily: FontFamily.body,
               fontSize: FontSize.base,
               color: colors.text,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginBottom: Spacing['3'],
             }}
             numberOfLines={4}
@@ -77,13 +77,13 @@ export const SavedRow = memo(function SavedRow({
             {item.note}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing['2'], marginBottom: Spacing['2'] }}>
-            <PencilLineIcon size={13} color={colors.accent} weight="light" />
+            <PencilLineIcon size={IconSize.sm} color={colors.accent} weight="light" />
             <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent }}>
               Note · {item.contextLabel}
             </Text>
             {item.color !== null && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: accent }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1.5'] }}>
+                <View style={{ width: 7, height: 7, borderRadius: Radius.full, backgroundColor: accent }} />
                 <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
                   Highlighted verse
                 </Text>
@@ -91,7 +91,7 @@ export const SavedRow = memo(function SavedRow({
             )}
           </View>
           <Text
-            style={{ fontFamily: FontFamily.body, fontSize: 14, color: colors.textMuted, lineHeight: 21 }}
+            style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, lineHeight: Leading[22] }}
             numberOfLines={2}
           >
             {item.text}
@@ -103,18 +103,18 @@ export const SavedRow = memo(function SavedRow({
           <View
             style={{
               backgroundColor: alpha(accent, 0.08),
-              borderRadius: 6,
-              paddingHorizontal: 10,
-              paddingVertical: 8,
+              borderRadius: Radius.tag,
+              paddingHorizontal: Spacing['2.5'],
+              paddingVertical: Spacing[2],
               marginBottom: Spacing['3'],
             }}
           >
-            <Text style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, color: colors.text, lineHeight: 24 }}>
+            <Text style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.base, color: colors.text, lineHeight: Leading[24] }}>
               "{stripOuterQuotes(item.text)}"
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
+            <View style={{ width: 8, height: 8, borderRadius: Radius.full, backgroundColor: accent }} />
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
               {item.contextLabel}
             </Text>
@@ -139,7 +139,7 @@ export const BookmarkRow = memo(function BookmarkRow({
   const { label, reference, quote } = item;
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
@@ -153,16 +153,16 @@ export const BookmarkRow = memo(function BookmarkRow({
       importantForAccessibility={accessibilityElementsHidden ? 'no-hide-descendants' : undefined}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['2'], gap: Spacing['2'] }}>
-        <BookmarkSimpleIcon size={14} color={colors.accent} weight="fill" />
-        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, letterSpacing: 0.5 }}>
+        <BookmarkSimpleIcon size={IconSize.sm} color={colors.accent} weight="fill" />
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, letterSpacing: Tracking.wider }}>
           {label}
         </Text>
-        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.textSubtle, letterSpacing: 0.5 }}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.textSubtle, letterSpacing: Tracking.wider }}>
           · {reference}
         </Text>
       </View>
       <Text
-        style={{ fontFamily: FontFamily.bodyItalic, fontSize: 15, color: colors.text, lineHeight: 22 }}
+        style={{ fontFamily: FontFamily.bodyItalic, fontSize: FontSize.subhead, color: colors.text, lineHeight: Leading[22] }}
         numberOfLines={3}
       >
         "{quote}"

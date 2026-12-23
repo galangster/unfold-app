@@ -3,11 +3,12 @@ import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { ClockIcon, MusicNotesIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
+import { IconSize, Spacing } from '@/constants/spacing';
 
 export function AmbientMusicEntry() {
   const { colors } = useTheme();
@@ -43,7 +44,7 @@ export function AmbientMusicEntry() {
         style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
       >
         <MusicNotesIcon
-          size={19}
+          size={IconSize.xl}
           color={playing ? colors.accent : colors.text}
           weight={playing ? 'fill' : 'light'}
         />
@@ -61,7 +62,7 @@ export function AmbientMusicEntry() {
         style={({ pressed }) => [styles.timerButton, pressed && styles.pressed]}
       >
         <ClockIcon
-          size={18}
+          size={IconSize.lg}
           color={timerRunning ? colors.accent : colors.text}
           weight="light"
         />
@@ -91,18 +92,18 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: Spacing['1.5'],
   },
   timerButton: {
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: 6,
+    paddingHorizontal: Spacing['1.5'],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   countdownSlot: { justifyContent: 'center' },
-  timerLabel: { fontFamily: FontFamily.ui, fontSize: 12, fontVariant: ['tabular-nums'] },
+  timerLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
   countdownReserve: { color: 'transparent' },
   countdownValue: { position: 'absolute', left: 0, right: 0 },
   pressed: { opacity: 0.65 },

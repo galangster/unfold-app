@@ -7,7 +7,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { suggestReminderTime } from '@/lib/reminder-time-suggestion';
@@ -27,6 +27,7 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Radius } from '@/constants/radius';
 
 const REMINDER_TIMES = [
   { value: '6:00 AM', label: 'Early morning' },
@@ -173,7 +174,7 @@ export function RemindersSection() {
 
       <View style={getSettingsCardStyle(colors)}>
         {/* Daily reminders toggle */}
-        <TouchableOpacity activeOpacity={0.7}
+        <TouchableOpacity activeOpacity={PressOpacity.default}
           onPress={() => handleToggleNotifications(!notificationsEnabled)}
           accessibilityRole="button"
           accessibilityLabel="Daily reminders"
@@ -183,7 +184,7 @@ export function RemindersSection() {
             alignItems: 'center',
             justifyContent: 'space-between',
             columnGap: Spacing['3'],
-            paddingVertical: 13,
+            paddingVertical: Spacing['3.5'],
             paddingHorizontal: Spacing['4'],
             borderBottomWidth: notificationsEnabled && isPremium ? 1 : 0,
             borderBottomColor: colors.border,
@@ -192,7 +193,7 @@ export function RemindersSection() {
           <Text
             style={{
               fontFamily: FontFamily.ui,
-              fontSize: 15,
+              fontSize: FontSize.subhead,
               flexShrink: 1,
               color: colors.text,
             }}
@@ -211,7 +212,7 @@ export function RemindersSection() {
         </TouchableOpacity>
 
         {notificationsEnabled && isPremium && (
-          <TouchableOpacity activeOpacity={0.7}
+          <TouchableOpacity activeOpacity={PressOpacity.default}
             onPress={() => setShowTimeSelector(!showTimeSelector)}
             accessibilityRole="button"
             accessibilityLabel="Reminder time"
@@ -220,14 +221,14 @@ export function RemindersSection() {
               alignItems: 'center',
               justifyContent: 'space-between',
             columnGap: Spacing['3'],
-              paddingVertical: 13,
+              paddingVertical: Spacing['3.5'],
               paddingHorizontal: Spacing['4'],
             }}
           >
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 flexShrink: 1,
                 color: colors.text,
               }}
@@ -252,14 +253,14 @@ export function RemindersSection() {
             taps open the schedule screen and the inner toggle wins
             via RN's responder system (no bubble, no double-fire). */}
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleOpenMiddaySchedule}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
             columnGap: Spacing['3'],
-            paddingVertical: 13,
+            paddingVertical: Spacing['3.5'],
             paddingHorizontal: Spacing['4'],
             borderTopWidth: 1,
             borderTopColor: colors.border,
@@ -269,7 +270,7 @@ export function RemindersSection() {
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 flexShrink: 1,
                 color: colors.text,
               }}
@@ -289,7 +290,7 @@ export function RemindersSection() {
           </View>
           {checkInGranted ? (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={() => handleToggleMiddayCheckIn(!middayCheckInEnabled)}
               hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
               accessibilityRole="switch"
@@ -324,14 +325,14 @@ export function RemindersSection() {
             no inner toggle (pure upsell); granted state has a nested
             toggle that wins via RN's responder system. */}
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleOpenEveningSchedule}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
             columnGap: Spacing['3'],
-            paddingVertical: 13,
+            paddingVertical: Spacing['3.5'],
             paddingHorizontal: Spacing['4'],
             borderTopWidth: 1,
             borderTopColor: colors.border,
@@ -341,7 +342,7 @@ export function RemindersSection() {
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 flexShrink: 1,
                 color: colors.text,
               }}
@@ -361,7 +362,7 @@ export function RemindersSection() {
           </View>
           {checkInGranted ? (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={() => handleToggleEveningWindDown(!eveningWindDownEnabled)}
               hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
               accessibilityRole="switch"
@@ -400,7 +401,7 @@ export function RemindersSection() {
             marginBottom: Spacing['6'],
             paddingVertical: Spacing['3'],
             paddingHorizontal: Spacing['4'],
-            borderRadius: 10,
+            borderRadius: Radius.chip,
             backgroundColor: colors.inputBackground,
           }}
         >
@@ -408,10 +409,10 @@ export function RemindersSection() {
             You usually read around {suggestion.suggested}. Move your reminder there?
           </Text>
           <View style={{ flexDirection: 'row', columnGap: Spacing['4'], marginTop: Spacing['2'] }}>
-            <TouchableOpacity activeOpacity={0.7} onPress={handleAcceptSuggestion} accessibilityRole="button" accessibilityLabel={`Move reminder to ${suggestion.suggested}`}>
+            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleAcceptSuggestion} accessibilityRole="button" accessibilityLabel={`Move reminder to ${suggestion.suggested}`}>
               <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Move it</Text>
             </TouchableOpacity>
-            <TouchableOpacity activeOpacity={0.7} onPress={handleDismissSuggestion} accessibilityRole="button" accessibilityLabel="Keep current reminder time">
+            <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleDismissSuggestion} accessibilityRole="button" accessibilityLabel="Keep current reminder time">
               <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>Keep it</Text>
             </TouchableOpacity>
           </View>
@@ -426,7 +427,7 @@ export function RemindersSection() {
           style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
         >
           {REMINDER_TIMES.map((time) => (
-            <TouchableOpacity activeOpacity={0.7}
+            <TouchableOpacity activeOpacity={PressOpacity.default}
               key={time.value}
               onPress={() => handleSelectTime(time.value)}
               accessibilityRole="radio"
@@ -441,7 +442,7 @@ export function RemindersSection() {
                       : 'transparent',
                   paddingVertical: Spacing['3.5'],
                   paddingHorizontal: Spacing['4'],
-                  borderRadius: 10,
+                  borderRadius: Radius.chip,
                   flexDirection: 'row',
                   justifyContent: 'space-between',
             columnGap: Spacing['3'],
@@ -451,7 +452,7 @@ export function RemindersSection() {
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 15,
+                    fontSize: FontSize.subhead,
                     color: colors.text,
                   }}
                 >
@@ -460,7 +461,7 @@ export function RemindersSection() {
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 13,
+                    fontSize: FontSize.footnote,
                     color: colors.textMuted,
                   }}
                 >

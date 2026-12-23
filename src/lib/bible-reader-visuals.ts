@@ -1,4 +1,5 @@
 import type { ViewStyle } from 'react-native';
+import { Radius } from '@/constants/radius';
 
 export type BibleTextLine = {
   x: number;
@@ -62,7 +63,7 @@ export function getBibleHighlightStrokeStyle(
     top: Math.round(line.y + emBoxTop + fit.top * fontSize),
     width: line.width + HIGHLIGHT_STROKE_INSET * 2,
     height: Math.round(fit.height * fontSize),
-    borderRadius: 2,
+    borderRadius: Radius.bar,
   };
 }
 

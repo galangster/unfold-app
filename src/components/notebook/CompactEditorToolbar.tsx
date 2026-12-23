@@ -1,9 +1,9 @@
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookBookmarkIcon, TextAaIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 export function CompactEditorToolbar({
@@ -31,11 +31,11 @@ export function CompactEditorToolbar({
         accessibilityRole="button"
         accessibilityLabel={formattingExpanded ? 'Close formatting' : 'Formatting'}
         accessibilityState={{ expanded: formattingExpanded }}
-        activeOpacity={0.65}
+        activeOpacity={PressOpacity.default}
         onPress={onOpenFormatting}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
-        <TextAaIcon size={21} color={colors.accent} weight="light" />
+        <TextAaIcon size={IconSize.xl} color={colors.accent} weight="light" />
         <Text style={[styles.label, { color: colors.text }]}>Formatting</Text>
       </TouchableOpacity>
 
@@ -44,11 +44,11 @@ export function CompactEditorToolbar({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Insert Scripture"
-        activeOpacity={0.65}
+        activeOpacity={PressOpacity.default}
         onPress={onInsertScripture}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
-        <BookBookmarkIcon size={20} color={colors.accent} weight="light" />
+        <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
         <Text style={[styles.label, { color: colors.text }]}>Insert Scripture</Text>
       </TouchableOpacity>
     </View>
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
   label: {
     flexShrink: 1,
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
 });

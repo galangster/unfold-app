@@ -21,7 +21,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { CheckIcon, CopyIcon } from '@/components/icons';
-import { Duration, Ease, Stagger } from '@/constants/animations';
+import { Duration, Ease, Stagger, SpringConfig } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
@@ -31,7 +31,7 @@ const HIT = 44;
 const ICON = 18;
 const PRESS_SCALE = 0.96;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
-const ICON_SWAP_SPRING = { duration: 300, dampingRatio: 1 } as const;
+const ICON_SWAP_SPRING = SpringConfig.standard;
 
 interface Props {
   content: string;

@@ -5,11 +5,11 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { Typography } from '@/constants/typography';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -28,7 +28,7 @@ function SeriesCard({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${devotional.title}, Day ${devotional.currentDay} of ${devotional.totalDays}`}
@@ -101,7 +101,7 @@ export function YourSeriesSection() {
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(300).easing(Ease.out)}
+      entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
       style={styles.wrapper}
     >
       {/* Section header */}
@@ -114,7 +114,7 @@ export function YourSeriesSection() {
 
         {uniqueSeries.length > 4 && (
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleSeeAll}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="link"
@@ -124,7 +124,7 @@ export function YourSeriesSection() {
               <Text style={[styles.seeAllText, { color: colors.textMuted }]}>
                 See all
               </Text>
-              <CaretRightIcon size={12} color={colors.textMuted} weight="bold" />
+              <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
             </View>
           </TouchableOpacity>
         )}
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
   },
   sectionTitle: {
     ...Typography.sectionHeader,
@@ -165,33 +165,33 @@ const styles = StyleSheet.create({
   seeAllRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: Spacing['0.5'],
   },
   seeAllText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
+    fontSize: FontSize.footnote,
   },
   seriesCard: {
-    padding: 14,
+    padding: Spacing['3.5'],
     marginBottom: Spacing['2'],
   },
   seriesTitle: {
     fontFamily: FontFamily.display,
-    fontSize: 15,
-    lineHeight: 19,
-    marginBottom: 4,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    marginBottom: Spacing[1],
   },
   seriesDayLabel: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.xs,
-    marginBottom: 10,
+    marginBottom: Spacing['2.5'],
   },
   progressTrack: {
     height: 3,
-    borderRadius: 1.5,
+    borderRadius: Radius.full,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 1.5,
+    borderRadius: Radius.bar,
   },
 });

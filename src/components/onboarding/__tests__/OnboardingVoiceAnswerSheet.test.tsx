@@ -157,7 +157,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chainable(),
     FadeOut: chainable(),
     FadeOutDown: chainable(),
-    Easing: { bezier: jest.fn(() => 'bezier') },
+    Easing: { bezier: jest.fn(() => 'bezier'), out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
   };
 });
 

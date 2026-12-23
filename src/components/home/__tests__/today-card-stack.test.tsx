@@ -103,6 +103,8 @@ const mockTestColors = {
   inputBackgroundFocused: '#171717',
   buttonBackground: '#1c1c1c',
   buttonBackgroundPressed: '#242424',
+  fillSubtle: '#151515',
+  fillSelected: '#2A2A2A',
   border: '#2c2823',
   borderFocused: '#3a342e',
   borderStrong: '#4a4037',

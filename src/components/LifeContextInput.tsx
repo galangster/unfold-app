@@ -5,11 +5,12 @@ import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { VoiceAnswerButton } from '@/components/onboarding/VoiceAnswerButton';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { LIFE_CONTEXT_MAX_LENGTH } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
+import { Spacing } from '@/constants/spacing';
 
 export function LifeContextInput({ value, onChangeText, colors, isDark }: {
   value: string;
@@ -82,9 +83,9 @@ export function LifeContextInput({ value, onChangeText, colors, isDark }: {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
+  container: { gap: Spacing[3] },
   companion: { height: 126, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: FontFamily.ui, fontSize: 14, marginTop: 8 },
-  input: { minHeight: 180, maxHeight: 320, padding: 16, borderWidth: 1, borderRadius: Radius.lg, borderCurve: 'continuous', fontFamily: FontFamily.body, fontSize: 17, lineHeight: 25, textAlignVertical: 'top' },
-  note: { fontFamily: FontFamily.ui, fontSize: 13, lineHeight: 19 },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing[2] },
+  input: { minHeight: 180, maxHeight: 320, padding: Spacing[4], borderWidth: 1, borderRadius: Radius.lg, borderCurve: 'continuous', fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: Leading[26], textAlignVertical: 'top' },
+  note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
 });

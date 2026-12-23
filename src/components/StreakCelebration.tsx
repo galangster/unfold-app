@@ -14,9 +14,9 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { SunIcon, SparkleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -241,9 +241,9 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
             <View style={{ position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
               {sparkleParticles}
               <View style={{ flexDirection: 'row', gap: Spacing['2'], alignItems: 'center' }}>
-                <SparkleIcon size={40} color={colors.accent} weight="light" />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
                 <SunIcon size={fireSize} color={colors.accent} weight="fill" />
-                <SparkleIcon size={40} color={colors.accent} weight="light" />
+                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight="light" />
               </View>
             </View>
             <AccentGlow color={colors.accent} intensity="strong" active={isMilestone}>
@@ -266,7 +266,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.sm,
                 color: colors.textMuted,
-                marginTop: 6,
+                marginTop: Spacing['1.5'],
               }}
             >
               {streak}-day streak
@@ -274,13 +274,13 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           </View>
         ) : (
           <View style={{ alignItems: 'center' }}>
-            <SunIcon size={50} color={colors.accent} weight="fill" />
+            <SunIcon size={IconSize['6xl']} color={colors.accent} weight="fill" />
             <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.out).delay(200))}
               style={{
                 fontFamily: FontFamily.display,
-                fontSize: 25,
-                letterSpacing: -0.15,
+                fontSize: FontSize['2xl'],
+                letterSpacing: Tracking.snug,
                 color: colors.accent,
                 marginTop: Spacing['3'],
               }}

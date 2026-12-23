@@ -22,7 +22,7 @@ import {
   XCircleIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import {
@@ -34,7 +34,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -100,10 +100,10 @@ const StepTabs = React.memo(function StepTabs({
           <TouchableOpacity
             key={label}
             onPress={() => onTabPress(i)}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             style={[
               styles.tabItem,
-              isActive && { backgroundColor: pillBg, borderRadius: 8 },
+              isActive && { backgroundColor: pillBg, borderRadius: Radius.sm },
             ]}
             accessibilityLabel={`${label} tab`}
           >
@@ -349,7 +349,7 @@ export function BookChapterNavigator({
         { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.08)' : 'rgba(28, 23, 16, 0.06)' },
       ]}
     >
-      <MagnifyingGlassIcon size={16} color={colors.textSubtle} weight="light" />
+      <MagnifyingGlassIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
       <TextInput
         testID="bible-navigator-search"
         style={[styles.searchInput, { color: colors.text }]}
@@ -367,7 +367,7 @@ export function BookChapterNavigator({
       />
       {searchQuery.length > 0 && (
         <TouchableOpacity onPress={handleClearSearch} hitSlop={8} accessibilityLabel="Clear search">
-          <XCircleIcon size={16} color={colors.textSubtle} weight="light" />
+          <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight="light" />
         </TouchableOpacity>
       )}
     </View>
@@ -387,7 +387,7 @@ export function BookChapterNavigator({
             testID="bible-navigator-goto"
             accessibilityLabel={`Go to ${BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} ${parsedRef.chapter}`}
           >
-            <ArrowBendUpRightIcon size={18} color={colors.accent} weight="light" style={styles.suggestionIcon} />
+            <ArrowBendUpRightIcon size={IconSize.lg} color={colors.accent} weight="light" style={styles.suggestionIcon} />
             <Text style={[styles.suggestionText, { color: colors.text }]}>
               Go to {BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} {parsedRef.chapter}
               {parsedRef.verse ? `:${parsedRef.verse}` : ''}
@@ -403,7 +403,7 @@ export function BookChapterNavigator({
               style={[styles.suggestionRow, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.05)' : 'rgba(28, 23, 16, 0.04)' }]}
               accessibilityLabel={`Navigate to ${book.name}`}
             >
-              <BookBookmarkIcon size={18} color={colors.textSubtle} weight="light" style={styles.suggestionIcon} />
+              <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight="light" style={styles.suggestionIcon} />
               <Text style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
             </TouchableOpacity>
           ))}
@@ -591,7 +591,7 @@ export function BookChapterNavigator({
               hitSlop={8}
               style={styles.backButton}
             >
-              <CaretLeftIcon size={20} color={colors.text} weight="light" />
+              <CaretLeftIcon size={IconSize.xl} color={colors.text} weight="light" />
             </TouchableOpacity>
           )}
         </View>
@@ -601,7 +601,7 @@ export function BookChapterNavigator({
           style={[styles.closeButton, { backgroundColor: isDark ? 'rgba(245, 240, 235, 0.10)' : 'rgba(28, 23, 16, 0.07)' }]}
           hitSlop={8}
         >
-          <XIcon size={16} color={colors.textSubtle} weight="bold" />
+          <XIcon size={IconSize.md} color={colors.textSubtle} weight="bold" />
         </TouchableOpacity>
       </View>
 
@@ -635,20 +635,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    paddingHorizontal: Spacing[1],
     marginBottom: Spacing['3'],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing[1],
   },
   headerTitle: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.lg,
   },
   backButton: {
-    padding: 4,
+    padding: Spacing[1],
   },
   closeButton: {
     width: 32,
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   // Step tabs
   tabBar: {
     flexDirection: 'row',
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     marginBottom: Spacing['3'],
     position: 'relative',
   },
@@ -675,27 +675,27 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 20,
-    letterSpacing: 0.2,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[20],
+    letterSpacing: Tracking.wide,
   },
 
   // Search bar
   searchBarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: Radius.chip,
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 10,
+    paddingVertical: Spacing['2.5'],
     marginBottom: Spacing['3'],
     gap: Spacing['2'],
   },
   searchInput: {
     flex: 1,
     fontFamily: FontFamily.ui,
-    fontSize: 15,
-    lineHeight: 20,
-    paddingVertical: 4,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[20],
+    paddingVertical: Spacing[1],
     paddingHorizontal: 0,
   },
 
@@ -706,33 +706,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3'],
-    borderRadius: 10,
-    marginBottom: 4,
+    borderRadius: Radius.chip,
+    marginBottom: Spacing[1],
   },
-  suggestionIcon: { marginRight: 10 },
-  suggestionText: { fontFamily: FontFamily.ui, fontSize: 15, flex: 1 },
+  suggestionIcon: { marginRight: Spacing['2.5'] },
+  suggestionText: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flex: 1 },
 
   // Search results
   searchResultRow: {
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingVertical: Spacing['2.5'],
+    paddingHorizontal: Spacing[1],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  searchRef: { fontFamily: FontFamily.uiMedium, fontSize: 13, marginBottom: 3 },
-  searchSnippet: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: 20, opacity: 0.85 },
+  searchRef: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, marginBottom: Spacing[1] },
+  searchSnippet: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], opacity: 0.85 },
   searchLoadingRow: { paddingVertical: Spacing['4'], alignItems: 'center' },
 
   // Content area
   contentArea: { flex: 1 },
   scrollContent: { paddingBottom: Spacing['4'] },
-  loadingContainer: { paddingTop: 60, alignItems: 'center' },
+  loadingContainer: { paddingTop: Spacing[16], alignItems: 'center' },
 
   // Book sections
   bookSection: { marginBottom: Spacing['4'] },
   sectionLabel: {
     ...Typography.sectionHeader,
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    marginBottom: Spacing['2.5'],
+    paddingHorizontal: Spacing[1],
   },
 
   // Shared chip grid (books, chapters, verses all use this)
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
   },
   bookChip: {
     minHeight: 44,
-    paddingVertical: 12,
+    paddingVertical: Spacing[3],
     paddingHorizontal: Spacing['2'],
     borderRadius: Radius.sm,
     alignItems: 'center',
@@ -751,8 +751,8 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontFamily: FontFamily.ui,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
     textAlign: 'center',
   },
 
@@ -761,13 +761,13 @@ const styles = StyleSheet.create({
     minWidth: '12%',
     flexGrow: 1,
     paddingVertical: Spacing['3'],
-    paddingHorizontal: 4,
-    borderRadius: 10,
+    paddingHorizontal: Spacing[1],
+    borderRadius: Radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
   numberText: {
     fontFamily: FontFamily.ui,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
   },
 });

@@ -11,9 +11,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
-import { Duration } from '@/constants/animations';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Duration, Narrative, Spring } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { EmberSystem } from '@/components/EmberSystem';
@@ -129,18 +129,18 @@ export function CompletionCelebration({
       }
 
       // Background overlay fade in
-      overlayOpacity.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
+      overlayOpacity.value = withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) });
 
       // Title rises into view
-      titleOpacity.value = withDelay(500, withTiming(1, { duration: 500, easing: Easing.out(Easing.cubic) }));
-      titleTranslateY.value = withDelay(500, withSpring(0, { damping: 20, stiffness: 100 }));
+      titleOpacity.value = withDelay(500, withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) }));
+      titleTranslateY.value = withDelay(500, withSpring(0, Spring.gentle));
 
       // Subtitle follows
-      subtitleOpacity.value = withDelay(800, withTiming(1, { duration: 500, easing: Easing.out(Easing.cubic) }));
-      subtitleTranslateY.value = withDelay(800, withSpring(0, { damping: 20, stiffness: 100 }));
+      subtitleOpacity.value = withDelay(800, withTiming(1, { duration: Narrative.settle, easing: Easing.out(Easing.cubic) }));
+      subtitleTranslateY.value = withDelay(800, withSpring(0, Spring.gentle));
 
       // Dismiss hint appears last
-      hintOpacity.value = withDelay(1200, withTiming(1, { duration: 800 }));
+      hintOpacity.value = withDelay(1200, withTiming(1, { duration: Narrative.linger }));
     } else {
       overlayOpacity.value = withTiming(0, { duration: Duration.slow });
       titleOpacity.value = withTiming(0, { duration: Duration.normal });
@@ -189,7 +189,7 @@ export function CompletionCelebration({
       <TouchableOpacity
         disabled={!!nextStep}
         accessible={!nextStep && !hasWeek}
-        activeOpacity={1}
+        activeOpacity={PressOpacity.none}
         style={{ flexGrow: 1 }}
         onPress={() => runAction(onDismiss)}
         accessibilityRole="button"
@@ -213,11 +213,11 @@ export function CompletionCelebration({
                 accessibilityRole={week ? 'header' : undefined}
                 style={{
                   fontFamily: FontFamily.display,
-                  fontSize: type === 'series' ? 46 : 43,
+                  fontSize: type === 'series' ? FontSize.display : FontSize.display,
                   color: colors.text,
                   textAlign: 'left',
-                  lineHeight: type === 'series' ? 50 : 47,
-                  letterSpacing: -0.45,
+                  lineHeight: type === 'series' ? Leading[48] : Leading[48],
+                  letterSpacing: Tracking.display,
                 }}
               >
                 {title}
@@ -230,10 +230,10 @@ export function CompletionCelebration({
                 accessibilityLabel={week?.spokenLine}
                 style={{
                   fontFamily: FontFamily.body,
-                  fontSize: 17,
+                  fontSize: FontSize.body,
                   color: colors.textMuted,
                   textAlign: 'left',
-                  lineHeight: 26,
+                  lineHeight: Leading[26],
                 }}
               >
                 {subtitle}
@@ -245,10 +245,10 @@ export function CompletionCelebration({
                 <Text
                   style={{
                     fontFamily: FontFamily.body,
-                    fontSize: 17,
+                    fontSize: FontSize.body,
                     color: colors.textMuted,
                     textAlign: 'left',
-                    lineHeight: 26,
+                    lineHeight: Leading[26],
                   }}
                 >
                   {detail}
@@ -266,8 +266,8 @@ export function CompletionCelebration({
                 <Text
                   style={{
                     fontFamily: FontFamily.body,
-                    fontSize: 16,
-                    lineHeight: 24,
+                    fontSize: FontSize.base,
+                    lineHeight: Leading[24],
                     color: colors.textMuted,
                     textAlign: 'left',
                   }}
@@ -295,7 +295,7 @@ export function CompletionCelebration({
               onPress={hasWeek ? () => runAction(onDismiss) : undefined}
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 13,
+                fontSize: FontSize.footnote,
                 color: colors.textHint,
               }}
             >
@@ -305,10 +305,10 @@ export function CompletionCelebration({
       </TouchableOpacity>
           {nextStep && (
             <Animated.View style={[{ padding: Spacing['8'], gap: Spacing['4'] }, hintStyle]}>
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: 25, lineHeight: 32, color: colors.text }}>
+              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[32], color: colors.text }}>
                 {nextStep.title}
               </Text>
-              <Text style={{ fontFamily: FontFamily.body, fontSize: 16, lineHeight: 25, color: colors.textMuted }}>
+              <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[26], color: colors.textMuted }}>
                 {nextStep.detail}
               </Text>
               <Button fullWidth size="lg" label={nextStep.primaryLabel} onPress={() => runAction(nextStep.onPrimary)} />

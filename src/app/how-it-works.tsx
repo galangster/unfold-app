@@ -27,9 +27,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { PencilSimpleIcon, HeartIcon, CheckIcon, BookOpenIcon, CaretLeftIcon } from '@/components/icons';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
 import { Duration } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
@@ -124,11 +124,11 @@ function FloatingDots({ accent }: { accent: string }) {
 
   return (
     <View style={{ width: 180, height: 180, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: accent, left: 30, top: 50 }, s1]} />
-      <Animated.View style={[{ position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: accent, left: 95, top: 25 }, s2]} />
-      <Animated.View style={[{ position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: accent, left: 70, top: 105 }, s3]} />
-      <Animated.View style={[{ position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: accent, left: 135, top: 70 }, s4]} />
-      <Animated.View style={[{ position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: accent, left: 45, top: 135 }, s5]} />
+      <Animated.View style={[{ position: 'absolute', width: 14, height: 14, borderRadius: Radius.full, backgroundColor: accent, left: 30, top: 50 }, s1]} />
+      <Animated.View style={[{ position: 'absolute', width: 10, height: 10, borderRadius: Radius.full, backgroundColor: accent, left: 95, top: 25 }, s2]} />
+      <Animated.View style={[{ position: 'absolute', width: 18, height: 18, borderRadius: Radius.full, backgroundColor: accent, left: 70, top: 105 }, s3]} />
+      <Animated.View style={[{ position: 'absolute', width: 8, height: 8, borderRadius: Radius.full, backgroundColor: accent, left: 135, top: 70 }, s4]} />
+      <Animated.View style={[{ position: 'absolute', width: 12, height: 12, borderRadius: Radius.full, backgroundColor: accent, left: 45, top: 135 }, s5]} />
     </View>
   );
 }
@@ -230,9 +230,9 @@ function PencilWriting({ accent }: { accent: string }) {
   return (
     <View style={{ width: 180, height: 180 }}>
       {/* Written lines */}
-      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1, height: 3, borderRadius: 1.5, backgroundColor: accent }, line1Style]} />
-      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP, height: 3, borderRadius: 1.5, backgroundColor: accent }, line2Style]} />
-      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP * 2, height: 3, borderRadius: 1.5, backgroundColor: accent }, line3Style]} />
+      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1, height: 3, borderRadius: Radius.full, backgroundColor: accent }, line1Style]} />
+      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP, height: 3, borderRadius: Radius.full, backgroundColor: accent }, line2Style]} />
+      <Animated.View style={[{ position: 'absolute', left: LINE_LEFT, top: LINE_TOP_1 + LINE_GAP * 2, height: 3, borderRadius: Radius.full, backgroundColor: accent }, line3Style]} />
       {/* Pencil icon — tip tracks end of current line */}
       <Animated.View style={[{ position: 'absolute' }, pencilStyle]}>
         <PencilSimpleIcon size={ICON_SIZE} color={accent} weight="light" />
@@ -266,9 +266,9 @@ function WeekCircleDay({ accent, delay, resetKey }: { accent: string; delay: num
   }));
 
   return (
-    <Animated.View style={[{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: accent }, bgStyle]}>
+    <Animated.View style={[{ width: 30, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: accent }, bgStyle]}>
       <Animated.View style={checkStyle}>
-        <CheckIcon size={16} color={accent} weight="bold" />
+        <CheckIcon size={IconSize.md} color={accent} weight="bold" />
       </Animated.View>
     </Animated.View>
   );
@@ -289,11 +289,11 @@ function WeekCircles({ accent }: { accent: string }) {
 
   return (
     <View style={{ width: 280, height: 100, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: Spacing[2], alignItems: 'center' }}>
         {DAYS.map((day, i) => (
-          <View key={i} style={{ alignItems: 'center', gap: 6 }}>
+          <View key={i} style={{ alignItems: 'center', gap: Spacing['1.5'] }}>
             <WeekCircleDay accent={accent} delay={i * 400} resetKey={resetKey} />
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: 10, color: accent, opacity: 0.5 }}>{day}</Text>
+            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: accent, opacity: 0.5 }}>{day}</Text>
           </View>
         ))}
       </View>
@@ -353,7 +353,7 @@ function OpenBook({ accent }: { accent: string }) {
     <View style={{ width: 180, height: 180, alignItems: 'center', justifyContent: 'center' }}>
       {/* Subtle glow */}
       <Animated.View style={[{
-        position: 'absolute', width: 80, height: 80, borderRadius: 40, backgroundColor: accent,
+        position: 'absolute', width: 80, height: 80, borderRadius: Radius.full, backgroundColor: accent,
       }, glowStyle]} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -361,22 +361,22 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopLeftRadius: 4, borderBottomLeftRadius: 4,
+          borderTopLeftRadius: Radius.xs, borderBottomLeftRadius: Radius.xs,
           borderWidth: 1.5, borderColor: accent,
           transformOrigin: 'right center',
         }, leftCover]}>
           {/* Page inside left cover */}
           <Animated.View style={[{
             position: 'absolute', right: 3, top: 6, bottom: 6, left: 6,
-            backgroundColor: accent, borderRadius: 2,
+            backgroundColor: accent, borderRadius: Radius.bar,
           }, pagesOpacity]}>
             {/* Text lines */}
             <Animated.View style={linesOpacity}>
-              <View style={{ marginTop: 8, marginHorizontal: 4, gap: 5 }}>
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '90%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '70%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '80%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '50%', borderRadius: 1 }} />
+              <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '90%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '70%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '80%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '50%', borderRadius: Radius.full }} />
               </View>
             </Animated.View>
           </Animated.View>
@@ -392,21 +392,21 @@ function OpenBook({ accent }: { accent: string }) {
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
           backgroundColor: accent, opacity: 0.2,
-          borderTopRightRadius: 4, borderBottomRightRadius: 4,
+          borderTopRightRadius: Radius.xs, borderBottomRightRadius: Radius.xs,
           borderWidth: 1.5, borderColor: accent,
           transformOrigin: 'left center',
         }, rightCover]}>
           {/* Page inside right cover */}
           <Animated.View style={[{
             position: 'absolute', left: 3, top: 6, bottom: 6, right: 6,
-            backgroundColor: accent, borderRadius: 2,
+            backgroundColor: accent, borderRadius: Radius.bar,
           }, pagesOpacity]}>
             <Animated.View style={linesOpacity}>
-              <View style={{ marginTop: 8, marginHorizontal: 4, gap: 5 }}>
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '85%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '95%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '60%', borderRadius: 1 }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '75%', borderRadius: 1 }} />
+              <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '85%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '95%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '60%', borderRadius: Radius.full }} />
+                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '75%', borderRadius: Radius.full }} />
               </View>
             </Animated.View>
           </Animated.View>
@@ -467,7 +467,7 @@ function PulsePoint({ index, total, accent, pulse, width, height }: {
       top: 90 + baseY - 2.5,
       width: 5,
       height: 5,
-      borderRadius: 2.5,
+      borderRadius: Radius.full,
       backgroundColor: accent,
     }, style]} />
   );
@@ -521,11 +521,11 @@ function NetworkNode({ accent, x, y, delay }: { accent: string; x: number; y: nu
     <>
       <Animated.View style={[{
         position: 'absolute', left: x - 10, top: y - 10,
-        width: 20, height: 20, borderRadius: 10, backgroundColor: accent,
+        width: 20, height: 20, borderRadius: Radius.full, backgroundColor: accent,
       }, glowBgStyle]} />
       <Animated.View style={[{
         position: 'absolute', left: x - 4, top: y - 4,
-        width: 8, height: 8, borderRadius: 4, backgroundColor: accent,
+        width: 8, height: 8, borderRadius: Radius.full, backgroundColor: accent,
       }, nodeStyle]} />
     </>
   );
@@ -631,13 +631,13 @@ function BeatingHeart({ accent }: { accent: string }) {
           position: 'absolute',
           width: 120,
           height: 120,
-          borderRadius: 60,
+          borderRadius: Radius.full,
           backgroundColor: accent,
         }, glowStyle]}
       />
       {/* Heart icon */}
       <Animated.View style={heartStyle}>
-        <HeartIcon size={64} color={accent} weight="fill" />
+        <HeartIcon size={IconSize['7xl']} color={accent} weight="fill" />
       </Animated.View>
     </View>
   );
@@ -661,7 +661,7 @@ function WaveBar({ accent, delay, minH, maxH }: { accent: string; delay: number;
 
   const style = useAnimatedStyle(() => ({ height: h.value }));
 
-  return <Animated.View style={[{ width: 8, borderRadius: 4, backgroundColor: accent, opacity: 0.5 }, style]} />;
+  return <Animated.View style={[{ width: 8, borderRadius: Radius.xs, backgroundColor: accent, opacity: 0.5 }, style]} />;
 }
 
 function WaveformBars({ accent }: { accent: string }) {
@@ -674,7 +674,7 @@ function WaveformBars({ accent }: { accent: string }) {
   ];
 
   return (
-    <View style={{ width: 120, height: 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+    <View style={{ width: 120, height: 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2.5'] }}>
       {bars.map((bar, i) => (
         <WaveBar key={i} accent={accent} delay={bar.delay} minH={bar.min} maxH={bar.max} />
       ))}
@@ -704,8 +704,8 @@ function PulseCircle({ accent }: { accent: string }) {
 
   return (
     <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ width: 100, height: 100, borderRadius: 50, backgroundColor: accent }, outerStyle]} />
-      <Animated.View style={[{ position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: accent }, innerStyle]} />
+      <Animated.View style={[{ width: 100, height: 100, borderRadius: Radius.full, backgroundColor: accent }, outerStyle]} />
+      <Animated.View style={[{ position: 'absolute', width: 44, height: 44, borderRadius: Radius.full, backgroundColor: accent }, innerStyle]} />
     </View>
   );
 }
@@ -748,7 +748,7 @@ function InfinityDot({ accent, x, y, index, total, trace }: {
       top: 90 + y - 3,
       width: 6,
       height: 6,
-      borderRadius: 3,
+      borderRadius: Radius.full,
       backgroundColor: accent,
     }, style]} />
   );
@@ -804,7 +804,7 @@ function InfinityIcon({ accent }: { accent: string }) {
             position: 'absolute',
             width: 32,
             height: 32,
-            borderRadius: 16,
+            borderRadius: Radius.full,
             backgroundColor: accent,
           }, glowStyle]} />
           {/* Path dots */}
@@ -849,10 +849,10 @@ function SlidingLines({ accent }: { accent: string }) {
     transform: [{ translateX: interpolate(a3.value, [0, 1], [-10, 25]) }],
   }));
 
-  const line = { height: 3, borderRadius: 2, backgroundColor: accent };
+  const line = { height: 3, borderRadius: Radius.full, backgroundColor: accent };
 
   return (
-    <View style={{ width: 160, height: 120, justifyContent: 'center', gap: 16 }}>
+    <View style={{ width: 160, height: 120, justifyContent: 'center', gap: Spacing[4] }}>
       <Animated.View style={[line, { width: 100 }, s1]} />
       <Animated.View style={[line, { width: 130 }, s2]} />
       <Animated.View style={[line, { width: 80 }, s3]} />
@@ -878,7 +878,7 @@ function GlowCircle({ accent }: { accent: string }) {
 
   return (
     <View style={{ width: 180, height: 180, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ width: 140, height: 140, borderRadius: 70, backgroundColor: accent }, style]} />
+      <Animated.View style={[{ width: 140, height: 140, borderRadius: Radius.full, backgroundColor: accent }, style]} />
     </View>
   );
 }
@@ -975,9 +975,9 @@ export const AnimatedHeadline = memo(function AnimatedHeadline({ text, color, pa
           reducedMotion={reducedMotion}
           style={{
             fontFamily: FontFamily.display,
-            fontSize: 28,
-            letterSpacing: -0.15,
-            lineHeight: 35,
+            fontSize: FontSize.headline,
+            letterSpacing: Tracking.snug,
+            lineHeight: Leading[36],
           }}
         />
       ))}
@@ -1017,7 +1017,7 @@ export function AnimatedBody({ text, color, pageKey, reducedMotion = false }: { 
           fontSize: FontSize.base,
           color,
           textAlign: 'left',
-          lineHeight: 24,
+          lineHeight: Leading[24],
         },
         animStyle,
       ]}
@@ -1120,26 +1120,26 @@ export default function HowItWorksScreen() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingTop: Spacing['2'], minHeight: 44 }}>
           {currentPage > 0 ? (
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleSwipeRight}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}
               accessibilityLabel="Go back"
               accessibilityRole="button"
             >
-              <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+              <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           ) : (
             <View style={{ width: 40, height: 40 }} />
           )}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleSkip}
             accessibilityRole="button"
             accessibilityLabel="Skip introduction"
             style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text key={`skip-font-${fontScale}`} style={{ fontFamily: FontFamily.uiMedium, fontSize: 15, color: colors.textMuted }}>
+            <Text key={`skip-font-${fontScale}`} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.textMuted }}>
               Skip
             </Text>
           </TouchableOpacity>
@@ -1155,12 +1155,12 @@ export default function HowItWorksScreen() {
               style={StyleSheet.absoluteFill}
             >
               <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }}>
-                <View style={{ alignItems: 'center', gap: 36, alignSelf: 'stretch' }}>
+                <View style={{ alignItems: 'center', gap: Spacing[9], alignSelf: 'stretch' }}>
                   <View>
                     <CardAnimation type={page.animation} accent={colors.accent} reducedMotion={reducedMotion} />
                   </View>
 
-                  <View style={{ gap: 12, alignSelf: 'stretch' }}>
+                  <View style={{ gap: Spacing[3], alignSelf: 'stretch' }}>
                     <AnimatedHeadline
                       key={`feature-headline-${fontScale}`}
                       text={page.headline}
@@ -1190,7 +1190,7 @@ export default function HowItWorksScreen() {
             accessible
             accessibilityRole="text"
             accessibilityLabel={`Step ${currentPage + 1} of ${FEATURE_PAGES.length}`}
-            style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 6, marginBottom: Spacing['6'] }}
+            style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: Spacing['1.5'], marginBottom: Spacing['6'] }}
           >
             {FEATURE_PAGES.map((_, index) => (
               <View
@@ -1200,7 +1200,7 @@ export default function HowItWorksScreen() {
                 style={{
                   width: index === currentPage ? 20 : 6,
                   height: 6,
-                  borderRadius: 3,
+                  borderRadius: Radius.full,
                   backgroundColor: index <= currentPage ? colors.accent : colors.border,
                 }}
               />
@@ -1209,7 +1209,7 @@ export default function HowItWorksScreen() {
 
           {/* Continue button */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleContinue}
             accessibilityRole="button"
             accessibilityLabel={isLastPage ? 'Get started' : 'Continue'}
@@ -1228,7 +1228,7 @@ export default function HowItWorksScreen() {
                   fontFamily: FontFamily.uiMedium,
                   fontSize: FontSize.base,
                   color: colors.background,
-                  letterSpacing: 0.3,
+                  letterSpacing: Tracking.wide,
                 }}
               >
                 {isLastPage ? 'Get started' : 'Continue'}

@@ -15,7 +15,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
@@ -38,7 +38,7 @@ interface TypewriterTextProps {
   highlightColor?: string;
 }
 
-const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: 25, letterSpacing: -0.15 };
+const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], letterSpacing: Tracking.snug };
 
 const COLOR_FADE_DELAY_MS = 50;
 const COLOR_FADE_MS = 600;

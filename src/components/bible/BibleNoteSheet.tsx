@@ -38,9 +38,9 @@ import Animated, {
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -257,10 +257,10 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                 <TouchableOpacity
                   onPress={handleDelete}
                   style={[styles.actionButton, { borderColor: colors.border }]}
-                  activeOpacity={0.7}
+                  activeOpacity={PressOpacity.default}
                   accessibilityLabel="Delete note"
                 >
-                  <TrashIcon size={18} color={colors.error} weight="regular" />
+                  <TrashIcon size={IconSize.lg} color={colors.error} weight="regular" />
                   <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
                 </TouchableOpacity>
 
@@ -268,7 +268,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                   <TouchableOpacity
                     onPress={handleSave}
                     style={[styles.saveButton, { backgroundColor: colors.accent }]}
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     testID="bible-note-save"
                   >
                     <Text style={[styles.saveText, { color: accentInk }]}>Save</Text>
@@ -277,11 +277,11 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
                   <TouchableOpacity
                     onPress={() => setIsEditing(true)}
                     style={[styles.actionButton, { borderColor: colors.border }]}
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     testID="bible-note-edit"
                     accessibilityLabel="Edit note"
                   >
-                    <PencilSimpleIcon size={18} color={colors.text} weight="regular" />
+                    <PencilSimpleIcon size={IconSize.lg} color={colors.text} weight="regular" />
                     <Text style={[styles.actionText, { color: colors.text }]}>Edit</Text>
                   </TouchableOpacity>
                 )}
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
-    paddingBottom: 34,
+    paddingBottom: Spacing[9],
     maxHeight: '85%',
   },
   content: {
@@ -320,27 +320,27 @@ const styles = StyleSheet.create({
   },
   reference: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    marginBottom: 6,
+    fontSize: FontSize.footnote,
+    marginBottom: Spacing['1.5'],
   },
   verseText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     marginBottom: Spacing['4'],
     fontStyle: 'normal',
   },
   noteBody: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 24,
+    lineHeight: Leading[24],
     marginBottom: Spacing['6'],
     minHeight: 80,
   },
   input: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: Spacing['3'],
@@ -362,23 +362,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
+    gap: Spacing[2],
+    paddingVertical: Spacing[3],
     borderRadius: Radius.card,
     borderWidth: 1,
   },
   actionText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 14,
+    fontSize: FontSize.sm,
   },
   saveButton: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: Spacing['3.5'],
     borderRadius: Radius.card,
     alignItems: 'center',
   },
   saveText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 14,
+    fontSize: FontSize.sm,
   },
 });

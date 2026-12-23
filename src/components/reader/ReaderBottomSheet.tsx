@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -152,7 +152,7 @@ export function ReaderBottomSheet({
         <TouchableOpacity
           testID="reader-bottom-sheet-backdrop"
           style={styles.backdrop}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           onPress={closeSheet}
           accessibilityRole="button"
           accessibilityLabel="Close reader preferences"

@@ -12,9 +12,9 @@ import {
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { stripHtml, isHtmlContent } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -92,7 +92,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
       <TouchableOpacity
         onPress={handlePress}
         onLongPress={handleLongPress}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${displayTitle}, ${categoryConfig.label}, ${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
       >
@@ -110,7 +110,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
                 {displayTitle}
               </Text>
               {note.isFavorite && (
-                <StarIcon size={13} color={colors.accent} weight="fill" />
+                <StarIcon size={IconSize.sm} color={colors.accent} weight="fill" />
               )}
             </View>
 
@@ -127,7 +127,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             ) : null}
 
             <View style={styles.metadataRow}>
-              <CategoryIcon size={13} color={colors.textSubtle} weight="light" />
+              <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight="light" />
               <Text style={[styles.metadataText, { color: colors.textSubtle }]}>
                 {`${categoryConfig.label} · ${relativeDate}`}
               </Text>
@@ -166,8 +166,8 @@ const styles = StyleSheet.create({
   },
   day: {
     fontFamily: FontFamily.display,
-    fontSize: 23,
-    lineHeight: 28,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[28],
   },
   content: {
     flex: 1,
@@ -183,16 +183,16 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
   },
   scriptureRow: {
-    marginBottom: 6,
+    marginBottom: Spacing['1.5'],
   },
   preview: {
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[20],
     marginBottom: Spacing['1.5'],
   },
   metadataRow: {
@@ -203,12 +203,12 @@ const styles = StyleSheet.create({
   },
   metadataText: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   tagText: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
 });

@@ -5,6 +5,7 @@ import { bibleReadingCoordKey, isCollidingBibleReadingId } from './bible-reading
 import { normalizeSoapResponses } from './journal-entry-state';
 import { mergeJournalEntryDuplicates } from './journal-entry-merge';
 import type { JournalEntry } from './store';
+import { FontSize } from '@/constants/fonts';
 
 type PersistedUnfoldState = Record<string, any>;
 
@@ -320,7 +321,7 @@ if (version < 17) {
     (state as any).bibleHighlights = (state as any).bibleHighlights ?? [];
     (state as any).bibleReadingHistory = (state as any).bibleReadingHistory ?? [];
     (state as any).bibleReaderSettings = (state as any).bibleReaderSettings ?? {
-      fontSize: 20,
+      fontSize: FontSize.xl,
       lineHeightMultiplier: 1.8,
       showVerseNumbers: true,
       paragraphMode: false,
@@ -337,7 +338,7 @@ if (version < 18) {
     const settings = (state as any).bibleReaderSettings ?? {};
     (state as any).bibleReaderSettings = {
       ...settings,
-      fontSize: 20,
+      fontSize: FontSize.xl,
       lineHeightMultiplier: 1.8,
     };
   } catch (err) {

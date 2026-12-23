@@ -1,9 +1,9 @@
 import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
@@ -30,13 +30,13 @@ export function ScripturePracticeEntry({ reference, onBegin }: ScripturePractice
       </Text>
       <TouchableOpacity
         onPress={onBegin}
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`Begin with Scripture. Read ${passage} first.`}
         testID="scripture-practice-begin"
         style={[styles.button, { backgroundColor: colors.accent }]}
       >
-        <BookOpenIcon size={18} color={colors.background} weight="light" />
+        <BookOpenIcon size={IconSize.lg} color={colors.background} weight="light" />
         <Text style={[styles.buttonLabel, { color: colors.background }]}>
           Begin with Scripture
         </Text>
@@ -53,13 +53,13 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontFamily: FontFamily.display,
-    fontSize: 26,
-    lineHeight: 32,
-    letterSpacing: -0.2,
+    fontSize: FontSize['2xl'],
+    lineHeight: Leading[32],
+    letterSpacing: Tracking.snug,
   },
   body: {
     ...Typography.bodyMd,
-    lineHeight: 24,
+    lineHeight: Leading[24],
   },
   button: {
     minHeight: 44,

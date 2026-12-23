@@ -3,12 +3,14 @@ import { Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import { BookOpenIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
+import { PressOpacity, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 export type { ScriptureRef };
 
@@ -56,7 +58,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   return (
     <TouchableOpacity
       onPress={handlePress}
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       accessibilityRole="link"
       accessibilityLabel={`Open ${reference.reference} in Bible reader`}
       style={[
@@ -73,7 +75,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
         size={iconSize}
         color={colors.accent}
         weight="light"
-        style={{ marginRight: 4 }}
+        style={{ marginRight: Spacing[1] }}
       />
       <Text
         style={[
@@ -96,11 +98,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: 6,
-    gap: 4,
+    borderRadius: Radius.tag,
+    gap: Spacing[1],
   },
   text: {
     fontFamily: FontFamily.uiMedium,
-    letterSpacing: 0.3,
+    letterSpacing: Tracking.wide,
   },
 });

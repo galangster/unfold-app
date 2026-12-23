@@ -95,15 +95,25 @@ export const FontFamily = {
 
 // Font sizes following the spec
 export const FontSize = {
+  /** Smallest readable label. Nothing renders below this. */
+  micro: 11,
   xs: 12,
+  footnote: 13,
   sm: 14,
+  subhead: 15,
   base: 16,
+  body: 17,
   lg: 18,
   xl: 20,
+  title: 21,
   '2xl': 24,
+  headline: 28,
   '3xl': 30,
+  hero: 32,
   '4xl': 36,
+  display: 44,
   '5xl': 48,
+  wordmark: 50,
   '6xl': 60,
 } as const;
 
@@ -112,4 +122,40 @@ export const LineHeight = {
   tight: 1.2,
   normal: 1.5,
   relaxed: 1.7,
+} as const;
+
+/**
+ * Line heights in px on a 2pt grid. Pair one with a FontSize when a Typography
+ * preset does not fit. Reading text that scales uses LineHeight ratios instead.
+ */
+export const Leading = {
+  '12': 12,
+  '14': 14,
+  '16': 16,
+  '18': 18,
+  '20': 20,
+  '22': 22,
+  '24': 24,
+  '26': 26,
+  '28': 28,
+  '30': 30,
+  '32': 32,
+  '34': 34,
+  '36': 36,
+  '38': 38,
+  '40': 40,
+  '48': 48,
+  '56': 56,
+} as const;
+
+/** Letter spacing in px. Display type tightens; small caps and labels open up. */
+export const Tracking = {
+  display: -0.5,
+  tight: -0.3,
+  snug: -0.15,
+  none: 0,
+  wide: 0.2,
+  wider: 0.5,
+  label: 1.2,
+  ornament: 4,
 } as const;

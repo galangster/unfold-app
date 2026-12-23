@@ -6,9 +6,11 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { MicrophoneIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Narrative } from '@/constants/animations';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
 
 export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer' }: { colors: ColorTheme; onPress: () => void; label?: string }) {
   const { reducedMotion } = useAccessibleAnimation();
@@ -21,9 +23,9 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
     }
     // Two quiet sweeps draw attention to this optional input, then leave the reader alone.
     shine.value = withDelay(700, withSequence(
-      withTiming(1, { duration: 1100, easing: Easing.linear }),
+      withTiming(1, { duration: Narrative.sweep, easing: Easing.linear }),
       withDelay(4300, withTiming(0, { duration: 0 })),
-      withTiming(1, { duration: 1100, easing: Easing.linear }),
+      withTiming(1, { duration: Narrative.sweep, easing: Easing.linear }),
     ));
     return () => cancelAnimation(shine);
   }, [reducedMotion, shine]);
@@ -35,12 +37,12 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Record a short answer, then review the text before using it."
-      activeOpacity={0.76}
+      activeOpacity={PressOpacity.default}
       onPress={() => { cancelAnimation(shine); shine.value = 1; onPress(); }}
       style={[styles.button, { borderColor: alpha(colors.accent, 0.3), backgroundColor: alpha(colors.accent, 0.055) }]}
     >
       <View style={[styles.microphone, { backgroundColor: alpha(colors.accent, 0.15) }]}>
-        <MicrophoneIcon size={23} color={colors.accent} weight="regular" />
+        <MicrophoneIcon size={IconSize['2xl']} color={colors.accent} weight="regular" />
         {!reducedMotion && (
           <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.shine, shineStyle]}>
             <LinearGradient colors={['transparent', alpha(colors.accent, 0.55), 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -56,10 +58,10 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
 }
 
 const styles = StyleSheet.create({
-  button: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, padding: 12, borderWidth: 1, borderRadius: Radius.lg, borderCurve: 'continuous', marginTop: 12 },
-  microphone: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  button: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], minHeight: 68, padding: Spacing[3], borderWidth: 1, borderRadius: Radius.lg, borderCurve: 'continuous', marginTop: Spacing[3] },
+  microphone: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   shine: { position: 'absolute', width: 16, top: -8, bottom: -8, left: 0 },
-  copy: { flex: 1, gap: 3 },
-  label: { fontFamily: FontFamily.uiSemiBold, fontSize: 15 },
-  hint: { fontFamily: FontFamily.ui, fontSize: 12, lineHeight: 17 },
+  copy: { flex: 1, gap: Spacing[1] },
+  label: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead },
+  hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
 });

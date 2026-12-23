@@ -27,6 +27,12 @@ export interface ColorTheme {
   buttonBackground: string;
   buttonBackgroundPressed: string;
 
+  // Fills — ink tints for controls that sit inside a surface
+  /** Resting fill for segmented controls, list rows and setting groups. */
+  fillSubtle: string;
+  /** Selected segment or option inside a `fillSubtle` group. */
+  fillSelected: string;
+
   // Borders
   border: string;
   borderFocused: string;
@@ -40,7 +46,7 @@ export interface ColorTheme {
   accent: string;
   /**
    * Ink on accent fills. Same value as `background` so filled accent
-   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 4.73:1
+   * controls do not paint white on gold (2.34:1). Dark 8.48:1 / light 5.12:1
    * on the theme accent.
    */
   contrastText?: string;
@@ -64,6 +70,8 @@ export const DarkColors: ColorTheme = {
   textHint: 'rgba(245, 240, 235, 0.25)',
 
   // Interactive elements
+  fillSubtle: 'rgba(245, 240, 235, 0.055)',
+  fillSelected: 'rgba(245, 240, 235, 0.16)',
   inputBackground: 'rgba(245, 240, 235, 0.05)',
   inputBackgroundFocused: 'rgba(245, 240, 235, 0.08)',
   buttonBackground: 'rgba(245, 240, 235, 0.08)',
@@ -101,6 +109,8 @@ export const LightColors: ColorTheme = {
   textHint: 'rgba(28, 23, 16, 0.40)',
 
   // Interactive elements
+  fillSubtle: 'rgba(28, 23, 16, 0.045)',
+  fillSelected: 'rgba(28, 23, 16, 0.10)',
   inputBackground: 'rgba(28, 23, 16, 0.06)',
   inputBackgroundFocused: 'rgba(28, 23, 16, 0.09)',
   buttonBackground: 'rgba(28, 23, 16, 0.10)',
@@ -115,8 +125,9 @@ export const LightColors: ColorTheme = {
   glassBackground: 'rgba(255, 255, 255, 0.9)',
   glassBorder: 'rgba(28, 23, 16, 0.08)',
 
-  // Accent - deep warm gold for light mode (4.73:1 on cream — WCAG AA)
-  accent: '#866B2F',
+  // Accent - deep warm gold for light mode. 5.12:1 on cream and 4.5:1 on a
+  // 10% wash of itself, which is how selected chips and callouts use it.
+  accent: '#7F662D',
   contrastText: '#FAF7F2',
 
   // Status
@@ -124,6 +135,22 @@ export const LightColors: ColorTheme = {
   // 4.70:1 on #FAF7F2 — same hue as #EF4444, darker lightness
   error: 'rgba(204, 25, 38, 0.9)',
 };
+
+/**
+ * Fixed inks and scrims for surfaces that do not follow the theme: photos,
+ * camera and video, modal scrims, and always-dark art.
+ */
+export const Fixed = {
+  white: '#FFFFFF',
+  black: '#000000',
+  /** Behind sheets and dialogs. */
+  scrim: 'rgba(0, 0, 0, 0.5)',
+  /** Behind full-screen previews and lock states. */
+  scrimStrong: 'rgba(0, 0, 0, 0.7)',
+  /** Floating toolbars and toasts on dark pages. */
+  toolbarDark: 'rgba(30, 30, 30, 0.95)',
+  toolbarDarkRaised: 'rgba(60, 60, 60, 0.95)',
+} as const;
 
 // Default export for backwards compatibility - will be overridden by theme context
 export const Colors = DarkColors;

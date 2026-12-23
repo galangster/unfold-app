@@ -58,7 +58,7 @@ export function DevotionalCard({ data }: Props) {
         borderColor: alpha(colors.accent, pressed ? 0.35 : 0.22),
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing['1.5'] }}>
         <Text
           style={{
             fontFamily: FontFamily.bodyMedium,
@@ -76,7 +76,7 @@ export function DevotionalCard({ data }: Props) {
           fontFamily: FontFamily.uiSemiBold,
           fontSize: FontSize.sm,
           color: colors.text,
-          marginTop: 2,
+          marginTop: Spacing['0.5'],
         }}
         numberOfLines={1}
       >
@@ -89,7 +89,7 @@ export function DevotionalCard({ data }: Props) {
             fontFamily: FontFamily.body,
             fontSize: FontSize.xs,
             color: alpha(colors.text, 0.6),
-            marginTop: 1,
+            marginTop: Spacing.px,
           }}
           numberOfLines={1}
         >

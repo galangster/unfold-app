@@ -18,7 +18,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/lib/bible-hub-category-palette';
 import { logger } from '@/lib/logger';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Typography } from '@/constants/typography';
 import { renderIcon, DISABLED_OPACITY } from './utils';
@@ -207,7 +207,7 @@ export function Button({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       disabled={disabled || loading}
       onPress={handlePress}
       accessibilityRole="button"

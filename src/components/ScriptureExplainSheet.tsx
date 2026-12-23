@@ -12,9 +12,9 @@ import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-n
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
@@ -197,7 +197,7 @@ export function ScriptureExplainSheet({
       onRequestClose={onClose}
     >
       <View style={styles.container}>
-        <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.backdrop} />
+        <TouchableOpacity activeOpacity={PressOpacity.none} onPress={onClose} style={styles.backdrop} />
 
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
@@ -227,13 +227,13 @@ export function ScriptureExplainSheet({
             </View>
 
             <TouchableOpacity
-              activeOpacity={0.6}
+              activeOpacity={PressOpacity.default}
               onPress={onClose}
               style={styles.iconButton}
               accessibilityLabel="Close scripture explanation"
               accessibilityRole="button"
             >
-              <XIcon size={18} color={colors.textMuted} weight="light" />
+              <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
             </TouchableOpacity>
           </View>
 
@@ -299,7 +299,7 @@ export function ScriptureExplainSheet({
 
             {status === 'error' && (
               <View style={styles.errorWrap}>
-                <WarningCircleIcon size={22} color={colors.accent} weight="light" />
+                <WarningCircleIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
                 <Text style={[styles.errorText, { color: colors.text }]}>
                   {errorCode === 'SCRIPTURE_EXPLAIN_INVALID_INPUT'
                     ? 'Select a verse first.'
@@ -307,7 +307,7 @@ export function ScriptureExplainSheet({
                 </Text>
                 {showRetry ? (
                   <TouchableOpacity
-                    activeOpacity={0.7}
+                    activeOpacity={PressOpacity.default}
                     onPress={loadExplanation}
                     style={[styles.retryButton, { backgroundColor: alpha(colors.accent, 0.10) }]}
                     accessibilityLabel="Retry scripture explanation"
@@ -361,12 +361,12 @@ const styles = StyleSheet.create({
   reference: {
     flexShrink: 1,
     fontFamily: FontFamily.display,
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[26],
   },
   translationPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing[1],
     borderRadius: Radius.md,
   },
   translationPillText: {
@@ -397,8 +397,8 @@ const styles = StyleSheet.create({
   },
   scriptureText: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[30],
   },
   loadingWrap: {
     alignItems: 'center',
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   explanationText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 26,
+    lineHeight: Leading[26],
   },
   carryNote: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -430,8 +430,8 @@ const styles = StyleSheet.create({
   },
   promptText: {
     fontFamily: FontFamily.display,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: FontSize.base,
+    lineHeight: Leading[24],
   },
   errorWrap: {
     alignItems: 'center',
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlign: 'center',
   },
   retryButton: {

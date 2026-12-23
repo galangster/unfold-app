@@ -55,7 +55,7 @@ import { Duration } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Button, alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { getCreateFolderInputLayout } from '@/lib/create-folder-input-layout';
@@ -219,7 +219,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
           {/* Transparent dismiss area (tap above sheet to close) */}
           <TouchableOpacity
             style={styles.dismissArea}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={dismissSheet}
           />
 
@@ -255,13 +255,13 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
             >
               {/* Header */}
               <View style={styles.headerRow}>
-                  <FolderSimplePlusIcon size={20} color={colors.accent} weight="light" />
+                  <FolderSimplePlusIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.title, { color: colors.text }]}>
                       {parentFolderName ? 'New Subfolder' : 'New Folder'}
                     </Text>
                     {parentFolderName && (
-                      <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
+                      <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
                         Inside "{parentFolderName}"
                       </Text>
                     )}
@@ -313,7 +313,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                         <TouchableOpacity
                           key={color}
                           onPress={() => handleColorSelect(color)}
-                          activeOpacity={0.7}
+                          activeOpacity={PressOpacity.default}
                           hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                           accessibilityRole="button"
                           accessibilityLabel={`Select folder color ${color}`}
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Spacing['2.5'],
     marginBottom: Spacing['5'],
   },
   title: {
@@ -402,11 +402,11 @@ const styles = StyleSheet.create({
   },
   colorLabel: {
     ...Typography.cardMeta,
-    marginBottom: 10,
+    marginBottom: Spacing['2.5'],
   },
   colorRow: {
     flexDirection: 'row',
-    gap: 14,
+    gap: Spacing['3.5'],
   },
   colorCircle: {
     width: 28,

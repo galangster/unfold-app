@@ -5,7 +5,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -22,14 +22,16 @@ import { markShelfContentsReady } from '@/lib/shelf-opening';
 import { getSeriesCover } from '@/lib/series-cover';
 import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
+import { PressOpacity, IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  return <TouchableOpacity testID="book-past-series" activeOpacity={0.7} onPress={onPress}
+  return <TouchableOpacity testID="book-past-series" activeOpacity={PressOpacity.default} onPress={onPress}
     accessibilityRole="button" accessibilityLabel="Past series"
     accessibilityHint="Opens your library of past and in-progress series" style={[styles.pastSeriesLink, style]}>
     <Text style={[styles.pastSeriesLabel, { color: colors.textMuted }]}>Past series</Text>
-    <CaretRightIcon size={14} color={colors.textMuted} />
+    <CaretRightIcon size={IconSize.sm} color={colors.textMuted} />
   </TouchableOpacity>;
 }
 export type SeriesArcChrome = 'stack' | 'tabRoot';
@@ -79,7 +81,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton testID="study-profile-button" /></View>
-          : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={styles.backButton}><CaretLeftIcon size={24} color={colors.textMuted} /></TouchableOpacity>}
+          : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>}
         <View style={styles.emptyState}>
           <Text style={[styles.seriesTitle, { color: colors.text }]}>{chrome === 'tabRoot' ? 'No series in progress.' : 'Not Found'}</Text>
           {chrome === 'tabRoot' && <>
@@ -101,20 +103,20 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
         {chrome !== 'tabRoot' && <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={22} color={colors.textMuted} /></TouchableOpacity>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: 13, color: colors.textMuted }}>Your library</Text>
-          <Text style={{ marginLeft: 'auto', fontFamily: FontFamily.ui, fontSize: 12, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
+          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Close book" style={styles.backButton}><CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
+          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
+          <Text style={{ marginLeft: 'auto', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>
         </View>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
-          contentContainerStyle={{ paddingHorizontal: spread ? 0 : 24, paddingTop: chrome === 'tabRoot' ? 24 : 18, paddingBottom: 120 }}>
-          {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: 1, borderColor: cover.gold + '66', paddingTop: 18, marginBottom: 14 }, edgeStyle]}>
-            {dateLabel ? <Text style={{ fontFamily: FontFamily.ui, fontSize: 12, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
+          contentContainerStyle={{ paddingHorizontal: spread ? 0 : Spacing[6], paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
+          {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: 1, borderColor: cover.gold + '66', paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
+            {dateLabel ? <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton testID="study-profile-button" /> : undefined} />
-          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: cover.gold + '66', marginTop: 24, paddingTop: 20, alignItems: 'center' }, edgeStyle]}>
-            <Text style={{ fontFamily: FontFamily.display, fontSize: 18, color: colors.textMuted }}>Unfold</Text>
+          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: cover.gold + '66', marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
+            <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.lg, color: colors.textMuted }}>Unfold</Text>
           </View>}
         </ScrollView>
       </View>
@@ -124,14 +126,14 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
 export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
-  spreadEdge: { marginHorizontal: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, gap: 4 },
+  spreadEdge: { marginHorizontal: Spacing[6] },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[4], paddingVertical: Spacing['1.5'], gap: Spacing[1] },
   backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  seriesTitle: { fontFamily: FontFamily.display, fontSize: 30, lineHeight: 36 },
-  emptyHeader: { alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 12 },
-  emptyState: { flex: 1, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: 15, textAlign: 'center', lineHeight: 23, marginTop: 12 },
-  emptyCta: { minHeight: 48, paddingHorizontal: 26, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
-  pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44, marginTop: 24, paddingHorizontal: 16 },
-  pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: 13 },
+  seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize['3xl'], lineHeight: Leading[36] },
+  emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
+  emptyState: { flex: 1, paddingHorizontal: Spacing[7], alignItems: 'center', justifyContent: 'center', paddingBottom: Spacing[20] },
+  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, textAlign: 'center', lineHeight: Leading[24], marginTop: Spacing[3] },
+  emptyCta: { minHeight: 48, paddingHorizontal: Spacing[7], borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', marginTop: Spacing[6] },
+  pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], minHeight: 44, marginTop: Spacing[6], paddingHorizontal: Spacing[4] },
+  pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
 });

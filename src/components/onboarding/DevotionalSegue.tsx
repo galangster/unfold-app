@@ -19,10 +19,10 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -201,7 +201,7 @@ function OrbitalLoader({
   const containerOpacity = useSharedValue(1);
   useEffect(() => {
     if (isSettled) {
-      containerOpacity.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
+      containerOpacity.value = withTiming(0, { duration: Duration.slow, easing: Easing.out(Easing.cubic) });
     }
   }, [isSettled, containerOpacity]);
 
@@ -264,10 +264,10 @@ function TypewriterText({
     <Text
       style={{
         fontFamily: FontFamily.display,
-        fontSize: 28,
+        fontSize: FontSize.headline,
         color: colors.text,
-        lineHeight: 37,
-        letterSpacing: -0.15,
+        lineHeight: Leading[38],
+        letterSpacing: Tracking.snug,
       }}
     >
       {chars.slice(0, visibleCount).join('')}
@@ -347,9 +347,9 @@ function CyclingStatusLines({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={{
             fontFamily: FontFamily.body,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.textMuted,
-            lineHeight: 22,
+            lineHeight: Leading[22],
           }}
         >
           {STATUS_LINES[currentIndex]}
@@ -737,12 +737,12 @@ export function DevotionalSegue({
   useEffect(() => {
     if (showReadyReveal) {
       phase1Opacity.value = withTiming(0, {
-        duration: 300,
+        duration: Duration.slow,
         easing: Easing.out(Easing.cubic),
       });
     } else {
       phase1Opacity.value = withTiming(1, {
-        duration: 200,
+        duration: Duration.normal,
         easing: Easing.out(Easing.cubic),
       });
     }
@@ -771,10 +771,10 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 28,
+              fontSize: FontSize.headline,
               color: colors.text,
-              lineHeight: 37,
-              letterSpacing: -0.15,
+              lineHeight: Leading[38],
+              letterSpacing: Tracking.snug,
             }}
           >
             {generationIssue.title}
@@ -783,9 +783,9 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >
@@ -812,14 +812,14 @@ export function DevotionalSegue({
 
       {/* Phase 2: Ready reveal — larger heading, upper-middle */}
       {showReadyReveal && !generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}>
           <Text
             style={{
               fontFamily: FontFamily.display,
-              fontSize: 30,
+              fontSize: FontSize['3xl'],
               color: colors.text,
               lineHeight: Math.round(30 * 1.25),
-              letterSpacing: -0.15,
+              letterSpacing: Tracking.snug,
             }}
           >
             Your first devotional is ready.
@@ -828,9 +828,9 @@ export function DevotionalSegue({
           <Text
             style={{
               fontFamily: FontFamily.body,
-              fontSize: 16,
+              fontSize: FontSize.base,
               color: colors.textMuted,
-              lineHeight: 24,
+              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >
@@ -846,11 +846,11 @@ export function DevotionalSegue({
       {/* Recovery Button — only if preparation failed or timed out */}
       {generationIssue && generationIssue.canRetry && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)}
+          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             disabled={isRetrying}
             onPress={handleRetry}
             style={{
@@ -866,7 +866,7 @@ export function DevotionalSegue({
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.base,
                 color: colors.background,
-                letterSpacing: 0.3,
+                letterSpacing: Tracking.wide,
               }}
             >
               {isRetrying ? 'Trying again…' : generationIssue.actionLabel}
@@ -878,11 +878,11 @@ export function DevotionalSegue({
       {/* CTA Button — only in Phase 2 */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(500).easing(Ease.out)}
+          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(3)).easing(Ease.out)}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               onContinue();
@@ -899,7 +899,7 @@ export function DevotionalSegue({
                 fontFamily: FontFamily.uiMedium,
                 fontSize: FontSize.base,
                 color: colors.background,
-                letterSpacing: 0.3,
+                letterSpacing: Tracking.wide,
               }}
             >
               Open your devotional

@@ -11,10 +11,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Delay } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
@@ -24,7 +24,7 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import {
   TAB_BAR_HORIZONTAL_PADDING,
   TAB_BAR_ROW_PADDING_TOP,
@@ -445,7 +445,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       {/* Tooltip card */}
       <Animated.View
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? 100 : 0)}
+        entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out).delay(currentStep === 0 ? Delay.sm : 0)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
@@ -486,10 +486,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.uiSemiBold,
-            fontSize: 15,
+            fontSize: FontSize.subhead,
             color: colors.text,
-            letterSpacing: -0.2,
-            marginBottom: 4,
+            letterSpacing: Tracking.snug,
+            marginBottom: Spacing[1],
           }}
         >
           {step.title}
@@ -497,10 +497,10 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         <Text
           style={{
             fontFamily: FontFamily.ui,
-            fontSize: 13,
+            fontSize: FontSize.footnote,
             color: tooltipBodyColor,
-            lineHeight: 18,
-            marginBottom: 14,
+            lineHeight: Leading[18],
+            marginBottom: Spacing['3.5'],
           }}
         >
           {step.message}
@@ -530,7 +530,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
           <View style={styles.actionsRow}>
             {!isLastStep && (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
@@ -539,7 +539,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 <Text
                   style={{
                     fontFamily: FontFamily.ui,
-                    fontSize: 13,
+                    fontSize: FontSize.footnote,
                     color: colors.textSubtle,
                   }}
                 >
@@ -548,7 +548,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
               </TouchableOpacity>
             )}
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               onPress={handleNext}
               accessibilityRole="button"
               accessibilityLabel={isLastStep ? 'Got it' : 'Next'}
@@ -557,7 +557,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
               <Text
                 style={{
                   fontFamily: FontFamily.uiSemiBold,
-                  fontSize: 13,
+                  fontSize: FontSize.footnote,
                   color: colors.background,
                 }}
               >
@@ -598,9 +598,9 @@ const styles = StyleSheet.create({
   tooltipCard: {
     position: 'absolute',
     overflow: 'visible',
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing[5],
     paddingTop: Spacing['4'],
-    paddingBottom: 14,
+    paddingBottom: Spacing['3.5'],
     ...Shadow.lg,
   },
   bottomRow: {
@@ -611,11 +611,11 @@ const styles = StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing['1.5'],
   },
   dot: {
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Radius.full,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -623,11 +623,11 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   skipButton: {
-    paddingVertical: 6,
+    paddingVertical: Spacing['1.5'],
     paddingHorizontal: Spacing['2'],
   },
   nextButton: {
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing[5],
     paddingVertical: Spacing['2'],
     borderRadius: Radius.sm,
   },

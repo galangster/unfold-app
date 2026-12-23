@@ -150,8 +150,8 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
     const equivalentAt = paywall.indexOf('{perMonthFromYearly}/mo');
     expect(equivalentAt).toBeGreaterThan(-1);
     const equivalentText = paywall.slice(paywall.lastIndexOf('<Text', equivalentAt), equivalentAt);
-    expect(equivalentText).toContain('fontSize: 12');
-    expect(equivalentText).not.toContain('fontSize: 15');
+    expect(equivalentText).toContain('fontSize: FontSize.xs');
+    expect(equivalentText).not.toContain('fontSize: FontSize.subhead');
   });
 });
 

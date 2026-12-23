@@ -40,8 +40,8 @@ import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle, XIcon } from '@/compone
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui';
 import {
@@ -55,13 +55,14 @@ import {
   getFullConversationTitle,
   type DrawerListItem,
 } from '@/lib/companion-drawer-model';
+import { SpringConfig, Duration } from '@/constants/animations';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
 const TAB_BAR_CONTENT_HEIGHT = 56;
 export const DRAWER_WIDTH = 320;
 
-const SPRING_CONFIG = { duration: 300, dampingRatio: 1 } as const; // Critically damped — no bounce
+const SPRING_CONFIG = SpringConfig.standard; // Critically damped — no bounce
 const EDGE_WIDTH = 36;
 const ACTIVE_OFFSET_X = 5;
 const FAIL_OFFSET_Y = 15;
@@ -191,7 +192,7 @@ function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: C
       ]}
     >
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={() => onSelect(conversation)}
         onLongPress={handleLongPress}
         delayLongPress={400}
@@ -209,14 +210,14 @@ function ConversationRow({ conversation, isCurrent, onSelect, onOpenActions }: C
         <Text style={[styles.convDate, { color: colors.textMuted }]}>{dateLabel}</Text>
       </TouchableOpacity>
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={() => onOpenActions(conversation)}
         style={styles.conversationOptions}
         accessibilityRole="button"
         accessibilityLabel={`Conversation options for ${title}`}
         accessibilityHint="Star, rename, or delete this conversation"
       >
-        <DotsThreeIcon size={20} color={colors.textMuted} weight="bold" />
+        <DotsThreeIcon size={IconSize.xl} color={colors.textMuted} weight="bold" />
       </TouchableOpacity>
     </View>
   );
@@ -269,7 +270,7 @@ function ConversationActionPanel({
             </Text>
           </View>
           <TouchableOpacity
-            activeOpacity={0.76}
+            activeOpacity={PressOpacity.default}
             onPress={onClose}
             style={styles.headerClose}
             accessibilityRole="button"
@@ -283,7 +284,7 @@ function ConversationActionPanel({
           {mode === 'actions' && (
             <View style={styles.actionButtonGroup}>
               <TouchableOpacity
-                activeOpacity={0.76}
+                activeOpacity={PressOpacity.default}
                 onPress={onPin}
                 style={[styles.actionButton, { borderColor: colors.border, backgroundColor: alpha(colors.accent, 0.08) }]}
                 accessibilityRole="button"
@@ -298,7 +299,7 @@ function ConversationActionPanel({
               </TouchableOpacity>
 
               <TouchableOpacity
-                activeOpacity={0.76}
+                activeOpacity={PressOpacity.default}
                 onPress={onStartRename}
                 style={[styles.actionButton, { borderColor: colors.border }]}
                 accessibilityRole="button"
@@ -309,7 +310,7 @@ function ConversationActionPanel({
               </TouchableOpacity>
 
               <TouchableOpacity
-                activeOpacity={0.76}
+                activeOpacity={PressOpacity.default}
                 onPress={onStartDelete}
                 style={[styles.actionButton, { borderColor: alpha(colors.error, 0.35), backgroundColor: alpha(colors.error, 0.08) }]}
                 accessibilityRole="button"
@@ -344,7 +345,7 @@ function ConversationActionPanel({
               />
               <View style={styles.actionFooterRow}>
                 <TouchableOpacity
-                  activeOpacity={0.76}
+                  activeOpacity={PressOpacity.default}
                   onPress={onClose}
                   style={[styles.secondaryAction, { borderColor: colors.border }]}
                   accessibilityRole="button"
@@ -353,7 +354,7 @@ function ConversationActionPanel({
                   <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  activeOpacity={canSaveRename ? 0.76 : 1}
+                  activeOpacity={canSaveRename ? PressOpacity.default : PressOpacity.none}
                   onPress={canSaveRename ? onConfirmRename : undefined}
                   disabled={!canSaveRename}
                   style={[
@@ -375,7 +376,7 @@ function ConversationActionPanel({
               <Text style={[styles.deleteCopy, { color: colors.textMuted }]}>This permanently removes the conversation from your history.</Text>
               <View style={styles.actionFooterRow}>
                 <TouchableOpacity
-                  activeOpacity={0.76}
+                  activeOpacity={PressOpacity.default}
                   onPress={onClose}
                   style={[styles.secondaryAction, { borderColor: colors.border }]}
                   accessibilityRole="button"
@@ -384,7 +385,7 @@ function ConversationActionPanel({
                   <Text style={[styles.secondaryActionText, { color: colors.textMuted }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  activeOpacity={0.76}
+                  activeOpacity={PressOpacity.default}
                   onPress={onConfirmDelete}
                   style={[styles.primaryAction, { backgroundColor: colors.error }]}
                   accessibilityRole="button"
@@ -550,7 +551,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (!reducedMotion) {
         LayoutAnimation.configureNext({
-          duration: 250,
+          duration: Duration.normal,
           update: { type: LayoutAnimation.Types.easeOut },
           create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
         });
@@ -591,7 +592,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (!reducedMotion) {
       LayoutAnimation.configureNext({
-        duration: 250,
+        duration: Duration.normal,
         update: { type: LayoutAnimation.Types.easeOut },
         delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
       });
@@ -664,7 +665,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
             {docked ? null : (
               <TouchableOpacity
                 onPress={handleCloseHistory}
-                activeOpacity={0.7}
+                activeOpacity={PressOpacity.default}
                 style={styles.headerClose}
                 accessibilityRole="button"
                 accessibilityLabel="Close history"
@@ -677,7 +678,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 
         <TouchableOpacity
           onPress={handleDrawerNewChat}
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           style={[styles.newChatButton, { borderBottomColor: colors.border }]}
           accessibilityRole="button"
           accessibilityLabel="Start new conversation"
@@ -689,7 +690,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         </TouchableOpacity>
 
         <View style={[styles.searchRow, { borderBottomColor: colors.border, backgroundColor: colors.inputBackground }]}>
-          <MagnifyingGlassIcon size={16} color={colors.textMuted} weight="light" />
+          <MagnifyingGlassIcon size={IconSize.md} color={colors.textMuted} weight="light" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -709,7 +710,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
               accessibilityRole="button"
               accessibilityLabel="Clear search"
             >
-              <XIcon size={16} color={colors.textMuted} weight="bold" />
+              <XIcon size={IconSize.md} color={colors.textMuted} weight="bold" />
             </TouchableOpacity>
           )}
         </View>
@@ -769,7 +770,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           onPress={onClose}
-          activeOpacity={1}
+          activeOpacity={PressOpacity.none}
           accessible={false}
         />
       </Animated.View>
@@ -834,7 +835,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FontFamily.display,
     fontSize: FontSize.xl,
-    lineHeight: 26,
+    lineHeight: Leading[26],
   },
   headerClose: {
     minWidth: 44,
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.xs,
-    letterSpacing: 0.1,
+    letterSpacing: Tracking.wide,
     paddingHorizontal: Spacing['4'],
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['2'],
@@ -918,7 +919,7 @@ const styles = StyleSheet.create({
   convTitle: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    marginBottom: 2,
+    marginBottom: Spacing['0.5'],
   },
   convDate: {
     fontFamily: FontFamily.body,
@@ -935,8 +936,8 @@ const styles = StyleSheet.create({
   },
   actionHeading: {
     fontFamily: FontFamily.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: FontSize.lg,
+    lineHeight: Leading[24],
   },
   actionScrollContent: {
     paddingBottom: Spacing['1'],
@@ -944,7 +945,7 @@ const styles = StyleSheet.create({
   actionConversationTitle: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 20,
+    lineHeight: Leading[20],
     marginTop: Spacing['1'],
   },
   actionButtonGroup: {
@@ -962,13 +963,13 @@ const styles = StyleSheet.create({
   actionButtonLabel: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.sm,
-    lineHeight: 18,
+    lineHeight: Leading[18],
   },
   actionButtonMeta: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.xs,
-    lineHeight: 18,
-    marginTop: 2,
+    lineHeight: Leading[18],
+    marginTop: Spacing['0.5'],
   },
   renameInput: {
     minHeight: 48,
@@ -1009,7 +1010,7 @@ const styles = StyleSheet.create({
   deleteCopy: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.sm,
-    lineHeight: 21,
+    lineHeight: Leading[22],
   },
   emptyState: {
     flex: 1,

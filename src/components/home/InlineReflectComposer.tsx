@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -146,7 +146,7 @@ export function InlineReflectComposer({
       </GlassSurface>
       <View style={styles.linksRow}>
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={onOpenFull}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
@@ -159,7 +159,7 @@ export function InlineReflectComposer({
         </TouchableOpacity>
         {onReadAgain && (
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={onReadAgain}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
@@ -178,11 +178,11 @@ export function InlineReflectComposer({
 const styles = StyleSheet.create({
   input: {
     paddingHorizontal: Spacing['4'],
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingTop: Spacing['3.5'],
+    paddingBottom: Spacing['3.5'],
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
-    lineHeight: 22,
+    lineHeight: Leading[22],
     textAlignVertical: 'top',
   },
   linksRow: {

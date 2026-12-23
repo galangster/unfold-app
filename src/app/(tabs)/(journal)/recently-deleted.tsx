@@ -10,9 +10,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, ArrowCounterClockwiseIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Typography } from '@/constants/typography';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -55,7 +55,7 @@ export default function RecentlyDeletedScreen() {
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               guardedBack();
@@ -64,7 +64,7 @@ export default function RecentlyDeletedScreen() {
             accessibilityLabel="Back"
             style={styles.headerAction}
           >
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Recently deleted</Text>
         </View>
@@ -109,13 +109,13 @@ export default function RecentlyDeletedScreen() {
                       <Text style={[styles.expiry, { color: colors.textMuted }]}>{remaining === 0 ? 'Expires today' : `${remaining} days left`}</Text>
                     </View>
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={PressOpacity.default}
                       onPress={() => handleRestore(note.id)}
                       accessibilityRole="button"
                       accessibilityLabel={`Restore ${note.title || 'untitled note'}`}
                       style={[styles.restoreAction, { borderColor: colors.border }]}
                     >
-                      <ArrowCounterClockwiseIcon size={15} color={colors.accent} weight="bold" />
+                      <ArrowCounterClockwiseIcon size={IconSize.md} color={colors.accent} weight="bold" />
                       <Text style={[styles.restoreText, { color: colors.accent }]}>Restore</Text>
                     </TouchableOpacity>
                   </View>
@@ -133,22 +133,22 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'] },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: 24, lineHeight: 30, marginLeft: Spacing['1'] },
+  headerTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], marginLeft: Spacing['1'] },
   content: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['12'] },
-  retention: { fontFamily: FontFamily.body, fontSize: 14, lineHeight: 21, marginTop: Spacing['2'], marginBottom: Spacing['3'] },
+  retention: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], marginTop: Spacing['2'], marginBottom: Spacing['3'] },
   empty: { alignItems: 'center', paddingTop: Spacing['12'], paddingHorizontal: Spacing['6'] },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: 24, lineHeight: 30, marginBottom: Spacing['2'] },
-  emptyBody: { fontFamily: FontFamily.body, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], marginBottom: Spacing['2'] },
+  emptyBody: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
   monthHeader: { minHeight: 48, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: 22, lineHeight: 28 },
+  monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.title, lineHeight: Leading[28] },
   monthCount: { ...Typography.cardMeta },
   noteRow: { minHeight: 122, paddingVertical: Spacing['4'], borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dateColumn: { minWidth: 34, alignItems: 'center' },
-  day: { fontFamily: FontFamily.display, fontSize: 23, lineHeight: 28 },
+  day: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[28] },
   noteContent: { flex: 1, minWidth: 0 },
-  noteTitle: { fontFamily: FontFamily.display, fontSize: 18, lineHeight: 23, marginBottom: Spacing['1'] },
-  preview: { fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20, marginBottom: Spacing['1.5'] },
-  expiry: { fontFamily: FontFamily.ui, fontSize: 12, lineHeight: 18 },
+  noteTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24], marginBottom: Spacing['1'] },
+  preview: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], marginBottom: Spacing['1.5'] },
+  expiry: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
   restoreAction: { minWidth: 44, minHeight: 44, paddingHorizontal: Spacing['2'], borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1'] },
-  restoreText: { fontFamily: FontFamily.uiMedium, fontSize: 12 },
+  restoreText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
 });

@@ -19,8 +19,8 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { alpha, renderIcon, DISABLED_OPACITY } from './utils';
 
@@ -56,7 +56,7 @@ const SIZE_CONFIG = {
     height: 32,
     paddingHorizontal: Spacing['3.5'], // 14
     paddingVertical: Spacing['1.5'],   // 6
-    fontSize: 13,
+    fontSize: FontSize.footnote,
     iconSize: 14,
     badgeSize: 18,
     badgeFontSize: 11,
@@ -65,8 +65,8 @@ const SIZE_CONFIG = {
   sm: {
     height: undefined, // intrinsic
     paddingHorizontal: Spacing['2'],   // 8
-    paddingVertical: 3,
-    fontSize: 11,
+    paddingVertical: Spacing[1],
+    fontSize: FontSize.micro,
     iconSize: 11,
     badgeSize: 16,
     badgeFontSize: 10,
@@ -178,7 +178,7 @@ export function Chip({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={PressOpacity.default}
       disabled={disabled}
       onPress={handlePress}
       onLongPress={onLongPress}
@@ -224,7 +224,7 @@ export function Chip({
             fontFamily,
             fontSize: config.fontSize,
             color: textColor,
-            letterSpacing: variant === 'reference' ? 0.3 : 0,
+            letterSpacing: variant === 'reference' ? Tracking.wide : 0,
           },
         ]}
       >

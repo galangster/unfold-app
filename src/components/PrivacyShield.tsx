@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View, type AppStateStatus } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 
 export function shouldShowPrivacyShield(status: AppStateStatus): boolean {
@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   },
   wordmark: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.title,
   },
 });

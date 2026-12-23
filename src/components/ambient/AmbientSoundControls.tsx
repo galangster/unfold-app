@@ -40,8 +40,8 @@ import {
   SpeakerHighIcon,
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
-import { FontFamily } from '@/constants/fonts';
-import { Duration, Ease } from '@/constants/animations';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Duration, Ease, Spring } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import {
@@ -69,6 +69,8 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
+import { IconSize, Spacing } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
 
 export { AmbientMusicEntry };
 
@@ -201,7 +203,7 @@ function AmbientVolumeControl() {
         </View>
       </View>
       <View style={styles.volumeRow}>
-        <SpeakerHighIcon size={17} color={colors.textMuted} />
+        <SpeakerHighIcon size={IconSize.lg} color={colors.textMuted} />
         <Slider
           testID="ambient-volume-slider"
           accessibilityLabel="Background sound volume"
@@ -301,9 +303,9 @@ function SheetSoundsList({
             {loading ? (
               <ActivityIndicator color={colors.accent} />
             ) : playing ? (
-              <PauseIcon size={17} color={colors.accent} />
+              <PauseIcon size={IconSize.lg} color={colors.accent} />
             ) : (
-              <PlayIcon size={17} color={colors.accent} />
+              <PlayIcon size={IconSize.lg} color={colors.accent} />
             )}
           </Pressable>
         );
@@ -339,7 +341,7 @@ function SheetShuffleRow() {
         accessibilityLabel="Shuffle"
         style={[styles.timerRow, { borderColor: colors.borderFocused }]}
       >
-        <ShuffleIcon size={18} color={shuffle ? colors.accent : colors.textMuted} />
+        <ShuffleIcon size={IconSize.lg} color={shuffle ? colors.accent : colors.textMuted} />
         <AmbientText style={[styles.actionText, styles.flex, { color: colors.text }]}>
           Shuffle
         </AmbientText>
@@ -371,14 +373,14 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
       accessibilityLabel={`Timer. ${detail}`}
       style={[styles.timerRow, { borderColor: colors.borderFocused }]}
     >
-      <ClockIcon size={18} color={colors.textMuted} />
+      <ClockIcon size={IconSize.lg} color={colors.textMuted} />
       <AmbientText style={[styles.actionText, styles.flex, { color: colors.text }]}>
         Timer
       </AmbientText>
       <AmbientText style={[styles.actionText, styles.tabular, { color: colors.textMuted }]}>
         {detail}
       </AmbientText>
-      <CaretRightIcon size={16} color={colors.textMuted} />
+      <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -432,7 +434,7 @@ function SheetTimerPanel({
             {minutes} minutes
           </AmbientText>
           {selectedDuration === minutes ? (
-            <CheckIcon size={20} color={colors.accent} />
+            <CheckIcon size={IconSize.xl} color={colors.accent} />
           ) : null}
         </Pressable>
       ))}
@@ -578,11 +580,7 @@ export function AmbientSoundSheet({
           if ((Math.abs(gesture.dx) < 4 && Math.abs(gesture.dy) < 4) || gesture.dy > 85 || (gesture.vy > 0.65 && gesture.dy > 28)) close();
           else if (reducedMotion) translateY.value = 0;
           else
-            translateY.value = withSpring(0, {
-              damping: 25,
-              stiffness: 300,
-              mass: 1,
-            });
+            translateY.value = withSpring(0, Spring.press);
         },
         onPanResponderTerminate: () => {
           translateY.value = 0;
@@ -621,8 +619,8 @@ export function AmbientSoundSheet({
           right: Math.max(0, (width - 560) / 2),
           height: sheetHeight,
           backgroundColor: colors.backgroundElevated,
-          borderTopLeftRadius: 25,
-          borderTopRightRadius: 25,
+          borderTopLeftRadius: Radius['2xl'],
+          borderTopRightRadius: Radius['2xl'],
           overflow: 'hidden',
         }}
       >
@@ -645,7 +643,7 @@ export function AmbientSoundSheet({
                 accessibilityLabel="Back to sounds"
                 style={styles.iconButton}
               >
-                <CaretLeftIcon size={22} color={colors.text} />
+                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
               </Pressable>
             ) : null}
             <View pointerEvents="none" style={styles.flex} />
@@ -724,13 +722,13 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: Spacing['1.5'],
   },
   modalRoot: { flex: 1 },
   backdrop: { backgroundColor: 'rgba(0,0,0,0.45)' },
   sheetChrome: { position: 'relative' },
   sheetHandleHit: { minHeight: 44 },
-  sheetContent: { paddingHorizontal: 23 },
+  sheetContent: { paddingHorizontal: Spacing[6] },
   sheetHeader: {
     position: 'absolute',
     top: 0,
@@ -739,46 +737,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 44,
-    paddingHorizontal: 23,
+    paddingHorizontal: Spacing[6],
   },
-  sheetTitle: { fontFamily: FontFamily.uiMedium, fontSize: 17 },
-  actionText: { fontFamily: FontFamily.ui, fontSize: 13 },
+  sheetTitle: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.body },
+  actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing[3],
     minHeight: 52,
-    paddingVertical: 8,
+    paddingVertical: Spacing[2],
   },
-  songNumber: { fontFamily: FontFamily.ui, fontSize: 12, flexShrink: 0 },
-  optionTitle: { fontFamily: FontFamily.uiMedium, fontSize: 14, minWidth: 0 },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: 12 },
+  songNumber: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, flexShrink: 0 },
+  optionTitle: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, minWidth: 0 },
+  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
   duration: { flexShrink: 0 },
   volumeLabel: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 19,
+    marginTop: Spacing[5],
   },
   volumePercentSlot: { alignItems: 'flex-end', justifyContent: 'center' },
   volumePercentReserve: { color: 'transparent' },
   volumePercentValue: { position: 'absolute', right: 0 },
-  volumeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  slider: { height: 44, flex: 1, marginVertical: 3 },
+  volumeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
+  slider: { height: 44, flex: 1, marginVertical: Spacing[1] },
   timerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Spacing['2.5'],
     minHeight: 53,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    marginTop: 8,
+    marginTop: Spacing[2],
   },
   silence: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
+    marginTop: Spacing[2],
   },
   timerOption: {
     flexDirection: 'row',
@@ -787,19 +785,19 @@ const styles = StyleSheet.create({
     minHeight: 55,
     borderBottomWidth: 1,
   },
-  timerReadout: { alignItems: 'center', marginBottom: 12 },
-  timerHuge: { fontFamily: FontFamily.display, fontSize: 44, fontVariant: ['tabular-nums'] },
+  timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
+  timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
   primary: {
     minHeight: 50,
-    borderRadius: 14,
+    borderRadius: Radius.card,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 18,
+    marginTop: Spacing[5],
   },
   note: {
     fontFamily: FontFamily.ui,
-    fontSize: 12,
-    lineHeight: 20,
-    marginTop: 17,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[20],
+    marginTop: Spacing[4],
   },
 });

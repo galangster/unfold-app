@@ -37,8 +37,8 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Duration, Ease } from '@/constants/animations';
 import { Gift } from '@/components/icons';
@@ -361,7 +361,7 @@ export function ExclusiveOfferSheet({
         <View style={[styles.bottomArea, readableFrameStyle, { paddingBottom: insets.bottom + Spacing['4'] }]}>
           {/* Accept Offer / Fallback CTA */}
           <TouchableOpacity
-            activeOpacity={0.8}
+            activeOpacity={PressOpacity.soft}
             onPress={offeringFailed ? handleFallbackPaywall : handleAcceptOffer}
             disabled={isPurchasing || (!offeringFailed && !targetPackage)}
             accessibilityRole="button"
@@ -383,7 +383,7 @@ export function ExclusiveOfferSheet({
 
           {/* No thanks dismiss */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleDismiss}
             disabled={isPurchasing}
             accessibilityRole="button"
@@ -397,7 +397,7 @@ export function ExclusiveOfferSheet({
 
           {/* Restore purchases */}
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleRestore}
             disabled={isPurchasing}
             accessibilityRole="button"
@@ -412,7 +412,7 @@ export function ExclusiveOfferSheet({
           {/* Legal links */}
           <View style={styles.legalRow}>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="link"
               accessibilityLabel="Terms of use"
               style={styles.legalLink}
@@ -426,7 +426,7 @@ export function ExclusiveOfferSheet({
             </TouchableOpacity>
             <Text style={[styles.legalSeparator, { color: colors.textHint }]}>{'\u00B7'}</Text>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={PressOpacity.default}
               accessibilityRole="link"
               accessibilityLabel="Privacy policy"
               style={styles.legalLink}
@@ -458,23 +458,23 @@ const styles = StyleSheet.create({
   giftIconContainer: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
   headline: {
     fontFamily: FontFamily.display,
-    fontSize: 32,
+    fontSize: FontSize.hero,
     textAlign: 'center',
-    letterSpacing: -0.15,
+    letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   body: {
     fontFamily: FontFamily.body,
     fontSize: FontSize.base,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: Leading[24],
     paddingHorizontal: Spacing['4'],
     marginBottom: Spacing['3'],
   },
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   discountBadgeText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.xs,
-    letterSpacing: 0.5,
+    letterSpacing: Tracking.wider,
   },
   reassuranceRow: {
     flexDirection: 'row',
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
   acceptButtonText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.base,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
   dismissButton: {
     alignItems: 'center',

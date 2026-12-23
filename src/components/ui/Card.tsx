@@ -20,7 +20,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Shadow } from '@/constants/shadows';
 import { Radius } from '@/constants/radius';
 import { alpha } from './utils';
@@ -114,7 +114,7 @@ export function Card({
 
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={PressOpacity.default}
         onPress={onPress ? handlePress : undefined}
         onLongPress={onLongPress}
         style={cardStyle}

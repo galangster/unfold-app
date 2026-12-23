@@ -20,10 +20,10 @@ import {
   SpeakerHighIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Duration, Ease, beat } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Typography } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
@@ -143,7 +143,7 @@ export function PremiumNudgeCard({
   return (
     <>
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(300).easing(Ease.out)}
+        entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(beat(2)).easing(Ease.out)}
         exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
         style={[
           styles.container,
@@ -195,7 +195,7 @@ export function PremiumNudgeCard({
           </Text>
 
           <TouchableOpacity
-            activeOpacity={0.76}
+            activeOpacity={PressOpacity.default}
             onPress={handleAction}
             accessibilityRole="button"
             accessibilityLabel={`${cta}. Opens Premium details`}
@@ -210,7 +210,7 @@ export function PremiumNudgeCard({
             ]}
           >
             <Text style={[styles.ctaText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{cta}</Text>
-            <ArrowRightIcon size={13} color={colors.accent} weight="bold" />
+            <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="bold" />
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 1,
+    marginTop: Spacing.px,
   },
   headingGroup: {
     flex: 1,
@@ -276,12 +276,12 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...Typography.cardMeta,
-    marginBottom: 3,
+    marginBottom: Spacing[1],
   },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: FontSize.xl,
+    lineHeight: Leading[26],
   },
   dismissButton: {
     position: 'absolute',
@@ -292,8 +292,8 @@ const styles = StyleSheet.create({
   message: {
     width: '100%',
     fontFamily: FontFamily.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: FontSize.sm,
+    lineHeight: Leading[22],
     marginTop: Spacing['4'],
   },
   messageCompact: {
@@ -314,8 +314,8 @@ const styles = StyleSheet.create({
   footnote: {
     flex: 1,
     fontFamily: FontFamily.body,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: FontSize.xs,
+    lineHeight: Leading[18],
   },
   footnoteCompact: {
     flex: 0,
@@ -337,8 +337,8 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     fontFamily: FontFamily.uiSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    letterSpacing: 0.15,
+    fontSize: FontSize.footnote,
+    lineHeight: Leading[18],
+    letterSpacing: Tracking.wide,
   },
 });

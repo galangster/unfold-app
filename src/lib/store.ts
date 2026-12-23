@@ -1,7 +1,7 @@
 import type { DevotionalLength } from './series-length';
 import { useState, useEffect } from 'react';
 import { AppState } from 'react-native';
-import { InterFontFamily, SourceSerifFontFamily } from '@/constants/fonts';
+import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
@@ -100,12 +100,12 @@ export interface AccentTheme {
 }
 
 export const ACCENT_THEMES: AccentTheme[] = [
-  { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#9A7B3C' },
-  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#3A6FA0' },
-  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#A8596A' },
-  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#4A8A5A' },
+  { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' },
+  { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#396C9C' },
+  { id: 'rose', name: 'Rose', dark: '#D4828F', light: '#9C5363' },
+  { id: 'forest', name: 'Forest', dark: '#6DAF7B', light: '#3F744C' },
   { id: 'lavender', name: 'Lavender', dark: '#9B8EC4', light: '#6A5C9E' },
-  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#A86840' },
+  { id: 'ember', name: 'Ember', dark: '#D4895C', light: '#945C38' },
   { id: 'slate', name: 'Slate', dark: '#7796C5', light: '#395D93' },
 ];
 
@@ -1061,7 +1061,7 @@ const initialState = {
   bibleHighlights: [] as BibleHighlight[],
   bibleReadingHistory: [] as BibleReadingPosition[],
   bibleReaderSettings: {
-    fontSize: 20,
+    fontSize: FontSize.xl,
     lineHeightMultiplier: 1.8,
     showVerseNumbers: true,
     paragraphMode: false,

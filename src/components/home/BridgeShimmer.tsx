@@ -11,10 +11,10 @@ import Animated, {
   interpolate,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
-import { Duration, Ease } from '@/constants/animations';
+import { Duration, Ease, Loop } from '@/constants/animations';
 import { alpha } from '@/components/ui';
 import { TodayCompanionBubble } from '@/components/home/TodayCompanionBubble';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -38,7 +38,7 @@ export function BridgeShimmer({ colors, active = true }: Props) {
       return;
     }
     shimmer.value = withRepeat(
-      withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1, { duration: Loop.drift, easing: Easing.inOut(Easing.ease) }),
       -1,
       true,
     );
@@ -70,8 +70,8 @@ export function BridgeShimmer({ colors, active = true }: Props) {
 const styles = StyleSheet.create({
   title: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[22],
     marginBottom: Spacing['3'],
   },
   skeletonGroup: {

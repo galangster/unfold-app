@@ -117,7 +117,7 @@ describe('PR4 My Library de-slop (#28)', () => {
 
     it('matches the quality-bar icon treatment (accent, light weight, dimmed)', () => {
       const emptyStateImpl = library.slice(library.indexOf('function EmptyState('));
-      expect(emptyStateImpl).toContain('<Icon size={28} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />');
+      expect(emptyStateImpl).toContain(`<Icon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />`);
     });
 
     it('keeps empty-state headlines in the display-serif quiet-period voice', () => {

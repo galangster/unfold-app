@@ -11,7 +11,7 @@ import {
 import { performFullLocalReset } from '@/lib/full-reset';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { DarkColors, LightColors, type ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 
@@ -383,20 +383,20 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontFamily: FontFamily.display,
-    fontSize: 21,
+    fontSize: FontSize.title,
     marginBottom: Spacing['8'],
-    letterSpacing: 2,
+    letterSpacing: Tracking.label,
   },
   iconContainer: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing['6'],
   },
   icon: {
-    fontSize: 28,
+    fontSize: FontSize.headline,
   },
   title: {
     fontFamily: FontFamily.uiSemiBold,
@@ -406,9 +406,9 @@ const styles = StyleSheet.create({
   },
   message: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
+    fontSize: FontSize.subhead,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
   },
   confirmBlock: {

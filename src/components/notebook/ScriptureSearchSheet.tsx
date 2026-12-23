@@ -66,11 +66,11 @@ import {
   WarningCircleIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -330,7 +330,7 @@ export function ScriptureSearchSheet({
           {/* Transparent dismiss area */}
           <TouchableOpacity
             style={sheetStyles.dismissArea}
-            activeOpacity={1}
+            activeOpacity={PressOpacity.none}
             onPress={dismissSheet}
           />
 
@@ -357,7 +357,7 @@ export function ScriptureSearchSheet({
               </GestureDetector>
 
                 <View style={[sheetStyles.header, sheetStyles.headerPad]}>
-                  <BookBookmarkIcon size={20} color={colors.accent} weight="light" />
+                  <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight="light" />
                   <Text style={[sheetStyles.headerTitle, { color: colors.text }]}>
                     Insert Scripture
                   </Text>
@@ -368,7 +368,7 @@ export function ScriptureSearchSheet({
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     style={sheetStyles.closeButton}
                   >
-                    <XIcon size={18} color={colors.textSubtle} weight="light" />
+                    <XIcon size={IconSize.lg} color={colors.textSubtle} weight="light" />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -390,7 +390,7 @@ export function ScriptureSearchSheet({
                   ]}
                 >
                   <MagnifyingGlassIcon
-                    size={16}
+                    size={IconSize.md}
                     color={colors.textHint}
                     weight="light"
                     style={sheetStyles.inputIcon}
@@ -428,7 +428,7 @@ export function ScriptureSearchSheet({
                         <TouchableOpacity
                           key={`${ref.reference}-${idx}`}
                           onPress={() => handlePillPress(ref)}
-                          activeOpacity={0.7}
+                          activeOpacity={PressOpacity.default}
                           style={[
                             sheetStyles.pill,
                             { backgroundColor: alpha(colors.accent, 0.05) },
@@ -460,7 +460,7 @@ export function ScriptureSearchSheet({
 
                 {searchState === 'not-found' && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-                    <WarningCircleIcon size={16} color={colors.textHint} weight="light" />
+                    <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
                     <Text style={[sheetStyles.stateText, { color: colors.textHint }]}>
                       Verse not found. Try a reference like "John 3:16"
                     </Text>
@@ -469,7 +469,7 @@ export function ScriptureSearchSheet({
 
                 {searchState === 'error' && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={sheetStyles.stateContainer}>
-                    <WarningCircleIcon size={16} color={colors.textHint} weight="light" />
+                    <WarningCircleIcon size={IconSize.md} color={colors.textHint} weight="light" />
                     <Text style={[sheetStyles.stateText, { color: colors.textHint }]}>
                       Something went wrong. Please try again.
                     </Text>
@@ -504,7 +504,7 @@ export function ScriptureSearchSheet({
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(100).easing(Ease.out)}>
                     <TouchableOpacity
                       onPress={handleInsert}
-                      activeOpacity={0.7}
+                      activeOpacity={PressOpacity.default}
                       style={[sheetStyles.insertButton, { backgroundColor: colors.accent }]}
                       accessibilityRole="button"
                       accessibilityLabel={`Insert ${verseResult.reference} into note`}
@@ -512,7 +512,7 @@ export function ScriptureSearchSheet({
                       <Text style={[sheetStyles.insertButtonText, { color: colors.background }]}>
                         Insert
                       </Text>
-                      <ArrowRightIcon size={16} color={colors.background} weight="bold" style={sheetStyles.insertIcon} />
+                      <ArrowRightIcon size={IconSize.md} color={colors.background} weight="bold" style={sheetStyles.insertIcon} />
                     </TouchableOpacity>
                   </Animated.View>
                 )}
@@ -545,7 +545,7 @@ const sheetStyles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: Spacing['6'],
-    paddingTop: 4,
+    paddingTop: Spacing[1],
   },
   header: {
     flexDirection: 'row',
@@ -555,7 +555,7 @@ const sheetStyles = StyleSheet.create({
   },
   headerPad: {
     paddingHorizontal: Spacing['6'],
-    paddingTop: 4,
+    paddingTop: Spacing[1],
   },
   headerTitle: {
     fontFamily: FontFamily.uiSemiBold,
@@ -575,13 +575,13 @@ const sheetStyles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: Radius.md,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: Spacing['3.5'],
+    paddingVertical: Spacing[2],
     minHeight: 48,
     marginBottom: Spacing['3'],
   },
   inputIcon: {
-    marginRight: 10,
+    marginRight: Spacing['2.5'],
   },
   input: {
     flex: 1,
@@ -604,15 +604,15 @@ const sheetStyles = StyleSheet.create({
   },
   pill: {
     paddingHorizontal: Spacing['3'],
-    paddingVertical: 6,
+    paddingVertical: Spacing['1.5'],
     borderRadius: Radius.sm,
     minHeight: 44,
     justifyContent: 'center',
   },
   pillText: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    letterSpacing: 0.2,
+    fontSize: FontSize.footnote,
+    letterSpacing: Tracking.wide,
   },
   stateContainer: {
     flexDirection: 'row',
@@ -634,30 +634,30 @@ const sheetStyles = StyleSheet.create({
   },
   previewText: {
     fontFamily: FontFamily.body,
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: FontSize.subhead,
+    lineHeight: Leading[24],
     fontStyle: 'normal',
   },
   previewRef: {
     fontFamily: FontFamily.uiMedium,
-    fontSize: 13,
-    marginTop: 10,
-    letterSpacing: 0.2,
+    fontSize: FontSize.footnote,
+    marginTop: Spacing['2.5'],
+    letterSpacing: Tracking.wide,
   },
   insertButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    paddingVertical: 14,
+    paddingVertical: Spacing['3.5'],
     borderRadius: Radius.md,
   },
   insertButtonText: {
     fontFamily: FontFamily.uiSemiBold,
     fontSize: FontSize.base,
-    letterSpacing: 0.2,
+    letterSpacing: Tracking.wide,
   },
   insertIcon: {
-    marginLeft: 6,
+    marginLeft: Spacing['1.5'],
   },
 });

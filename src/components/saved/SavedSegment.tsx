@@ -4,9 +4,9 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { HighlighterIcon } from '@/components/icons';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
 import type { SavedItem } from '@/lib/saved-highlights';
@@ -118,7 +118,7 @@ function FilterChipRow<T extends string>({
         return (
           <TouchableOpacity
             key={chip.id}
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => onSelect(chip.id)}
             style={[
               styles.chip,
@@ -262,7 +262,7 @@ export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }
       {visible.length === 0 ? (
         <View style={styles.empty}>
           <View style={[styles.emptyIcon, { backgroundColor: colors.inputBackground }]}>
-            <HighlighterIcon size={28} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
+            <HighlighterIcon size={IconSize['3xl']} color={colors.accent} weight="light" style={{ opacity: 0.5 }} />
           </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{empty.body}</Text>
@@ -305,23 +305,23 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing['1.5'],
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2'],
     borderRadius: Radius.xl,
     borderWidth: 1,
   },
-  chipLabel: { fontSize: 12 },
-  chipCount: { fontFamily: FontFamily.uiMedium, fontSize: 11 },
-  empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: Spacing['6'] },
+  chipLabel: { fontSize: FontSize.xs },
+  chipCount: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro },
+  empty: { alignItems: 'center', paddingVertical: Spacing[12], paddingHorizontal: Spacing['6'] },
   emptyIcon: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing['5'],
   },
-  emptyTitle: { fontFamily: FontFamily.display, fontSize: 20, marginBottom: Spacing['2'], textAlign: 'center' },
-  emptyBody: { fontFamily: FontFamily.ui, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  emptyTitle: { fontFamily: FontFamily.display, fontSize: FontSize.xl, marginBottom: Spacing['2'], textAlign: 'center' },
+  emptyBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center' },
 });

@@ -7,10 +7,10 @@ import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-rea
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { CaretLeftIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing } from '@/constants/spacing';
-import { Duration, Ease } from '@/constants/animations';
+import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
+import { Duration, Ease, Delay, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -151,8 +151,8 @@ export default function CheckInScheduleScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={0.7} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         </View>
         <View style={{ flex: 1 }} />
@@ -165,23 +165,23 @@ export default function CheckInScheduleScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
-          <TouchableOpacity activeOpacity={0.7} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
-            <CaretLeftIcon size={24} color={colors.textMuted} weight="light" />
+          <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
+            <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
           </TouchableOpacity>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
-          <Text style={{ fontFamily: FontFamily.display, fontSize: 21, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+          <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.title, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
             Custom Schedules
           </Text>
-          <Text style={{ fontFamily: FontFamily.body, fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 22, marginBottom: Spacing['6'] }}>
+          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
             Customize your check-in times with Premium.
           </Text>
           <TouchableOpacity
-            activeOpacity={0.8}
+            activeOpacity={PressOpacity.soft}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/paywall'); }}
-            style={{ backgroundColor: colors.accent, paddingVertical: 16, paddingHorizontal: Spacing['8'], borderRadius: 28 }}
+            style={{ backgroundColor: colors.accent, paddingVertical: Spacing[4], paddingHorizontal: Spacing['8'], borderRadius: Radius['2xl'] }}
           >
-            <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: 16, color: colors.background }}>
+            <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.base, color: colors.background }}>
               Unlock Premium
             </Text>
           </TouchableOpacity>
@@ -206,12 +206,12 @@ export default function CheckInScheduleScreen() {
         }}
       >
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleBack}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={{ padding: Spacing['2'] }}
         >
-          <CaretLeftIcon size={24} color={colors.text} weight="light" />
+          <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight="light" />
         </TouchableOpacity>
 
         <Text
@@ -225,7 +225,7 @@ export default function CheckInScheduleScreen() {
         </Text>
 
         <TouchableOpacity
-          activeOpacity={0.7}
+          activeOpacity={PressOpacity.default}
           onPress={handleSave}
           disabled={!hasChanges}
           style={{ padding: Spacing['2'], opacity: hasChanges ? 1 : 0.3 }}
@@ -259,7 +259,7 @@ export default function CheckInScheduleScreen() {
           </Text>
 
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setActivePicker(activePicker === 'default' ? null : 'default');
@@ -277,7 +277,7 @@ export default function CheckInScheduleScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.ui,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.text,
               }}
             >
@@ -286,7 +286,7 @@ export default function CheckInScheduleScreen() {
             <Text
               style={{
                 fontFamily: FontFamily.uiMedium,
-                fontSize: 15,
+                fontSize: FontSize.subhead,
                 color: colors.accent,
               }}
             >
@@ -333,9 +333,9 @@ export default function CheckInScheduleScreen() {
         />
 
         {/* Customize by day toggle */}
-        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(100).easing(Ease.out)}>
+        <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).delay(Delay.sm).easing(Ease.out)}>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={PressOpacity.default}
             onPress={handleToggleCustomize}
             style={{
               flexDirection: 'row',
@@ -348,7 +348,7 @@ export default function CheckInScheduleScreen() {
               <Text
                 style={{
                   fontFamily: FontFamily.uiMedium,
-                  fontSize: 15,
+                  fontSize: FontSize.subhead,
                   color: colors.text,
                 }}
               >
@@ -359,7 +359,7 @@ export default function CheckInScheduleScreen() {
                   fontFamily: FontFamily.ui,
                   fontSize: FontSize.xs,
                   color: colors.textMuted,
-                  marginTop: 2,
+                  marginTop: Spacing['0.5'],
                 }}
               >
                 Set different times or skip days
@@ -369,7 +369,7 @@ export default function CheckInScheduleScreen() {
               style={{
                 width: 24,
                 height: 24,
-                borderRadius: 6,
+                borderRadius: Radius.tag,
                 borderWidth: 1.5,
                 borderColor: customizeByDay ? colors.accent : colors.border,
                 backgroundColor: customizeByDay ? colors.accent : 'transparent',
@@ -377,7 +377,7 @@ export default function CheckInScheduleScreen() {
                 justifyContent: 'center',
               }}
             >
-              {customizeByDay && <CheckIcon size={14} color={colors.background} weight="bold" />}
+              {customizeByDay && <CheckIcon size={IconSize.sm} color={colors.background} weight="bold" />}
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -402,7 +402,7 @@ export default function CheckInScheduleScreen() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      paddingVertical: 14,
+                      paddingVertical: Spacing['3.5'],
                       borderBottomWidth: i < DAYS.length - 1 ? 1 : 0,
                       borderBottomColor: colors.border,
                     }}
@@ -410,7 +410,7 @@ export default function CheckInScheduleScreen() {
                     <Text
                       style={{
                         fontFamily: FontFamily.uiMedium,
-                        fontSize: 15,
+                        fontSize: FontSize.subhead,
                         color: isSkipped ? colors.textMuted : colors.text,
                         width: 40,
                       }}
@@ -420,7 +420,7 @@ export default function CheckInScheduleScreen() {
 
                     {isSkipped ? (
                       <TouchableOpacity
-                        activeOpacity={0.7}
+                        activeOpacity={PressOpacity.default}
                         onPress={() => handleToggleDaySkip(day)}
                         style={{
                           flex: 1,
@@ -440,7 +440,7 @@ export default function CheckInScheduleScreen() {
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity
-                        activeOpacity={0.7}
+                        activeOpacity={PressOpacity.default}
                         onPress={() => {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           setActivePicker(activePicker === day ? null : day);
@@ -454,7 +454,7 @@ export default function CheckInScheduleScreen() {
                         <Text
                           style={{
                             fontFamily: FontFamily.uiMedium,
-                            fontSize: 15,
+                            fontSize: FontSize.subhead,
                             color: activePicker === day ? colors.accent : colors.text,
                           }}
                         >
@@ -464,10 +464,10 @@ export default function CheckInScheduleScreen() {
                     )}
 
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={PressOpacity.default}
                       onPress={() => handleToggleDaySkip(day)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      style={{ padding: 4 }}
+                      style={{ padding: Spacing[1] }}
                     >
                       <Text
                         style={{
@@ -501,13 +501,13 @@ export default function CheckInScheduleScreen() {
         )}
 
         {/* Explanation text */}
-        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(200).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
+        <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).delay(beat(1)).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
           <Text
             style={{
               fontFamily: FontFamily.ui,
               fontSize: FontSize.xs,
               color: colors.textMuted,
-              lineHeight: 18,
+              lineHeight: Leading[18],
             }}
           >
             {isMidday

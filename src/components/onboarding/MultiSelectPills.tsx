@@ -2,7 +2,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import * as Haptics from 'expo-haptics';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { alpha } from '@/components/ui';
@@ -33,7 +33,7 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
 
   return (
     <TouchableOpacity
-      activeOpacity={1}
+      activeOpacity={PressOpacity.none}
       disabled={isDisabled}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
