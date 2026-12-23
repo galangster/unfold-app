@@ -3250,7 +3250,7 @@ function OnboardingFlow() {
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip
@@ -3371,7 +3371,7 @@ function OnboardingFlow() {
             style={{ marginTop: Spacing['6'], alignSelf: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Skip"
-            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
           >
             <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
               Skip

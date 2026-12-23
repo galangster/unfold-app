@@ -30,6 +30,9 @@ interface StreakDisplayProps {
   onPress?: () => void;
 }
 
+/** The chip is drawn 24 pt high; this makes the touch area 44. */
+const STREAK_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const;
+
 export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hideDayLabel, onPress }: StreakDisplayProps) {
   const { colors, isDark } = useTheme();
   const router = useRouter();
@@ -80,7 +83,14 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
 
   if (streak === 0) {
     return (
-      <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handlePress}>
+      <TouchableOpacity
+        activeOpacity={PressOpacity.default}
+        onPress={handlePress}
+        hitSlop={STREAK_HIT_SLOP}
+        accessibilityRole="button"
+        accessibilityLabel="Start streak"
+        accessibilityHint="Opens streak settings"
+      >
         <Animated.View
           entering={reducedMotion ? undefined : FadeIn.easing(Ease.out)}
           style={{
@@ -114,6 +124,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, hid
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${streak} day${streak !== 1 ? 's' : ''} streak`}
+      hitSlop={STREAK_HIT_SLOP}
     >
       <Animated.View
         entering={reducedMotion ? undefined : FadeInUp.easing(Ease.out)}
