@@ -32,7 +32,6 @@ import {
   PencilSimpleIcon,
   BookOpenIcon,
   MagnifyingGlassIcon,
-  ArrowBendDownRightIcon,
   CheckIcon,
   XIcon,
   PlusIcon,
@@ -972,13 +971,6 @@ export default function JournalHubScreen() {
     ).length;
   }, [todayEntry]);
 
-  const remainingReflections = useMemo(() => {
-    if (!reflectionQuestions.length) return 0;
-    return Math.max(0, reflectionQuestions.length - answeredReflectionCount);
-  }, [reflectionQuestions, answeredReflectionCount]);
-  // The card above the Go Deeper row already shows the first unanswered question.
-  const moreReflections = Math.max(0, remainingReflections - 1);
-
   const isAllReflectionsDone = useMemo(() => {
     if (!reflectionQuestions.length) return false;
     return answeredReflectionCount >= reflectionQuestions.length;
@@ -1742,11 +1734,13 @@ export default function JournalHubScreen() {
                 </View>
               )}
 
-              {/* Today's Reflection Card */}
+              {/* Today's reflection: the day opens free write, and its next question
+                  opens the day's questions. One card, so the reader's own entries
+                  come right after it. */}
               {!isSearchingReflections && currentDevotional && (
                 <Animated.View
                   entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
-                  style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['5'] }}
+                  style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, 0.035), borderColor: alpha(colors.accent, 0.14) }]}
                 >
                   <TouchableOpacity
                     onPress={handleWriteToday}
@@ -1759,135 +1753,53 @@ export default function JournalHubScreen() {
                     }
                     accessibilityHint="Opens journal editor for today"
                   >
-                    <View
-                      style={{
-                        backgroundColor: alpha(colors.accent, 0.035),
-                        borderRadius: Radius.md,
-                        padding: Spacing['4'],
-                        borderWidth: 1,
-                        borderColor: alpha(colors.accent, 0.14),
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.display,
-                          fontSize: FontSize.lg,
-                          lineHeight: Leading[24],
-                          color: colors.text,
-                          marginBottom: Spacing['1'],
-                        }}
-                        numberOfLines={2}
-                      >
-                        {currentDayData?.title
-                          ? currentDayData.title
-                          : `Day ${currentDevotional.currentDay}`}
-                      </Text>
-                      <Text
-                        style={{
-                          ...Typography.cardMeta,
-                          color: colors.textMuted,
-                          marginBottom: currentDayData?.scriptureReference || firstUnansweredQuestion
-                            ? Spacing['1.5']
-                            : 0,
-                        }}
-                      >
-                        {`Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`}
-                      </Text>
-
-                      {currentDayData?.scriptureReference && (
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.bodyItalic,
-                            fontSize: FontSize.footnote,
-                            color: colors.textMuted,
-                            marginBottom: firstUnansweredQuestion ? Spacing['3.5'] : 0,
-                          }}
-                        >
-                          {currentDayData.scriptureReference}
+                    <View style={todayCardStyles.row}>
+                      <View style={todayCardStyles.text}>
+                        <Text style={[todayCardStyles.title, { color: colors.text }]} numberOfLines={2}>
+                          {currentDayData?.title
+                            ? currentDayData.title
+                            : `Day ${currentDevotional.currentDay}`}
                         </Text>
-                      )}
-
-                      {firstUnansweredQuestion && (
-                        <Text
-                          style={{
-                            fontFamily: FontFamily.bodyItalic,
-                            fontSize: FontSize.sm,
-                            color: colors.text,
-                            lineHeight: Leading[22],
-                            opacity: 0.7,
-                          }}
-                          numberOfLines={2}
-                        >
-                          {`“${firstUnansweredQuestion.question}”`}
+                        <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
+                          {[
+                            `Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`,
+                            currentDayData?.scriptureReference,
+                          ].filter(Boolean).join(' · ')}
                         </Text>
-                      )}
-
+                      </View>
+                      <Text style={[todayCardStyles.action, { color: colors.accent }]}>
+                        {hasExistingEntry ? 'Continue' : 'Write'}
+                      </Text>
                     </View>
                   </TouchableOpacity>
-                </Animated.View>
-              )}
 
-              {/* Go Deeper: opens the day's questions, focused on the first
-                  unanswered one. The card above opens free write, so this row
-                  stays for the last question too. */}
-              {!isSearchingReflections && currentDevotional &&
-                firstUnansweredQuestion &&
-                reflectionQuestions.length > 1 && (
-                  <Animated.View
-                    entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.xs).easing(Ease.out)}
-                    style={{ paddingHorizontal: Spacing['6'], marginTop: Spacing['4'] }}
-                  >
+                  {firstUnansweredQuestion && (
                     <TouchableOpacity
                       accessibilityRole="button"
-                      onPress={() =>
-                        handleQuestionTap(firstUnansweredQuestion.index)
-                      }
+                      accessibilityLabel={`Answer: ${firstUnansweredQuestion.question}`}
+                      accessibilityHint="Opens the questions for this day"
+                      onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
                       activeOpacity={PressOpacity.default}
                     >
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: Spacing['2.5'],
-                          paddingVertical: Spacing['3'],
-                          paddingHorizontal: Spacing['4'],
-                          backgroundColor: colors.inputBackground,
-                          borderRadius: Radius.md,
-                          ...Shadow.sm,
-                        }}
-                      >
-                        <ArrowBendDownRightIcon
-                          size={IconSize.sm}
-                          color={colors.accent}
-                          weight="light"
-                        />
-                        <Text
-                          style={{
-                            flex: 1,
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.footnote,
-                            color: colors.textMuted,
-                          }}
-                        >
-                          {moreReflections > 0
-                            ? `${moreReflections} more reflection${moreReflections !== 1 ? 's' : ''} to explore`
-                            : 'Answer the last reflection'}
-                        </Text>
-                        {answeredReflectionCount > 0 && (
-                          <Text
-                            style={{
-                              fontFamily: FontFamily.ui,
-                              fontSize: FontSize.xs,
-                              color: colors.accent,
-                            }}
-                          >
-                            {answeredReflectionCount}/{reflectionQuestions.length}
+                      <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, 0.14) }]}>
+                        <View style={todayCardStyles.text}>
+                          <Text style={[todayCardStyles.questionText, { color: colors.text }]} numberOfLines={2}>
+                            {firstUnansweredQuestion.question}
                           </Text>
-                        )}
+                          {reflectionQuestions.length > 1 && (
+                            <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
+                              {answeredReflectionCount > 0
+                                ? `${answeredReflectionCount} of ${reflectionQuestions.length} questions answered`
+                                : `${reflectionQuestions.length} questions`}
+                            </Text>
+                          )}
+                        </View>
+                        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight="light" />
                       </View>
                     </TouchableOpacity>
-                  </Animated.View>
-                )}
+                  )}
+                </Animated.View>
+              )}
 
               {/* Quiet Archive — individual written reflections in date order. */}
               {!isSearchingReflections && filteredEntries.length > 0 && (
@@ -1895,18 +1807,6 @@ export default function JournalHubScreen() {
                   entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
                   style={archiveStyles.archiveSection}
                 >
-                  <View style={archiveStyles.archiveHeadingRow}>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
-                      onPress={() => router.push('/(tabs)/(you)/past-devotionals')}
-                      accessibilityRole="link"
-                      accessibilityLabel="See all studies"
-                      style={archiveStyles.viewAllAction}
-                    >
-                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
-                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
-                    </TouchableOpacity>
-                  </View>
                   {filteredEntries.map((entry, index) => {
                     const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
                     const entryDay = entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber);
@@ -1946,6 +1846,18 @@ export default function JournalHubScreen() {
                       </View>
                     );
                   })}
+                  <View style={archiveStyles.libraryRow}>
+                    <TouchableOpacity
+                      activeOpacity={PressOpacity.default}
+                      onPress={() => router.push('/(tabs)/(you)/past-devotionals')}
+                      accessibilityRole="link"
+                      accessibilityLabel="See all studies"
+                      style={archiveStyles.viewAllAction}
+                    >
+                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>See all</Text>
+                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight="bold" />
+                    </TouchableOpacity>
+                  </View>
                 </Animated.View>
               )}
               {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
@@ -2237,23 +2149,28 @@ const mainStyles = StyleSheet.create({
   },
 });
 
+const todayCardStyles = StyleSheet.create({
+  card: { marginHorizontal: Spacing['6'], marginTop: Spacing['5'], borderRadius: Radius.md, borderWidth: 1, overflow: 'hidden' },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
+  text: { flex: 1, gap: Spacing['1'] },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
+  meta: { ...Typography.cardMeta },
+  action: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  question: { borderTopWidth: 1 },
+  questionText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
+});
+
 const archiveStyles = StyleSheet.create({
   archiveSection: {
     paddingHorizontal: Spacing['6'],
     marginTop: Spacing['7'],
   },
-  archiveHeadingRow: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
+  libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
   viewAllAction: {
     minHeight: 44,
     minWidth: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
     gap: Spacing[1],
   },
   viewAllText: {
