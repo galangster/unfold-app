@@ -336,7 +336,8 @@ function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreat
 
       <View style={styles.heroCtaStack}>
         <Button
-          variant="soft"
+          variant="primary"
+          shape="pill"
           size="lg"
           fullWidth
           haptic={false}

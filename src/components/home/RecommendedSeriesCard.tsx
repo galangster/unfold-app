@@ -124,9 +124,9 @@ function SeriesIdeas({ onStart }: { onStart: (fields: RecommendationFields) => v
   const ideas = useMemo(() => seriesIdeas(devotionals.map((d) => d.themeCategory)), [devotionals]);
   return (
     <View>
-      <Text accessibilityRole="header" style={[styles.ideasTitle, { color: colors.textMuted }]}>Or start with one of these</Text>
-      <View style={styles.ideas}>
-        {ideas.map((theme) => (
+      <Text accessibilityRole="header" style={[styles.ideasTitle, { color: colors.textMuted }]}>{`Or ${IDEA_LENGTH} days on one of these`}</Text>
+      <View>
+        {ideas.map((theme, index) => (
           <PressScale
             key={theme.id}
             onPress={() => onStart({ theme: theme.id, themeName: theme.name, type: 'personal', suggestedLength: IDEA_LENGTH })}
@@ -134,14 +134,13 @@ function SeriesIdeas({ onStart }: { onStart: (fields: RecommendationFields) => v
             accessibilityLabel={`${theme.name}, ${IDEA_LENGTH} days. ${theme.description}`}
             accessibilityHint="Starts a new series on this theme"
           >
-            <GlassSurface radius={Radius.xl} style={styles.idea}>
+            <View style={[styles.idea, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, 0.12) }]}>
               <View style={styles.ideaCopy}>
                 <Text style={[styles.ideaName, { color: colors.text }]}>{theme.name}</Text>
                 <Text style={[styles.ideaDescription, { color: colors.textMuted }]}>{theme.description}</Text>
-                <Text style={[styles.metaText, { color: colors.accent }]}>{IDEA_LENGTH} days</Text>
               </View>
               <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
-            </GlassSurface>
+            </View>
           </PressScale>
         ))}
       </View>
@@ -471,21 +470,18 @@ const styles = StyleSheet.create({
   ideasTitle: {
     fontFamily: FontFamily.uiMedium,
     fontSize: FontSize.sm,
-    marginBottom: Spacing['3'],
+    marginBottom: Spacing['1'],
   },
-  ideas: { gap: Spacing['3'] },
   idea: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
-    padding: Spacing['5'],
+    paddingVertical: Spacing['4'],
   },
-  ideaCopy: { flex: 1, gap: Spacing['1.5'] },
+  ideaCopy: { flex: 1, gap: Spacing['0.5'] },
   ideaName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
-    letterSpacing: Tracking.snug,
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.base,
   },
   ideaDescription: {
     fontFamily: FontFamily.body,
