@@ -3112,81 +3112,86 @@ function OnboardingFlow() {
           />
           <CrisisHelp words={event.label} />
 
-          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
-            When is it?
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['3'] }}>
-            {QUICK_DATE_CHIPS.map((chip) => {
-              const chipDate = resolveQuickDateChip(chip.id);
-              const isSelected = event.date === chipDate;
-              return (
-                <Chip
-                  variant="answer"
-                  size="touch"
-                  label={chip.label}
-                  selected={isSelected}
-                  key={chip.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => {
-                    setEventDate(chipDate);
-                    setShowUpcomingDatePicker(false);
+          {/* One question at a time: the date comes once there is something to date. */}
+          {event.label.trim() || event.date ? (
+            <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
+              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
+                When is it?
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['3'] }}>
+                {QUICK_DATE_CHIPS.map((chip) => {
+                  const chipDate = resolveQuickDateChip(chip.id);
+                  const isSelected = event.date === chipDate;
+                  return (
+                    <Chip
+                      variant="answer"
+                      size="touch"
+                      label={chip.label}
+                      selected={isSelected}
+                      key={chip.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => {
+                        setEventDate(chipDate);
+                        setShowUpcomingDatePicker(false);
+                      }}
+                    />
+                  );
+                })}
+              </View>
+
+              <PressScale activeOpacity={PressOpacity.none}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showUpcomingDatePicker }}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setShowUpcomingDatePicker((prev) => !prev);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: colors.inputBackground,
+                  borderRadius: Radius.lg,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  paddingVertical: Spacing['3.5'],
+                  paddingHorizontal: Spacing['5'],
+                  marginTop: Spacing['3'],
+                }}
+              >
+                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
+                  Pick another date
+                </Text>
+                <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>
+                  {event.date ? formatDateOnlyForDisplay(event.date) : 'Choose'}
+                </Text>
+              </PressScale>
+
+              {showUpcomingDatePicker && (
+                <DateTimePicker
+                  value={selectedDate ?? new Date()}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  minimumDate={new Date()}
+                  themeVariant="dark"
+                  onChange={(_, date) => {
+                    // The wheel reports each turn. Closing on the first one would leave no
+                    // time to choose the month and then the day.
+                    if (Platform.OS !== 'ios') setShowUpcomingDatePicker(false);
+                    if (date) setEventDate(formatDateOnly(date));
                   }}
+                  style={{ marginTop: Spacing['2'] }}
                 />
-              );
-            })}
-          </View>
+              )}
 
-          <PressScale activeOpacity={PressOpacity.none}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showUpcomingDatePicker }}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowUpcomingDatePicker((prev) => !prev);
-            }}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              backgroundColor: colors.inputBackground,
-              borderRadius: Radius.lg,
-              borderWidth: 1,
-              borderColor: colors.border,
-              paddingVertical: Spacing['3.5'],
-              paddingHorizontal: Spacing['5'],
-              marginTop: Spacing['3'],
-            }}
-          >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
-              Pick another date
-            </Text>
-            <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>
-              {event.date ? formatDateOnlyForDisplay(event.date) : 'Choose'}
-            </Text>
-          </PressScale>
-
-          {showUpcomingDatePicker && (
-            <DateTimePicker
-              value={selectedDate ?? new Date()}
-              mode="date"
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              minimumDate={new Date()}
-              themeVariant="dark"
-              onChange={(_, date) => {
-                // The wheel reports each turn. Closing on the first one would leave no
-                // time to choose the month and then the day.
-                if (Platform.OS !== 'ios') setShowUpcomingDatePicker(false);
-                if (date) setEventDate(formatDateOnly(date));
-              }}
-              style={{ marginTop: Spacing['2'] }}
-            />
-          )}
-
-          {/* Only a named event with a date is kept, so say what is missing. */}
-          {!!event.label.trim() !== !!event.date ? (
-            <Text accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted, marginTop: Spacing['4'] }}>
-              {event.date ? 'Name it too, so we know what to walk toward.' : 'Add a date too, so we can keep it in mind. An estimate is fine.'}
-            </Text>
+              {/* Only a named event with a date is kept, so say what is missing. */}
+              {!!event.label.trim() !== !!event.date ? (
+                <Text accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted, marginTop: Spacing['4'] }}>
+                  {event.date ? 'Name it too, so we know what to walk toward.' : 'Add a date too, so we can keep it in mind. An estimate is fine.'}
+                </Text>
+              ) : null}
+            </Animated.View>
           ) : null}
         </View>
       );

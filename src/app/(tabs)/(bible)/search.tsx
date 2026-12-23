@@ -7,7 +7,7 @@ import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { MagnifyingGlassIcon, BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
+import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Duration, Ease, Delay } from '@/constants/animations';
@@ -51,6 +51,7 @@ interface SearchEmptyStateProps {
  * Before typing, only the suggested searches show, right under the field.
  */
 function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   const isPrompt = mode === 'prompt';
@@ -59,20 +60,14 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
   const chips = (
     <View style={[styles.suggestionRow, isPrompt && styles.promptRow]} accessibilityRole="menu">
       {SUGGESTED_SEARCHES.map((term) => (
-        <TouchableOpacity
+        <Chip
           key={term}
+          variant="suggestion"
+          size="touch"
+          label={term}
           onPress={() => onSuggest(term)}
-          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          activeOpacity={PressOpacity.default}
-          accessibilityRole="button"
           accessibilityLabel={`Search for ${term}`}
-          style={[
-            styles.suggestionChip,
-            { backgroundColor: alpha(colors.accent, 0.12), borderColor: alpha(colors.accent, 0.35) },
-          ]}
-        >
-          <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
-        </TouchableOpacity>
+        />
       ))}
     </View>
   );

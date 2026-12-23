@@ -22,7 +22,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, IconSize } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
-import { accentFillInk } from '@/lib/bible-hub-category-palette';
+import { accentFillInk } from '@/constants/contrast';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
