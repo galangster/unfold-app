@@ -4426,7 +4426,7 @@ function OnboardingFlow() {
               thumb, in the same place the full-screen steps keep theirs. It appears once
               the step can proceed, and its space is held before that so nothing moves.
               Self-navigating and cinematic "tap anywhere" steps keep their own. */}
-          {canStepShowContinue(step.type) ? (
+          {canStepShowContinue(step.type, step.id) ? (
             <KeyboardStickyView offset={{ closed: 0, opened: continueBarInset - Spacing['3'] }}>
               <View
                 style={{
@@ -4437,7 +4437,7 @@ function OnboardingFlow() {
                   backgroundColor: colors.background,
                 }}
               >
-                {shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type }) ? (
+                {shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type, stepId: step.id }) ? (
                   <Animated.View entering={FadeIn.duration(Duration.fast)}>
                     <Button
                       size="lg"
