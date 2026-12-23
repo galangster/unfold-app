@@ -183,7 +183,8 @@ describe('CompanionDrawer docked mode', () => {
     press('label', 'Text HOME to 741741');
     press('label', 'Domestic violence: 1-800-799-7233');
     press('label', 'Sexual assault: 1-800-656-4673');
-    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233', 'tel:18006564673']);
+    press('label', 'Child abuse: 1-800-422-4453');
+    expect(openURL.mock.calls.map(([url]) => url)).toEqual(['tel:988', 'sms:741741&body=HOME', 'tel:18007997233', 'tel:18006564673', 'tel:18004224453']);
   });
 
   it('leaves how the companion talks out of search results', () => {
