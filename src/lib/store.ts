@@ -11,6 +11,7 @@ import { logger } from './logger';
 import { getRecentReviewRequests } from './review-prompt-policy';
 import { applyUndoActionsWithSync } from './journal-undo';
 import { mmkvStorage } from './mmkv-storage';
+import { askForEverythingOnNextSync, hasLostSyncedSlice, setDamagedLibraryAside } from './damaged-library';
 import { createDebouncedJSONStorage } from './debounced-persist-storage';
 import { instrumentMigrate, instrumentPersistRead, logColdStartHydrationCost } from './store-hydration-metrics';
 import { shouldFlushAutosaveOnAppState } from './autosave-controller';
@@ -1094,6 +1095,8 @@ const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
 );
 // A failed recovery write stays pending even if rehydration sees repaired memory.
 let journalRecoveryNeedsCheckpoint = false;
+// Once per launch, so a library that keeps failing cannot loop.
+let damagedLibrarySetAside = false;
 
 /**
  * Reconcile pulled content and its current-series selection. The updater
@@ -2697,7 +2700,9 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Validate state on rehydration
       onRehydrateStorage: () => {
+        let wasRead = false;
         return (state, error) => {
+          if (state) wasRead = true;
           // DEV-only: one-shot report of what reading + parsing + migrating the
           // persisted blob cost on this cold start. No-op in production.
           logColdStartHydrationCost();
@@ -2708,9 +2713,21 @@ export const useUnfoldStore = create<UnfoldState>()(
             void logBugError('store-rehydration', error, {
               timestamp: new Date().toISOString(),
             });
+            // A step below that fails after the read leaves a good library: keep it.
+            if (!wasRead && !damagedLibrarySetAside) {
+              damagedLibrarySetAside = true;
+              try {
+                setDamagedLibraryAside(UNFOLD_STORE_NAME);
+              } catch (readError) {
+                logger.warn('[store] library could not be read a second time; left in place', readError);
+              }
+              // After this load ends: the store may still be being created.
+              queueMicrotask(() => { void useUnfoldStore.persist.rehydrate(); });
+            }
           }
 
           if (state) {
+            if (hasLostSyncedSlice(state, initialState)) askForEverythingOnNextSync();
             const { repairedKeys } = repairRehydratedState(state, initialState);
             const restoredJournalEntries = restoreQueuedJournalEntries(state.journalEntries, state.devotionals);
             journalRecoveryNeedsCheckpoint ||= restoredJournalEntries !== state.journalEntries;

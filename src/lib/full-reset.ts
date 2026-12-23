@@ -70,6 +70,7 @@ import { cacheDirectory, deleteAsync, documentDirectory, readDirectoryAsync } fr
 // RS13-1: import the canonical keys — don't repeat the string literals here.
 import { OUTBOX_KEY } from '@/lib/sync-outbox';
 import { DEVOTIONAL_PULL_CURSOR_KEY } from '@/lib/devotional-pull-cursor';
+import { DAMAGED_LIBRARY_KEY } from '@/lib/damaged-library';
 import { LAST_PULLED_AT_KEY } from '@/lib/full-sync-pull';
 import { USER_PROFILE_CONFLICT_KEY } from '@/lib/user-profile-sync';
 import {
@@ -134,6 +135,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   // from scratch, re-run the (idempotent) generation migration, never resume
   // a stale onboarding sample job, and drop the cached prompt example.
   LAST_PULLED_AT_KEY,
+  DAMAGED_LIBRARY_KEY,
   USER_PROFILE_CONFLICT_KEY,
   GENERATION_MIGRATION_KEY,
   ARC_RECONCILIATION_KEY,
