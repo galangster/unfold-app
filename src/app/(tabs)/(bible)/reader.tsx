@@ -29,7 +29,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, findVisibleVerseAnchor, isCurrentBibleLayoutReport, resolveActiveVerseScrollTarget, resolveBibleReaderLocation, resolveBibleResizeVerseAnchor, resolveInitialVerseAnchor, resolveRecordedVerseAnchor, resolveTargetVerse, resolveTranslationRefreshVerse, resolveVerseScrollTarget, shouldFlashVerseForScroll } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
-import { BIBLE_BOOKS, getNextChapter, getPreviousChapter, formatScriptureReference } from '@/lib/bible-constants';
+import { BIBLE_BOOKS, getNextChapter, getPreviousChapter, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
 import { ReadingSettingsSheet } from '@/components/bible/ReadingSettingsSheet';
@@ -982,9 +982,9 @@ export default function BibleReaderScreen() {
 
   const handleCopy = useCallback(async () => {
     if (!verses || selectedVerses.size === 0 || !book) return;
-    const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
-    const selectedTexts = sorted.map((v) => verses.find((vr) => vr.verse === v)?.text ?? '').join(' ');
-    const refStr = formatScriptureReference(book.name, chapter, sorted[0], sorted[sorted.length - 1]);
+    const { text: selectedTexts, reference: refStr } = quoteVerses(
+      book.name, chapter, selectedVerses, (v) => verses.find((vr) => vr.verse === v)?.text ?? '',
+    );
 
     await Clipboard.setStringAsync(`${selectedTexts}\n— ${refStr} (${bibleReaderSettings.translation})`);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -1018,9 +1018,9 @@ export default function BibleReaderScreen() {
   const handleShare = useCallback(() => {
     if (!verses || selectedVerses.size === 0 || !book) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const sorted = Array.from(selectedVerses).sort((a, b) => a - b);
-    const selectedTexts = sorted.map((v) => verses.find((vr) => vr.verse === v)?.text ?? '').join(' ');
-    const refStr = formatScriptureReference(book.name, chapter, sorted[0], sorted[sorted.length - 1]);
+    const { text: selectedTexts, reference: refStr } = quoteVerses(
+      book.name, chapter, selectedVerses, (v) => verses.find((vr) => vr.verse === v)?.text ?? '',
+    );
 
     router.push({
       pathname: '/share-card',
