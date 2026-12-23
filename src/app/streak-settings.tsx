@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View, TouchableOpacity, ScrollView, Switch, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import * as Haptics from 'expo-haptics';
 import {
@@ -11,9 +11,6 @@ import {
   SunIcon,
   SparkleIcon,
   StarIcon,
-  SnowflakeIcon,
-  CalendarIcon,
-  InfoIcon,
 } from '@/components/icons';
 import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -23,6 +20,7 @@ import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { formatRelativeDate } from '@/lib/format-relative-date';
 import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
@@ -129,13 +127,30 @@ function TierIcon({
   }
 }
 
-type StatTooltipId = 'best' | 'freezes' | 'toFreeze';
+const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+
+/** One fact per row, with its name first, so nothing needs a tap to explain it. */
+function FactRow({ label, detail, value, divided }: { label: string; detail?: string; value?: string; divided?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={[label, value, detail].filter(Boolean).join('. ')}
+      style={[ssStyles.factRow, divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+    >
+      <View style={ssStyles.flex1}>
+        <Text style={[ssStyles.factLabel, { color: colors.text }]}>{label}</Text>
+        {detail ? <Text style={[ssStyles.factDetail, { color: colors.textMuted }]}>{detail}</Text> : null}
+      </View>
+      {value ? <Text style={[ssStyles.factValue, { color: colors.text }]}>{value}</Text> : null}
+    </View>
+  );
+}
 
 export default function StreakSettingsScreen() {
   const guardedBack = useGuardedBack();
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
-  const [activeTooltip, setActiveTooltip] = useState<StatTooltipId | null>(null);
 
   const streak = useUnfoldStore((s) => s.streakCurrent);
   const longestStreak = useUnfoldStore((s) => s.streakLongest);
@@ -158,11 +173,6 @@ export default function StreakSettingsScreen() {
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     guardedBack();
-  };
-
-  const handleStatTap = (id: StatTooltipId) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setActiveTooltip((prev) => (prev === id ? null : id));
   };
 
   const handleToggleAmnesty = () => {
@@ -240,17 +250,14 @@ export default function StreakSettingsScreen() {
               </View>
               <View style={ssStyles.progressLabelsRow}>
                 <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                  {nextTier.minDays - streak} days to {nextTier.name}
-                </Text>
-                <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                  {nextTier.minDays} days
+                  {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
                 </Text>
               </View>
             </View>
           ) : (
             <View style={ssStyles.legendarySection}>
               <Text style={[ssStyles.legendaryText, { color: tierColor }]}>
-                Legendary status achieved
+                You've reached the last milestone
               </Text>
             </View>
           )}
@@ -258,7 +265,7 @@ export default function StreakSettingsScreen() {
           {/* Last read info */}
           <Text style={[ssStyles.lastReadText, { color: colors.textMuted }]}>
             {lastReadDate
-              ? `Last devotional: ${new Date(lastReadDate).toLocaleDateString()}`
+              ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
               : startsTomorrow(streak, hasReadToday)
                 ? STREAK_STARTS_TOMORROW_COPY
                 : 'Start your streak by completing a devotional'}
@@ -275,6 +282,8 @@ export default function StreakSettingsScreen() {
             return (
               <View
                 key={tier.id}
+                accessible
+                accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
                 style={[
                   ssStyles.tierRoadmapItem,
                   {
@@ -313,120 +322,21 @@ export default function StreakSettingsScreen() {
           })}
         </Animated.View>
 
-        {/* Stats Grid */}
-        <View style={ssStyles.statsGrid}>
-          {/* Best Streak */}
-          <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={() => handleStatTap('best')}
-              style={[
-                ssStyles.statButton,
-                {
-                  backgroundColor: colors.inputBackground,
-                  borderWidth: activeTooltip === 'best' ? 1 : 0,
-                  borderColor: activeTooltip === 'best' ? colors.border : 'transparent',
-                },
-              ]}
-            >
-              <SunIcon size={IconSize['2xl']} color={colors.accent} weight="light" />
-              <Text style={[ssStyles.statValue, { color: colors.text }]}>
-                {longestStreak}
-              </Text>
-              <Text style={[ssStyles.statLabel, { color: colors.textMuted }]}>
-                Best Streak
-              </Text>
-            </TouchableOpacity>
-            {activeTooltip === 'best' && (
-              <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-                style={[ssStyles.tooltipBubble, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
-              >
-                <Text style={[ssStyles.tooltipText, { color: colors.textMuted }]}>
-                  Your longest consecutive streak of daily devotionals
-                </Text>
-              </Animated.View>
-            )}
-          </View>
-
-          {/* Freezes */}
-          <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={() => handleStatTap('freezes')}
-              style={[
-                ssStyles.statButton,
-                {
-                  backgroundColor: colors.inputBackground,
-                  borderWidth: activeTooltip === 'freezes' ? 1 : 0,
-                  borderColor: activeTooltip === 'freezes' ? colors.border : 'transparent',
-                },
-              ]}
-            >
-              <SnowflakeIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
-              <Text style={[ssStyles.statValue, { color: colors.text }]}>
-                {freezes}
-              </Text>
-              <Text style={[ssStyles.statLabel, { color: isPremium ? colors.textMuted : colors.textMuted }]}>
-                {isPremium ? 'Freezes' : 'Premium'}
-              </Text>
-            </TouchableOpacity>
-            {activeTooltip === 'freezes' && (
-              <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-                style={[ssStyles.tooltipBubble, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
-              >
-                <Text style={[ssStyles.tooltipText, { color: colors.textMuted }]}>
-                  Freezes protect your streak if you miss a day. They're used automatically.
-                </Text>
-              </Animated.View>
-            )}
-          </View>
-
-          {/* Days to Freeze */}
-          <View style={ssStyles.flex1}>
-            <TouchableOpacity activeOpacity={PressOpacity.default}
-              onPress={() => handleStatTap('toFreeze')}
-              style={[
-                ssStyles.statButton,
-                {
-                  backgroundColor: colors.inputBackground,
-                  borderWidth: activeTooltip === 'toFreeze' ? 1 : 0,
-                  borderColor: activeTooltip === 'toFreeze' ? colors.border : 'transparent',
-                },
-              ]}
-            >
-              <CalendarIcon size={IconSize['2xl']} color={colors.textSubtle} weight="light" />
-              <Text style={[ssStyles.statValue, { color: colors.text }]}>
-                {daysUntilFreeze}
-              </Text>
-              <Text style={[ssStyles.statLabel, { color: colors.textMuted }]}>
-                Till Freeze
-              </Text>
-            </TouchableOpacity>
-            {activeTooltip === 'toFreeze' && (
-              <Animated.View
-                entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-                exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-                style={[ssStyles.tooltipBubble, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
-              >
-                <Text style={[ssStyles.tooltipText, { color: colors.textMuted }]}>
-                  Complete {daysUntilFreeze} more {daysUntilFreeze === 1 ? 'day' : 'days'} to earn your next streak freeze
-                </Text>
-              </Animated.View>
-            )}
-          </View>
+        <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
+          <FactRow label="Best streak" value={days(longestStreak)} />
+          {isPremium || freezes > 0 ? <FactRow divided label="Freezes saved" value={String(freezes)} /> : null}
+          {isPremium ? <FactRow divided label="Next freeze" value={`In ${days(daysUntilFreeze)}`} /> : null}
         </View>
 
-        {/* Weekend Amnesty Toggle */}
-        <View style={[ssStyles.amnestyCard, { backgroundColor: colors.inputBackground }]}>
-          <View style={ssStyles.amnestyRow}>
+        <Text accessibilityRole="header" style={[ssStyles.sectionTitle, { color: colors.text }]}>
+          If you miss a day
+        </Text>
+        <View style={[ssStyles.factCard, { backgroundColor: colors.inputBackground }]}>
+          <View style={ssStyles.factRow}>
             <View style={ssStyles.flex1}>
-              <Text style={[ssStyles.amnestyTitle, { color: colors.text }]}>
-                Weekend Amnesty
-              </Text>
-              <Text style={[ssStyles.amnestyDescription, { color: colors.textMuted }]}>
-                Saturdays and Sundays won't break your streak
+              <Text style={[ssStyles.factLabel, { color: colors.text }]}>Weekends off</Text>
+              <Text style={[ssStyles.factDetail, { color: colors.textMuted }]}>
+                Missing Saturday or Sunday won't end your streak.
               </Text>
             </View>
             <Switch
@@ -437,32 +347,21 @@ export default function StreakSettingsScreen() {
               // Web only: the ON thumb otherwise falls back to RN-web's teal.
               activeThumbColor={Fixed.white}
               accessibilityRole="switch"
-              accessibilityLabel="Weekend amnesty"
+              accessibilityLabel="Weekends off"
+              accessibilityHint="Missing Saturday or Sunday won't end your streak"
               accessibilityState={{ checked: weekendAmnesty }}
             />
           </View>
-        </View>
-
-        {/* Info Section */}
-        <View style={[ssStyles.infoCard, { backgroundColor: colors.inputBackground }]}>
-          <InfoIcon size={IconSize.lg} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
-          <View style={ssStyles.flex1}>
-            <Text style={[ssStyles.infoText, { color: colors.textMuted }]}>
-              {isPremium
-                ? 'Complete a 7-day streak to earn a freeze. Freezes automatically protect your streak if you miss a day.'
-                : 'Freezes are a Premium feature.'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Weekly grace day — everyone gets this, premium or not */}
-        <View style={[ssStyles.infoCard, { backgroundColor: colors.inputBackground }]}>
-          <CalendarIcon size={IconSize.lg} color={colors.textMuted} weight="light" style={ssStyles.infoIcon} />
-          <View style={ssStyles.flex1}>
-            <Text style={[ssStyles.infoText, { color: colors.textMuted }]}>
-              Weekly grace day: one missed weekday per week is forgiven for everyone, on top of Weekend Amnesty.
-            </Text>
-          </View>
+          <FactRow divided label="Weekly grace day" detail="One missed weekday each week is forgiven." />
+          <FactRow
+            divided
+            label="Freezes"
+            detail={
+              isPremium
+                ? 'You earn one every 7 days in a row. It covers another missed day on its own.'
+                : 'With Premium, you earn one every 7 days in a row. It covers another missed day on its own.'
+            }
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -592,70 +491,35 @@ const ssStyles = StyleSheet.create({
     fontSize: FontSize.micro,
     marginTop: Spacing.px,
   },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: Spacing['3'],
+  sectionTitle: {
+    ...Typography.sectionHeader,
+    marginBottom: Spacing['3'],
+  },
+  factCard: {
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing['5'],
     marginBottom: Spacing['6'],
   },
-  statButton: {
-    borderRadius: Radius.md,
-    padding: Spacing['4'],
-    alignItems: 'center',
-  },
-  statValue: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize['2xl'],
-    marginTop: Spacing['2'],
-    fontVariant: ['tabular-nums'],
-  },
-  statLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-  },
-  tooltipBubble: {
-    borderWidth: 1,
-    borderRadius: Radius.chip,
-    padding: Spacing['3'],
-    marginTop: Spacing['2'],
-  },
-  tooltipText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
-  },
-  amnestyCard: {
-    borderRadius: Radius.lg,
-    padding: Spacing['5'],
-  },
-  amnestyRow: {
+  factRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: Spacing['4'],
+    minHeight: 52,
+    paddingVertical: Spacing['3.5'],
   },
-  amnestyTitle: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
+  factLabel: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.subhead,
   },
-  amnestyDescription: {
+  factDetail: {
     fontFamily: FontFamily.ui,
     fontSize: FontSize.footnote,
-    marginTop: Spacing[1],
     lineHeight: Leading[18],
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: Spacing['6'],
-    padding: Spacing['4'],
-    borderRadius: Radius.md,
-  },
-  infoIcon: {
-    marginRight: Spacing['3'],
     marginTop: Spacing['0.5'],
   },
-  infoText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+  factValue: {
+    fontFamily: FontFamily.uiMedium,
+    fontSize: FontSize.subhead,
+    fontVariant: ['tabular-nums'],
   },
 });
