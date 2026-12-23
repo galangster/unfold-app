@@ -244,7 +244,8 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           backgroundColor: colors.inputBackground,
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: Radius.full,
+          // A pill at one line. Fixed, so taller text stays inside the corners.
+          borderRadius: Radius['2xl'],
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['0.5'],
           minHeight: 44,
