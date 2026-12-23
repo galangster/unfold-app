@@ -800,7 +800,7 @@ export default function PaywallScreen() {
         style={{
           position: 'absolute',
           top: 12,
-          right: Spacing['5'],
+          right: Spacing['5'] + insets.right,
           zIndex: 11,
           width: 44,
           height: 44,
@@ -841,7 +841,7 @@ export default function PaywallScreen() {
         contentContainerStyle={{ paddingBottom: Spacing['6'], paddingTop: Spacing[5] }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ paddingHorizontal: Spacing['7'], paddingTop: Spacing['6'] }}>
+        <View style={{ paddingLeft: Spacing['7'] + insets.left, paddingRight: Spacing['7'] + insets.right, paddingTop: Spacing['6'] }}>
           {/* Unfold icon row (close button is now sticky at the sheet corner) */}
           <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['6'] }}>
             <ExpoImage
@@ -1050,7 +1050,8 @@ export default function PaywallScreen() {
       {/* ─── Sticky footer: plans + CTA + legal ─── */}
       <View
         style={{
-          paddingHorizontal: Spacing['7'],
+          paddingLeft: Spacing['7'] + insets.left,
+          paddingRight: Spacing['7'] + insets.right,
           paddingTop: Spacing['3.5'],
           paddingBottom: Math.max(insets.bottom, 16) + 4,
           backgroundColor: colors.background,

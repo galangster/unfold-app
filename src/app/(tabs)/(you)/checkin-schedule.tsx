@@ -150,7 +150,7 @@ export default function CheckInScheduleScreen() {
   // actually premium but haven't hydrated yet. Fail closed without committing.
   if (policy === 'unknown') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
@@ -164,7 +164,7 @@ export default function CheckInScheduleScreen() {
   // Denied — churned or never-subscribed. Show the upsell.
   if (policy === 'denied') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing['4'], paddingVertical: Spacing['3'] }}>
           <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: Spacing['2'] }}>
             <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight="light" />
@@ -185,7 +185,7 @@ export default function CheckInScheduleScreen() {
 
   // Granted — full schedule UI.
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
       <View
         style={{

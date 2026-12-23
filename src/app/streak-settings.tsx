@@ -181,7 +181,7 @@ export default function StreakSettingsScreen() {
   const tierColor = colors.accent;
 
   return (
-    <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Header */}
       <View style={ssStyles.header}>
         <TouchableOpacity activeOpacity={PressOpacity.default} onPress={handleBack} style={ssStyles.backButton} accessibilityLabel="Go back" accessibilityRole="button">

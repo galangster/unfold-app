@@ -106,7 +106,7 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.topBar}>
         {chosen && (
           <Animated.View entering={arrive(ANSWER_START)} exiting={leave}>
