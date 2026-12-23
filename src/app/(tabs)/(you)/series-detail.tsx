@@ -109,7 +109,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   return <View style={{ flex: 1, backgroundColor: chrome === 'tabRoot' ? colors.background : paper }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
-        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
+        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
           <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
         </ScreenHeader>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}

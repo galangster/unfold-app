@@ -202,9 +202,19 @@ describe('native sound controls', () => {
   it('starts the chosen timer from the timer panel', () => {
     render(<AmbientSoundSheet visible onClose={jest.fn()} />);
     fireEvent.press(screen.getByLabelText('Timer. Off'));
-    fireEvent.press(screen.getByLabelText('15 minutes'));
-    fireEvent.press(screen.getByText('Start timer'));
-    expect(setAmbientTimer).toHaveBeenCalledWith(15);
+    fireEvent.press(screen.getByLabelText('30 minutes'));
+    fireEvent.press(screen.getByText('Start 30-minute timer'));
+    expect(setAmbientTimer).toHaveBeenCalledWith(30);
+  });
+
+  it('says whether a timer runs, and offers one way to finish', () => {
+    render(<AmbientSoundSheet visible initialPanel="timer" onClose={jest.fn()} />);
+    expect(screen.getByText('No timer is running.')).toBeTruthy();
+    expect(screen.queryByText('Done')).toBeNull();
+    act(() => useAmbientAudioState.setState({ timerStatus: 'running', remainingSeconds: 600 }));
+    expect(screen.queryByText('No timer is running.')).toBeNull();
+    expect(screen.getByText('Restart for 15 minutes')).toBeTruthy();
+    expect(screen.getByText('Cancel timer')).toBeTruthy();
   });
 
   it.each([['sounds', 'Music'], ['timer', 'Timer']] as const)('names the %s panel', (panel, title) => {

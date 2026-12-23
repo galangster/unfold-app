@@ -83,7 +83,8 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair },
-  heading: { ...Typography.cardMeta, marginBottom: Spacing['1'] },
+  // Set apart from "Start a new series" above it, which it doesn't belong to.
+  heading: { ...Typography.cardMeta, marginTop: Spacing['8'], marginBottom: Spacing['1'] },
   number: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
   copy: { flex: 1, minWidth: 0 },
   title: { fontFamily: FontFamily.ui, fontSize: FontSize.base },

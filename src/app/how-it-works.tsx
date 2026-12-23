@@ -945,7 +945,7 @@ function HowItWorksPages() {
               exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
               style={StyleSheet.absoluteFill}
             >
-              <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: Spacing['6'] }]}>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={[PAGE_FRAME, { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingVertical: Spacing['6'] }]}>
                 <View style={{ alignItems: 'center', gap: Spacing[9], alignSelf: 'stretch' }}>
                   <View>
                     <CardAnimation type={page.animation} accent={colors.accent} reducedMotion={reducedMotion} />

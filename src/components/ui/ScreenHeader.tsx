@@ -20,14 +20,16 @@ type ScreenHeaderProps = {
   backTestID?: string;
   /** In place of a title, such as a search field. */
   children?: React.ReactNode;
+  /** Set when the page below is two facing pages, so the header is as wide as both. */
+  spansPages?: boolean;
 };
 
 /** The back button and title at the top of every screen that opens from another one. */
-export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID, children }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID, children, spansPages = false }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const ink = color ?? colors.text;
   return (
-    <View style={[PAGE_FRAME, styles.row]}>
+    <View style={[spansPages ? null : PAGE_FRAME, styles.row]}>
       <PressScale
         activeOpacity={PressOpacity.default}
         onPress={onBack}

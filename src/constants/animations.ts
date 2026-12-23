@@ -30,6 +30,19 @@ export const Narrative = {
   trace: 6000,
 } as const;
 
+/**
+ * How one screen gives way to the next. iOS draws these, so only the kind and
+ * the length are ours; its own swipe back stays.
+ */
+export const ScreenChange = {
+  /** Deeper into a tab. */
+  push: { animation: 'ios_from_right', animationDuration: 280 },
+  /** A tab's first screen, or a page that takes the whole screen. */
+  fade: { animation: 'fade' },
+  /** Into a chapter: quick, so the words are there at once. */
+  page: { animation: 'fade', animationDuration: Duration.fast },
+} as const;
+
 /** One half-cycle of a repeating ambient or progress loop (ms). */
 export const Loop = {
   pulse: 600,

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
 import { EmberSystem } from '@/components/EmberSystem';
+import type { ExclusionZone } from '@/lib/ember-system';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Size, Page } from '@/constants/spacing';
@@ -69,6 +70,12 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
     </AnimatedText>
   );
 }
+
+/** Keeps drifting specks off the words in the middle and the note and buttons at the foot. */
+const WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
+  { x: 0, y: 0.24, width: 1, height: 0.42 },
+  { x: 0, y: 0.76, width: 1, height: 0.24 },
+];
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -192,7 +199,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} />
+      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} exclusionZones={WELCOME_TEXT_EXCLUSION} />
       <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
         <ScrollView style={styles.screen} contentContainerStyle={[styles.content, welcomeFrameStyle]}>
           <ExpoImage

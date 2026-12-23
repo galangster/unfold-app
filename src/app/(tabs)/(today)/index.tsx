@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { triggerUserDataPull } from '@/lib/full-sync-pull';
+import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
+import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { usePrevious } from '@/hooks/usePrevious';
 import { View, StyleSheet, Alert, AppState, type ScrollView } from 'react-native';
@@ -892,6 +893,7 @@ export default function HomeScreen() {
         await flushUnfoldStorePersistAsync();
         if (cancelled || !isSyncSessionCurrent(session)) return;
         commitDevotionalPullCursor(pulled);
+        if (pullShowsNewerSeries(pulled.canonicalSeries)) void triggerUserDataPullAfterInFlight('newer-series');
       } catch (err) {
         if (err instanceof SyncPullRateLimitedError) {
           void logBugEvent('today-sync-refresh', 'sync-pull-rate-limited', {
@@ -1119,11 +1121,14 @@ export default function HomeScreen() {
 
   const handleContinueReading = (dayNumber?: number) => {
     Touch.press();
-    if (dayNumber) {
-      router.push({ pathname: '/(tabs)/(today)/reading', params: { dayNumber: String(dayNumber) } });
-    } else {
-      router.push('/(tabs)/(today)/reading');
-    }
+    // Named, so a sync that moves Today to another series leaves an open reading alone.
+    router.push({
+      pathname: '/(tabs)/(today)/reading',
+      params: {
+        ...(currentDevotionalId ? { devotionalId: currentDevotionalId } : {}),
+        ...(dayNumber ? { dayNumber: String(dayNumber) } : {}),
+      },
+    });
   };
 
   // The reader restores this exact day first. Switching series, if needed,
@@ -1174,6 +1179,7 @@ export default function HomeScreen() {
     router.push({
       pathname: '/(tabs)/(today)/reading',
       params: {
+        devotionalId: resumeContext.devotionalId,
         dayNumber: String(resumeContext.dayNumber),
       },
     });

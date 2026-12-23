@@ -325,7 +325,8 @@ function EnabledAmbientSoundOverlay() {
         onTry={(songId) => {
           if (!audioEnabled || !todayHome || !todayReadingAvailable || !canStartAmbientPlayback()) return false;
           void playAmbientSound(songId);
-          router.push('/(tabs)/(today)/reading');
+          const { currentDevotionalId: devotionalId } = useUnfoldStore.getState();
+          router.push({ pathname: '/(tabs)/(today)/reading', params: devotionalId ? { devotionalId } : {} });
           return true;
         }}
       />

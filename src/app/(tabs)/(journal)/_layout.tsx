@@ -1,3 +1,4 @@
+import { ScreenChange } from '@/constants/animations';
 import { Stack } from 'expo-router';
 
 export default function JournalLayout() {
@@ -6,11 +7,10 @@ export default function JournalLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: 'transparent' },
-        animation: 'ios_from_right',
-        animationDuration: 280,
+        ...ScreenChange.push,
       }}
     >
-      <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="index" options={ScreenChange.fade} />
       <Stack.Screen name="entry" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen name="journal-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen name="note-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
@@ -30,7 +30,7 @@ import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/con
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { foldedTabRow, foldedTabStyle, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
+import { foldedTabRow, foldedTabStyle, isVisibleTabGroup, TAB_BAR_HORIZONTAL_PADDING, tabLabelMaxScale, titleForVisibleTab, TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Corner, Radius } from '@/constants/radius';
@@ -152,7 +152,12 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
   const { from } = useGlobalSearchParams<{ from?: string }>();
-  const litTab = litTabGroup(state.routes[state.index]?.name ?? '', from ? FROM_TO_TAB[from] : undefined);
+  const focusedTab = state.routes[state.index]?.name ?? '';
+  const [lastVisibleTab, setLastVisibleTab] = useState<string>();
+  useEffect(() => {
+    if (isVisibleTabGroup(focusedTab)) setLastVisibleTab(focusedTab);
+  }, [focusedTab]);
+  const litTab = litTabGroup(focusedTab, from ? FROM_TO_TAB[from] : undefined, lastVisibleTab);
 
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
