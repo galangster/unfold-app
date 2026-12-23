@@ -55,6 +55,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { EmberSystem } from '@/components/EmberSystem';
 import type { ExclusionZone } from '@/lib/ember-system';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { PressScale } from '@/components/ui/PressScale';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { shouldRenderQaChrome } from '@/lib/qa-tools';
 import { QA_TRIAL_LENGTH_OPTIONS, simulateTrialPurchase } from '@/lib/qa-simulated-trial';
@@ -1063,7 +1064,7 @@ function GlowingCTA({
   });
 
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isLoading || disabled, busy: isLoading }} activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
+    <PressScale accessibilityRole="button" accessibilityState={{ disabled: isLoading || disabled, busy: isLoading }} activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
       <Animated.View
         style={[
           styles.ctaButton,
@@ -1088,7 +1089,7 @@ function GlowingCTA({
           </Text>
         )}
       </Animated.View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

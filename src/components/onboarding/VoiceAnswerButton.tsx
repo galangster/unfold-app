@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { MicrophoneIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
@@ -33,7 +34,7 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
     transform: [{ translateX: -25 + shine.value * 100 }, { rotate: '-18deg' }],
   }));
   return (
-    <TouchableOpacity
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Record a short answer, then review the text before using it."
@@ -53,7 +54,7 @@ export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer
         <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
         <Text style={[styles.hint, { color: colors.textMuted }]}>Up to 2 minutes. Your words, at your pace.</Text>
       </View>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

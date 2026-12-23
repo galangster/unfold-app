@@ -535,7 +535,7 @@ function IntroBody({
         disabled={!onReadInBible}
         testID="scripture-practice-read-in-bible"
       />
-      <TouchableOpacity
+      <PressScale
         onPress={onPhysicalBible}
         accessibilityRole="button"
         accessibilityLabel="I have my Bible"
@@ -543,7 +543,7 @@ function IntroBody({
         style={[styles.secondaryAction, { borderColor: colors.borderStrong }]}
       >
         <Text style={[styles.secondaryActionLabel, { color: colors.text }]}>I have my Bible</Text>
-      </TouchableOpacity>
+      </PressScale>
       {onReadChapter && chapterReference ? (
         <TouchableOpacity
           onPress={onReadChapter}
@@ -675,7 +675,7 @@ function StepBody({
           {step.choices.map((choice) => {
             const selected = (answers[choiceKey] ?? '').split('\u001f').filter(Boolean).includes(choice);
             return (
-              <TouchableOpacity
+              <PressScale
                 key={choice}
                 onPress={() => {
                   const current = (answers[choiceKey] ?? '').split('\u001f').filter(Boolean);
@@ -696,7 +696,7 @@ function StepBody({
                 ]}
               >
                 <Text style={[styles.choiceLabel, { color: colors.text }]}>{choice}</Text>
-              </TouchableOpacity>
+              </PressScale>
             );
           })}
         </View>

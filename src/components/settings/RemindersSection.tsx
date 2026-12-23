@@ -27,6 +27,7 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { PressScale } from '@/components/ui/PressScale';
 import { Radius } from '@/constants/radius';
 
 const REMINDER_TIMES = [
@@ -429,7 +430,7 @@ export function RemindersSection() {
           style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
         >
           {REMINDER_TIMES.map((time) => (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <PressScale activeOpacity={PressOpacity.default}
               key={time.value}
               onPress={() => handleSelectTime(time.value)}
               accessibilityRole="radio"
@@ -470,7 +471,7 @@ export function RemindersSection() {
                   {formatReminderTime(time.value)}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </PressScale>
           ))}
         </Animated.View>
       )}

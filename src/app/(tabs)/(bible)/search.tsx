@@ -63,7 +63,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
 
       <View style={styles.suggestionRow} accessibilityRole="menu">
         {SUGGESTED_SEARCHES.map((term) => (
-          <TouchableOpacity
+          <PressScale
             key={term}
             onPress={() => onSuggest(term)}
             activeOpacity={PressOpacity.default}
@@ -75,7 +75,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
             ]}
           >
             <Text style={[styles.suggestionText, { color: colors.text }]}>{term}</Text>
-          </TouchableOpacity>
+          </PressScale>
         ))}
       </View>
     </Animated.View>

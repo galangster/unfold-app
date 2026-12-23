@@ -996,7 +996,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             {/* Scripture anchor — tappable link back to today's reading */}
             {currentDay && (
               <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}>
-                <TouchableOpacity
+                <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1017,7 +1017,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     {currentDay.scriptureReference ? ` — ${currentDay.scriptureReference}` : ''}
                   </Text>
                   <ArrowRightIcon size={IconSize.sm} color={colors.textMuted} weight="light" style={{ marginLeft: Spacing[2] }} />
-                </TouchableOpacity>
+                </PressScale>
               </Animated.View>
             )}
 
@@ -1051,7 +1051,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 {/* Go Deeper button */}
                 {showDeeperButton && (
                   <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(Duration.slow).easing(Ease.out)} style={jStyles.deeperButtonWrapper}>
-                    <TouchableOpacity
+                    <PressScale
                       onPress={handleGoDeeper}
                       disabled={loadingDeeper}
                       activeOpacity={PressOpacity.default}
@@ -1080,7 +1080,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           </Text>
                         </>
                       )}
-                    </TouchableOpacity>
+                    </PressScale>
                   </Animated.View>
                 )}
 
@@ -1377,7 +1377,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         Cancel
                       </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <PressScale
                       onPress={handleAddPrayer}
                       activeOpacity={PressOpacity.default}
                       disabled={!newPrayerText.trim()}
@@ -1396,7 +1396,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, color: colors.background }}>
                         Add prayer
                       </Text>
-                    </TouchableOpacity>
+                    </PressScale>
                   </View>
                 </Animated.View>
               ) : (

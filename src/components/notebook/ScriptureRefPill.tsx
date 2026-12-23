@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
-import { Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { Text, StyleSheet, ViewStyle } from 'react-native';
 import { BookOpenIcon } from '@/components/icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { referenceToRoute } from '@/lib/bible-constants';
 
 import { ScriptureRef } from '@/lib/store';
@@ -56,7 +57,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
   }, [reference, router]);
 
   return (
-    <TouchableOpacity
+    <PressScale
       onPress={handlePress}
       activeOpacity={PressOpacity.default}
       accessibilityRole="link"
@@ -89,7 +90,7 @@ export function ScriptureRefPill({ reference, style, size = 'compact' }: Scriptu
       >
         {reference.reference}
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

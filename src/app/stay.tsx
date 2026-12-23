@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { FacingPanes } from '@/components/ui/FacingPanes';
+import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
@@ -148,7 +149,7 @@ export default function StayScreen() {
   };
 
   const done = (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handleDone}
       accessibilityRole="button"
@@ -157,7 +158,7 @@ export default function StayScreen() {
       style={[styles.doneButton, { borderColor: colors.border }]}
     >
       <Text style={[styles.doneLabel, { color: colors.text }]}>{day ? 'Done' : 'Go to Today'}</Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 
   const primaryPage = (

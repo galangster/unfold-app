@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, memo } from 'react';
 import { useIsFocused } from 'expo-router';
-import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -14,6 +14,7 @@ import { Radius } from '@/constants/radius';
 import { Duration, Ease, beat } from '@/constants/animations';
 import { Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
+import { PressScale } from '@/components/ui/PressScale';
 import {
   FEATURE_PAGES,
   CardAnimation,
@@ -203,7 +204,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                       {COMPANION_PERSONALITIES.map((option) => {
                         const selected = companionPersonality === option.value;
                         return (
-                          <TouchableOpacity
+                          <PressScale
                             key={option.value}
                             accessibilityRole="radio"
                             accessibilityState={{ checked: selected }}
@@ -219,7 +220,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                           >
                             <Text key={`personality-label-${fontScale}`} style={[styles.personalityLabel, { color: colors.text }]}>{option.label}</Text>
                             <Text key={`personality-description-${fontScale}`} style={[styles.personalityDescription, { color: colors.textMuted }]}>{option.description}</Text>
-                          </TouchableOpacity>
+                          </PressScale>
                         );
                       })}
                     </Animated.View>
@@ -281,7 +282,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
         </View>
 
         {/* Continue button */}
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.default}
           onPress={handleContinue}
           accessibilityRole="button"
@@ -302,7 +303,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               {isLastPage ? 'Continue' : 'Next'}
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressScale>
       </View>
     </KeyboardAvoidingView>
   );

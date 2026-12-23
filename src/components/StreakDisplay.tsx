@@ -21,6 +21,7 @@ import { Ease, Loop } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Radius } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
+import { PressScale } from '@/components/ui/PressScale';
 
 interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
@@ -82,7 +83,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
 
   if (streak === 0) {
     return (
-      <TouchableOpacity
+      <PressScale
         activeOpacity={PressOpacity.default}
         onPress={handlePress}
         hitSlop={STREAK_HIT_SLOP}
@@ -113,7 +114,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
             Start streak
           </Text>
         </Animated.View>
-      </TouchableOpacity>
+      </PressScale>
     );
   }
 

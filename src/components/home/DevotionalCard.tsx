@@ -52,6 +52,7 @@ import { titleWithPeriod } from '@/lib/display-title';
 import { stripOuterQuotes } from '@/lib/cn';
 import { Typography } from '@/constants/typography';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
+import { PressScale } from '@/components/ui/PressScale';
 import { progressFillMotion, shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
@@ -274,7 +275,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
       </HeroGround>
 
       <Animated.View entering={entering(FadeIn.duration(Duration.normal).delay(titleEndTime + 400).easing(Ease.out))}>
-        <TouchableOpacity
+        <PressScale
           activeOpacity={PressOpacity.default}
           onPress={onCreateNew}
           accessibilityRole="button"
@@ -293,7 +294,7 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
               Start a new series
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressScale>
       </Animated.View>
     </View>
   );
@@ -452,7 +453,7 @@ function NonblockingInitialResume({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <PressScale
       activeOpacity={PressOpacity.default}
       onPress={onResume}
       accessibilityRole="button"
@@ -466,7 +467,7 @@ function NonblockingInitialResume({
       <Text style={[styles.nonblockingResumeCta, { color: colors.accent }]}>
         {PENDING_INITIAL_RESUME_CTA} →
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
@@ -1098,7 +1099,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 />
               </View>
             ) : (
-            <TouchableOpacity
+            <PressScale
               activeOpacity={PressOpacity.default}
               onPress={onPress}
               onPressIn={() => {
@@ -1135,7 +1136,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 </Text>
                 <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
               </View>
-            </TouchableOpacity>
+            </PressScale>
             )}
 
             {lockedState && !showInlineComposer && (

@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   Alert,
   useWindowDimensions,
 } from 'react-native';
@@ -1015,7 +1014,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         <Text style={s.closingMessage}>{closingMessage}</Text>
       </Reveal>
 
-      <TouchableOpacity
+      <PressScale
         accessibilityRole="button"
         onPress={handleShare}
         style={s.shareButton}
@@ -1025,7 +1024,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
         <Text style={s.shareButtonText}>
           {isSharing ? 'Preparing...' : 'Share your story'}
         </Text>
-      </TouchableOpacity>
+      </PressScale>
 
       {/* Off-screen share card — captured as image when sharing */}
       <View style={s.shareCardOffscreen} pointerEvents="none">
