@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Modal, ScrollView, StyleSheet } from 'react-native';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
 import { GestureHandlerRootView, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
@@ -61,6 +62,7 @@ export function ScriptureTapSheet({
 }: ScriptureTapSheetProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const placement = useSheetPlacement();
   const router = useRouter();
   const addBookmark = useUnfoldStore((s) => s.addBookmark);
   const removeBookmark = useUnfoldStore((s) => s.removeBookmark);
@@ -225,7 +227,7 @@ export function ScriptureTapSheet({
         <Animated.View
           entering={reducedMotion ? undefined : FadeInDown.duration(Duration.normal).easing(Ease.out)}
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
-          style={s.sheetShell}
+          style={[s.sheetShell, placement]}
         >
           <Animated.View style={[s.sheet, sheetMotionStyle, { backgroundColor: colors.background }]}>
           <GestureDetector gesture={panGesture}>
@@ -404,8 +406,6 @@ const s = StyleSheet.create({
   sheetShell: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '65%',
   },
   sheet: {

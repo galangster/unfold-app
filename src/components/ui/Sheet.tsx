@@ -183,6 +183,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrim: {
+    // Behind the sheet as well as above it, so a sheet narrower than the window leaves nothing undimmed beside it.
+    ...StyleSheet.absoluteFill,
     backgroundColor: Fixed.black,
   },
   sheetGutter: {

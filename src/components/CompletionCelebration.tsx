@@ -184,6 +184,8 @@ export function CompletionCelebration({
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{
           flexGrow: 1,
           paddingTop: Math.max(insets.top, Spacing['8']),
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
           paddingBottom: Math.max(insets.bottom, Spacing['8']),
         }}>
       <TouchableOpacity

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
@@ -102,6 +103,7 @@ export function ScriptureExplainSheet({
 }: ScriptureExplainSheetProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const placement = useSheetPlacement();
   const [status, setStatus] = useState<ExplainStatus>('idle');
   const [response, setResponse] = useState<ScriptureExplanationResponse | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -205,6 +207,7 @@ export function ScriptureExplainSheet({
           exiting={reducedMotion ? undefined : FadeOut.duration(Duration.fast).easing(Ease.out)}
           style={[
             styles.sheet,
+            placement,
             {
               backgroundColor: colors.background,
               borderColor: colors.border,
@@ -337,8 +340,6 @@ const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
     borderTopLeftRadius: Radius['2xl'],
     borderTopRightRadius: Radius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,

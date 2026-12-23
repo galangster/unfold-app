@@ -16,6 +16,10 @@ const mockAddBookmark = jest.fn();
 const mockRemoveBookmark = jest.fn();
 const mockRouterPush = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
+}));
+
 jest.mock('@/lib/bible-api', () => ({
   fetchVerse: (...args: unknown[]) => mockFetchVerse(...args),
   fetchVerseLocal: (...args: unknown[]) => mockFetchVerseLocal(...args),
@@ -573,7 +577,7 @@ describe('ScriptureTapSheet Explain CTA', () => {
     expect(source).toContain('GestureDetector');
     expect(source).toContain('useSheetDrag(motion, dismissBySwipe, { verticalOnly: true })');
     expect(source).toContain('testID="scripture-sheet-swipe-dismiss-region"');
-    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{s\.sheetShell\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetMotionStyle,/);
+    expect(source).toMatch(/entering=\{reducedMotion \? undefined : FadeInDown[\s\S]*style=\{\[s\.sheetShell, placement\]\}[\s\S]*<Animated\.View style=\{\[s\.sheet, sheetMotionStyle,/);
     expect(source).not.toMatch(/<Animated\.View[^>]*entering=\{reducedMotion \? undefined : FadeInDown[^>]*style=\{\[s\.sheet, sheetMotionStyle,/s);
     expect(source).toMatch(/<GestureDetector gesture=\{panGesture\}>[\s\S]*scripture-sheet-swipe-dismiss-region[\s\S]*<\/GestureDetector>[\s\S]*<ScrollView/);
   });

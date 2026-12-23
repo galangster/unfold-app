@@ -9,6 +9,10 @@ const { act } = renderer;
 const mockFetchScriptureExplanation = jest.fn();
 const mockLogEvent = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
+}));
+
 jest.mock('@/lib/scripture-explain-api', () => ({
   fetchScriptureExplanation: (...args: unknown[]) => mockFetchScriptureExplanation(...args),
   ScriptureExplainApiError: class ScriptureExplainApiError extends Error {
