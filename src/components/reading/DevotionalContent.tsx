@@ -457,7 +457,7 @@ export function DevotionalContent({
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onScriptureTap?.(day.scriptureReference);
             }}
-            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={`Open ${day.scriptureReference} in scripture view`}
           >
@@ -567,7 +567,7 @@ export function DevotionalContent({
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   onScriptureTap?.(ref.reference);
                 }}
-                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                hitSlop={{ top: 9, bottom: 9, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${ref.reference} in scripture view`}
               >
