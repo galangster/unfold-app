@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, SunIcon } from '@/components/icons';
+import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, TextAaIcon } from '@/components/icons';
 import { Spacing } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
@@ -64,7 +64,7 @@ export function SettingsDoors() {
           detail={remindersSummary({ daily: wantsDaily && notificationsAllowed, midday: granted && midday, evening: granted && evening })}
           onPress={open('reminders')}
         />
-        <SettingsRow icon={SunIcon} label="Preferences" detail="Theme, font and text size" onPress={open('appearance')} />
+        <SettingsRow icon={TextAaIcon} label="Preferences" detail="Theme, font and text size" onPress={open('appearance')} />
         <SettingsRow
           icon={CreditCardIcon}
           label={hasPremiumGroup ? 'Premium, help and data' : 'Help and data'}
