@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   ctaButton: {
-    minHeight: 42,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

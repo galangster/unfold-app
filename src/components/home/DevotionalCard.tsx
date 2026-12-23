@@ -1500,7 +1500,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroActionsSecondary: {
-    minHeight: 42,
+    minHeight: 44,
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
   },
@@ -1529,7 +1529,7 @@ const styles = StyleSheet.create({
   heroReflectLink: {
     alignSelf: 'flex-start',
     marginTop: Spacing['3'],
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
   },
   heroReflectLinkText: {

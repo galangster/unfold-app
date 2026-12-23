@@ -352,6 +352,8 @@ const pfStyles = StyleSheet.create({
     fontSize: FontSize.xs,
   },
   maybeLaterButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     marginTop: Spacing['3'],
     paddingVertical: Spacing['2'],

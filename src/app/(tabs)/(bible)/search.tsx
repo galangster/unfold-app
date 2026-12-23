@@ -235,6 +235,8 @@ const styles = StyleSheet.create({
     gap: Spacing[2],
   },
   suggestionChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing[2],
     borderRadius: Radius.full,

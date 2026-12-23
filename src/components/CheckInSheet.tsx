@@ -1122,6 +1122,7 @@ const styles = StyleSheet.create({
 
   /* Type own answer */
   typeOwnButton: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2'],
@@ -1143,6 +1144,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
   },
   skipButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: Spacing['2.5'],
     paddingHorizontal: Spacing['4'],
   },

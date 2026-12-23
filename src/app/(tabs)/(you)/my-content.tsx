@@ -140,7 +140,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  searchButton: { padding: Spacing['2'] },
+  // A 20-point icon in a 44-point touch area.
+  searchButton: { padding: Spacing['3'] },
   search: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['3'] },
   list: { paddingHorizontal: Spacing['6'], paddingBottom: Spacing['6'] },
 });

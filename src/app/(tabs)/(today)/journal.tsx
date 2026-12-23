@@ -1476,6 +1476,8 @@ const jStyles = StyleSheet.create({
     gap: 0,
   },
   modeTab: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: Spacing['2'],
     paddingHorizontal: Spacing['4'],
     borderBottomWidth: 2,
@@ -1491,6 +1493,7 @@ const jStyles = StyleSheet.create({
     paddingBottom: KEYBOARD_CLEARANCE,
   },
   scriptureAnchor: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: Spacing['6'],
