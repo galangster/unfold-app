@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Animated from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine } from '@/lib/book-opening';
@@ -50,6 +50,11 @@ function PageTurnCorner({ page }: { page: BookPageColors }) {
   );
 }
 
+/** Space under the action for a one-line hint, and the gap kept above a taller one. */
+const HINT_ROOM = Spacing[11];
+const HINT_BOTTOM = Spacing['3'];
+const HINT_GAP = Spacing['3.5'];
+
 export function OpenReadingPage({
   page,
   colors,
@@ -63,6 +68,10 @@ export function OpenReadingPage({
 }) {
   const pageRef = useRef<View>(null);
   const opening = useBookPageOpening({ pageRef, page, colors, isDark, onContinue });
+  // The hint sits over the page's lower edge, so the page grows with it when
+  // large text wraps it onto a second line.
+  const [hintHeight, setHintHeight] = useState(0);
+  const hintRoom = Math.max(HINT_ROOM, hintHeight + HINT_BOTTOM + HINT_GAP);
   const paper = bookPageColors(colors, isDark);
   const actionLabel = bookActionLabel(page.action);
   const statusLine = bookPlaceLine(page);
@@ -117,7 +126,7 @@ export function OpenReadingPage({
             accessibilityHint={statusLine}
             onPress={opening.open}
             activeOpacity={PressOpacity.none}
-            style={styles.readingTurn}
+            style={[styles.readingTurn, { paddingBottom: hintRoom }]}
           >
             <View style={styles.turnLine}>
               <Text style={[styles.turnLabel, { color: paper.ink, textDecorationColor: paper.accent }]}>{actionLabel}</Text>
@@ -130,7 +139,7 @@ export function OpenReadingPage({
       </View>
         {actionLabel && page.canOpen ? (
           <>
-            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none">Tap or drag the corner to read</Text> : null}
+            {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Tap or drag the corner to read</Text> : null}
             <GestureDetector gesture={opening.gesture}>
               <TouchableOpacity
                 testID="book-page-corner"
@@ -218,7 +227,6 @@ const styles = StyleSheet.create({
     marginBottom: -Spacing['3.5'],
     paddingLeft: Spacing['6'],
     paddingRight: Spacing['5'],
-    paddingBottom: Spacing[11],
     minHeight: 92,
   },
   turnLine: {
@@ -245,7 +253,7 @@ const styles = StyleSheet.create({
     lineHeight: Leading[18],
   },
   chapter: { ...Typography.cardMeta, marginBottom: Spacing['2'] },
-  hint: { position: 'absolute', left: 24, right: 78, bottom: 12, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
   cornerButton: { position: 'absolute', right: 0, bottom: 0, width: 76, height: 76 },
   turnCorner: {
     position: 'absolute',

@@ -46,3 +46,14 @@ it('keeps the decorative corner outside the captured flat page', () => {
   expect(face.queryByTestId('book-page-corner')).toBeNull();
   expect(view.getByTestId('book-page-corner')).toBeTruthy();
 });
+
+it('makes room for the hint when large text wraps it', () => {
+  const view = render(<OpenReadingPage page={page} colors={Colors} isDark onContinue={jest.fn()} />);
+  const hint = view.getByText('Tap or drag the corner to read');
+  const layout = (height: number) => fireEvent(hint, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height } } });
+
+  layout(18);
+  expect(view.getByTestId('book-continue-reading')).toHaveStyle({ paddingBottom: 44 });
+  layout(56);
+  expect(view.getByTestId('book-continue-reading')).toHaveStyle({ paddingBottom: 82 });
+});
