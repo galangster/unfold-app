@@ -206,6 +206,11 @@ describe('native sound controls', () => {
     expect(setAmbientTimer).toHaveBeenCalledWith(15);
   });
 
+  it.each([['sounds', 'Music'], ['timer', 'Timer']] as const)('names the %s panel', (panel, title) => {
+    render(<AmbientSoundSheet visible initialPanel={panel} onClose={jest.fn()} />);
+    expect(screen.getByText(title).props.accessibilityRole).toBe('header');
+  });
+
   it('dismisses through the native sheet close path', async () => {
     const close = jest.fn();
     render(<AmbientSoundSheet visible onClose={close} />);
