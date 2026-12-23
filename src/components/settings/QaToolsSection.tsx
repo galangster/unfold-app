@@ -3,7 +3,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { FontFamily } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -79,6 +79,9 @@ export function QaToolsSection() {
         onPress={() => router.push({ pathname: '/dev/onboarding-voice-answer', params: { state: 'recording' } })}
       >
         <Text style={{ fontFamily: FontFamily.bodyMedium, fontSize: 14, color: colors.accent }}>Preview companion voice update (microphone off)</Text>
+      </TouchableOpacity>
+      <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/motion-kit')}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try the new movements</Text>
       </TouchableOpacity>
       <TouchableOpacity activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Seed bookshelf examples" style={QA_ROW_STYLE}
         onPress={() => {

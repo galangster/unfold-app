@@ -88,6 +88,10 @@ export const Ease = {
   loop: Easing.inOut(Easing.ease),
   /** Particles, sparks and rings that coast to a stop. */
   drift: Easing.out(Easing.quad),
+  /** A long, unbroken move across a page: slow to leave, slow to arrive. */
+  glide: Easing.bezier(0.65, 0, 0.35, 1),
+  /** A clock, never something the reader sees move. */
+  steady: Easing.linear,
 } as const;
 
 /** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
@@ -129,4 +133,60 @@ export const SpringConfig = {
   standard: { duration: 280, dampingRatio: 1 },
   /** Sheets, modals, large elements */
   smooth: { duration: 340, dampingRatio: 1 },
+} as const;
+
+/**
+ * The three speeds of the divine beauty standard, for the shared pieces in
+ * components/motion. Not used by any screen until a direction is chosen.
+ */
+export const Passage = {
+  /** The short fade every movement becomes under Reduce Motion. */
+  still: { duration: 120, easing: Ease.out },
+  /** A choice taking hold, a label changing in place. */
+  touch: { duration: 150, easing: Ease.out },
+  /** Something leaving for good. A little quicker than it came. */
+  leave: { duration: 300, easing: Ease.out },
+  /** Something coming, or one place giving way to the next. */
+  arrive: { duration: 500, easing: Ease.out },
+  /** One thing growing into a whole page. */
+  open: { duration: 560, easing: Ease.sheet },
+} as const;
+
+/** How the parts of a page come into view, one after another (ms). */
+export const Dawn = {
+  /** Every ordinary arrival. */
+  usual: { start: 0, each: 45, lasts: 500 },
+  /** The first time the app is opened that day, once the light has begun to rise. */
+  first: { start: 700, each: 80, lasts: 900 },
+} as const;
+
+/** One unbroken scroll from Today down into the reading (ms), slow at both ends. */
+export const Glide = { duration: 1150, easing: Ease.glide } as const;
+
+/**
+ * The rare long moments: the day's first opening, and finishing a day. A tap
+ * completes one at once, and buttons work from its first frame.
+ */
+export const Ceremony = {
+  /** The longest any may run. */
+  length: 2400,
+  /** When the second, louder beat falls: the new day lighting. */
+  peak: 1300,
+  light: 1100,
+} as const;
+
+/** Springs that carry on from a finger. They never overshoot. */
+export const Follow = {
+  /** Coming to rest after a drag or a throw. */
+  rest: { duration: 420, dampingRatio: 1 },
+  /** A small part, such as a mark or a thumb. */
+  light: { duration: 260, dampingRatio: 1 },
+} as const;
+
+/** How far things travel, in pt. Small on purpose: a hint of where from. */
+export const Travel = {
+  /** A line or card rising to its place. */
+  rise: 14,
+  /** A place coming in from the way it lies in the menu. */
+  place: 24,
 } as const;
