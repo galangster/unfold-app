@@ -653,7 +653,11 @@ export function AmbientSoundSheet({
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
               </Pressable>
             ) : null}
-            <View pointerEvents="none" style={styles.flex} />
+            <View pointerEvents="none" style={styles.flex}>
+              <AmbientText accessibilityRole="header" style={[styles.sheetTitle, { color: colors.text }]}>
+                {timerPanel ? 'Timer' : 'Music'}
+              </AmbientText>
+            </View>
             <Pressable
               onPress={close}
               accessibilityRole="button"
@@ -746,6 +750,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: Spacing[6],
   },
+  sheetTitle: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.base },
   actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
