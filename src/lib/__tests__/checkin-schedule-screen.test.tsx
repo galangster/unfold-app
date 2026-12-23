@@ -1,6 +1,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 import { Alert, Switch } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import CheckInScheduleScreen from '@/app/(tabs)/(you)/checkin-schedule';
 
 const mockBack = jest.fn();
@@ -80,5 +81,20 @@ describe('check-in schedule', () => {
     act(() => buttons[0].onPress!());
     expect(mockStore.setMiddayCheckInByDay).toHaveBeenCalledWith(expect.objectContaining({ Mon: null, Tue: '12:30' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  // The wheel reports every value it passes, so the days have to follow each one, not only the first.
+  it('keeps days on the default time while the wheel turns, and leaves skipped days alone', () => {
+    const { tree, press } = render();
+    act(() => tree.root.findByType(Switch).props.onValueChange(true));
+    press('Skip Monday');
+    press('Check-in time, 12:30 PM');
+    for (const minute of [31, 32]) {
+      const picker = tree.root.findByType(DateTimePicker);
+      act(() => picker.props.onChange({}, new Date(2026, 11, 23, 12, minute)));
+    }
+    press('Save');
+    expect(mockStore.setMiddayCheckInTime).toHaveBeenCalledWith('12:32');
+    expect(mockStore.setMiddayCheckInByDay).toHaveBeenCalledWith(expect.objectContaining({ Mon: null, Tue: '12:32', Sun: '12:32' }));
   });
 });
