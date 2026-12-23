@@ -11,8 +11,12 @@ import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-ha
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { FontFamily, FontSize } from '@/constants/fonts';
+import { IconSize, Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
+import { XIcon } from '@/components/icons';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetScrim } from '@/components/ui/SheetScrim';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
@@ -34,6 +38,7 @@ export interface ReaderBottomSheetProps {
 
 export function ReaderBottomSheet({
   visible,
+  title,
   onClose,
   children,
   footer,
@@ -128,6 +133,22 @@ export function ReaderBottomSheet({
             />
           </GestureDetector>
 
+          {title ? (
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+              <PressScale
+                testID="reader-bottom-sheet-close"
+                activeOpacity={PressOpacity.default}
+                onPress={closeSheet}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                style={styles.closeButton}
+              >
+                <XIcon size={IconSize.lg} color={colors.textMuted} weight="light" />
+              </PressScale>
+            </View>
+          ) : null}
+
           <ScrollView
             testID={testID}
             showsVerticalScrollIndicator={false}
@@ -165,6 +186,23 @@ const styles = StyleSheet.create({
   },
   dragRegion: {
     paddingHorizontal: Spacing['5'],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing['3'],
+    paddingHorizontal: Spacing['5'],
+    marginBottom: Spacing['2'],
+  },
+  title: { fontFamily: FontFamily.display, fontSize: FontSize.title, flexShrink: 1 },
+  // The icon lines up with the edge of the content below it.
+  closeButton: {
+    width: Spacing[11],
+    height: Spacing[11],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing['3'],
   },
   content: {
     paddingHorizontal: Spacing['5'],

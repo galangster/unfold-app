@@ -40,7 +40,7 @@ export function DevotionalReaderPreferencesSheet({
   return (
     <ReaderBottomSheet
       visible={visible}
-      title="Reader preferences"
+      title="Appearance"
       onClose={onClose}
       bottomInset={bottomInset}
       maxHeightRatio={0.68}

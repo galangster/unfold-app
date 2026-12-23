@@ -56,7 +56,7 @@ export function ReadingSettingsSheet({
   return (
     <ReaderBottomSheet
       visible={visible}
-      title="Reader preferences"
+      title="Appearance"
       onClose={onClose}
       bottomInset={0}
       maxHeightRatio={0.72}
