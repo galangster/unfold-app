@@ -23,6 +23,7 @@ import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
 import { Spacing, PressOpacity, IconSize } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { GLASS } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
@@ -208,27 +209,18 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
           {card.actions.map((action, index) => {
             const isPrimary = (action.tone ?? (index === 0 ? 'primary' : 'secondary')) === 'primary';
             return (
-              <TouchableOpacity
+              <Button
                 key={`${action.label}-${index}`}
-                activeOpacity={PressOpacity.default}
+                variant={isPrimary ? 'soft' : 'secondary'}
+                shape="pill"
+                haptic={false}
+                label={action.label}
+                icon={isPrimary ? <ArrowRightIcon /> : undefined}
+                iconPosition="right"
                 onPress={action.onPress}
-                accessibilityRole="button"
                 accessibilityLabel={action.accessibilityLabel}
                 accessibilityHint={action.accessibilityHint}
-                style={[
-                  styles.actionButton,
-                  isPrimary ? styles.actionButtonPrimary : styles.actionButtonSecondary,
-                  {
-                    backgroundColor: isPrimary ? alpha(colors.accent, 0.1) : alpha(colors.text, 0.04),
-                    borderColor: isPrimary ? alpha(colors.accent, 0.28) : alpha(colors.text, 0.08),
-                  },
-                ]}
-              >
-                <Text style={[styles.actionButtonText, { color: isPrimary ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {action.label}
-                </Text>
-                {isPrimary ? <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight="light" /> : null}
-              </TouchableOpacity>
+              />
             );
           })}
         </View>
@@ -579,28 +571,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing['2'],
     marginTop: Spacing['1'],
-  },
-  actionButton: {
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: Spacing['1.5'],
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing['3'],
-    paddingVertical: Spacing['2'],
-  },
-  actionButtonPrimary: {
-    flexBasis: '100%',
-  },
-  actionButtonSecondary: {
-    flexGrow: 1,
-  },
-  actionButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
   },
   dismissButton: {
     alignItems: 'center',
