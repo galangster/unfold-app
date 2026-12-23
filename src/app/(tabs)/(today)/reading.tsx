@@ -2500,7 +2500,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
-                marginBottom: Spacing['3.5'],
+                marginBottom: Spacing[6],
               }}
             >
               {missingDevotionalPullFailed ? 'This series didn’t load' : 'This series isn’t on this phone'}
@@ -2520,7 +2520,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               </>
             ) : null}
             <Button
-              label="Today"
+              label="Go to Today"
               size="lg"
               style={{ minWidth: 200 }}
               onPress={() => {
