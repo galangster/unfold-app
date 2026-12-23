@@ -6,6 +6,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
+import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { PressScale } from '@/components/ui/PressScale';
 import { Duration, Ease } from '@/constants/animations';
@@ -29,9 +30,9 @@ const KEEP_AWAKE_TAG = 'unfold-stay';
 /** The screen stays awake this long after the last touch, then may sleep. */
 const STAY_KEEP_AWAKE_MS = 15 * 60 * 1000;
 
-const MISSING_TEXT: Record<StayFocus, string> = {
-  prayer: 'This prayer isn’t on this device. Its reading may have been removed, or hasn’t synced yet.',
-  passage: 'This passage isn’t on this device. Its reading may have been removed, or hasn’t synced yet.',
+const MISSING_TITLE: Record<StayFocus, string> = {
+  prayer: 'This prayer isn’t here',
+  passage: 'This passage isn’t here',
 };
 
 /**
@@ -139,7 +140,7 @@ export default function StayScreen() {
             color: primary ? colors.text : colors.textMuted,
           }}
         >
-          {body ? body : MISSING_TEXT[kind]}
+          {body}
         </Text>
         {kind === 'passage' && body && day?.scriptureReference ? (
           <Text style={[styles.reference, { color: colors.accent }]}>{day.scriptureReference}</Text>
@@ -153,11 +154,11 @@ export default function StayScreen() {
       activeOpacity={PressOpacity.default}
       onPress={handleDone}
       accessibilityRole="button"
-      accessibilityHint={day ? 'Returns to the reading' : undefined}
+      accessibilityHint="Returns to the reading"
       testID="stay-done"
       style={[styles.doneButton, { borderColor: colors.border }]}
     >
-      <Text style={[styles.doneLabel, { color: colors.text }]}>{day ? 'Done' : 'Go to Today'}</Text>
+      <Text style={[styles.doneLabel, { color: colors.text }]}>Done</Text>
     </PressScale>
   );
 
@@ -175,6 +176,26 @@ export default function StayScreen() {
       </View>
     </ScrollView>
   );
+
+  if (!texts[focus]) {
+    return (
+      <SafeAreaView
+        style={[styles.fill, { backgroundColor: colors.background }]}
+        edges={['top', 'left', 'right', 'bottom']}
+        onAccessibilityEscape={handleDone}
+        testID="stay-screen"
+      >
+        <Stack.Screen options={{ animation: reducedMotion ? 'none' : 'fade' }} />
+        <MissingContent
+          title={MISSING_TITLE[focus]}
+          message="Its reading may have been removed, or hasn’t synced to this device yet."
+          actionLabel={day ? 'Back to the reading' : 'Go to Today'}
+          onAction={handleDone}
+          testID="stay-missing"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView
