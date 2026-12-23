@@ -1690,6 +1690,129 @@ describe('foreground resume reconciliation', () => {
   });
 });
 
+describe('a reply cut off because the reader left the app', () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+    act(() => { useCompanionChatStore.getState().clearAllConversations(); });
+  });
+
+  const answer = (text: string) => streamingResponseFromChunks([
+    `data: {"t":"${text}"}\n\n`,
+    'data: {"d":true}\n\n',
+  ]) as any;
+
+  /** A stream that gives one part, then drops when told to. */
+  function droppable(part: string) {
+    let drop!: () => void;
+    let sent = false;
+    const read = jest.fn(() => {
+      if (!sent && part) {
+        sent = true;
+        return Promise.resolve({ done: false, value: new TextEncoder().encode(`data: {"t":"${part}"}\n\n`) });
+      }
+      return new Promise((_, reject) => { drop = () => reject(new Error('The network connection was lost.')); });
+    });
+    return {
+      response: { ok: true, body: { getReader: () => ({ read, cancel: jest.fn(async () => {}), releaseLock: jest.fn() }) } } as any,
+      drop: () => drop(),
+    };
+  }
+
+  async function start(text: string, part = 'Half an ans') {
+    const cut = droppable(part);
+    mockFetch.mockResolvedValueOnce(cut.response);
+    const addEventListener = AppState.addEventListener as unknown as jest.Mock;
+    const before = addEventListener.mock.calls.length;
+    let hook!: ReturnType<typeof useCompanionChat>;
+    await act(async () => {
+      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
+      await Promise.resolve();
+    });
+    const appState = addEventListener.mock.calls.slice(before)
+      .find(([event]: [string]) => event === 'change')?.[1] as (status: string) => void;
+    let outcome!: Promise<unknown>;
+    await act(async () => {
+      outcome = hook.sendMessage(text);
+      await wait(60);
+    });
+    const go = (step: () => void) => act(async () => { step(); await wait(60); });
+    return {
+      hook: () => hook,
+      outcome: () => outcome,
+      drop: () => go(cut.drop),
+      leave: () => go(() => appState('background')),
+      comeBack: () => go(() => appState('active')),
+    };
+  }
+  const replies = () => (useCompanionChatStore.getState().conversations[0]?.messages ?? [])
+    .filter((message) => message.role === 'companion');
+
+  it('asks again on return, in the same place, as one turn', async () => {
+    const chat = await start('Tell me about Elijah');
+    await chat.leave();
+    await chat.drop();
+    // Nothing is asked while the app is away.
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    mockFetch.mockResolvedValueOnce(answer('A whole answer'));
+    await chat.comeBack();
+    expect(await chat.outcome()).toBe('sent');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toMatchObject({ content: 'A whole answer', status: 'complete' });
+    expect(sentCompanionPayload(1).messages.filter((message) => message.role === 'user')).toHaveLength(1);
+    expect(chat.hook().error).toBeNull();
+  });
+
+  it('gives back the part that arrived when the second try fails, and tries no more', async () => {
+    const chat = await start('Tell me about Elijah');
+    await chat.leave();
+    await chat.drop();
+    mockFetch.mockRejectedValueOnce(new Error('Network request failed'));
+    await chat.comeBack();
+    expect(await chat.outcome()).toBe('sent');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(replies()[0]).toMatchObject({ content: 'Half an ans', status: 'error', interrupted: true });
+  });
+
+  it('does not ask again when the connection drops with the app in front', async () => {
+    const chat = await start('Tell me about Elijah');
+    await chat.drop();
+    await chat.outcome();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(replies()[0]).toMatchObject({ status: 'error', interrupted: true });
+  });
+
+  it('does not ask again for a reply the reader stopped', async () => {
+    const chat = await start('Tell me about Elijah');
+    await chat.leave();
+    await chat.comeBack();
+    await act(async () => { chat.hook().stopGeneration(); await wait(60); });
+    await chat.outcome();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the help lines up in a crisis conversation', async () => {
+    const chat = await start('I want to kill myself');
+    await chat.leave();
+    await chat.drop();
+    await chat.comeBack();
+    await chat.outcome();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(replies()[0].content).toContain('988');
+  });
+
+  it('leaves it to Try again once the reader is in another chat', async () => {
+    const chat = await start('Tell me about Elijah');
+    await chat.leave();
+    await chat.drop();
+    act(() => { useCompanionChatStore.getState().startNewConversation(); });
+    await chat.comeBack();
+    await chat.outcome();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('daily AI budget (429 SPEND_CAP_REACHED)', () => {
   beforeEach(() => {
     mockFetch.mockReset();

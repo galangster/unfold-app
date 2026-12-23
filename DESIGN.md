@@ -231,7 +231,7 @@ Source: `src/constants/animations.ts`.
 There is no ease-in. It starts slowly, which is the moment the reader is watching.
 A pressed control shrinks to `PRESS_SCALE` (0.97) on touch down.
 Content does not wait on an entrance: outside onboarding and celebrations, delays stay within `Delay`.
-The outside bar for design and motion: https://claude.ai/artifact/MgmZkPUUW3UG2BGnE1x1te
+The outside bar for design and motion is a separate 15-row standard, held with the project's notes.
 
 `Spring` and `SpringConfig` do not overshoot. `Spring.release` returns a dragged surface to rest.
 Each caller must snap or skip the motion when the reader asks for reduced motion.
