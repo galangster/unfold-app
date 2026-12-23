@@ -306,7 +306,12 @@ interface ThemePillProps {
 
 function ThemePill({ theme, isSelected, onPress, selectionOrder, colors }: ThemePillProps) {
   return (
-    <PressScale activeOpacity={PressOpacity.none} onPress={onPress}>
+    <PressScale
+      activeOpacity={PressOpacity.none}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+    >
       <View
         style={[
           obStyles.themePillContainer,
@@ -2014,6 +2019,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2060,6 +2067,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2110,6 +2119,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2148,6 +2159,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2199,6 +2212,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2239,6 +2254,8 @@ function OnboardingFlow() {
           <TouchableOpacity
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
+            accessibilityRole="button"
+            accessibilityHint="Goes to the next page"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               advanceToNextStep();
@@ -2329,6 +2346,7 @@ function OnboardingFlow() {
           <View style={{ gap: Spacing['0'] }}>
             {/* Theme/Topic option */}
             <PressScale activeOpacity={PressOpacity.none}
+              accessibilityRole="button"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2369,6 +2387,7 @@ function OnboardingFlow() {
 
             {/* Study Type option */}
             <PressScale activeOpacity={PressOpacity.none}
+              accessibilityRole="button"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2409,6 +2428,7 @@ function OnboardingFlow() {
 
             {/* Just guide me option */}
             <PressScale activeOpacity={PressOpacity.none}
+              accessibilityRole="button"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 setData((prev) => ({
@@ -2587,6 +2607,8 @@ function OnboardingFlow() {
                   return (
                     <PressScale activeOpacity={PressOpacity.none}
                       key={type.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         const newType = isSelected ? undefined : type.id;
@@ -2659,6 +2681,8 @@ function OnboardingFlow() {
               return (
                 <PressScale activeOpacity={PressOpacity.none}
                   key={char.name}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                   style={{ width: '48%' }}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2717,6 +2741,8 @@ function OnboardingFlow() {
                 return (
                   <PressScale activeOpacity={PressOpacity.none}
                     key={subject.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setData((prev) => ({
@@ -2976,6 +3002,8 @@ function OnboardingFlow() {
                 const isChipSelected = diagnosticDraft === chip;
                 return (
                   <PressScale activeOpacity={PressOpacity.none}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isChipSelected }}
                     key={chip}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -3047,6 +3075,8 @@ function OnboardingFlow() {
           <PressScale activeOpacity={PressOpacity.none}
             onPress={submitDiagnosticAnswer}
             disabled={!diagnosticDraft.trim()}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !diagnosticDraft.trim() }}
             style={{ marginTop: Spacing['5'] }}
           >
             <View style={{
@@ -3304,6 +3334,8 @@ function OnboardingFlow() {
               return (
                 <PressScale activeOpacity={PressOpacity.none}
                   key={chip.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                   onPress={() => setEventDate(chipDate)}
                   style={{
                     paddingHorizontal: Spacing['3.5'],
@@ -3327,6 +3359,8 @@ function OnboardingFlow() {
           </View>
 
           <PressScale activeOpacity={PressOpacity.none}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showUpcomingDatePicker }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setShowUpcomingDatePicker((prev) => !prev);
@@ -3649,6 +3683,8 @@ function OnboardingFlow() {
 
                 <PressScale activeOpacity={PressOpacity.none}
                   disabled={!mirrorCorrectionDraft.trim()}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !mirrorCorrectionDraft.trim() }}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     setData((prev) => ({ ...prev, mirrorCorrection: mirrorCorrectionDraft.trim() }));
@@ -3673,6 +3709,7 @@ function OnboardingFlow() {
                 </PressScale>
 
                 <PressScale activeOpacity={PressOpacity.none}
+                  accessibilityRole="button"
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handleBack();

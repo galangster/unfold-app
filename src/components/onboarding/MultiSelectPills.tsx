@@ -42,7 +42,7 @@ function Pill({ option, isSelected, onPress, disabled, colors, isDark }: {
       }}
       accessibilityRole="checkbox"
       accessibilityLabel={option.label}
-      accessibilityState={{ selected: isSelected, disabled: isDisabled }}
+      accessibilityState={{ checked: isSelected, selected: isSelected, disabled: isDisabled }}
       style={{
         paddingVertical: Spacing['3'],
         paddingHorizontal: Spacing['4'],
