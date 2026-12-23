@@ -71,8 +71,8 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('size={HEADER_COMPANION_SIZE}');
     expect(source).toContain('thinking={isStreaming}');
     expect(source).toContain('active={isFocused && !drawerOpen}');
-    expect(source).toContain("accessibilityLabel={isStreaming ? 'Companion is replying' : undefined}");
-    expect(source).toContain('accessibilityLiveRegion="polite"');
+    expect(source).toContain("accessibilityLabel={isStreaming ? 'Companion is replying' : talkTitle}");
+    expect(source).toContain("accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}");
   });
 
   it('streams text only into the active request row without row presence plumbing', () => {

@@ -72,6 +72,7 @@ import { CompanionActions } from '@/components/companion/CompanionActions';
 import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
 import { ScrollToLatestButton } from '@/components/companion/ScrollToLatestButton';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
+import { CompanionTalkSheet, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { Spacing, IconSize, PressOpacity } from '@/constants/spacing';
@@ -308,6 +309,8 @@ export default function CompanionScreen() {
 
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const companionPersonality = useUnfoldStore((s) => resolveCompanionPersonality(s.user?.companionPersonality));
+  const talkTitle = useCompanionTalkTitle();
+  const [talkOpen, setTalkOpen] = useState(false);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotional = useMemo(
     () => getCurrentDevotional(devotionals, currentDevotionalId),
@@ -701,10 +704,20 @@ export default function CompanionScreen() {
           </PressScale>
         </View>
 
-        <View
-          accessible={isStreaming}
-          accessibilityLabel={isStreaming ? 'Companion is replying' : undefined}
-          accessibilityLiveRegion="polite"
+        {/* The companion opens how it talks. Its face follows the choice. */}
+        <PressScale
+          testID="companion-talk-button"
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setTalkOpen(true);
+          }}
+          activeOpacity={PressOpacity.default}
+          accessibilityRole="button"
+          accessibilityLabel={isStreaming ? 'Companion is replying' : talkTitle}
+          accessibilityHint="Opens the ways your companion can talk"
+          // Only while replying, or every finished reply would read out the
+          // button's own name.
+          accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}
           style={{ width: HEADER_COMPANION_SIZE, height: HEADER_COMPANION_SIZE }}
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -716,7 +729,7 @@ export default function CompanionScreen() {
               active={isFocused && !drawerOpen}
             />
           </View>
-        </View>
+        </PressScale>
 
         <View
           style={{
@@ -917,6 +930,8 @@ export default function CompanionScreen() {
           onSearchQueryChange={rememberHistorySearch}
         />
       )}
+
+      <CompanionTalkSheet visible={talkOpen} onClose={() => setTalkOpen(false)} />
 
       {/* Premium upsell sheet for companion daily limit */}
       <MemoPremiumFeatureSheet
