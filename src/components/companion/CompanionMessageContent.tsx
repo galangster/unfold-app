@@ -24,7 +24,9 @@ import { Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
 import { DevotionalCard } from './DevotionalCard';
 import { CrisisLineButtons } from './CrisisLineButtons';
+import { EarlierChatLinks } from './EarlierChatLinks';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
+import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
 import { settleStreamingText, splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
 
@@ -42,6 +44,7 @@ interface Props {
   reduceMotion?: boolean;
   onVersePress?: (reference: string) => void;
   onRetry?: () => void;
+  onOpenEarlierChat?: (chat: EarlierChat) => void;
   /** Another reply is on its way, so this one has to wait. */
   retryDisabled?: boolean;
 }
@@ -68,6 +71,7 @@ export function CompanionMessageContent({
   reduceMotion,
   onVersePress,
   onRetry,
+  onOpenEarlierChat,
   retryDisabled = false,
 }: Props) {
   const { colors } = useTheme();
@@ -201,6 +205,9 @@ export function CompanionMessageContent({
             </>
           )}
           {isComplete && <CrisisLineButtons text={shownContent} />}
+          {isComplete && onOpenEarlierChat && message.earlierChats && (
+            <EarlierChatLinks chats={message.earlierChats} onOpen={onOpenEarlierChat} />
+          )}
           {isComplete && deepLinkCards?.map((dl, i) => (
             <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
           ))}

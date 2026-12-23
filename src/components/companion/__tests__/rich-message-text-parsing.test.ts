@@ -4,7 +4,7 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE' } }),
 }));
 
-import { parseSegments, preprocessMarkdown } from '../RichMessageText';
+import { parseSegments, plainReply, preprocessMarkdown } from '../RichMessageText';
 
 describe('parseSegments — emphasis markers around verse references', () => {
   it('swallows ** that directly wraps a bare verse reference instead of leaking asterisks', () => {
@@ -185,5 +185,19 @@ describe('preprocessMarkdown — quotes and headings', () => {
   it('leaves blanks to fill in and names with underscores alone', () => {
     const text = 'Lord, help me with ____ and ____. See snake_case_name.';
     expect(preprocessMarkdown(text)).toBe(text);
+  });
+});
+
+describe('plainReply', () => {
+  it('copies what the reader sees, without the marks', () => {
+    expect(plainReply(
+      '**Trust** is slow.\n\n## Read [Psalm 13] first\n\n> How long, Lord?\n> — [Psalm 13:1]\n\n1. **Sit** down.\n2. Breathe.\n\n- One\n- *Two*',
+    )).toBe(
+      'Trust is slow.\n\nRead Psalm 13 first\n\nHow long, Lord?\n— Psalm 13:1\n\n1. Sit down.\n2. Breathe.\n\n• One\n• Two',
+    );
+  });
+
+  it('keeps brackets that hold a word to fill in', () => {
+    expect(plainReply('Lord, be with [name] and ____.')).toBe('Lord, be with [name] and ____.');
   });
 });

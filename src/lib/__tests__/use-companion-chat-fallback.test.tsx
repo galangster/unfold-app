@@ -1926,6 +1926,22 @@ describe('a finished reply', () => {
       expect(companionReplies()[0]).toMatchObject({ status: 'complete', suggestions: [] });
     });
 
+    it('keeps which earlier chats a reply looked at, and says the app can show them', async () => {
+      mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
+        'data: {"t":"You were afraid you would freeze."}\n\n',
+        doneFrame({ s: [], lb: [{ id: 'conv-sunday', at: 1234 }] }),
+      ]));
+      const hook = await renderHook();
+
+      await act(async () => { await hook().sendMessage('I had that interview today'); });
+
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({ showsEarlierChats: true });
+      expect(companionReplies()[0]).toMatchObject({
+        status: 'complete',
+        earlierChats: [{ conversationId: 'conv-sunday', at: 1234 }],
+      });
+    });
+
     it('shows no chips under a refused turn the server replaced with its crisis reply', async () => {
       const crisisReply =
         'Please call or text 988 (Suicide and Crisis Lifeline) or text HOME to 741741 tonight.';

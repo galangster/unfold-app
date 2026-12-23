@@ -9,6 +9,7 @@
  * v5: Add deepLinks to CompanionMessage.
  */
 import { AppState } from 'react-native';
+import type { EarlierChat } from './companion-earlier-chats';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { mmkvStorage } from './mmkv-storage';
@@ -60,6 +61,8 @@ export interface CompanionMessage {
   /** Thumbs-down reason chip id (companion-regenerate.ts FEEDBACK_REASONS); null until picked. */
   feedbackReason?: string | null;
   deepLinks?: DeepLinkData[];
+  /** Earlier chats the reply looked at. Kept on this device; not synced. */
+  earlierChats?: EarlierChat[];
   updatedAt?: string; // ISO timestamp for sync
   /**
    * A reply that was cut off mid-stream and reconciled to `status: 'error'`

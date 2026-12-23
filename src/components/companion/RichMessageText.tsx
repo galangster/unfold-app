@@ -304,6 +304,20 @@ function parseInlineMarkdown(text: string): InlineSegment[] {
   return result;
 }
 
+/**
+ * A reply as it reads on screen, for pasting or sending to someone: the same
+ * paragraphs, lists and quotes, without the marks that style them.
+ */
+export function plainReply(text: string): string {
+  return preprocessMarkdown(smartQuotes(text))
+    .split('\n')
+    .map((line) => {
+      const words = line.replace(/^__HEADER__(.+?)__HEADER__$/, '$1').replace(/^> /, '');
+      return parseSegments(words).map((seg) => (seg.type === 'verse' ? seg.reference : seg.content)).join('');
+    })
+    .join('\n');
+}
+
 /* ─────────────────────────────────────────────────────────
  * ANIMATION STORYBOARD — Verse Citation Tap
  *
