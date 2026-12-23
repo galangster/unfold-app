@@ -25,6 +25,7 @@ import { CheckIcon, CopyIcon } from '@/components/icons';
 import { Duration, Ease, Stagger, SpringConfig } from '@/constants/animations';
 import { PressOpacity, Spacing } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
+import { plainReply } from '@/components/companion/RichMessageText';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
@@ -197,11 +198,11 @@ export function CompanionActions({
   const { copied, copy } = useCopyConfirmation();
 
   const handleCopy = () => {
-    void copy(content);
+    void copy(own ? content : plainReply(content));
   };
 
   const handleShare = () => {
-    void Share.share({ message: content }).catch(() => {
+    void Share.share({ message: own ? content : plainReply(content) }).catch(() => {
       // Share cancelled or failed
     });
   };
