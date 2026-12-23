@@ -38,7 +38,6 @@ import { Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Duration, Ease, Spring } from '@/constants/animations';
-import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 
@@ -243,7 +242,7 @@ export function DevotionalContent({
   const scriptureTextStyle = {
     fontFamily: readingFont.body,
     fontSize: fontSizes.scripture,
-    color: isDark ? colors.text : colors.textMuted,
+    color: colors.text,
     lineHeight: fontSizes.scripture * 1.75,
   };
   const scriptureBlockTopRef = useRef<number | null>(null);
@@ -386,11 +385,6 @@ export function DevotionalContent({
     transform: [{ scale: bookmarkScale.value }],
   }));
 
-  // Editorial scripture frame: quiet horizontal rules instead of a side stripe.
-  const scriptureRuleColor = isDark
-    ? alpha(colors.accent, 0.18)  // ~18% opacity on dark
-    : alpha(colors.accent, 0.15); // ~15% opacity on light
-
   return (
     <View ref={contentRootRef} collapsable={false} {...readerTouchHandlers}>
       {/* Day title — fontSize is dynamic so keep inline */}
@@ -449,13 +443,7 @@ export function DevotionalContent({
         ref={scriptureSectionRef}
         collapsable={false}
         onLayout={handleScriptureBlockLayout}
-        style={[
-          dcStyles.scriptureBlock,
-          {
-            borderTopColor: scriptureRuleColor,
-            borderBottomColor: scriptureRuleColor,
-          },
-        ]}
+        style={dcStyles.scriptureBlock}
       >
         {/* Reference + bookmark */}
         <View style={dcStyles.scriptureRefRow}>
@@ -836,12 +824,9 @@ const dcStyles = StyleSheet.create({
     ...Typography.cardMeta,
     flex: 1,
   },
+  // On the title's edge and without a frame: the line above it and the divider below already set it apart.
   scriptureBlock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing[1],
-    paddingVertical: Spacing['5'],
-    marginBottom: Spacing['2'],
+    marginBottom: Spacing['4'],
   },
   scriptureRefRow: {
     flexDirection: 'row',
