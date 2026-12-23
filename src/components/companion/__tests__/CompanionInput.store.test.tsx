@@ -47,7 +47,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 import { CompanionInput } from '../CompanionInput';
-import { beginQuestionAbout } from '@/lib/ask-companion';
+import { beginQuestionAbout, forgetPassageAskedAbout, usePassageAskedAbout } from '@/lib/ask-companion';
 import { clearCompanionDrafts, markCompanionDraftEmptied } from '@/lib/companion-drafts';
 import { useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 
@@ -71,9 +71,12 @@ let refuseSends = false;
 // The Ask screen's wiring: the composer follows the store's active conversation.
 function Composer() {
   const conversationId = useCompanionChatStore((state) => state.activeConversationId);
+  const empty = useCompanionChatStore((state) => !state.conversations.find((c) => c.id === state.activeConversationId)?.messages.length);
+  const passage = usePassageAskedAbout(conversationId);
   return (
     <CompanionInput
       conversationId={conversationId}
+      passageReference={empty ? passage?.reference : undefined}
       onSend={(text) => {
         if (refuseSends) return false;
         send(text);
@@ -245,28 +248,41 @@ describe('CompanionInput with the chat store', () => {
     expect(shownText()).toBe('');
   });
 
-  it('opens a question begun from a passage in a new chat, once, and keeps unsent words', () => {
-    jest.useFakeTimers();
-    const field = () => tree.root.findByType(TextInput);
-    const focus = jest.spyOn(field().instance, 'focus').mockImplementation(() => undefined);
+  it('opens a passage in a new chat, keeps unsent words, and sends them with the reference', () => {
+    const passage = (reference: string) => ({ reference, text: 'How long, Yahweh?', translation: 'web' });
     const conversations = () => useCompanionChatStore.getState().conversations;
     act(() => send('Good morning'));
-    const before = useCompanionChatStore.getState().activeConversationId;
-
-    act(() => beginQuestionAbout('Psalm 13:1-2'));
-    expect(useCompanionChatStore.getState().activeConversationId).not.toBe(before);
+    const before = store().activeConversationId;
+    run(() => beginQuestionAbout(passage('Psalm 13:1-2'), '(bible)'));
+    expect(store().activeConversationId).not.toBe(before);
     expect(conversations()).toHaveLength(2);
-    expect(field().props.value).toBe('About Psalm 13:1-2: ');
-    act(() => { jest.advanceTimersByTime(1000); });
-    expect(focus).toHaveBeenCalledTimes(1);
+    // Nothing to send until the reader asks something.
+    expect(shownText()).toBe('');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Send message' })).toHaveLength(0);
+    expect(tree.root.findByType(TextInput).props.placeholder).toBe('Ask about Psalm 13:1-2');
 
-    // Nothing added: the next passage takes its place.
-    act(() => beginQuestionAbout('John 3:16'));
-    expect(field().props.value).toBe('About John 3:16: ');
-    act(() => field().props.onChangeText('About John 3:16: who is he talking to?'));
-    act(() => beginQuestionAbout('John 3:17'));
-    expect(field().props.value).toBe('About John 3:17: who is he talking to?');
+    // Another passage takes its place, and the words stay.
+    type('who is he talking to?');
+    run(() => beginQuestionAbout(passage('John 3:17'), '(today)'));
     expect(conversations()).toHaveLength(2);
-    jest.useRealTimers();
+    expect(shownText()).toBe('who is he talking to?');
+    pressSend();
+    const active = conversations().find((conversation) => conversation.id === store().activeConversationId);
+    expect(active?.messages[0].content).toBe('About John 3:17: who is he talking to?');
+    expect(shownText()).toBe('');
+  });
+
+  it('sends only the words once the passage is taken away or left behind', () => {
+    const passage = { reference: 'John 3:17', text: 'For God', translation: 'BSB' };
+    run(() => beginQuestionAbout(passage, '(today)'));
+    type('Good evening');
+    run(() => forgetPassageAskedAbout());
+    expect(shownText()).toBe('Good evening');
+    pressSend();
+    expect(store().conversations.flatMap((conversation) => conversation.messages).map((message) => message.content)).toEqual(['Good evening']);
+
+    run(() => beginQuestionAbout(passage, '(today)'));
+    run(() => store().startNewConversation());
+    expect(tree.root.findByType(TextInput).props.placeholder).not.toContain('John');
   });
 });

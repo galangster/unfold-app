@@ -22,6 +22,7 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import type { AskedPassage } from '@/lib/ask-companion';
 import { useTheme } from '@/lib/theme';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
 import {
@@ -42,7 +43,7 @@ interface ScriptureExplainSheetProps {
   source: ScriptureExplainSource;
   devotionalContext?: ScriptureExplainDevotionalContext;
   /** Takes the passage to the companion. Left out where the reader is already in the chat. */
-  onAsk?: (reference: string) => void;
+  onAsk?: (passage: AskedPassage) => void;
 }
 
 type ExplainStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -340,7 +341,7 @@ export function ScriptureExplainSheet({
                 label={`Ask ${companionName ?? 'your companion'} about this`}
                 accessibilityHint="Starts a new chat with this passage"
                 testID="scripture-explain-ask"
-                onPress={() => onAsk(reference.trim())}
+                onPress={() => onAsk({ reference: reference.trim(), text: passageText, translation: displayTranslation })}
               />
             </View>
           ) : null}

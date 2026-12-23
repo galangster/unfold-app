@@ -30,7 +30,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
-import { takeComposerFocusRequest } from '@/lib/ask-companion';
+import { passageOpening } from '@/lib/ask-companion';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
 import { companionInputPlaceholder } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
@@ -81,12 +81,14 @@ interface Props {
   fontScale?: number;
   /** The active conversation. Each keeps its own unsent text. */
   conversationId: string | null;
+  /** The passage a new chat was opened about. What is sent begins with it. */
+  passageReference?: string;
 }
 
 // Memoized: the companion screen re-renders on every streaming token flush —
 // the input bar's props (stable callbacks + isStreaming/fontScale) only change
 // at stream or text-size boundaries, so the memo skips token-flush rerenders.
-export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId }: Props) {
+export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference }: Props) {
   const { colors, isDark } = useTheme();
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
@@ -114,31 +116,20 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   }, [draftKey]);
   const inputRef = useRef<TextInput>(null);
 
-  // A question begun from a passage opens ready to type, once the sheet it
-  // came from has closed and this tab is in front.
-  useEffect(() => {
-    if (!takeComposerFocusRequest()) return;
-    const timer = setTimeout(() => {
-      inputRef.current?.focus();
-      // After the words already there, not in front of them.
-      const end = readCompanionDraft(draftKey).length;
-      inputRef.current?.setSelection?.(end, end);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [draftKey]);
-
   // One placeholder per local day from the bag. The day moves at midnight
   // and on resume, so a tab left mounted overnight shows the next day's.
   const calendarNow = useCalendarNow();
   const placeholderDay = dayIndexFor(calendarNow);
-  const placeholder = useMemo(
+  const dailyPlaceholder = useMemo(
     () => companionInputPlaceholder({ seed: copySeed(), dayIndex: placeholderDay }),
     [placeholderDay],
   );
+  const placeholder = passageReference ? `Ask about ${passageReference}` : dailyPlaceholder;
 
   const canSend = text.trim().length > 0 && !isStreaming;
   const showMic = !canSend && !isStreaming;
-  const messageLength = text.trim().length;
+  const opening = passageReference ? passageOpening(passageReference) : '';
+  const messageLength = opening.length + text.trim().length;
   const showCharacterCounter = messageLength > COMPANION_MESSAGE_COUNTER_THRESHOLD;
   const isOverMessageLimit = messageLength > COMPANION_MESSAGE_MAX_CHARS;
 
@@ -150,13 +141,13 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   const handleSend = useCallback(() => {
     if (!canSend) return;
 
-    const trimmed = text.trim();
+    const message = opening + text.trim();
     // The line above the field already says so; a tap says it aloud as well.
     if (tooLong) AccessibilityInfo.announceForAccessibility(tooLong);
     // Take the draft out first: sending with no conversation creates one, and
     // the store hands it whatever unsent text is still waiting.
     const putDraftBack = holdCompanionDraftForSend(draftKey);
-    if (onSend(trimmed) === false) {
+    if (onSend(message) === false) {
       putDraftBack();
       return;
     }
@@ -164,7 +155,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     setText('');
-  }, [canSend, text, tooLong, onSend, setText, draftKey]);
+  }, [canSend, text, opening, tooLong, onSend, setText, draftKey]);
 
   const handleStop = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
