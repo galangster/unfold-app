@@ -92,7 +92,7 @@ jest.mock('../companion-service', () => ({
 
 import { useCompanionChat } from '../use-companion-chat';
 import { useCompanionChatStore } from '../companion-chat-store';
-import { COMPANION_ERROR_CAPACITY, COMPANION_ERROR_CONNECTION } from '../companion-error-copy';
+import { COMPANION_ERROR_CAPACITY, COMPANION_ERROR_CONNECTION, companionFacingError } from '../companion-error-copy';
 import { FALLBACK_SUGGESTIONS, FALLBACK_SUGGESTIONS_PER_REPLY } from '../companion-suggestions';
 
 const completedMockUser = (): MockUser => ({
@@ -625,6 +625,43 @@ describe('retry error replies in place', () => {
       interrupted: false,
     });
     expect(sentCompanionPayload().messages).toEqual([{ role: 'user', content: 'Question' }]);
+  });
+
+  it.each([
+    ['the server reports an error', () => streamingResponseFromChunks(['data: {"error":"Model overloaded"}\n\n']), COMPANION_ERROR_CAPACITY],
+    ['the connection fails', () => Promise.reject(new TypeError('Network request failed')), COMPANION_ERROR_CONNECTION],
+  ])('brings the half reply back when trying again gets nothing because %s', async (_, respond, cause) => {
+    mockFetch.mockImplementation(async () => respond());
+    useCompanionChatStore.setState({
+      activeConversationId: 'c1',
+      conversations: [{
+        id: 'c1',
+        messages: [
+          { id: 'u1', role: 'user', content: 'Question', timestamp: 1, status: 'sent' },
+          { id: 'e1', role: 'companion', content: 'Hagar was sent away with', timestamp: 2, status: 'error', interrupted: true },
+        ],
+        createdAt: 1,
+        lastMessageAt: Date.now(),
+        title: 'Question',
+        topicTags: [],
+        archived: false,
+      }],
+    });
+
+    let hook: ReturnType<typeof useCompanionChat> | null = null;
+    await act(async () => {
+      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
+      await Promise.resolve();
+    });
+    let outcome!: string;
+    await act(async () => {
+      outcome = await hook!.regenerateReply({ companionId: 'e1' });
+    });
+
+    expect(outcome).toBe('error');
+    const reply = useCompanionChatStore.getState().conversations[0]?.messages?.[1];
+    expect(reply).toMatchObject({ content: 'Hagar was sent away with', status: 'error', interrupted: true });
+    expect(companionFacingError(reply?.errorCopy)).toBe(cause);
   });
 
   it('retries an older failed reply without rewriting a later one or sending later exchanges', async () => {

@@ -639,7 +639,16 @@ export function useCompanionChat() {
           ? patch.content ?? messages.find((message) => message.id === companionId)?.content ?? ''
           : '';
         const failure = crisisFailure(messages, patch, partial);
-        updateMessage(companionId, failure.patch, streamConversationId);
+        // Trying again cleared the half reply that was there. When the new try
+        // brings nothing, the reader gets those words back.
+        const earlier = regenerate?.originalMessage;
+        const keepsEarlier = failure.kind === 'none' && !partial && earlier?.interrupted && earlier.content;
+        updateMessage(companionId, keepsEarlier ? {
+          ...failure.patch,
+          content: earlier.content,
+          interrupted: true,
+          errorCopy: patch.errorCopy ?? patch.content ?? COMPANION_ERROR_CONNECTION,
+        } : failure.patch, streamConversationId);
         if (failure.kind === 'reply') {
           announceWithCrisisLines(failure.spoken, '');
         }
