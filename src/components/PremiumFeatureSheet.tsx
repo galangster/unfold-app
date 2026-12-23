@@ -13,6 +13,7 @@ import { View, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, type 
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useChapteredSeriesEnabled } from '@/hooks/useChapteredSeriesEnabled';
+import { FREE_COMPANION_DAILY_LIMIT } from '@/lib/premium-gating';
 import { premiumLengthDescription } from '@/lib/series-length-copy';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, adaptiveViewportMaxHeight } from '@/lib/adaptive-layout';
 import Animated, {
@@ -121,7 +122,7 @@ const FEATURES: Record<string, FeatureConfig> = {
   companion: {
     icon: ChatCircleIcon,
     headline: 'Unlimited conversations',
-    description: 'Free users get 5 messages per day. Premium unlocks unlimited companion conversations.',
+    description: `You've used today's ${FREE_COMPANION_DAILY_LIMIT} free messages. You get ${FREE_COMPANION_DAILY_LIMIT} more tomorrow, and anything you've typed stays here. With Premium you can keep going now.`,
     cta: 'Unlock Premium',
   },
   highlight: {

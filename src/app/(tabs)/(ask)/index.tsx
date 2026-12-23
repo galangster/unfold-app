@@ -234,6 +234,7 @@ const INITIAL_ROWS = 15;
 
 // Height of the custom absolutely-positioned tab bar (content + padding)
 const TAB_BAR_CONTENT_HEIGHT = 56;
+const LIMIT_REACHED = `Today's ${FREE_COMPANION_DAILY_LIMIT} messages are used. More tomorrow, or upgrade.`;
 const HEADER_COMPANION_SIZE = 64;
 const TOOLBAR_SIDE_SLOT_WIDTH = 88;
 
@@ -339,6 +340,10 @@ export default function CompanionScreen() {
       setDailyRemaining(getCompanionDailyUsage().remaining);
     }, [])
   );
+  // A screen left open overnight gets the new day's messages too.
+  useEffect(() => {
+    setDailyRemaining(getCompanionDailyUsage().remaining);
+  }, [calendarNow]);
 
   // Hidden tabs stay mounted: pause the conversation orb's Skia loops while
   // another tab is focused so they don't keep the UI thread busy off screen.
@@ -616,7 +621,7 @@ export default function CompanionScreen() {
   const showDailyLimit = !isPremium && dailyRemaining < FREE_COMPANION_DAILY_LIMIT;
   const dailyLimitExhausted = dailyRemaining === 0;
   const dailyLimitAccessibilityLabel = dailyLimitExhausted
-    ? 'Daily message limit reached. Tap to upgrade.'
+    ? `${LIMIT_REACHED} Opens Premium.`
     : `${dailyRemaining} of ${FREE_COMPANION_DAILY_LIMIT} left`;
   const dailyLimitStyle = {
     flexDirection: 'row' as const,
@@ -641,7 +646,7 @@ export default function CompanionScreen() {
           color: colors.textMuted,
         }}
       >
-        Daily limit reached. Upgrade for unlimited.
+        {LIMIT_REACHED}
       </Text>
     </>
   ) : (
