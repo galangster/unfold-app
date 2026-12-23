@@ -1075,14 +1075,9 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
             ) : null}
 
               <View style={[styles.heroProgressSection, !showProgress && styles.progressHidden]}>
-                <View style={styles.heroProgressHeader}>
-                  <Text style={[styles.mainCardProgressLeft, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                    {daysCompleted} of {totalDays} completed
-                  </Text>
-                  <Text style={[styles.mainCardProgressRight, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                    {Math.round(progress)}%
-                  </Text>
-                </View>
+                <Text style={[styles.heroProgressText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+                  {daysCompleted} of {totalDays} completed
+                </Text>
                 <AnimatedProgressBar progress={progress} seriesKey={seriesKey} colors={colors} active={motionActive} historyRef={progressHistoryRef} accessibilityLabel={weekProgressLabel(state.weeks, daysCompleted, totalDays)} />
               </View>
 
@@ -1480,10 +1475,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     width: '54%',
   },
-  heroProgressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  heroProgressText: {
+    fontFamily: FontFamily.ui,
+    fontSize: FontSize.xs,
     marginBottom: Spacing['2'],
   },
   heroActions: {
@@ -1706,15 +1700,6 @@ const styles = StyleSheet.create({
   },
 
   // Main card
-  mainCardProgressLeft: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-  },
-  mainCardProgressRight: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
-    fontVariant: ['tabular-nums'],
-  },
 
   // Completed state (complete-today / tomorrow-locked)
 
