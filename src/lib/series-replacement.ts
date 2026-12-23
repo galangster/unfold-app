@@ -139,7 +139,7 @@ export function forgetReplacedSeriesUnlessPending(): void {
   if (!isNewSeriesOnItsWay()) clearReplacedSeries();
 }
 
-function isNewSeriesOnItsWay(): boolean {
+export function isNewSeriesOnItsWay(): boolean {
   const inflight = readInflightGenerationJob();
   return Boolean((inflight && !inflight.superseded) || readInitialGenerationRequestId());
 }

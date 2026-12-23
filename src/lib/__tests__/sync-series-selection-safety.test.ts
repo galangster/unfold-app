@@ -438,12 +438,12 @@ describe('a series that arrives only from the server', () => {
     expect(today()).toBe('series-n');
   });
 
-  it('keeps an unfinished series on Today', async () => {
+  it('moves an unfinished series off Today for the newer series the server writes', async () => {
     useUnfoldStore.setState({ devotionals: [liveX], currentDevotionalId: 'series-x' });
 
     await runFullSync(fullSyncReply([newN]));
 
-    expect(today()).toBe('series-x');
+    expect(today()).toBe('series-n');
   });
 
   it('keeps a finished series on Today beside an older pulled series', async () => {

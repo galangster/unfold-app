@@ -158,15 +158,18 @@ describe('Today stays where the reader left it', () => {
     expect(server.get('earlier')!.archivedAt).toEqual(expect.any(String));
   });
 
-  it('when the reader moved to another series after the switch, even if they came back', async () => {
+  it('until a full sync, when Today moved to another series after the switch', async () => {
     const other = row('other', '2026-07-02T18:00:00.000Z');
     server.set(other.id, other);
     useUnfoldStore.setState((state) => ({ devotionals: [...state.devotionals, held(other)] }));
     await confirmSwitch();
     useUnfoldStore.getState().setCurrentDevotional('other');
     useUnfoldStore.getState().setCurrentDevotional('later');
-    await pullAllUserData({ full: true });
+    await syncToday();
     expect(current()).toBe('later');
+    // The switch did land, so the server writes that series.
+    await pullAllUserData({ full: true });
+    expect(current()).toBe('earlier');
   });
 
   it('when a push answer shows the resume, since it holds only the rows it answers', async () => {
@@ -188,19 +191,15 @@ describe('Today stays where the reader left it', () => {
     expect(current()).toBe('later');
   });
 
-  it('when another device resumed the series, which this phone never confirmed', async () => {
-    Object.assign(server.get('earlier')!, { archivedAt: null, archivedStateAt: NOW, updatedAt: NOW });
-    await pullAllUserData({ full: true });
-    expect(current()).toBe('later');
-  });
-
-  it('when a newer series started on another device since', async () => {
+  it('until a full sync, when a newer series started on another device since', async () => {
     await confirmSwitch();
     server.set('newest', row('newest', '2026-07-05T19:00:00.000Z'));
     await syncToday();
     expect(current()).toBe('later');
+    jest.advanceTimersByTime(21_000);
+    // Never the older switch: the full sync moves on to the newest series.
     await pullAllUserData({ full: true });
-    expect(current()).toBe('later');
+    expect(current()).toBe('newest');
   });
 });
 

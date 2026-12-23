@@ -80,6 +80,7 @@ describe('useStartNewSeries', () => {
       'Start a new series?',
       'Your current series will pause when the new one is ready. You can return to it from Past series when its next reading opens.',
       expect.any(Array),
+      expect.any(Object),
     );
     expect(lastAlertButton('Cancel').style).toBe('cancel');
     expect(calls).toEqual([]);
