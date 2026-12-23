@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { triggerUserDataPull } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { usePrevious } from '@/hooks/usePrevious';
 import { View, StyleSheet, Alert, AppState, type ScrollView } from 'react-native';
@@ -862,7 +863,14 @@ export default function HomeScreen() {
     void drainSyncOutbox();
 
     const devotionalId = currentDevotionalId;
-    if (!devotionalId || readBudgetBlocked) return;
+    if (readBudgetBlocked) return;
+    if (!devotionalId) {
+      // A sync can end the series Today showed before the one that replaces
+      // it is here. Only the full sync can name that one, so ask on every
+      // visit and foreground, not just at the next launch or reconnect.
+      if (useUnfoldStore.getState().devotionals.length > 0) void triggerUserDataPull('today-without-series');
+      return;
+    }
 
     let cancelled = false;
     void (async () => {

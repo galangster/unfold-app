@@ -269,6 +269,10 @@ jest.mock('@/lib/devotional-sync-pull', () => ({
   pullDevotionalContent: (...args: unknown[]) => mockPullDevotionalContent(...args),
   commitDevotionalPullCursor: jest.fn(),
 }));
+const mockTriggerUserDataPull = jest.fn(async (..._args: unknown[]) => undefined);
+jest.mock('@/lib/full-sync-pull', () => ({
+  triggerUserDataPull: (...args: unknown[]) => mockTriggerUserDataPull(...args),
+}));
 jest.mock('@/lib/devotional-pulled-content', () => ({ applyPulledDevotionalContent: jest.fn() }));
 jest.mock('@/lib/sync-outbox', () => ({ drainSyncOutbox: jest.fn(), peekSyncOutbox: jest.fn(() => []) }));
 jest.mock('@/lib/bug-logger', () => ({
@@ -741,6 +745,32 @@ describe('Today across local midnight', () => {
     });
     emitAppState('active');
     expect(mockPullDevotionalContent).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks for the full sync on each visit while a sync left Today without a series', async () => {
+    const heldDevotionals = mockTodayStoreState.devotionals;
+    mockTriggerUserDataPull.mockClear();
+    try {
+      mockTodayStoreState.currentDevotionalId = null;
+      await renderTodayAt(new Date(2026, 9, 4, 7, 30));
+      expect(mockTriggerUserDataPull).toHaveBeenCalledTimes(1);
+      expect(mockPullDevotionalContent).not.toHaveBeenCalled();
+
+      // The first answer was lost. Coming back to the app asks again.
+      emitAppState('active');
+      expect(mockTriggerUserDataPull).toHaveBeenCalledTimes(2);
+
+      // A reader who has no series at all has nothing to look for.
+      act(() => {
+        mockTodayStoreState.devotionals = [];
+        jest.advanceTimersByTime(60_000);
+      });
+      emitAppState('active');
+      expect(mockTriggerUserDataPull).toHaveBeenCalledTimes(2);
+    } finally {
+      mockTodayStoreState.devotionals = heldDevotionals;
+      mockTodayStoreState.currentDevotionalId = 'today-series';
+    }
   });
 
   it('drops a foreground pull that resolves after Today lost focus', async () => {
