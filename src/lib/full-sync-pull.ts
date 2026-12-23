@@ -3,6 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from './api-config';
 import { authenticatedFetch } from './device-credential';
 import { asNextPick, asTrimmedString, isAutoTrialSeries, shouldInsertPulledDevotional } from './auto-trial-series';
+import { finishConfirmedResume } from './confirmed-series-resume';
 import {
   didDevotionalLifecycleChange,
   extractDevotionalLifecycle,
@@ -1105,6 +1106,7 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     const payload = await response.json() as SyncPullResponse;
     assertSyncSessionCurrent(session, 'sync pull');
     applyPulledUserData(payload);
+    finishConfirmedResume();
     // The cursor moves only once the pulled rows are on disk, in both stores
     // the pull writes. Their writes wait up to a few seconds, and a kill in
     // that window with the cursor already saved would skip those rows on
