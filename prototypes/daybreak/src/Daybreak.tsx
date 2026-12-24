@@ -310,8 +310,10 @@ export function Daybreak() {
   const head = useAnimatedStyle(() => {
     const t = y.value + (duo ? 34 : 142);
     const m = marks.value;
-    const inside = (y.value > m.psalm - band + 24 && t < m.gap - 170) || (t > m.body + 96 && t < m.ask - 170);
-    return { opacity: withTiming(inside ? 1 : 0, { duration: 200 }) };
+    // Read straight from the scroll, so it never trails behind the page as a band across the sky.
+    const psalm = ramp(m.psalm - band + 8, m.psalm - band + 40, y.value) * (1 - ramp(m.gap - 190, m.gap - 130, t));
+    const body = ramp(m.body + 50, m.body + 96, t) * (1 - ramp(m.ask - 190, m.ask - 130, t));
+    return { opacity: Math.max(psalm, body) };
   });
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
