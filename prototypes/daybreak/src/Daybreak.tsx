@@ -144,6 +144,17 @@ export function Daybreak() {
   const slow = useSharedValue(0);
   const [dusky, setDusky] = useState(false);
   const turn = { night, day: theme, morning };
+  // A browser says nothing when a part only moves, as they do below text that grew, so there the page's length asks each one again.
+  const remark = process.env.EXPO_OS !== 'web' ? undefined : () => {
+    const at = (id: string) => (document.getElementById(id) as HTMLElement | null)?.offsetTop;
+    for (const k of ['psalm', 'gap', 'body', 'ask', 'prayer'] as const) { const v = at(`mark-${k}`); if (v !== undefined) mark(k, v); }
+    const dawn = at('mark-dawn');
+    if (dawn !== undefined) mark('dawn', BODY_TOP + dawn);
+    const last = document.getElementById('mark-prayer') as HTMLElement | null;
+    if (last) mark('end', last.offsetTop + last.offsetHeight);
+    const tops = PSALM.map((_, i) => at(`verse-${i}`));
+    spots.modify((s) => { 'worklet'; tops.forEach((v, i) => { if (v !== undefined) s[i] = v + room.psalm; }); return s; });
+  };
   const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: at > marks.value.gap ? 0 : hour.sky }; };
   const dawns = useCallback((up: boolean) => {
     if (!up) { promise.current?.hide(); return; }
@@ -585,7 +596,7 @@ export function Daybreak() {
           ? <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={near} night={dusky && !theme.dark} dark={theme.dark} size={size} onSize={setSize} onDark={setPicked} />
           : <QuietSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={near} night={dusky && !theme.dark} still={still} music={music} minutes={staying === 'no' ? minutes : null} onMinutes={setMinutes} veil={veil ? (f.kind === 'closed' ? f.strip : 0) : undefined} />}
         <Page lift={lift} H={f.H} open={sheet} theme={near} inset={bleed}>
-        <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
+        <Animated.ScrollView ref={scroller} onScroll={onScroll} onContentSizeChange={remark} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 0 : f.top) + room.hero.top, paddingBottom: room.hero.bottom }]}>
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', SIZE.title.small), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
@@ -596,7 +607,7 @@ export function Daybreak() {
               {finished ? <Text maxFontSizeMultiplier={1.4} style={[styles.tomorrow, { color: theme.ink }]}>{DAY.tomorrow}</Text> : null}</Animated.View></Leaves>
           </View>
 
-          <View onLayout={(e) => { mark('psalm', e.nativeEvent.layout.y); setTop(Math.round(e.nativeEvent.layout.y)); }}>
+          <View nativeID="mark-psalm" onLayout={(e) => { mark('psalm', e.nativeEvent.layout.y); setTop(Math.round(e.nativeEvent.layout.y)); }}>
             <LinearGradient colors={paper} style={{ height: room.psalm }} />
             <View style={[pad, sheetPad, { paddingTop: SPACE[2], backgroundColor: theme.paper }]}>
               <View style={styles.ref}>
@@ -604,7 +615,7 @@ export function Daybreak() {
                 <Button label={DAY.skip} name="Skip to the reading" onPress={skip} theme={theme} style={{ marginRight: -SPACE[4] }} />
               </View>
               {PSALM.map((t, i) => (
-                <View key={i} onLayout={(e) => { const top = e.nativeEvent.layout.y; spots.modify((s) => { 'worklet'; s[i] = top + room.psalm; return s; }); }}>
+                <View key={i} nativeID={`verse-${i}`} onLayout={(e) => { const top = e.nativeEvent.layout.y; spots.modify((s) => { 'worklet'; s[i] = top + room.psalm; return s; }); }}>
                   <Verse n={i + 1} text={t} here={i === verse} size={size} theme={theme} still={still} onKeep={onKeep} />
                 </View>
               ))}
@@ -612,16 +623,16 @@ export function Daybreak() {
             <Animated.View style={tailS}><LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: TAIL }} /></Animated.View>
           </View>
 
-          <View onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.96, paddingTop: room.night }]}>
+          <View nativeID="mark-gap" onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.96, paddingTop: room.night }]}>
             <Animated.View style={lineS}><Words ref={line} text={DAY.line} size={SIZE.title.line[shape]} color={night.ink} within={W - 48} {...share} /></Animated.View>
           </View>
 
-          <View onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
+          <View nativeID="mark-body" onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} style={{ height: BODY_TOP }} />
             <Paper {...turn} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }}>
               {BODY.map((b, i) => ('text' in b
                 ? <Ink key={i} {...turn} style={[styles.read, face('read', size - STEP.below, LEADING.read)]}>{b.text}</Ink>
-                : <View key={i} style={styles.inside} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
+                : <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
                   {b.dawn
                     ? <Words ref={promise} text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={theme.ink} {...share} />
                     : <Ink {...turn} style={face('read', size + STEP.above, LEADING.passage)}>{scripture(b.verse, size + STEP.above)}</Ink>}
@@ -630,13 +641,13 @@ export function Daybreak() {
             <Animated.View style={endS}><Fade {...turn} up style={{ height: TAIL }} /></Animated.View>
           </View>
 
-          <View onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.94, paddingTop: room.ask }]}>
+          <View nativeID="mark-ask" onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.94, paddingTop: room.ask }]}>
             <Words ref={question} text={DAY.question} size={SIZE.title.ask[shape]} color={theme.ink} heading within={W - 48} {...share} />
             <View style={styles.answer}><Field value={answer} onChange={setAnswer} label={DAY.question} placeholder={DAY.placeholder} theme={theme} still={still} /></View>
             <Button gold={!!own} pill={!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} sky={sky} mid={f.page.x + W / 2} style={styles.on} />
           </View>
 
-          <View onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: room.prayer }]}>
+          <View nativeID="mark-prayer" onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: room.prayer }]}>
             {own ? <Animated.View style={[styles.own, ownS]}><Text numberOfLines={OWN.lines} style={{ ...face('read', SIZE.read.passage, LEADING.passage), color: theme.ink, textAlign: 'center' }}>{own}</Text></Animated.View> : null}
             <Animated.View style={clearS}><Words ref={prayer} text={DAY.prayer} size={SIZE.title.ask[shape]} color={theme.ink} within={W - 48} style={{ marginBottom: room.prayerGap }} {...share} /></Animated.View>
             <View style={styles.stay}>

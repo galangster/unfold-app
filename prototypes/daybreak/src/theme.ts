@@ -24,8 +24,8 @@ export const SPARK = { point: '#FFFBEA', glint: 'rgba(255,253,240,.55)', touch: 
 export const GLOW = {
   /** Around a finished day, and a kept verse's lamp. */
   lamp: '0 0 6px rgba(255,190,80,.9), 0 0 22px 3px rgba(240,150,40,.45)',
-  /** Around a day still to come, so it can be told from a pale sky. */
-  ahead: '0 0 4px rgba(120,60,20,.5)',
+  /** A lamp not yet lit: only its rim. It is drawn at half size, so this is one point. */
+  ahead: '0 0 0 2px rgba(196,122,30,.7), 0 0 8px rgba(120,60,20,.28)',
   kindled: '0 0 40px 16px rgba(255,205,100,.85)',
   point: '0 0 10px 3px rgba(255,214,120,.95), 0 0 26px 10px rgba(255,190,80,.5)',
   knob: '0 0 0 1px rgba(150,90,10,.25), 0 0 18px 4px rgba(255,190,80,.7)',
