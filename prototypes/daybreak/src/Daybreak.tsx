@@ -219,8 +219,8 @@ export function Daybreak() {
     const m = marks.value;
     // While a sheet is open the page is only changing its size. The hour is told again once it closes.
     if (edge.value > 0.5) return dusk.value;
-    // By here the last of the psalm's page has gone from the top, and none of the next has come.
-    if (y.value < m.gap - headAt - HEAD.over) return false;
+    // By here the last of the psalm's page has gone from the top, and none of the next has come. The sky lets go of the light first.
+    if (y.value < m.gap - headAt - HEAD.over) return led.value > 0 && dusk.value;
     return y.value + f.H * (dusk.value ? NIGHT.at : NIGHT.back) < m.body + m.dawn;
   }, (now) => {
     if (now === dusk.value) return;
@@ -720,7 +720,7 @@ export function Daybreak() {
           <View style={[styles.hero, off, flush, { height: f.H, paddingTop: (duo ? 0 : f.top) + room.hero.top, paddingBottom: room.hero.bottom }]}>
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', SIZE.title.small), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
-            {facing ? <Leaves y={y} by={LEAVE.title}><Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }]}>{DAY.book}</Text></Leaves> : null}
+            {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={todays ? SIZE.read.passage : SIZE.ui.label} role={todays ? 'read' : 'uiMedium'} color={todays ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} />
@@ -842,7 +842,8 @@ function Beside({ told, f, on, y, marks, verse, place, own, kept, carried, stay,
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
       <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
         <Words key={held.text + held.at} shown text={held.text} size={mine ? SIZE.read.answer : held.at === -1 ? heroSize(held.text) : SIZE.title.verseLong} role={mine ? 'read' : undefined} leading={mine ? LEADING.passage : LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
-        <Text style={[styles.from, { color: theme.accent }]}>{held.from}</Text>
+        {/* In the dark the horizon glows behind it, where gold is too faint for words this small. */}
+        <Text style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
       </Animated.View>
     </View>
   );
