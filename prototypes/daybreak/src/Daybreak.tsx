@@ -180,21 +180,25 @@ export function Daybreak() {
   useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) led.value = withTiming(v ? 1 : 0, { duration: still ? REDUCED : FADE.short }); }, [still]);
   const skyFront = useDerivedValue(() => -soft + (front.value + soft) * led.value, [soft]);
   /** On a phone the page hides the sky, so the sun comes up the page itself, to its place at the top. */
-  const sunX = useDerivedValue(() => sky.drawn.value.x);
   const sunY = useDerivedValue(() => Math.max(sky.drawn.value.y, front.value + f.H * NIGHT.ride.phone), [f.H]);
   const sunGold = useDerivedValue(() => sky.drawn.value.gold);
   const paperTop = useDerivedValue(() => marks.value.body + BODY_TOP - y.value);
   /** Where the night's lines are, told by the words themselves: a paragraph, or a verse and where it is from, inside a part of its own. */
   const rows = useSharedValue<Rows>([]);
-  /** There it goes behind the words as it would behind a cloud, so each of them can be read. From 0 to 1. */
-  const behind = useDerivedValue(() => {
+  /** It climbs in an arc, up the clear margin beside the words, so it is seen all the way and never stands under one of them. */
+  const sunX = useDerivedValue(() => {
+    if (f.kind !== 'phone' || morning.value === 0 || morning.value === 1) return sky.drawn.value.x;
     const last = rows.value[rows.value.length - 1];
-    if (f.kind !== 'phone' || !last || morning.value === 0 || morning.value === 1) return 0;
-    const end = paperTop.value + last.y + last.h;
-    return NIGHT.hides[theme.dark ? 'dark' : 'light'] * (1 - ramp(end, end + SPACE[10], sunY.value)) * ramp(LID.phone.solid - SPACE[10], LID.phone.solid, sunY.value);
-  }, [f.kind, theme.dark]);
-  const dawn = useMemo(() => ({ front: skyFront, soft, behind, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [behind, f.kind, skyFront, soft]);
-  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold, behind } : undefined), [behind, f.kind, sunGold, sunX, sunY]);
+    const margin = f.W - NIGHT.margin;
+    const from = f.W * NIGHT.rises;
+    const words = Math.min(f.H * 0.72, last ? paperTop.value + last.y + last.h + SPACE[10] : f.H);
+    const out = ramp(f.H, words, sunY.value);
+    const home = ramp(LID.phone.solid + SPACE[10], LID.phone.solid - SPACE[5], sunY.value);
+    const there = from + (margin - from) * out;
+    return there + (sky.drawn.value.x - there) * home;
+  }, [f.H, f.W, f.kind]);
+  const dawn = useMemo(() => ({ front: skyFront, x: sunX, soft, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [f.kind, skyFront, soft, sunX]);
+  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold } : undefined), [f.kind, sunGold, sunX, sunY]);
   const day = morningOf(theme);
   const edgeOf = sunriseOf(theme);
   const turn = { night, day, edge: edgeOf, morning, front, soft };
@@ -946,6 +950,6 @@ const styles = StyleSheet.create({
   head: { position: 'absolute', left: 0, right: 0, top: 0 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fin: { flex: 1, alignItems: 'center', paddingHorizontal: SPACE[6] },
-  warm: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
+  warm: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '48%' },
   low: { position: 'absolute', left: SPACE[12], right: SPACE[12] },
 });

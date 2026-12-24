@@ -48,7 +48,7 @@ export function Fade({ night, day, morning, bare, up, plain, locations, style }:
  * A reading's page. `words` draws them in a theme. While there is a night to leave, they are there twice, and the light's edge is where the one gives way to the other.
  * `top` is where the page starts on the screen.
  */
-export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, head = 0, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number>; /** How far it has gone behind the words, from 0 to 1. */ behind: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; /** How far down the screen the paper covers the lines gone by. While night turns to morning that paper is thin, so they are left out. */ head?: number; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
+export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, head = 0, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; /** How far down the screen the paper covers the lines gone by. While night turns to morning that paper is thin, so they are left out. */ head?: number; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   // Nothing here moves while the page is out of sight, or once it is morning.
   const nightS = useAnimatedStyle(() => ({ transform: [{ translateY: morning.value === 1 ? 0 : Math.max(0, front.value - top.value + soft / 2) }] }), [soft]);
@@ -71,7 +71,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   const sunS = useAnimatedStyle(() => {
     if (!sun || morning.value === 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
     const at = sun.y.value - top.value;
-    return { opacity: (1 - sun.behind.value) * (1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value)), transform: [{ translateX: sun.x.value }, { translateY: at }] };
+    return { opacity: 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value), transform: [{ translateX: sun.x.value }, { translateY: at }] };
   }, [sun]);
   const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);
   /** The plain disc is a little larger, so it goes as the gold comes, or it would show as a ring. Each has a glow of its own, from its own edge. */

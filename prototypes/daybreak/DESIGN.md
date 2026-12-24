@@ -57,7 +57,7 @@ Night turns to morning once, in the middle of the reading, on all three screens 
 
 - One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`). On the open Duo the night's paper goes back into the stars first (`NIGHT.lifts`), so the sky's own dawn crosses both pages as one.
 - The words already read never leave. They turn from the night's ink to the morning's, line by line, as the light reaches them (`TURNS`). On the open Duo they lie on the sky itself, so they turn a little sooner. A verse's place in the book is in the same ink as the verse until the morning, so no line is harder to read than another as it turns.
-- On a phone the sun goes behind the words as it would behind a cloud, and comes out above them. Lines that had gone under the paper's top stay gone, however thin the paper is for a moment.
+- On a phone the sun climbs in an arc, up the clear margin beside the words, and comes to rest at the right of the sky above them. It is seen all the way and never stands under a word. Lines that had gone under the paper's top stay gone, however thin the paper is for a moment.
 - The promise comes only when the light is up. It is the first thing to read in the new day.
 - With a screen reader every word stays within reach throughout. With reduced motion they change their ink all at once.
 
