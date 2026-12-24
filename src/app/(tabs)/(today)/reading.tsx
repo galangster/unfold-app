@@ -39,7 +39,7 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
-import { Type, Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -3331,7 +3331,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         {dayLabelGone ? (
           <SideRailGroup quiet>
             <SideRailButton
-              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ ...Type.line.medium.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
+              icon={<Text numberOfLines={1} maxFontSizeMultiplier={TextCap.fixed} style={{ ...Type.line.medium.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
               label={`Day ${viewingDay} of ${totalDays}`}
               hint="Opens day selector menu"
               testID="side-rail-day"

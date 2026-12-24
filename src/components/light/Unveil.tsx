@@ -4,6 +4,7 @@ import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValu
 import { AppText as Text } from '@/components/ui/AppText';
 import { Ease, Travel } from '@/constants/animations';
 import { LightMove, LightStep } from '@/constants/light';
+import { TextCap } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 /** Longer titles arrive as fast as this many words. */
@@ -54,7 +55,7 @@ interface UnveilProps {
  * title a screen opens on. VoiceOver reads it whole from the first moment. A
  * long title is plain text, and so is every title under Reduce Motion.
  */
-export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier, numberOfLines, lit, testID }: UnveilProps) {
+export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier = TextCap.app, numberOfLines, lit, testID }: UnveilProps) {
   const { reducedMotion } = useAccessibleAnimation();
   // Loose words can't be cut at a line, so a title that runs past its lines goes back to plain text.
   const [tooTall, setTooTall] = useState<string | null>(null);
@@ -93,7 +94,7 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
 
   const flat = StyleSheet.flatten(style) ?? {};
   // A space in the title's own size, so lines break where plain text would.
-  const grown = Math.min(fontScale, maxFontSizeMultiplier ?? fontScale);
+  const grown = Math.min(fontScale, maxFontSizeMultiplier || fontScale);
   const space = ((flat.fontSize ?? 0) * SPACE_WIDTH + (flat.letterSpacing ?? 0)) * grown;
   const tallest = numberOfLines && flat.lineHeight ? (numberOfLines + 0.5) * flat.lineHeight * grown : Infinity;
   return (

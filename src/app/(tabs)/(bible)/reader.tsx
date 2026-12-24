@@ -14,7 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
 import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
@@ -205,8 +205,8 @@ const VerseItem = React.memo(function VerseItem({
    * Dynamic Type glyphs before a host invalidates its measured bounds, which
    * dropped the last line of a verse when the text size changed with the reader
    * open; a new host re-measures. ReaderText does the same for the devotional
-   * reader but also sets a 1.8 scaling cap, so it is not used here and the
-   * Bible text keeps its current scaling.
+   * reader. The Bible sets no limit on how far its text grows, so it does not
+   * share that one.
    */
   fontScale: number;
   isSelected: boolean;
@@ -351,7 +351,7 @@ const VerseItem = React.memo(function VerseItem({
     <View ref={rowRef} collapsable={false} onLayout={handleLayout}>
       {/* Section heading before this verse */}
       {sectionHeading ? (
-        <Text key={fontScale} style={[
+        <Text key={fontScale} maxFontSizeMultiplier={0} style={[
           styles.sectionHeading,
           {
             color: textColor,
@@ -1463,9 +1463,9 @@ export default function BibleReaderScreen() {
       accessibilityRole="button"
       hitSlop={Reach.close}
     >
-      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={TextCap.control}>
         {book?.name ?? ''}{' '}
-        <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
+        <Text maxFontSizeMultiplier={TextCap.control} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
       </Text>
     </PressFade>
   );
@@ -1771,19 +1771,19 @@ export default function BibleReaderScreen() {
             <View style={styles.contextIconRow}>
               <PressFade onPress={handleExplain} style={styles.contextIconButton} hitSlop={Reach.tight} accessibilityRole="button" accessibilityLabel="Explain" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Explain">
                 <BookOpenIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
               </PressFade>
               <PressFade onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} testID="bible-verse-action-highlight" hitSlop={Reach.tight} accessibilityRole="button" accessibilityLabel="Highlight" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Highlight">
                 <HighlighterCircleIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
               </PressFade>
               <PressFade onPress={handleNote} style={styles.contextIconButton} testID="bible-verse-action-note" hitSlop={Reach.tight} accessibilityRole="button" accessibilityLabel="Note" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Note">
                 <NotePencilIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
               </PressFade>
               <PressFade onPress={handleShare} style={styles.contextIconButton} hitSlop={Reach.tight} accessibilityRole="button" accessibilityLabel="Share" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Share">
                 <UploadSimpleIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-                <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
               </PressFade>
             </View>
           )}
@@ -1952,9 +1952,6 @@ export default function BibleReaderScreen() {
 }
 
 // ─── Styles ─────────────────────────────────────────────────────────────────
-
-/** Four labels share one row, so they stop growing here. Holding one shows it large. */
-const CONTEXT_LABEL_MAX_SCALE = 1.35;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

@@ -14,7 +14,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
@@ -136,7 +136,7 @@ function EnteringChar({ char, accentColor, textColor, style, shimmer }: CharProp
     ),
   }));
 
-  return <Animated.Text style={[CHAR_STYLE, style, animatedStyle]}>{char}</Animated.Text>;
+  return <Animated.Text maxFontSizeMultiplier={TextCap.app} style={[CHAR_STYLE, style, animatedStyle]}>{char}</Animated.Text>;
 }
 
 // ─── Main component ────────────────────────────────────────────────

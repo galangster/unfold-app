@@ -1,6 +1,7 @@
 import { type ComponentPropsWithRef, createContext, useContext, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextProps, unstable_TextAncestorContext } from 'react-native';
 import { FontFamily } from '@/constants/fonts';
+import { TextCap } from '@/constants/typography';
 import { preventOrphan } from '@/lib/cn';
 
 type Props = ComponentPropsWithRef<typeof Text>;
@@ -74,6 +75,12 @@ export function useAppFace(style: TextProps['style']): TextProps['style'] {
   return nested || StyleSheet.flatten(style)?.fontFamily ? style : [{ fontFamily: FontFamily.ui }, style];
 }
 
+/** Text grows with the reader's setting up to `TextCap.app`, or as far as it is told. Text inside other text follows its parent. */
+export function useAppCap(given: TextProps['maxFontSizeMultiplier']): TextProps['maxFontSizeMultiplier'] {
+  const inside = useContext(InsideText);
+  return given ?? (inside ? undefined : TextCap.app);
+}
+
 export function AppText(props: Props) {
-  return <Text {...nativeBreaks} {...props} {...useLineBreaks(props)} style={useAppFace(props.style)} />;
+  return <Text {...nativeBreaks} {...props} maxFontSizeMultiplier={useAppCap(props.maxFontSizeMultiplier)} {...useLineBreaks(props)} style={useAppFace(props.style)} />;
 }

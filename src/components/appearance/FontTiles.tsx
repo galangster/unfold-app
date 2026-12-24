@@ -4,7 +4,7 @@ import { LockSimpleIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { IconSize, IconWeight, Spacing } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -70,7 +70,7 @@ function FontTile({ font, chosen, locked, onPress }: { font: ReadingFont; chosen
         { backgroundColor: chosen ? colors.fillSelected : colors.fillSubtle },
       ]}
     >
-      <Text maxFontSizeMultiplier={1} style={[styles.letters, { color: colors.text, fontFamily: loaded ? font.regular : undefined }]}>
+      <Text maxFontSizeMultiplier={TextCap.fixed} style={[styles.letters, { color: colors.text, fontFamily: loaded ? font.regular : undefined }]}>
         Aa
       </Text>
       <Text

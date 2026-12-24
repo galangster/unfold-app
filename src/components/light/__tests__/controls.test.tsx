@@ -178,6 +178,14 @@ describe('NightSky', () => {
     expect(kept).toHaveLength(30);
     kept.forEach((style) => expect(style.top + 17).toBeLessThanOrEqual(height * 0.3));
   });
+
+  it('keeps its stars where they are when the streak changes under it', () => {
+    mockReduced = true;
+    const { tree, show } = draw(<NightSky kept={3} />);
+    const before = JSON.stringify(tree.toJSON());
+    show(<NightSky kept={0} />);
+    expect(JSON.stringify(tree.toJSON())).toBe(before);
+  });
 });
 
 describe('InkStroke', () => {

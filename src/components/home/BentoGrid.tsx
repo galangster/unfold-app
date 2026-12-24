@@ -15,9 +15,7 @@ import { GlassSurface } from '@/components/ui/GlassSurface';
 
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
-import { Type } from '@/constants/typography';
-
-const LABEL_TEXT_MAX_SCALE = 1.16;
+import { TextCap, Type } from '@/constants/typography';
 
 export function BentoGrid({ onNewSeries, music }: {
   /** Offered here, under everything about today's reading. */
@@ -63,7 +61,7 @@ export function BentoGrid({ onNewSeries, music }: {
               <Text
                 style={[styles.label, { color: colors.text }]}
                 numberOfLines={2}
-                maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
+                maxFontSizeMultiplier={TextCap.label}
               >
                 {item.label}
               </Text>

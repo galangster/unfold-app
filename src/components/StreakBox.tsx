@@ -5,7 +5,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { CheckIcon } from '@/components/icons';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
@@ -38,9 +38,6 @@ interface StreakBoxProps {
   onPress?: () => void;
 }
 
-const DISPLAY_TEXT_MAX_SCALE = 1.16;
-const BODY_TEXT_MAX_SCALE = 1.24;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 const DAY_DOT = 20;
 
 /** A line per streak tier, drawn by local day so a long streak keeps finding new words. */
@@ -151,15 +148,15 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                 <SunMark size={IconSize.xl} color={streakCount > 0 ? colors.accent : colors.textMuted} light={light} mode={mode} lit={streakCount > 0} breathes />
               </View>
               <View style={styles.copyColumn}>
-                <Text style={[styles.motivationText, { color: colors.textMuted }]} numberOfLines={2} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
+                <Text style={[styles.motivationText, { color: colors.textMuted }]} numberOfLines={2} maxFontSizeMultiplier={TextCap.body}>
                   {rhythmCopy}
                 </Text>
               </View>
             </View>
 
             <View style={styles.streakCountRow}>
-              <RollingNumber value={streakCount} style={[styles.streakNumber, { color: streakCount > 0 ? colors.accent : colors.text }]} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE} />
-              <Text style={[styles.streakUnit, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{streakLabel}</Text>
+              <RollingNumber value={streakCount} style={[styles.streakNumber, { color: streakCount > 0 ? colors.accent : colors.text }]} maxFontSizeMultiplier={TextCap.display} />
+              <Text style={[styles.streakUnit, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>{streakLabel}</Text>
             </View>
           </View>
 
@@ -181,7 +178,7 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
                     {/* A check means a finished reading, so not when the row only counts the streak. */}
                     {filled && fromRealReads ? <CheckIcon size={IconSize.xs} color={colors.background} weight={IconWeight.small} /> : null}
                   </View>
-                  <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+                  <Text style={[styles.dayLabel, { color: day.isToday ? colors.text : colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
                     {day.day}
                   </Text>
                 </View>

@@ -23,7 +23,7 @@ import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { useTheme } from '@/lib/theme';
 import { readSkyFrame, skyHeight } from '@/lib/today-sky-frame';
 import { smartQuotes } from '@/lib/smart-quotes';
-import { Type, Typography } from '@/constants/typography';
+import { TextCap, Type, Typography } from '@/constants/typography';
 
 export interface FinishSky {
   /** The series, which decides the picture. */
@@ -42,8 +42,6 @@ export interface FinishSky {
 const HEADER = 62;
 /** The sky keeps to this much of the page, so the words always have a place. */
 const MOST_OF_PAGE = 0.62;
-/** Today's cap for the same line. */
-const DISPLAY_TEXT_MAX_SCALE = 1.18;
 const WORDS_ARRIVE = 700;
 const ACTIONS_FROM = Daybreak.words + 1000;
 
@@ -175,7 +173,7 @@ export function SkyFinish({
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
                 <View ref={headline} collapsable={false} accessible accessibilityRole="header" accessibilityLabel={line}>
-                  <Unveil text={line} playKey={spoken ? 'lit' : 'waiting'} style={[styles.line, { color: colors.text }]} containerStyle={styles.lineLane} numberOfLines={5} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE} />
+                  <Unveil text={line} playKey={spoken ? 'lit' : 'waiting'} style={[styles.line, { color: colors.text }]} containerStyle={styles.lineLane} numberOfLines={5} maxFontSizeMultiplier={TextCap.display} />
                 </View>
                 {under ? <Text style={small} accessibilityLabel={week?.spokenLine}>{under}</Text> : null}
                 {detail ? <Text style={small}>{detail}</Text> : null}

@@ -15,7 +15,7 @@ const readerSource = readFileSync(
 describe('Bible reader live Dynamic Type contract', () => {
   it('invalidates verse measurements with the reader layout and keys headings on fontScale', () => {
     expect(readerSource).toContain('layoutKey={`${contentKey}:${layoutKey}:${hasNote}`}');
-    expect(readerSource).toMatch(/<Text key=\{fontScale\} style=\{\[\s*styles\.sectionHeading/);
+    expect(readerSource).toMatch(/<Text key=\{fontScale\} maxFontSizeMultiplier=\{0\} style=\{\[\s*styles\.sectionHeading/);
   });
 
   it('hands every row the live fontScale as a primitive prop so the row memo still holds', () => {
