@@ -216,8 +216,10 @@ function hold(q: number, up: number, down: number): number {
   return smooth(q / up) * (1 - smooth((q - down) / (1 - down)));
 }
 
-export function react(life: CompanionLife, reaction: number, fromX: number): void {
+export function react(life: CompanionLife, reaction: number, from: number): void {
   'worklet';
+  // A press from a keyboard or a switch has no place on the screen.
+  const fromX = Number.isFinite(from) ? from : 0;
   let next = reaction;
   if (reaction === DOES.giggle) {
     // Poked over and over, it gets dizzy.
