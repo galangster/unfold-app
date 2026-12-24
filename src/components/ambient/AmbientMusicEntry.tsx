@@ -3,7 +3,6 @@ import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { ClockIcon, MusicNotesIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useSideRail } from '@/hooks/useSideRail';
 import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
@@ -11,6 +10,7 @@ import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
 import { PressScale } from '@/components/ui/PressScale';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
 
 export function AmbientMusicEntry({ placement = 'header' }: {
   /**
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   countdownSlot: { justifyContent: 'center' },
-  timerLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
+  timerLabel: { ...Type.line.text.xs, fontVariant: ['tabular-nums'] },
   countdownReserve: { color: 'transparent' },
   countdownValue: { position: 'absolute', left: 0, right: 0 },
 });

@@ -148,6 +148,19 @@ Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, w
 | `cardMeta` | Inter regular | 12 | 18 | 0 |
 | `onboardingHeadline` | Display | 28 | 36 | -0.15 |
 
+Every other style is one `Type` preset, named by how it wraps, its face and its size. A screen never puts a face,
+a size and a line height together by hand: `unfold/type-presets` rejects it, and `eslint --fix` rewrites it.
+
+| `Type.` | Use |
+| --- | --- |
+| `line` | Stays on one line: labels, buttons, counts. No line height |
+| `block` | Wraps, close together: titles, notes under a control. The first height in the table below |
+| `read` | Wraps, with room: anything read rather than glanced at. The last height in the table |
+
+The faces are `text`, `medium` and `strong` (Inter) and `title` (the serif), so small text over a few lines is `...Type.block.text.sm`.
+Color, alignment and tracking sit beside the preset. A word that is only heavier than the words around it sets `fontFamily` alone.
+Type that follows the reader's own text size is computed, not picked from the scale.
+
 Line heights come from `LINE_HEIGHTS`. The first is for labels, buttons and titles, the last for
 reading. `type-scale.test.ts` holds every screen to this table.
 
@@ -157,7 +170,7 @@ reading. `type-scale.test.ts` holds every screen to this table.
 | `xs` | 16, 18 | none |
 | `footnote` | 18, 20 | none |
 | `sm` | 20, 22 | none |
-| `subhead` | 22, 24 | none |
+| `subhead` | 22, 24 | 24 |
 | `base` | 22, 24, 26 | 24 |
 | `body` | 22, 28 | 24 |
 | `lg` | 26, 30 | 24, 28 |
@@ -187,6 +200,12 @@ Scale: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64,
 Icons (`IconSize`): xs 12, sm 14, md 16, lg 18, xl 20, 2xl 24, 3xl 28, 4xl 32, 5xl 40, 6xl 48, 7xl 64.
 Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything else, none 1.
 
+Stacking, widths and reach are named too, so two screens never disagree about them:
+
+- Stacking (`Layer`): base 0, above 1, over 2, lifted 5, bar 10, onBar 11, rail 20, tabs 40, menu 50, float 100, toast 200, cover 1000, shield 10000.
+- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600.
+- How far past its edges a small control answers (`Reach`): tight 6, close 8, base 10, far 12.
+
 ## Names by job
 
 Screens ask for a value by what it is for. The size scales below and above only feed these.
@@ -196,6 +215,8 @@ Screens ask for a value by what it is for. The size scales below and above only 
 | Corners | `Corner.card`, `Corner.button`, `Corner.field`, `Corner.sheet` … (`constants/radius`) |
 | A color laid over the page | `alpha(color, Tint.soft)`; `Veil` for how much a surface hides (`constants/tint`) |
 | Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
+| What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
+| A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
 | Vibration | `Touch.tap()`, `Touch.success()` … (`lib/haptics`) |
 | Coming and going | `Arrive.soft()`, `Leave.quick()` … (`lib/arrive`) |
 | Timed moves, screen changes | `Move`, `ScreenChange` (`constants/animations`) |
@@ -298,14 +319,20 @@ Source: `src/components/ui`.
 | `SegmentButton` | One of a few settings side by side, such as line height or translation |
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
-| `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
+| `Input` | Boxed text fields and search bars |
+| `WritingField` | Writing that is the page: the journal, a note, an answer, a message. No box of its own; it owns the ink, placeholder, caret and keyboard |
+| `Toggle` | A setting that is on or off |
+| `Spinner` | Something short is on its way. Small and in the accent |
+| `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
-| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label. Full-width rows and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
+| `PressFade` | A touchable that only fades, for full-width rows, tabs and the number grids: a wide row that shrinks pulls away from its edges |
+| `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
@@ -314,15 +341,16 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes and press fades. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
+- `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
+- `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
-- A `TouchableOpacity` always says its `activeOpacity`; `PressScale` already has the default. The library's own press fades to 0.2.
 
 ## Not defined
 
 - No warning color.
 - No ordered shade ramp for a color. The text tiers are alpha steps of one base color.
-- No token for a maximum width.
+- No token for the width or height of a picture or a drawing. Those are facts about that one thing.

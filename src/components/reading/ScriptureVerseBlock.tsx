@@ -15,7 +15,7 @@ import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Reach } from '@/constants/spacing';
 import type { VersePassage } from '@/lib/bible-api';
 import { toSuperscript } from '@/lib/superscript';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -167,7 +167,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
           <PressScale
             onPress={dismissHighlightHint}
             style={styles.hintDismiss}
-            hitSlop={8}
+            hitSlop={Reach.close}
             accessibilityRole="button"
             accessibilityLabel="Dismiss verse highlight hint"
           >
@@ -182,7 +182,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
             <PressScale
               onPress={removeSelected}
               style={styles.colorButton}
-              hitSlop={8}
+              hitSlop={Reach.close}
               testID="scripture-highlight-remove"
               accessibilityLabel="Remove highlight"
               accessibilityRole="button"
@@ -200,7 +200,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
                 onPress={() => applyColor(c.key)}
                 style={styles.colorButton}
                 activeOpacity={PressOpacity.default}
-                hitSlop={8}
+                hitSlop={Reach.close}
                 testID={`scripture-highlight-color-${c.key}`}
                 accessibilityLabel={locked ? `${c.key} highlight color, premium only` : `${c.key} highlight color`}
                 accessibilityRole="button"
@@ -214,7 +214,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
           <PressScale
             onPress={clearSelection}
             style={styles.dismissButton}
-            hitSlop={8}
+            hitSlop={Reach.close}
             testID="scripture-selection-clear"
             accessibilityLabel="Clear verse selection"
             accessibilityRole="button"

@@ -6,8 +6,10 @@
 
 import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import Animated from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
@@ -18,8 +20,9 @@ import { PressScale } from '@/components/ui/PressScale';
 import { THEME_CATEGORIES, type ThemeCategory } from '@/constants/devotional-types';
 import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
+import { IconSize, Spacing, Size, Stroke, Layer } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
@@ -274,8 +277,7 @@ export function RecommendedSeriesCard({
   // so the completion card shows it while the recommendation loads too.
   const otherLabel = isCompletion ? 'Choose my own' : 'Something else';
   const otherAction = (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={onChooseOther}
       accessibilityRole="button"
       accessibilityLabel={isCompletion ? otherLabel : 'Choose a different devotional direction'}
@@ -283,7 +285,7 @@ export function RecommendedSeriesCard({
       style={styles.secondaryAction}
     >
       <Text style={[styles.secondaryText, { color: colors.textMuted }]}>{otherLabel}</Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 
   if (loading) {
@@ -316,9 +318,7 @@ export function RecommendedSeriesCard({
             </View>
           </View>
 
-          <ActivityIndicator
-            color={colors.accent}
-            size="small"
+          <Spinner
             style={styles.loadingSpinner}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
@@ -402,13 +402,11 @@ const styles = StyleSheet.create({
     minHeight: 214,
   },
   contentColumn: {
-    zIndex: 2,
+    zIndex: Layer.over,
   },
   loadingTitle: {
     width: '100%',
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['2'],
   },
@@ -429,17 +427,13 @@ const styles = StyleSheet.create({
   },
   themeName: {
     width: '100%',
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   descriptor: {
     width: '100%',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     marginBottom: Spacing['5'],
   },
   metaRow: {
@@ -455,14 +449,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
   },
   metaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
     letterSpacing: Tracking.wider,
   },
   ideasTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
     marginTop: Spacing['4'],
   },
   idea: {
@@ -473,13 +464,10 @@ const styles = StyleSheet.create({
   },
   ideaCopy: { flex: 1, gap: Spacing['0.5'] },
   ideaName: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
   },
   ideaDescription: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   secondaryAction: {
     alignSelf: 'flex-start',
@@ -489,8 +477,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['1'],
   },
   secondaryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
   },
 });

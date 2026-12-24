@@ -5,12 +5,12 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { CRISIS_LINKS, type CrisisMentions } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 function open(url: string) {
   Linking.openURL(url).catch((err) => logger.warn('[CrisisResourcesCard] Could not open link', err));
@@ -111,21 +111,17 @@ const styles = StyleSheet.create({
     marginTop: Spacing['8'],
   },
   title: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.medium.base,
   },
   actions: {
     gap: Spacing['2'],
     marginTop: Spacing['4'],
   },
   name: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   note: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     marginTop: Spacing['3'],
   },
 });

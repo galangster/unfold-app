@@ -1,9 +1,9 @@
 import { View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Spacing, IconWeight } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 
@@ -50,13 +50,10 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   kicker: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     letterSpacing: Tracking.snug,
   },
   body: {
     ...Typography.bodyMd,
-    lineHeight: Leading[24],
   },
 });

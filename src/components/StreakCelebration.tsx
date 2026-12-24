@@ -13,9 +13,10 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { SunIcon, SparkleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Layer } from '@/constants/spacing';
 import { Hold, Duration, Ease, Narrative, Spring, beat, Delay, Move } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -222,7 +223,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           bottom: 0,
           justifyContent: 'center',
           alignItems: 'center',
-          zIndex: 100,
+          zIndex: Layer.float,
           pointerEvents: 'none',
         },
         containerStyle,
@@ -249,8 +250,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
               <AnimatedText
                 entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: milestoneScale >= 1.2 ? FontSize.hero : FontSize.headline,
+                  ...(milestoneScale >= 1.2 ? Type.line.title.hero : Type.line.title.headline),
                   color: colors.accent,
                   marginTop: Spacing['4'],
                   textAlign: 'center',
@@ -262,8 +262,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
             <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(2)))}
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.sm,
+                ...Type.line.medium.sm,
                 color: colors.textMuted,
                 marginTop: Spacing['1.5'],
               }}
@@ -277,8 +276,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
             <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'],
+                ...Type.line.title['2xl'],
                 letterSpacing: Tracking.snug,
                 color: colors.accent,
                 marginTop: Spacing['3'],

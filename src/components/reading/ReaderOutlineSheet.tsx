@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Sheet } from '@/components/ui';
 import { BookOpenIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { HIGHLIGHT_COLOR_LABELS, type DevotionalDay, type Highlight, type JournalEntry } from '@/lib/store';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -15,7 +15,7 @@ import type { ReaderSection } from '@/components/reading/DevotionalContent';
 import { buildReaderContents } from '@/lib/reader-contents';
 import type { OneThing } from '@/lib/reading-ending';
 import { Button } from '@/components/ui/Button';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 
@@ -118,9 +118,8 @@ export function ReaderOutlineSheet({
           const ready = availableSections.has(row.section);
           const current = ready && row.section === currentSection;
           return (
-            <TouchableOpacity
+            <PressFade
               key={row.section}
-              activeOpacity={PressOpacity.default}
               disabled={!ready}
               onPress={() => onJumpToSection(row.section)}
               style={[styles.row, { borderBottomColor: colors.border}]}
@@ -138,7 +137,7 @@ export function ReaderOutlineSheet({
                   {row.detail}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </PressFade>
           );
         })}
 
@@ -155,9 +154,8 @@ export function ReaderOutlineSheet({
           sortedHighlights.map((h) => {
             const ink = highlightSwatch(h.color);
             return (
-              <TouchableOpacity
+              <PressFade
                 key={h.id}
-                activeOpacity={PressOpacity.default}
                 onPress={() => onJumpToHighlight(h)}
                 style={[styles.row, { borderBottomColor: colors.border }]}
                 accessibilityRole="button"
@@ -170,7 +168,7 @@ export function ReaderOutlineSheet({
                     {stripOuterQuotes(h.highlightedText)}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </PressFade>
             );
           })
         ))}
@@ -188,9 +186,8 @@ export function ReaderOutlineSheet({
             sortedEntries.map((entry) => {
               const preview = entryPreview(entry);
               return (
-                <TouchableOpacity
+                <PressFade
                   key={entry.id}
-                  activeOpacity={PressOpacity.default}
                   onPress={() => onOpenEntry(entry)}
                   style={[styles.row, { borderBottomColor: colors.border }]}
                   accessibilityRole="button"
@@ -202,7 +199,7 @@ export function ReaderOutlineSheet({
                   <Text style={[styles.rowLabel, { color: colors.text }]} numberOfLines={3}>
                     {preview || 'Untitled reflection'}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               );
             })
           )}
@@ -223,16 +220,16 @@ export function ReaderOutlineSheet({
 
 const styles = StyleSheet.create({
   title: { ...Typography.sheetTitle },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['0.5'] },
+  subtitle: { ...Type.line.text.sm, marginTop: Spacing['0.5'] },
   tabs: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
   row: { paddingVertical: Spacing['3'], borderBottomWidth: Stroke.hair },
   contentsLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing['3'] },
-  here: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
-  rowLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
-  rowDetail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
+  here: { ...Type.line.medium.xs },
+  rowLabel: { ...Type.block.medium.base },
+  rowDetail: { ...Type.line.text.xs, marginTop: Spacing['0.5'] },
   highlightRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dot: { width: 10, height: 10, borderRadius: Radius.full, marginTop: Spacing[2] },
-  highlightText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24] },
+  highlightText: { flex: 1, ...Typography.bodyMd },
   cta: { marginTop: Spacing[4] },
   empty: { paddingVertical: Spacing['8'] },
 });

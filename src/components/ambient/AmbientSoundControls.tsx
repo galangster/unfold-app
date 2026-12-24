@@ -2,17 +2,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  ActivityIndicator,
   Alert,
   findNodeHandle,
   Modal,
   PanResponder,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
-  TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
@@ -40,10 +37,12 @@ import {
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { TapAway } from '@/components/ui/TapAway';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, shouldDismissSheet } from '@/components/ui/sheet-motion';
 import {
   AMBIENT_TRACKS,
@@ -70,10 +69,10 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
-import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
 import { elevated } from '@/constants/shadows';
 import { OptionRow } from '@/components/ui/OptionRow';
@@ -276,17 +275,13 @@ function SheetSoundsList({
         const playing = current && status === 'playing';
         const chosen = current && (hasUsed || loading);
         return (
-          <Pressable
+          <PressFade
             key={track.id}
             onPress={() => choose(track.id)}
             accessibilityRole="button"
             accessibilityLabel={`${playing ? 'Pause ' : loading ? 'Cancel ' : 'Play '}${track.title}`}
             accessibilityState={{ busy: loading }}
-            style={({ pressed }) => [
-              styles.songRow,
-              chosen && { borderColor: colors.accent },
-              pressed && styles.pressed,
-            ]}
+            style={[styles.songRow, chosen && { borderColor: colors.accent }]}
           >
             <AmbientText
               numberOfLines={1}
@@ -308,13 +303,13 @@ function SheetSoundsList({
               {loading ? 'Starting…' : formatTrackDuration(track.duration)}
             </AmbientText>
             {loading ? (
-              <ActivityIndicator color={colors.accent} />
+              <Spinner />
             ) : playing ? (
               <PauseIcon size={IconSize.lg} color={colors.accent} />
             ) : (
               <PlayIcon size={IconSize.lg} color={colors.accent} />
             )}
-          </Pressable>
+          </PressFade>
         );
       })}
       {status === 'error' ? (
@@ -338,8 +333,7 @@ function SheetShuffleRow() {
       <AmbientText style={[styles.note, { color: colors.textMuted }]}>
         {shuffle ? 'The next piece is mixed in.' : 'The next piece follows softly.'}
       </AmbientText>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         onPress={() => {
           setAmbientShuffle(!shuffle);
           void Touch.select();
@@ -356,7 +350,7 @@ function SheetShuffleRow() {
         <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
           {shuffle ? 'On' : 'Off'}
         </AmbientText>
-      </TouchableOpacity>
+      </PressFade>
     </>
   );
 }
@@ -375,8 +369,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         : 'Off';
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Timer. ${detail}`}
@@ -390,7 +383,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         {detail}
       </AmbientText>
       <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -608,12 +601,7 @@ export function AmbientSoundSheet({
         backdrop
         style={[StyleSheet.absoluteFill, styles.backdrop]}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close sound settings"
-        onPress={close}
-        style={StyleSheet.absoluteFill}
-      />
+      <TapAway label="Close sound settings" onPress={close} />
       <SheetMotionLayer
         translateY={translateY}
         height={height}
@@ -643,15 +631,14 @@ export function AmbientSoundSheet({
           />
           <View style={styles.sheetHeader}>
             {timerPanel ? (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => setTimerPanel(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Back to sounds"
                 style={[styles.iconButton, styles.headerBack]}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
-              </TouchableOpacity>
+              </PressFade>
             ) : null}
             {/* The title drags the sheet too, so the grab area is as tall as before. */}
             <View {...pan.panHandlers} collapsable={false} style={styles.flex}>
@@ -661,8 +648,7 @@ export function AmbientSoundSheet({
             </View>
             {/* The timer page has one way to finish, its own button. The arrow, the handle and a tap outside all leave it as it was. */}
             {timerPanel ? null : (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={close}
                 accessibilityRole="button"
                 style={[styles.iconButton, styles.headerDone]}
@@ -670,7 +656,7 @@ export function AmbientSoundSheet({
                 <AmbientText style={[styles.actionText, { color: colors.accent }]}>
                   Done
                 </AmbientText>
-              </TouchableOpacity>
+              </PressFade>
             )}
           </View>
         </View>
@@ -732,7 +718,6 @@ export function AmbientSoundSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { opacity: PressOpacity.default },
   iconButton: {
     minWidth: Size.touch,
     minHeight: Size.touch,
@@ -755,7 +740,7 @@ const styles = StyleSheet.create({
   headerBack: { marginLeft: -Spacing['2.5'] },
   headerDone: { marginRight: -Spacing['1.5'] },
   sheetTitle: { ...Typography.sheetTitle },
-  actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
+  actionText: { ...Type.block.text.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
     flexDirection: 'row',
@@ -764,9 +749,9 @@ const styles = StyleSheet.create({
     minHeight: Size.field,
     paddingVertical: Spacing[2],
   },
-  songNumber: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, flexShrink: 0 },
-  optionTitle: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, minWidth: 0 },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
+  songNumber: { ...Type.line.text.xs, flexShrink: 0 },
+  optionTitle: { ...Type.line.medium.sm, minWidth: 0 },
+  subtitle: { ...Type.line.text.xs },
   duration: { flexShrink: 0 },
   volumeLabel: {
     flexDirection: 'row',
@@ -792,14 +777,12 @@ const styles = StyleSheet.create({
   silence: {
     marginTop: Spacing[2],
   },
-  timerIdle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22], marginBottom: Spacing[3] },
+  timerIdle: { ...Type.read.text.sm, marginBottom: Spacing[3] },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
-  timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
+  timerHuge: { ...Type.line.title.display, fontVariant: ['tabular-nums'] },
   primary: { marginTop: Spacing[5] },
   note: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing[4],
   },
 });

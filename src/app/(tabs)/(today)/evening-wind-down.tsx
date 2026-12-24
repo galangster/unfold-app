@@ -1,7 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -22,10 +24,10 @@ import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Stroke, Reach } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -37,6 +39,7 @@ import { getDeviceTimezone } from '@/lib/device-timezone';
 import { generateExamen } from '@/lib/examen-service';
 import { fetchVerse } from '@/lib/bible-api';
 import { getEveningCelebrationMessage } from '@/constants/check-in-messages';
+import { Tint, Veil } from '@/constants/tint';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { EveningCelebration } from '@/components/EveningCelebration';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -144,11 +147,9 @@ function MovementCard({
       </Text>
       <Text
         style={{
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.body,
+          ...Type.read.text.body,
           color: textColor,
-          lineHeight: Leading[28],
-          opacity: 0.9,
+          opacity: Veil.dense,
         }}
       >
         {movement.prayer}
@@ -437,8 +438,7 @@ export default function EveningWindDownScreen() {
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize.headline,
+                ...Type.line.title.headline,
                 color: colors.text,
                 letterSpacing: Tracking.snug,
                 textAlign: 'center',
@@ -449,8 +449,7 @@ export default function EveningWindDownScreen() {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.subhead, lineHeight: Leading[22],
+                ...Type.block.text.subhead,
                 color: colors.textMuted,
                 textAlign: 'center',
               }}
@@ -480,11 +479,9 @@ export default function EveningWindDownScreen() {
                 ) : null}
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
@@ -506,28 +503,26 @@ export default function EveningWindDownScreen() {
                   }}
                 />
                 {readiness === 'unread' && (
-                  <TouchableOpacity
-                    activeOpacity={PressOpacity.default}
+                  <PressFade
                     onPress={() => {
                       Touch.tap();
                       setReflectAnyway(true);
                     }}
                     style={{ marginTop: Spacing['2'], paddingVertical: Spacing['3'], paddingHorizontal: Spacing['5'] }}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    hitSlop={Reach.far}
                     accessibilityRole="button"
                     accessibilityLabel="Just the evening"
                     accessibilityHint="Continues without opening the reading"
                   >
                     <Text
                       style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSize.sm,
+                        ...Type.line.text.sm,
                         color: colors.textMuted,
                       }}
                     >
                       Just the evening
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                 )}
               </Animated.View>
             ) : loading || entryDecision === 'wait' ? (
@@ -535,11 +530,10 @@ export default function EveningWindDownScreen() {
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
-                <ActivityIndicator size="small" color={colors.accent} />
+                <Spinner />
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.sm, lineHeight: Leading[20],
+                    ...Type.block.text.sm,
                     color: colors.textMuted,
                     marginTop: Spacing['4'],
                   }}
@@ -554,11 +548,9 @@ export default function EveningWindDownScreen() {
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
@@ -578,10 +570,10 @@ export default function EveningWindDownScreen() {
                   entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}
                   style={{
                     width: 24,
-                    height: 1,
+                    height: Stroke.line,
                     backgroundColor: colors.accent,
                     marginBottom: Spacing['8'],
-                    opacity: 0.4,
+                    opacity: Tint.bold,
                     borderRadius: Radius.full,
                   }}
                 />
@@ -610,8 +602,7 @@ export default function EveningWindDownScreen() {
                     <Text
                       testID="evening-wind-down-closing-line"
                       style={{
-                        fontFamily: FontFamily.body,
-                        fontSize: FontSize.footnote,
+                        ...Type.line.text.footnote,
                         color: colors.textMuted,
                       }}
                     >
@@ -624,11 +615,9 @@ export default function EveningWindDownScreen() {
               <View style={{ alignItems: 'center', paddingTop: Spacing[10], paddingBottom: Spacing[5] }}>
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                   }}
                 >
                   {entryDecision === 'gate'
@@ -647,10 +636,10 @@ export default function EveningWindDownScreen() {
                 {/* Section divider */}
                 <View
                   style={{
-                    height: 1,
+                    height: Stroke.line,
                     backgroundColor: colors.border,
                     marginVertical: Spacing['7'],
-                    opacity: 0.5,
+                    opacity: Veil.half,
                   }}
                 />
 
@@ -666,17 +655,15 @@ export default function EveningWindDownScreen() {
 
                 {scriptureLoading ? (
                   <View style={{ alignItems: 'center', paddingTop: Spacing[3], paddingBottom: Spacing[5] }}>
-                    <ActivityIndicator size="small" color={colors.accent} />
+                    <Spinner />
                   </View>
                 ) : scriptureText ? (
                   <Text
                     style={{
-                      fontFamily: readingFont.body,
-                      fontSize: FontSize.xl,
+                      ...Type.read.text.xl, fontFamily: readingFont.body,
                       color: colors.text,
-                      lineHeight: Leading[30],
                       marginBottom: Spacing['6'],
-                      opacity: 0.9,
+                      opacity: Veil.dense,
                     }}
                   >
                     {scriptureText}

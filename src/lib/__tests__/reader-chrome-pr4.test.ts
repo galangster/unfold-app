@@ -44,9 +44,10 @@ describe('Reader loading skeleton (#24)', () => {
   });
 
   it('keeps reader loading indicators accent-toned, never the iOS-blue default (#11)', () => {
-    // Every ActivityIndicator in reader chrome carries an explicit brand color.
-    const indicatorColors = source.match(/<ActivityIndicator[^>]*?color=\{([^}]+)\}/g) ?? [];
-    expect(indicatorColors.length).toBeGreaterThan(0);
+    // Spinner is accent-toned; any color set beside it is a brand color too.
+    const indicatorColors = source.match(/<Spinner[^>]*?color=\{([^}]+)\}/g) ?? [];
+    expect(source).toContain('<Spinner');
+    expect(source).not.toContain('<ActivityIndicator');
     for (const tag of indicatorColors) {
       // `background` included for a spinner riding on a solid accent-colored
       // button (contrast color, same convention the button's own icon uses)

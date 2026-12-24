@@ -3,7 +3,6 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { NOTIFY_NOTE_COPY } from '@/lib/generating-notify-state';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@/lib/notification-ask';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
+import { Type } from '@/constants/typography';
 
 type LaterEntryNotifyPhase = 'idle' | 'requesting' | 'registration_failed' | 'registration_unavailable';
 
@@ -105,15 +105,11 @@ export function LaterEntryNotifySheet() {
 
 const styles = StyleSheet.create({
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     marginTop: Spacing['2'],
   },
   body: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     marginTop: Spacing['2'],
   },
   actions: { gap: Spacing['1'], marginTop: Spacing['6'] },

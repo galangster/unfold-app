@@ -1,16 +1,17 @@
-import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CaretRightIcon } from '@/components/icons';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { alpha } from '@/components/ui/utils/alpha';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { IconSize, IconWeight, PressOpacity, Size, Spacing } from '@/constants/spacing';
+import { IconSize, IconWeight, Size, Spacing } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
 import { useWayBack } from '@/hooks/useWayBack';
 import { Touch } from '@/lib/haptics';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 /**
  * One quiet row that leads back to the day's reading from another tab. It
@@ -23,9 +24,8 @@ export function WayBackRow({ style }: { style?: StyleProp<ViewStyle> }) {
   if (!wayBack) return null;
 
   return (
-    <TouchableOpacity
+    <PressFade
       testID="way-back-row"
-      activeOpacity={PressOpacity.default}
       onPress={() => {
         Touch.tap();
         // `navigate` returns to a reading that is already open instead of stacking another.
@@ -44,7 +44,7 @@ export function WayBackRow({ style }: { style?: StyleProp<ViewStyle> }) {
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{wayBack.title}</Text>
       </View>
       <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -73,13 +73,9 @@ const styles = StyleSheet.create({
   },
   words: { flex: 1, gap: Spacing['0.5'] },
   note: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
   },
 });

@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 interface ReaderLibraryRowProps {
   label: string;
@@ -28,10 +29,9 @@ export function ReaderLibraryRow({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <PressFade
       testID={testID}
       style={[styles.row, { borderTopColor: colors.border }]}
-      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${label}${count != null ? `, ${count} saved` : ''}`}
@@ -45,7 +45,7 @@ export function ReaderLibraryRow({
         </View>
       ) : null}
       <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.firm} />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -60,8 +60,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   countPill: {
     minWidth: 24,
@@ -73,7 +72,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
 });

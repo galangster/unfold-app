@@ -18,8 +18,9 @@
  */
 
 import React, { useRef, useCallback, useState, memo } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import Animated, {
   useSharedValue,
@@ -33,9 +34,8 @@ import { PlayIcon, PauseIcon, ArrowCounterClockwiseIcon, ArrowClockwiseIcon } fr
 import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Reach } from '@/constants/spacing';
 import { Ease, Duration, Spring } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -43,6 +43,7 @@ import { SHEET_HANDLE, sheetHandleIndicatorStyle } from '@/components/ui/SheetHa
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -280,7 +281,7 @@ export function AudioPlayerSheet() {
             </Text>
             {isPreparing ? (
               <View style={styles.preparingRow}>
-                <ActivityIndicator size={IconSize.xs} color={colors.accent} />
+                <Spinner size={IconSize.xs} />
                 <Text style={[styles.seriesText, { color: colors.textMuted }]}>
                   About a minute
                 </Text>
@@ -298,7 +299,7 @@ export function AudioPlayerSheet() {
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleCycleSpeed}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Reach.close }}
             style={[
               styles.speedPill,
               { backgroundColor: alpha(colors.text, Tint.soft) },
@@ -339,7 +340,7 @@ export function AudioPlayerSheet() {
             accessibilityRole="button"
           >
             {isPreparing ? (
-              <ActivityIndicator size={IconSize['3xl']} color={colors.backgroundElevated} />
+              <Spinner size={IconSize['3xl']} color={colors.backgroundElevated} />
             ) : isPlaying ? (
               <PauseIcon
                 size={IconSize['2xl']}
@@ -398,13 +399,11 @@ const styles = StyleSheet.create({
     gap: Spacing['0.5'],
   },
   titleText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
+    ...Type.line.strong.base,
   },
   seriesText: {
     flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs, lineHeight: Leading[16],
+    ...Type.block.text.xs,
   },
   preparingRow: {
     flexDirection: 'row',
@@ -418,8 +417,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   speedText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   // -- Scrubber --
   scrubberSection: {
@@ -451,8 +449,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   timeText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
   // -- Controls --
   controlsRow: {
@@ -469,9 +466,7 @@ const styles = StyleSheet.create({
   },
   skipLabel: {
     position: 'absolute',
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[14],
+    ...Type.block.strong.micro,
   },
   playButton: {
     width: PLAY_BUTTON_SIZE,

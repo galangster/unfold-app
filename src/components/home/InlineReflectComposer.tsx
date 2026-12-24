@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AppState, View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { AppState, View, StyleSheet } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { WritingField } from '@/components/ui/WritingField';
 
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, Size } from '@/constants/spacing';
+import { Spacing, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -174,7 +175,7 @@ export function InlineReflectComposer({
         radius={Corner.card}
         style={isFocused ? { borderColor: alpha(colors.accent, Tint.bold) } : undefined}
       >
-        <TextInput
+        <WritingField
           value={text}
           onChangeText={handleChange}
           onFocus={handleFocus}
@@ -184,8 +185,6 @@ export function InlineReflectComposer({
           }
           multiline
           placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
-          keyboardAppearance={isDark ? 'dark' : 'light'}
           testID="home-reflect-composer"
           accessibilityLabel="Reflect on today's reading"
           accessibilityHint="Type a short reflection. It saves automatically to your journal."
@@ -209,8 +208,7 @@ export function InlineReflectComposer({
       )}
       <CrisisHelp words={text} />
       <View style={styles.linksRow}>
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={onOpenFull}
           style={styles.link}
           accessibilityRole="button"
@@ -220,10 +218,9 @@ export function InlineReflectComposer({
           <Text style={[styles.fullLink, { color: colors.accent }]}>
             {fullLinkLabel} →
           </Text>
-        </TouchableOpacity>
+        </PressFade>
         {onReadAgain && (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={onReadAgain}
             style={styles.link}
             accessibilityRole="button"
@@ -232,7 +229,7 @@ export function InlineReflectComposer({
             <Text style={[styles.readAgainLink, { color: colors.textMuted }]}>
               Read again
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         )}
       </View>
     </View>
@@ -244,9 +241,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingTop: Spacing['3.5'],
     paddingBottom: Spacing['3.5'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.text.base,
     textAlignVertical: 'top',
   },
   linksRow: {
@@ -266,11 +261,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   fullLink: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   readAgainLink: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
 });

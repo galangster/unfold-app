@@ -26,6 +26,7 @@ export const LINE_HEIGHTS = {
     hero: [40],
   },
   display: {
+    subhead: [24],
     base: [24],
     body: [24],
     lg: [24, 28],
@@ -143,4 +144,71 @@ export const Typography = {
     letterSpacing: Tracking.none,
   },
 
+} as const;
+
+type Size = keyof typeof FontSize;
+type Face = keyof typeof FACES;
+type InterSize = keyof typeof LINE_HEIGHTS.inter;
+type DisplaySize = keyof typeof LINE_HEIGHTS.display;
+type Line = { fontFamily: string; fontSize: number };
+type Block = Line & { lineHeight: number };
+
+/** The four voices of the interface. `title` is the serif; the rest are Inter. */
+export const FACES = {
+  text: FontFamily.ui,
+  medium: FontFamily.uiMedium,
+  strong: FontFamily.uiSemiBold,
+  title: FontFamily.display,
+} as const;
+
+const line = (face: Face) =>
+  Object.fromEntries(
+    Object.entries(FontSize).map(([size, fontSize]) => [size, { fontFamily: FACES[face], fontSize }]),
+  ) as Record<Size, Line>;
+
+const block = <S extends string>(face: Face, heights: Record<S, readonly number[]>, pick: 'close' | 'roomy') =>
+  Object.fromEntries(
+    Object.entries<readonly number[]>(heights).map(([size, options]) => [
+      size,
+      {
+        fontFamily: FACES[face],
+        fontSize: FontSize[size as Size],
+        lineHeight: pick === 'close' ? options[0] : options[options.length - 1],
+      },
+    ]),
+  ) as Record<S, Block>;
+
+const wrapped = (pick: 'close' | 'roomy') => ({
+  text: block<InterSize>('text', LINE_HEIGHTS.inter, pick),
+  medium: block<InterSize>('medium', LINE_HEIGHTS.inter, pick),
+  strong: block<InterSize>('strong', LINE_HEIGHTS.inter, pick),
+  title: block<DisplaySize>('title', LINE_HEIGHTS.display, pick),
+});
+
+/**
+ * Every text style a screen may use: how it wraps, then its face, then its size.
+ * `...Type.block.text.sm` is small Inter over two or three lines.
+ *
+ * A screen never puts a face, a size and a line height together by hand, so a
+ * pair that is not in LINE_HEIGHTS cannot be written. Color, alignment and
+ * `letterSpacing: Tracking.…` sit beside the preset. The rule
+ * `unfold/type-presets` holds every screen to this, and `eslint --fix` rewrites
+ * a style typed by hand.
+ *
+ * `Typography` above keeps the names that belong to one job, such as the title
+ * of a sheet. Use one of those first when it fits.
+ */
+export const Type = {
+  /** Stays on one line: labels, buttons, counts. */
+  line: { text: line('text'), medium: line('medium'), strong: line('strong'), title: line('title') },
+  /** Wraps, close together: titles, notes under a control. */
+  block: wrapped('close'),
+  /** Wraps, with room: anything read rather than glanced at. */
+  read: wrapped('roomy'),
+} as const;
+
+/** A change of size inside a running line. The words keep the face around them. */
+export const InText = {
+  /** The last letters of LORD, in a verse set at `FontSize.xl`. */
+  smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
 } as const;

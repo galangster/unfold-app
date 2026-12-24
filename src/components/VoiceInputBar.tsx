@@ -18,7 +18,8 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { MicrophoneIcon, XIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Leading, Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Duration, Ease } from '@/constants/animations';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
@@ -611,9 +612,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   heard: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
   },
   waveformArea: {
     flex: 1,
@@ -635,8 +634,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   timer: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    ...Type.line.text.micro,
     letterSpacing: Tracking.wider,
   },
   actionButton: {

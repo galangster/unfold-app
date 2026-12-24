@@ -2,15 +2,18 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { AppState, View, TextInput, Keyboard, TouchableOpacity } from 'react-native';
+import { AppState, View, TextInput, Keyboard } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
+import { WritingField } from '@/components/ui/WritingField';
 import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { beat, Delay, stagger } from '@/constants/animations';
 import {
   flushUnfoldStorePersist,
@@ -749,8 +752,7 @@ export function InlineReflectionJournal({
         entering={reducedMotion ? undefined : Arrive.soft(beat(1) + stagger(questions.length, Delay.sm))}
         style={{ marginTop: Spacing['5'], alignItems: 'flex-start' }}
       >
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           testID="reflection-journal-link"
           accessibilityRole="button"
           accessibilityLabel="Continue in Journal"
@@ -769,8 +771,7 @@ export function InlineReflectionJournal({
           >
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSizeTokens.sm,
+                ...Type.line.medium.sm,
                 color: colors.accent,
                 textAlign: 'left',
               }}
@@ -778,7 +779,7 @@ export function InlineReflectionJournal({
               Open in Journal
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressFade>
       </Animated.View>}
     </View>
   );
@@ -863,8 +864,7 @@ function ReflectionQuestionCard({
         >
           {question}
         </Text>
-      ) : <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      ) : <PressFade
         onPress={() => onTap(index)}
         accessibilityRole="button"
         accessibilityLabel={`Reflection question ${index + 1}: ${question}`}
@@ -898,7 +898,7 @@ function ReflectionQuestionCard({
             )}
           </View>
         </View>
-      </TouchableOpacity>}
+      </PressFade>}
 
       {/* Expanded: TextInput area. A held prior field stays mounted until Next is ready. */}
       {(isExpanded || isHeld) && (
@@ -928,7 +928,7 @@ function ReflectionQuestionCard({
               paddingHorizontal: Spacing['4'],
             }}
           >
-            <TextInput
+            <WritingField
               ref={inputRef}
               value={response}
               editable={editable}
@@ -943,14 +943,9 @@ function ReflectionQuestionCard({
               }}
               onChangeText={(text) => onResponseChange(index, question, text)}
               placeholder={editable ? (single ? 'Think about it, or write a line' : 'Write a line') : 'Write with Premium'}
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
               multiline
               submitBehavior="newline"
               blurOnSubmit={false}
-              textAlignVertical="top"
-              keyboardAppearance={isDark ? 'dark' : 'light'}
               accessibilityLabel={`Your response to: ${question}`}
               accessibilityHint={editable ? 'Write your reflection. Save status appears below.' : 'Unlock Premium to write reflections.'}
               style={{
@@ -976,8 +971,7 @@ function ReflectionQuestionCard({
               }}
             >
               {saveState === 'error' ? (
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <PressFade
                   onPress={() => onRetrySave(index)}
                   accessibilityRole="button"
                   accessibilityLabel="Not saved. Try again"
@@ -992,15 +986,14 @@ function ReflectionQuestionCard({
                   <Text
                     testID={`reflection-save-status-${index}`}
                     style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSizeTokens.xs,
+                      ...Type.line.text.xs,
                       color: colors.error,
                       textAlign: 'left',
                     }}
                   >
                     Not saved. Try again
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               ) : (
                 <View
                   testID={`reflection-save-slot-${index}`}
@@ -1024,8 +1017,7 @@ function ReflectionQuestionCard({
                       testID={`reflection-save-status-${index}`}
                       accessibilityLiveRegion="polite"
                       style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSizeTokens.xs,
+                        ...Type.line.text.xs,
                         color: colors.textMuted,
                         textAlign: 'left',
                       }}
@@ -1035,12 +1027,11 @@ function ReflectionQuestionCard({
                   ) : null}
                 </View>
               )}
-              {single ? null : <TouchableOpacity
+              {single ? null : <PressFade
                 testID={isLastQuestion ? `reflection-done-question-${index}` : `reflection-next-question-${index}`}
                 accessibilityRole="button"
                 accessibilityLabel={isLastQuestion ? 'Done' : 'Next question'}
                 onPress={() => onTap(isLastQuestion ? index : index + 1)}
-                activeOpacity={PressOpacity.default}
                 style={{
                   minHeight: Size.touch,
                   flexDirection: 'row',
@@ -1052,8 +1043,7 @@ function ReflectionQuestionCard({
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.uiMedium,
-                    fontSize: FontSizeTokens.xs,
+                    ...Type.line.medium.xs,
                     color: colors.accent,
                   }}
                 >
@@ -1062,7 +1052,7 @@ function ReflectionQuestionCard({
                 {isLastQuestion ? null : (
                   <ArrowRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
                 )}
-              </TouchableOpacity>}
+              </PressFade>}
             </View>
           ) : null}
         </Animated.View>
@@ -1070,8 +1060,7 @@ function ReflectionQuestionCard({
 
       {/* Collapsed: Show response preview if answered — tap to re-open editing */}
       {!isExpanded && isAnswered && (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={() => onTap(index)}
           accessibilityRole="button"
           accessibilityLabel={`Edit your response to question ${index + 1}`}
@@ -1097,7 +1086,7 @@ function ReflectionQuestionCard({
               {response}
             </Text>
           </Animated.View>
-        </TouchableOpacity>
+        </PressFade>
       )}
     </Animated.View>
   );

@@ -389,7 +389,7 @@ describe('TodayCardStack fixture shell', () => {
     const bodyEnd = source.indexOf('function commitSwipeDismiss');
     const bodySource = source.slice(bodyStart, bodyEnd);
 
-    expect(bodySource).toContain('<TouchableOpacity');
+    expect(bodySource).toContain('<PressFade');
     expect(bodySource).not.toContain('StackDismissButton');
     expect(source).toContain('<TopCardBody card={topCard} colors={colors} />\n      <StackDismissButton card={topCard} colors={colors} />');
   });

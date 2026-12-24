@@ -33,8 +33,8 @@ describe('Settings appearance Dynamic Type contract (RT-DYN-1/RT-DYN-2)', () => 
 describe('Profile name touch target contract', () => {
   it('keeps both display and editing states at least 44 points tall', () => {
     const inputBlock = youSrc.slice(
-      youSrc.indexOf('<TextInput'),
-      youSrc.indexOf('/>', youSrc.indexOf('<TextInput')),
+      youSrc.indexOf('<WritingField'),
+      youSrc.indexOf('/>', youSrc.indexOf('<WritingField')),
     );
     const buttonLabel = youSrc.indexOf('accessibilityLabel="Edit your name"');
     const buttonBlock = youSrc.slice(buttonLabel, buttonLabel + 500);

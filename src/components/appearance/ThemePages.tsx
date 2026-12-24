@@ -3,7 +3,8 @@ import { LightPool } from '@/components/light/LightPool';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { DarkColors, LightColors } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Glowing } from '@/constants/light';
 import { Corner, Radius } from '@/constants/radius';
 import { Gap, Spacing, Stroke } from '@/constants/spacing';
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   paper: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // The light comes over the top edge, as it does on a real page.
   light: { position: 'absolute', top: -PAGE_HEIGHT / 2, left: '50%', marginLeft: -POOL / 2 },
-  letters: { fontSize: FontSize['2xl'], lineHeight: Leading['32'] },
+  letters: Type.block.text['2xl'],
   ring: { borderRadius: Radius.md - Stroke.line },
-  name: { fontSize: FontSize.footnote, lineHeight: Leading['18'], textAlign: 'center' },
+  name: { ...Type.block.text.footnote, textAlign: 'center' },
 });

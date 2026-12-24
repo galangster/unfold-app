@@ -4,11 +4,11 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { StartSeriesAction } from '@/components/home/StartSeriesAction';
 import { CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { IconSize, Spacing } from '@/constants/spacing';
 import { finishedSeriesSummary } from '@/lib/finished-series';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { Type, Typography } from '@/constants/typography';
 
 /**
  * The top of a finished series' page: when it ended, what the reader kept from
@@ -56,8 +56,8 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
 const styles = StyleSheet.create({
   container: { marginBottom: Spacing['8'] },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] },
-  status: { flexShrink: 1, fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
-  kept: { marginTop: Spacing['2'], fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24] },
+  status: { flexShrink: 1, ...Type.block.title.xl },
+  kept: { marginTop: Spacing['2'], ...Typography.bodyMd },
   next: { marginTop: Spacing['6'] },
   again: { marginTop: Spacing['2'] },
 });

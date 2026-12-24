@@ -3,7 +3,8 @@ import React, { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -59,8 +60,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
       <Animated.View entering={entering(Arrive.soft())} style={{ flex: 1, minWidth: 0 }}>
         <Text
           style={{
-            fontFamily: FontFamily.body,
-            fontSize: FontSize.subhead,
+            ...Type.line.text.subhead,
             color: colors.textMuted,
             marginBottom: Spacing['1.5'],
           }}
@@ -70,8 +70,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing['2.5'] }}>
           <Text
             style={{
-              fontFamily: FontFamily.display,
-              fontSize: quiet ? FontSize.xl : FontSize.headline,
+              ...(quiet ? Type.line.title.xl : Type.line.title.headline),
               color: colors.text,
               letterSpacing: Tracking.snug,
               maxWidth: '100%',

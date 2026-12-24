@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -269,7 +271,7 @@ export function ScriptureTapSheet({
                 <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleCopy}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={Reach.close}
                   style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel="Copy verse text"
@@ -287,7 +289,7 @@ export function ScriptureTapSheet({
                 <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleBookmark}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={Reach.close}
                   style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel={alreadyBookmarked ? `Remove ${reference} from saved` : `Save ${reference}`}
@@ -308,7 +310,7 @@ export function ScriptureTapSheet({
               <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={dismiss}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={s.iconBtn}
                 accessibilityLabel="Close scripture view"
                 accessibilityRole="button"
@@ -329,7 +331,7 @@ export function ScriptureTapSheet({
       >
         {loading ? (
           <View style={s.loadingWrap}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <Spinner />
           </View>
         ) : verse ? (
           <>
@@ -435,9 +437,7 @@ const s = StyleSheet.create({
     gap: Spacing['2'],
   },
   reference: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
     flexShrink: 1,
   },
   translationPill: {
@@ -446,8 +446,7 @@ const s = StyleSheet.create({
     borderRadius: Corner.badge,
   },
   translationPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    ...Type.line.medium.micro,
     letterSpacing: Tracking.wider,
   },
   headerActions: {
@@ -476,8 +475,7 @@ const s = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   saveLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
 
   // ─── Scroll ─────────────────────────────────────
@@ -501,8 +499,8 @@ const s = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   verseText: {
-    fontSize: FontSize.lg,
-    lineHeight: Leading[28],
+    // The reader's own font goes on top.
+    ...Type.read.title.lg,
   },
 
   // ─── Explain CTA ─────────────────────────────────
@@ -521,8 +519,7 @@ const s = StyleSheet.create({
     gap: Spacing['0.5'],
   },
   explainCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 
   // ─── Read CTA ───────────────────────────────────
@@ -536,15 +533,12 @@ const s = StyleSheet.create({
     borderRadius: Corner.buttonCompact,
   },
   readCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 
   // ─── Error ──────────────────────────────────────
   errorText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     textAlign: 'center',
   },
   errorWrap: {

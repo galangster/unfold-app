@@ -8,12 +8,11 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Spacing, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { beat } from '@/constants/animations';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import {
   FEATURE_PAGES,
@@ -237,7 +236,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                         onFocus={() => { nameFocusedRef.current = true; }}
                         onBlur={() => { nameFocusedRef.current = false; }}
                         containerStyle={{ borderRadius: Corner.fieldLarge, paddingHorizontal: Spacing['5'] }}
-                        style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+                        style={{ ...Type.line.text.lg }}
                       />
                     </Animated.View>
                   )}

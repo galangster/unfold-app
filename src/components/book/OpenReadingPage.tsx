@@ -3,18 +3,20 @@ import Animated from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine } from '@/lib/book-opening';
 import { useBookPageOpening } from './useBookPageOpening';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity, Stroke, Measure } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { Veil } from '@/constants/tint';
 import { Button } from '@/components/ui/Button';
 import { ArrowRightIcon } from '@/components/icons';
 
@@ -142,7 +144,7 @@ export function OpenReadingPage({
           <>
             {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Or drag the corner to turn the page</Text> : null}
             <GestureDetector gesture={opening.gesture}>
-              <TouchableOpacity
+              <PressFade
                 testID="book-page-corner"
                 // The button above says and does the same, so VoiceOver meets it once.
                 accessible={false}
@@ -153,7 +155,7 @@ export function OpenReadingPage({
                 style={styles.cornerButton}
               >
                 <PageTurnCorner page={paper} />
-              </TouchableOpacity>
+              </PressFade>
             </GestureDetector>
           </>
         ) : null}
@@ -190,8 +192,8 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 7,
-    width: 1,
-    opacity: 0.65,
+    width: Stroke.line,
+    opacity: Veil.muted,
   },
   engraving: {
     height: 70,
@@ -205,17 +207,13 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['4xl'],
-    lineHeight: Leading[40],
+    ...Type.block.title['4xl'],
     letterSpacing: Tracking.display,
     marginBottom: Spacing['2'],
   },
   invitation: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    maxWidth: 280,
+    ...Type.read.text.sm,
+    maxWidth: Measure.caption,
   },
   meta: {
     ...Typography.cardMeta,
@@ -225,12 +223,10 @@ const styles = StyleSheet.create({
   action: { marginTop: Spacing['4'], marginBottom: -Spacing['3.5'] },
   savedPlace: {
     marginTop: Spacing['1.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   chapter: { ...Typography.cardMeta, marginBottom: Spacing['2'] },
-  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, ...Type.read.text.xs },
   cornerButton: { position: 'absolute', right: 0, bottom: 0, width: 76, height: 76 },
   turnCorner: {
     position: 'absolute',
@@ -241,9 +237,7 @@ const styles = StyleSheet.create({
   },
   place: {
     marginTop: Spacing['2.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     textAlign: 'center',
   },
 });

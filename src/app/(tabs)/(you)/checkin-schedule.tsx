@@ -1,19 +1,19 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
+import { View, ScrollView, Platform } from 'react-native';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PressFade } from '@/components/ui/PressFade';
+import { Toggle } from '@/components/ui/Toggle';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, Stroke, Page, Size, Reach } from '@/constants/spacing';
 import { Delay, stagger } from '@/constants/animations';
-import { Typography } from '@/constants/typography';
-import { Fixed } from '@/constants/colors';
+import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -159,10 +159,10 @@ export default function CheckInScheduleScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
-          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+          <Text accessibilityRole="header" style={{ ...Type.line.title.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
             Different days
           </Text>
-          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
+          <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, textAlign: 'center', marginBottom: Spacing['6'] }}>
             Comes with Premium.
           </Text>
           <Button size="lg" haptic="medium" label="Unlock Premium" onPress={() => router.push('/paywall')} />
@@ -184,10 +184,8 @@ export default function CheckInScheduleScreen() {
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ marginBottom: Spacing['8'] }}>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.read.text.xs,
               color: colors.textMuted,
-              lineHeight: Leading[18],
             }}
           >
             {isMidday
@@ -209,8 +207,7 @@ export default function CheckInScheduleScreen() {
             {customizeByDay ? 'Time' : 'Time'}
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => {
               Touch.tap();
               setActivePicker(activePicker === 'default' ? null : 'default');
@@ -229,8 +226,7 @@ export default function CheckInScheduleScreen() {
           >
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead, lineHeight: Leading[22],
+                ...Type.block.text.subhead,
                 color: colors.text,
               }}
             >
@@ -238,14 +234,13 @@ export default function CheckInScheduleScreen() {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.subhead,
+                ...Type.line.medium.subhead,
                 color: colors.accent,
               }}
             >
               {formatReminderTime(defaultTime)}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {activePicker === 'default' && (
             <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
@@ -278,22 +273,16 @@ export default function CheckInScheduleScreen() {
             <View style={{ flex: 1 }}>
               <Text
                 style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.subhead,
+                  ...Type.line.medium.subhead,
                   color: colors.text,
                 }}
               >
                 Different days
               </Text>
             </View>
-            <Switch
+            <Toggle
               value={customizeByDay}
               onValueChange={handleToggleCustomize}
-              trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor={Fixed.white}
-              // Web only: the ON thumb otherwise falls back to RN-web's teal.
-              activeThumbColor={Fixed.white}
-              accessibilityRole="switch"
               accessibilityLabel="Different days"
               accessibilityHint="Set different times or skip days"
             />
@@ -328,8 +317,7 @@ export default function CheckInScheduleScreen() {
                   >
                     <Text
                       style={{
-                        fontFamily: FontFamily.uiMedium,
-                        fontSize: FontSize.subhead,
+                        ...Type.line.medium.subhead,
                         color: isSkipped ? colors.textMuted : colors.text,
                         minWidth: 40,
                       }}
@@ -342,16 +330,14 @@ export default function CheckInScheduleScreen() {
                         style={{
                           flex: 1,
                           textAlign: 'right',
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.subhead,
+                          ...Type.line.text.subhead,
                           color: colors.textMuted,
                         }}
                       >
                         Off
                       </Text>
                     ) : (
-                      <TouchableOpacity
-                        activeOpacity={PressOpacity.default}
+                      <PressFade
                         onPress={() => {
                           Touch.tap();
                           setActivePicker(activePicker === day ? null : day);
@@ -360,7 +346,7 @@ export default function CheckInScheduleScreen() {
                         accessibilityLabel={`${DAY_NAMES[day]}, ${formatReminderTime(dayTime)}`}
                         accessibilityHint="Opens the time picker"
                         accessibilityState={{ expanded: activePicker === day }}
-                        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                        hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
                         style={{
                           flex: 1,
                           alignItems: 'flex-end',
@@ -368,24 +354,18 @@ export default function CheckInScheduleScreen() {
                       >
                         <Text
                           style={{
-                            fontFamily: FontFamily.uiMedium,
-                            fontSize: FontSize.subhead,
+                            ...Type.line.medium.subhead,
                             color: colors.accent,
                           }}
                         >
                           {formatReminderTime(dayTime)}
                         </Text>
-                      </TouchableOpacity>
+                      </PressFade>
                     )}
 
-                    <Switch
+                    <Toggle
                       value={!isSkipped}
                       onValueChange={() => handleToggleDaySkip(day)}
-                      trackColor={{ false: colors.border, true: colors.accent }}
-                      thumbColor={Fixed.white}
-                      // Web only: the ON thumb otherwise falls back to RN-web's teal.
-                      activeThumbColor={Fixed.white}
-                      accessibilityRole="switch"
                       accessibilityLabel={DAY_NAMES[day]}
                       accessibilityHint={isSkipped ? 'Turns this day back on' : 'Skips this day'}
                     />

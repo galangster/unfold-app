@@ -1,14 +1,14 @@
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
 import Animated, {
   FadeIn,
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
@@ -24,6 +24,7 @@ import type { ContextSlotType } from '@/lib/context-slot-priority';
 import type { ColorTheme } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -109,8 +110,7 @@ function ResumeCard({
             style={[StyleSheet.absoluteFill, styles.resumeBlur]}
           />
         )}
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={resumeProps.onPress}
           accessibilityRole="button"
           accessibilityLabel={`${resumeProps.label}. ${resumeProps.title}. ${resumeProps.timeAgo}.`}
@@ -140,7 +140,7 @@ function ResumeCard({
               </View>
             </View>
           </View>
-        </TouchableOpacity>
+        </PressFade>
         {onDismiss ? (
           <DismissCircleButton
             colors={colors}
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -9,
     right: -9,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   resumeTitleRow: {
     flexDirection: 'row',
@@ -294,14 +294,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   resumeTitle: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.text.base,
   },
   resumeTimeAgo: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing['1'],
   },
   resumeFooterRow: {
@@ -330,8 +326,6 @@ const styles = StyleSheet.create({
     minHeight: Size.touch,
   },
   resumeCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
   },
 });

@@ -1,14 +1,14 @@
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { useCallback, useState } from 'react';
-import { View, Alert, ActivityIndicator, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Alert, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
@@ -24,6 +24,7 @@ import { SettingsRow } from '@/components/settings/SettingsRow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Not fully erased';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
@@ -153,8 +154,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <SettingsSectionHeader label="Data" />
 
         <View style={getSettingsCardStyle(colors)}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <GesturePressFade
             onPress={handleResetData}
             disabled={isDeletingAccount}
             accessibilityState={{ disabled: isDeletingAccount }}
@@ -170,14 +170,13 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               }}
             >
               {isDeletingAccount ? (
-                <ActivityIndicator size="small" color={colors.error} />
+                <Spinner color={colors.error} />
               ) : (
                 <TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />
               )}
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.subhead, lineHeight: Leading[22],
+                  ...Type.block.text.subhead,
                   color: colors.error,
                   marginLeft: Spacing['3'],
                   flex: 1,
@@ -187,14 +186,13 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
                 {isDeletingAccount ? 'Resetting...' : 'Erase everything'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </GesturePressFade>
         </View>
 
         <View style={{ marginTop: Spacing['6'], alignItems: 'center', marginBottom: Spacing['6'] }}>
           <Text
             style={{
-              fontFamily: FontFamily.display,
-              fontSize: FontSize.xl,
+              ...Type.line.title.xl,
               color: colors.textMuted,
             }}
           >
@@ -202,8 +200,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           </Text>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs,
               color: colors.textMuted,
               marginTop: Spacing['1'],
             }}
@@ -212,16 +209,15 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           </Text>
           <View style={styles.legal}>
             {([['Privacy Policy', LEGAL_LINKS.privacy], ['Terms of Use', LEGAL_LINKS.terms]] as const).map(([label, url]) => (
-              <TouchableOpacity
+              <GesturePressFade
                 key={label}
-                activeOpacity={PressOpacity.default}
                 accessibilityRole="link"
                 accessibilityLabel={label}
                 onPress={() => { void Linking.openURL(url); }}
                 style={styles.legalLink}
               >
                 <Text style={[styles.legalText, { color: colors.textMuted }]}>{label}</Text>
-              </TouchableOpacity>
+              </GesturePressFade>
             ))}
           </View>
         </View>
@@ -244,5 +240,5 @@ const styles = StyleSheet.create({
   },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing['5'], marginTop: Spacing['2'] },
   legalLink: { minHeight: Size.touch, justifyContent: 'center' },
-  legalText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  legalText: { ...Type.line.text.footnote },
 });

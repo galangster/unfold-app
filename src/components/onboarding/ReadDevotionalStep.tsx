@@ -7,12 +7,14 @@
  */
 
 import { useEffect, useState } from 'react';
-import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, Page } from '@/constants/spacing';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
+import { Spacing, Page, Measure } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { useUnfoldStore } from '@/lib/store';
@@ -83,7 +85,7 @@ export function ReadDevotionalStep({
 
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <Spinner size="large" />
         <Text style={[styles.loadingText, { color: colors.textMuted }]}>
           Opening your reading…
         </Text>
@@ -127,22 +129,17 @@ const styles = StyleSheet.create({
     gap: Spacing['4'],
   },
   loadingText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
     marginTop: Spacing['3'],
   },
   recoveryTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
     textAlign: 'center',
   },
   recoveryText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
-    maxWidth: 320,
+    ...Typography.bodyMd,
+    maxWidth: Measure.note,
     textAlign: 'center',
   },
   retryButton: { marginTop: Spacing[4], minWidth: 180 },

@@ -11,7 +11,7 @@ import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { useUnfoldStore } from '@/lib/store';
 import { useCallback, useEffect, useState } from 'react';
-import { PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { PressOpacity, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 
@@ -197,7 +197,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handlePress}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      hitSlop={Reach.close}
       testID={testID}
       accessibilityLabel={editable ? 'Change profile picture' : 'Open profile'}
       accessibilityRole="button"

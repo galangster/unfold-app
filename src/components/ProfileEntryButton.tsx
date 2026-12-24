@@ -1,7 +1,8 @@
-import { TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import { useRouter } from 'expo-router';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { PressOpacity, Size } from '@/constants/spacing';
+import { Size } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
 interface ProfileEntryButtonProps {
@@ -20,8 +21,7 @@ export function ProfileEntryButton({
   const router = useRouter();
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       testID={testID}
       accessibilityLabel="Open profile"
       accessibilityRole="button"
@@ -38,6 +38,6 @@ export function ProfileEntryButton({
       >
         <ProfileAvatar size={size} />
       </View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }

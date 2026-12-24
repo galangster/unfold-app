@@ -6,6 +6,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Ease } from '@/constants/animations';
+import { Stroke } from '@/constants/spacing';
 import { Glowing, LightMove, Night } from '@/constants/light';
 import { Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -199,5 +200,5 @@ const styles = StyleSheet.create({
   star: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   dot: { borderRadius: Radius.full },
   sun: { position: 'absolute', top: 0 },
-  trail: { position: 'absolute', left: 0, top: 0, width: TRAIL, height: 1.5, borderRadius: Radius.full, overflow: 'hidden' },
+  trail: { position: 'absolute', left: 0, top: 0, width: TRAIL, height: Stroke.strong, borderRadius: Radius.full, overflow: 'hidden' },
 });

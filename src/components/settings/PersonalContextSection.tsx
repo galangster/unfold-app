@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
@@ -23,6 +22,7 @@ import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHe
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
@@ -99,9 +99,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
 
       <Text
         style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSize.xs,
-          lineHeight: Leading[18],
+          ...Type.read.text.xs,
           color: colors.textMuted,
           marginBottom: Spacing['3'],
         }}
@@ -110,8 +108,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
       </Text>
 
       <View style={getSettingsCardStyle(colors)}>
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <GesturePressFade
           onPress={() => {
             if (isSaving) return;
             if (expanded) {
@@ -138,9 +135,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
-                lineHeight: Leading[22],
+                ...Type.block.text.subhead,
                 color: colors.text,
                 flexShrink: 1,
               }}
@@ -149,9 +144,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
-                lineHeight: Leading[18],
+                ...Type.read.text.xs,
                 color: colors.textMuted,
                 marginTop: Spacing['0.5'],
                 flexShrink: 1,
@@ -163,9 +156,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
               <Text
                 testID="personal-context-pending-sync"
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
-                  lineHeight: Leading[18],
+                  ...Type.read.text.xs,
                   color: colors.textMuted,
                   marginTop: Spacing['1'],
                   flexShrink: 1,
@@ -181,16 +172,14 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
             weight={IconWeight.base}
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
           />
-        </TouchableOpacity>
+        </GesturePressFade>
 
         {expanded ? (
           <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? Stroke.line : 0, borderBottomColor: colors.border }}>
             <View>
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
-                  lineHeight: Leading[18],
+                  ...Type.read.text.xs,
                   color: colors.textMuted,
                   marginBottom: Spacing['2'],
                 }}
@@ -217,9 +206,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
             <View>
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
-                  lineHeight: Leading[18],
+                  ...Type.read.text.xs,
                   color: colors.textMuted,
                   marginBottom: Spacing['2'],
                 }}

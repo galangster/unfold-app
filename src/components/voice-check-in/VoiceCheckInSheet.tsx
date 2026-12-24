@@ -8,16 +8,16 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
+import { TapAway } from '@/components/ui/TapAway';
+import { PressFade } from '@/components/ui/PressFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, withSpring } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -42,8 +42,8 @@ import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -698,9 +698,8 @@ export function VoiceCheckInSheet({
         <View style={styles.historyBlock}>
           <Text style={[voiceSheetStyles.fieldLabel, { color: colors.textMuted }]}>Earlier</Text>
           {savedCheckIns.slice(0, historyExpanded ? 25 : 3).map((item) => (
-            <TouchableOpacity
+            <PressFade
               key={item.id}
-              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={`Open voice check-in from ${new Date(item.capturedAt).toLocaleDateString()}`}
               onPress={() => {
@@ -714,18 +713,17 @@ export function VoiceCheckInSheet({
             >
               <Text numberOfLines={1} style={[styles.historyText, { color: colors.text }]}>{item.transcript}</Text>
               <Text style={[styles.historyDate, { color: colors.textMuted }]}>{new Date(item.capturedAt).toLocaleDateString()}</Text>
-            </TouchableOpacity>
+            </PressFade>
           ))}
           {savedCheckIns.length > 3 ? (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               accessibilityRole="button"
               accessibilityLabel={historyExpanded ? 'Show fewer saved check-ins' : 'Show all saved check-ins'}
               onPress={() => setHistoryExpanded((value) => !value)}
               style={voiceSheetStyles.textButton}
             >
               <Text style={[voiceSheetStyles.textButtonLabel, { color: colors.accent }]}>{historyExpanded ? 'Less' : `Show all ${savedCheckIns.length}`}</Text>
-            </TouchableOpacity>
+            </PressFade>
           ) : null}
         </View>
       ) : null}
@@ -769,8 +767,7 @@ export function VoiceCheckInSheet({
             />
           </View>
         ) : demoMode ? (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             accessibilityRole="button"
             accessibilityLabel={demoMode ? 'Edit transcript' : 'Add a note'}
             accessibilityHint="Opens the keyboard and a text field"
@@ -779,7 +776,7 @@ export function VoiceCheckInSheet({
           >
             <PencilSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.firm} />
             <Text style={[styles.transcriptLinkText, { color: colors.textMuted }]}>{demoMode ? 'Edit' : 'Add a note'}</Text>
-          </TouchableOpacity>
+          </PressFade>
         ) : null}
 
         {!demoMode ? (
@@ -903,12 +900,7 @@ export function VoiceCheckInSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void closeSheet()} onShow={() => StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content')} statusBarTranslucent>
       <GestureHandlerRootView style={[voiceSheetStyles.modalRoot, { paddingTop: insets.top }]}>
         <SheetScrim motion={sheetMotion} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close voice check-in"
-          onPress={() => void closeSheet()}
-          style={voiceSheetStyles.backdrop}
-        />
+        <TapAway label="Close voice check-in" onPress={() => void closeSheet()} style={voiceSheetStyles.backdrop} />
         {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>
@@ -972,14 +964,14 @@ export function VoiceCheckInSheet({
 const styles = StyleSheet.create({
   historyBlock: { width: '100%', gap: Spacing['2'], marginTop: Spacing['2'] },
   historyRow: { width: '100%', minHeight: Size.large, borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
-  historyText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.sm },
-  historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
-  savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
+  historyText: { flex: 1, ...Type.line.text.sm },
+  historyDate: { ...Type.line.medium.xs },
+  savedTranscript: { ...Type.read.text.sm, padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
   savedAction: { flex: 1 },
-  retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
-  transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  retentionNote: { ...Type.read.text.xs },
+  transcriptInput: { minHeight: 64, maxHeight: 104, ...Type.read.text.sm },
   transcriptLink: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
-  transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  transcriptLinkText: { ...Type.line.medium.sm },
   sendButton: { flex: 1 },
 });

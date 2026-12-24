@@ -6,8 +6,8 @@ const src = fs.readFileSync(
   'utf8',
 );
 
-const dismissStart = src.indexOf('<TouchableOpacity accessible={false} activeOpacity={PressOpacity.none}');
-const dismissEnd = src.lastIndexOf('</TouchableOpacity>');
+const dismissStart = src.indexOf('<PressFade accessible={false} activeOpacity={PressOpacity.none}');
+const dismissEnd = src.lastIndexOf('</PressFade>');
 
 describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
   it('keeps the full-screen dismiss wrapper out of the accessibility tree', () => {

@@ -4,7 +4,6 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -17,7 +16,8 @@ import {
   PlayIcon,
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
@@ -29,9 +29,10 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
-import { PressOpacity, IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
+import { PressFade } from '@/components/ui/PressFade';
 
 export function AmbientQuietEnding({
   visible,
@@ -120,8 +121,7 @@ export function AmbientQuietEnding({
               <AmbientText style={[styles.body, { color: colors.textMuted }]}>
                 {copy.quietBody}
               </AmbientText>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => toggle()}
                 disabled={status === 'loading'}
                 accessibilityRole="button"
@@ -133,9 +133,8 @@ export function AmbientQuietEnding({
                 ) : (
                   <PlayIcon size={IconSize['3xl']} color={colors.accent} />
                 )}
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              </PressFade>
+              <PressFade
                 ref={settingsTrigger}
                 onPress={() => setSettings(true)}
                 accessibilityRole="button"
@@ -146,7 +145,7 @@ export function AmbientQuietEnding({
                   {track.title}
                 </AmbientText>
                 <CaretDownIcon size={IconSize.md} color={colors.textMuted} />
-              </TouchableOpacity>
+              </PressFade>
               <AmbientText
                 accessibilityLiveRegion="polite"
                 style={[styles.label, { color: colors.textMuted }]}
@@ -155,11 +154,11 @@ export function AmbientQuietEnding({
                   ? 'Play only if you would like'
                   : ambientStatusText(playback)}
               </AmbientText>
-              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={finish} accessibilityRole="button" style={styles.finish}>
+              <PressFade onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
                   Goodnight
                 </AmbientText>
-              </TouchableOpacity>
+              </PressFade>
             </>
           ) : (
             <>
@@ -173,11 +172,11 @@ export function AmbientQuietEnding({
                 onPress={() => setQuiet(true)}
                 style={styles.primary}
               />
-              <TouchableOpacity activeOpacity={PressOpacity.default} onPress={finish} accessibilityRole="button" style={styles.finish}>
+              <PressFade onPress={finish} accessibilityRole="button" style={styles.finish}>
                 <AmbientText style={[styles.label, { color: colors.textMuted }]}>
                   Return to Today
                 </AmbientText>
-              </TouchableOpacity>
+              </PressFade>
             </>
           )}
         </ScrollView>
@@ -201,28 +200,21 @@ const styles = StyleSheet.create({
   },
   symbol: { marginBottom: Spacing[7] },
   heading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.display,
-    lineHeight: Leading[48],
+    ...Type.block.title.display,
     textAlign: 'center',
   },
   verse: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     textAlign: 'center',
     marginTop: Spacing[9],
   },
   source: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing[4],
     letterSpacing: Tracking.label,
   },
   body: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     textAlign: 'center',
     marginTop: Spacing[8],
     marginBottom: Spacing[8],
@@ -242,7 +234,7 @@ const styles = StyleSheet.create({
     minHeight: Size.large,
     marginTop: Spacing['2.5'],
   },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
+  label: { ...Type.block.text.sm, textAlign: 'center' },
   finish: { minHeight: Size.large, justifyContent: 'center', marginTop: Spacing[5] },
-  primary: { width: '100%', maxWidth: 360 },
+  primary: { width: '100%', maxWidth: Measure.action },
 });

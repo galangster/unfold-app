@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
+import { PressFade } from '@/components/ui/PressFade';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 import { XIcon } from '@/components/icons';
 import { SeriesBookCover, type SeriesBookCoverProps } from './SeriesBookCover';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page, Measure } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { PRESS_SCALE } from '@/constants/animations';
+import { Type } from '@/constants/typography';
 
 type Book = SeriesBookCoverProps['devotional'];
 const BACKGROUND_GAP = Spacing['6'];
@@ -118,7 +119,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
   return <SafeAreaView onAccessibilityEscape={() => { if (!busy.current) onClose(); }} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
+        <PressFade onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></PressFade>
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
@@ -132,16 +133,16 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
             <Text style={[styles.label, { color: colors.text }]}>{background.name}</Text>
           </View>
           <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Background">
-            {BACKGROUNDS.map(option => <Pressable key={option.id} cssInterop={false} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
+            {BACKGROUNDS.map(option => <PressScale key={option.id} cssInterop={false} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
               if (busy.current || option.id === background.id) return;
               captureReady.current = false;
               setReady(false);
               onBackgroundChange(option);
-            }} style={({ pressed }) => [styles.swatchTarget, { transform: [{ scale: pressed ? PRESS_SCALE : 1 }], opacity: sharing ? DISABLED_OPACITY : 1 }]}>
+            }} style={[styles.swatchTarget, sharing && { opacity: DISABLED_OPACITY }]}>
               <View style={[styles.swatchRing, { borderColor: option.id === background.id ? colors.text : 'transparent' }]}>
                 <View style={styles.swatch}><BackgroundGradient background={option} /></View>
               </View>
-            </Pressable>)}
+            </PressScale>)}
           </View>
         </View>
       </ScrollView>
@@ -165,18 +166,18 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Page.gutter, paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, flex: 1 },
+  title: { ...Type.line.title.headline, flex: 1 },
   close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingBottom: CONTENT_BOTTOM_PADDING },
   backgroundPicker: { flexShrink: 0, marginTop: BACKGROUND_GAP },
   backgroundLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing[3], rowGap: Spacing[1], marginBottom: Spacing['2.5'] },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  label: { ...Type.line.text.footnote },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing[2] },
   swatchTarget: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: Stroke.strong },
   swatch: { flex: 1, borderRadius: Corner.cardLead, overflow: 'hidden' },
   footer: { flexShrink: 0, paddingHorizontal: Page.gutter, paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
-  share: { width: '100%', maxWidth: 400 },
+  share: { width: '100%', maxWidth: Measure.panel },
 });

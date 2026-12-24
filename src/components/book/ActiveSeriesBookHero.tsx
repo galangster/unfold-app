@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { TouchableOpacity, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Button } from '@/components/ui/Button';
 import { ArrowRightIcon } from '@/components/icons';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -9,9 +10,9 @@ import { useBookPageOpening } from './useBookPageOpening';
 import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { projectBook } from '@/lib/series-book-geometry';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { FontFamily, Tracking } from '@/constants/fonts';
+import { Spacing, PressOpacity, Measure } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
@@ -46,7 +47,7 @@ export function ActiveSeriesBookHero({
       {/* The canvas covers this source atomically with its book and backdrop. */}
       <View style={styles.coverWrap}>
         <GestureDetector gesture={opening.gesture}>
-          <TouchableOpacity
+          <PressFade
             testID="active-series-cover"
             accessibilityRole="button"
             accessibilityLabel={`${book.title}. ${actionLabel ?? 'Reading is being prepared'}`}
@@ -76,7 +77,7 @@ export function ActiveSeriesBookHero({
                 <SeriesBookCover devotional={book} width={size.width} height={size.height} />
               </View>
             </View>
-          </TouchableOpacity>
+          </PressFade>
         </GestureDetector>
         {/* The hint is about the book, so it sits under the book and not under the button. */}
         {opening.showHint && actionLabel && page.canOpen ? (
@@ -135,17 +136,13 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.tight,
     marginBottom: Spacing['2'],
   },
   invitation: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
-    maxWidth: 280,
+    ...Type.read.text.sm,
+    maxWidth: Measure.caption,
     marginBottom: Spacing['2'],
   },
   continue: {
@@ -153,15 +150,11 @@ const styles = StyleSheet.create({
   },
   status: {
     marginTop: Spacing['1.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   hint: {
     marginTop: Spacing['4'],
     textAlign: 'center',
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });

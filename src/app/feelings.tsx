@@ -11,9 +11,9 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
-import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { FontFamily, Tracking } from '@/constants/fonts';
+import { Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
+import { InText, Type, Typography } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
@@ -263,7 +263,7 @@ function PassageText({ passage }: { passage: Passage }) {
 function withSmallCapsLord(text: string): ReactNode[] {
   return text.split('LORD').flatMap((part, i) => (i === 0
     ? [part]
-    : ['L', <Text key={i} style={styles.smallCaps}>ORD</Text>, part]));
+    : ['L', <Text key={i} style={InText.smallCaps}>ORD</Text>, part]));
 }
 
 const styles = StyleSheet.create({
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     width: '100%',
-    maxWidth: 600,
+    maxWidth: Measure.page,
     alignSelf: 'center',
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['6'],
@@ -294,9 +294,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   prompt: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.display,
-    lineHeight: Leading[48],
+    ...Type.block.title.display,
     letterSpacing: Tracking.display,
     marginTop: Spacing['2.5'],
     marginBottom: Spacing['2.5'],
@@ -307,17 +305,15 @@ const styles = StyleSheet.create({
   wholeRow: { flexBasis: '100%' },
   // A 1 pt rule above each word, as the approved prototype draws it.
   word: { minHeight: 58, justifyContent: 'center', borderTopWidth: Stroke.line, paddingVertical: Spacing['2'] },
-  wordText: { fontFamily: FontFamily.display, fontSize: FontSize.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(29, 34) },
+  wordText: { ...Type.line.title.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(29, 34) },
   answerWord: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['6xl'],
+    ...Type.line.title['6xl'],
     letterSpacing: Tracking.display,
     marginTop: Spacing['1.5'] + trimToLine(64, 72),
     marginBottom: Spacing['5'],
   },
-  passage: { fontSize: FontSize.xl, lineHeight: Leading[30] },
-  verseNumber: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
-  smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
+  passage: { ...Type.read.text.xl },
+  verseNumber: { ...Type.line.medium.xs, fontVariant: ['tabular-nums'] },
   source: { ...Typography.cardMeta, marginTop: Spacing['4'] },
   actions: { marginTop: 'auto', paddingTop: Spacing['9'], gap: Spacing['1'] },
   another: { alignSelf: 'center' },

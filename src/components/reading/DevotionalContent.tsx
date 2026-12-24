@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type React from 'react';
-import { AccessibilityInfo, View, TouchableOpacity, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon, BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import Animated, {
@@ -12,11 +12,11 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize as FontSizeTokens, Tracking, } from '@/constants/fonts';
+import { FontFamily, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Reach, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
@@ -37,11 +37,13 @@ import { withoutAmen, type OneThing } from '@/lib/reading-ending';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import type { SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflection-typography';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Spring, beat, Move } from '@/constants/animations';
+import { Tint } from '@/constants/tint';
 import { Button } from '@/components/ui/Button';
+import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 
@@ -506,25 +508,24 @@ export function DevotionalContent({
       >
         {/* Reference + bookmark */}
         <View style={dcStyles.scriptureRefRow}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => {
               Touch.tap();
               onScriptureTap?.(day.scriptureReference);
             }}
-            hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
+            hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.close, right: Reach.close }}
             accessibilityRole="button"
             accessibilityLabel={`Open ${day.scriptureReference} in scripture view`}
           >
             <Text style={[dcStyles.scriptureRef, { color: colors.accent }]}>
               {day.scriptureReference}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {onToggleBookmark && (
             <PressScale activeOpacity={PressOpacity.default}
               onPress={handleBookmarkPress}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              hitSlop={Reach.far}
               accessibilityRole="button"
               accessibilityLabel={isBookmarked ? `Remove ${day.scriptureReference} from saved` : `Save ${day.scriptureReference}`}
               accessibilityState={{ selected: Boolean(isBookmarked) }}
@@ -616,20 +617,19 @@ export function DevotionalContent({
           </View>
           {day.crossReferences.map((ref) => (
             <View key={ref.reference} style={dcStyles.crossRefItem}>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => {
                   Touch.tap();
                   onScriptureTap?.(ref.reference);
                 }}
-                hitSlop={{ top: 9, bottom: 9, left: 8, right: 8 }}
+                hitSlop={{ top: Spacing['2.5'], bottom: Spacing['2.5'], left: Reach.close, right: Reach.close }}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${ref.reference} in scripture view`}
               >
                 <Text style={[dcStyles.crossRefReference, { color: colors.accent }]}>
                   {ref.reference}
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
               <Text
                 style={{
                   fontFamily: readingFont.body,
@@ -819,8 +819,7 @@ const dcStyles = StyleSheet.create({
     marginTop: Spacing[5],
   },
   actOutcomeNote: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSizeTokens.sm,
+    ...Type.line.text.sm,
     paddingHorizontal: Spacing[4],
     marginTop: Spacing[4],
   },
@@ -833,13 +832,12 @@ const dcStyles = StyleSheet.create({
   },
   dividerLine: {
     flex: 1,
-    height: 0.5,
-    opacity: 0.2,
+    height: Stroke.fine,
+    opacity: Tint.lineStrong,
   },
   dividerDots: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSizeTokens.xs,
-    opacity: 0.35,
+    ...Type.line.text.xs,
+    opacity: Tint.bold,
     letterSpacing: Tracking.ornament,
     marginHorizontal: Spacing['4'],
   },
@@ -859,7 +857,7 @@ const dcStyles = StyleSheet.create({
     letterSpacing: Tracking.snug,
   },
   accentLine: {
-    height: 1.5,
+    height: Stroke.strong,
     borderRadius: Radius.full,
   },
   methodRow: {

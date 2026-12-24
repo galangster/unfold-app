@@ -1,0 +1,107 @@
+/**
+ * unfold/shared-parts — a screen is built from components/ui, not from the
+ * parts React Native ships. The library's own field has no caret color, its
+ * switch is green, its spinner is gray and its press fades to 0.2, so each one
+ * used directly is a place where the app stops looking like itself.
+ *
+ * Using one as a type (`useRef<TextInput>(null)`) is fine.
+ *
+ * Options: { allow: ["Modal"] } for a file that has a reason. eslint.config.js
+ * lists those files with the reason beside each.
+ */
+
+const TOUCH = "PressScale, PressFade for a full-width row, or GesturePressFade where the gesture library must own the press";
+const PARTS = {
+  "react-native-gesture-handler": {
+    TouchableOpacity: TOUCH,
+    TouchableHighlight: TOUCH,
+    TouchableWithoutFeedback: TOUCH,
+    TouchableNativeFeedback: TOUCH,
+    Pressable: TOUCH,
+    RectButton: TOUCH,
+    BorderlessButton: TOUCH,
+    BaseButton: TOUCH,
+    TextInput: "Input or WritingField",
+    Switch: "Toggle",
+  },
+  "react-native": {
+    Text: "AppText (or AnimatedText)",
+    TextInput: "Input for a boxed field, or WritingField for writing that is the page",
+    TouchableOpacity: "Button, Chip, OptionRow or OptionCard; else PressScale, or PressFade for a full-width row",
+    TouchableHighlight: "PressFade",
+    TouchableWithoutFeedback: "TapAway around a sheet, or PressFade",
+    TouchableNativeFeedback: "PressFade",
+    Pressable: "PressScale, PressFade for a full-width row, or TapAway around a sheet",
+    Button: "Button from components/ui",
+    ActivityIndicator: "Spinner",
+    Switch: "Toggle",
+    Modal: "Sheet, or SheetFrame when the sheet needs its own header",
+  },
+  "expo-blur": { BlurView: "GlassSurface" },
+};
+const ANIMATED_FROM = new Set(["react-native-reanimated", "react-native"]);
+/** `Animated.Text` is a part of its own; `Animated.View` is not. */
+const ANIMATED = { Text: "AnimatedText" };
+
+module.exports = {
+  meta: {
+    type: "problem",
+    docs: { description: "Require the shared components where one exists" },
+    schema: [{ type: "object", properties: { allow: { type: "array", items: { type: "string" } } }, additionalProperties: false }],
+    messages: { part: "{{name}} is the library's own. Use {{part}}, from components/ui." },
+  },
+  create(context) {
+    const { sourceCode } = context;
+    const allow = new Set(context.options[0]?.allow);
+    const report = (node, name, part) => context.report({ node, messageId: "part", data: { name, part } });
+    /** `<Modal>` and `createAnimatedComponent(Modal)` draw it. A type does not, and neither does `TextInput.State`. */
+    const draws = ({ identifier: { parent } }) => !/^TS(TypeReference|TypeQuery|QualifiedName|InterfaceHeritage|ClassImplements)$/.test(parent.type) && parent.type !== "MemberExpression";
+    /** What a namespace gives: `RN.Modal`, `RN["Modal"]`, `<RN.Modal>`, `const { Modal } = RN`. */
+    const taken = (identifier) => {
+      const { parent } = identifier;
+      if (parent.type === "MemberExpression") return parent.parent.type === "MemberExpression" && parent.parent.object === parent ? [] : [parent.computed ? parent.property.value : parent.property.name];
+      if (parent.type === "JSXMemberExpression") return parent.parent.type === "JSXClosingElement" ? [] : [parent.property.name];
+      if (parent.type === "VariableDeclarator" && parent.id.type === "ObjectPattern" && parent.init === identifier) return parent.id.properties.map((p) => p.key?.name);
+      return [];
+    };
+    const animated = new Set(["Animated"]);
+    return {
+      "ExportNamedDeclaration[source]"(node) {
+        const parts = PARTS[node.source.value];
+        if (!parts || node.exportKind === "type") return;
+        for (const { local, exportKind } of node.specifiers) if (exportKind !== "type" && Object.hasOwn(parts, local.name) && !allow.has(local.name)) report(node, local.name, parts[local.name]);
+      },
+      ImportDeclaration(node) {
+        if (ANIMATED_FROM.has(node.source.value)) {
+          for (const s of node.specifiers) {
+            if (s.imported?.name === "Animated" || (s.type === "ImportDefaultSpecifier" && node.source.value === "react-native-reanimated")) animated.add(s.local.name);
+          }
+        }
+        const parts = PARTS[node.source.value];
+        if (!parts || node.importKind === "type") return;
+        for (const specifier of node.specifiers) {
+          if (specifier.type === "ImportNamespaceSpecifier") {
+            for (const { identifier } of sourceCode.getDeclaredVariables(specifier)[0].references) {
+              for (const name of taken(identifier)) if (Object.hasOwn(parts, name) && !allow.has(name)) report(identifier, name, parts[name]);
+            }
+            continue;
+          }
+          const name = specifier.imported?.name;
+          if (specifier.importKind === "type" || !Object.hasOwn(parts, name) || allow.has(name)) continue;
+          const seen = new Set();
+          for (const reference of sourceCode.getDeclaredVariables(specifier)[0].references) {
+            const { identifier } = reference;
+            const closing = identifier.parent.type === "JSXClosingElement";
+            if (closing || seen.has(identifier) || !draws(reference)) continue;
+            seen.add(identifier);
+            report(identifier, name, parts[name]);
+          }
+        }
+      },
+      "JSXOpeningElement > JSXMemberExpression"(node) {
+        const part = animated.has(node.object.name) && ANIMATED[node.property.name];
+        if (part && !allow.has(`Animated.${node.property.name}`)) report(node, `Animated.${node.property.name}`, part);
+      },
+    };
+  },
+};

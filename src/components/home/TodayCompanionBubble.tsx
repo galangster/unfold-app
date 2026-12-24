@@ -4,15 +4,14 @@ import {
   Platform,
   StyleProp,
   StyleSheet,
-  TouchableOpacity,
   View,
   ViewStyle,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -25,7 +24,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Touch } from '@/lib/haptics';
 
 interface Props {
@@ -102,7 +101,7 @@ export function TodayCompanionBubble({
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handleDismiss}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+      hitSlop={Reach.far}
       accessibilityRole="button"
       accessibilityLabel={dismissAccessibilityLabel ?? 'Dismiss Companion card'}
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
@@ -166,15 +165,14 @@ export function TodayCompanionBubble({
 
       <View style={styles.bubbleWrap}>
         {onPress ? (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? `${label ? `${label}: ` : ''}${text}`}
             accessibilityHint={accessibilityHint}
           >
             {bubbleContent}
-          </TouchableOpacity>
+          </PressFade>
         ) : (
           <View
             accessible
@@ -227,7 +225,7 @@ const styles = StyleSheet.create({
     top: -4,
     right: -4,
     width: Size.small,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   orbWrap: {
     marginTop: Spacing['2'],
@@ -262,9 +260,7 @@ const styles = StyleSheet.create({
   },
   text: {
     position: 'relative',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   actionLink: {
     position: 'relative',
@@ -275,8 +271,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing['3'],
   },
   actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
   },
 });

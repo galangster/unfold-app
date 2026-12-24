@@ -3,12 +3,12 @@ import { AnimatedText } from '@/components/ui/AnimatedText';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
 import { beat } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
 import { getGreeting, getReassurance } from '@/lib/onboarding-welcome-back-copy';
 import { Button } from '@/components/ui/Button';
+import { Type, Typography } from '@/constants/typography';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -61,10 +61,8 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
         entering={reducedMotion ? undefined : Arrive.page(beat(1))}
         accessibilityRole="header"
         style={{
-          fontFamily: FontFamily.display,
-          fontSize: FontSize.headline,
+          ...Type.block.title.headline,
           color: colors.text,
-          lineHeight: Leading[36],
           marginBottom: Spacing['4'],
         }}
       >
@@ -74,10 +72,8 @@ export function WelcomeBackStep({ name, hasDevotional, resumesOnDecision, onCont
       <AnimatedText
         entering={reducedMotion ? undefined : Arrive.page(beat(3))}
         style={{
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.base,
+          ...Typography.bodyMd,
           color: colors.textMuted,
-          lineHeight: Leading[24],
         }}
       >
         {getReassurance(hasDevotional, resumesOnDecision)}

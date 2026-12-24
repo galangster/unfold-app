@@ -1,10 +1,11 @@
 import { Arrive } from '@/lib/arrive';
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useRef, useState } from 'react';
-import { View, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,10 +19,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Duration, Ease, stagger, Move } from '@/constants/animations';
 import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -157,8 +157,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <Text
           accessibilityRole="header"
           style={{
-            fontFamily: FontFamily.display,
-            fontSize: FontSize.xl,
+            ...Type.line.title.xl,
             color: colors.text,
             textAlign: 'left',
             marginTop: Spacing['3'],
@@ -226,7 +225,7 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.textMuted }}>
+              <Text style={{ ...Type.line.medium.base, color: colors.textMuted }}>
                 Days {listedDays + 1} to {dayCount}
               </Text>
               <Text style={{ ...Typography.cardMeta, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
@@ -330,7 +329,7 @@ function DayRow({
         pulseStyle,
       ]}
     >
-      <TouchableOpacity activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
+      <PressFade activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
         accessibilityRole="button"
         onPress={onPress}
         onPressIn={onPressIn}
@@ -357,8 +356,7 @@ function DayRow({
           ) : (
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.xs,
+                ...Type.line.medium.xs,
                 color: colors.textMuted,
               }}
             >
@@ -379,8 +377,7 @@ function DayRow({
           </Text>
           <Text
             style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.base,
+              ...Type.line.medium.base,
               color: isLocked ? colors.textMuted : colors.text,
             }}
           >
@@ -390,8 +387,7 @@ function DayRow({
             <AnimatedText
               style={[
                 {
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.xs, lineHeight: Leading[16],
+                  ...Type.block.text.xs,
                   color: colors.textMuted,
                   marginTop: Spacing['0.5'],
                 },
@@ -413,7 +409,7 @@ function DayRow({
             }}
           />
         )}
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }

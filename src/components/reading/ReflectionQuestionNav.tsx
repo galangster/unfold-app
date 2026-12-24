@@ -1,8 +1,9 @@
-import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import { ReaderText as Text } from './ReaderText';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 export type ReflectionKeyboardToolbarState = {
   questionIndex: number;
@@ -101,7 +102,7 @@ function NavTextButton({
   color: string;
 }) {
   return (
-    <TouchableOpacity
+    <PressFade
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -114,13 +115,12 @@ function NavTextButton({
     >
       <Text
         style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSizeTokens.sm,
+          ...Type.line.text.sm,
           color,
         }}
       >
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }

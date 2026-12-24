@@ -21,16 +21,16 @@ import {
   View,
   TextInput,
   StyleSheet,
-  ActivityIndicator,
   ScrollView,
   Keyboard,
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/Chip';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 
 // Animation config
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,10 +47,10 @@ import {
   WarningCircleIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Delay } from '@/constants/animations';
 import { Corner } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Page, Size, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
@@ -295,7 +295,7 @@ export function ScriptureSearchSheet({
             onPress={dismissSheet}
             accessibilityRole="button"
             accessibilityLabel="Close scripture search"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={Reach.close}
             style={sheetStyles.closeButton}
           >
             <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />
@@ -353,7 +353,7 @@ export function ScriptureSearchSheet({
         {/* Search state feedback */}
         {searchState === 'searching' && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <Spinner />
           </Animated.View>
         )}
 
@@ -470,8 +470,7 @@ const sheetStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   stateText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm, lineHeight: Leading[20],
+    ...Type.block.text.sm,
     flexShrink: 1,
   },
   previewCard: {
@@ -481,14 +480,11 @@ const sheetStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   previewText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     fontStyle: 'normal',
   },
   previewRef: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote, lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
     marginTop: Spacing['2.5'],
     letterSpacing: Tracking.wide,
   },

@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { createAudioPlayer } from 'expo-audio';
@@ -17,7 +16,6 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { MUSIC_ANNOUNCEMENT } from '@/lib/music-announcement';
 import {
@@ -29,12 +27,14 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page, Layer, Measure } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
+import { PressFade } from '@/components/ui/PressFade';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { Type } from '@/constants/typography';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -304,15 +304,14 @@ export function FeatureAnnouncement({
       <GestureDetector gesture={dragGesture}>
         <SheetHandle style={styles.handle} />
       </GestureDetector>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel="Close announcement"
         onPress={close}
         style={styles.close}
       >
         <XIcon size={IconSize.xl} color={colors.textMuted} />
-      </TouchableOpacity>
+      </PressFade>
       {pages.length > 0 ? (
         <AmbientText
           accessibilityRole="text"
@@ -339,7 +338,7 @@ export function FeatureAnnouncement({
           <AmbientText
             ref={headingRef}
             accessibilityRole="header"
-            style={[styles.heading, { color: colors.text, maxWidth: 280 * Math.min(fontScale, 2) }]}
+            style={[styles.heading, { color: colors.text, maxWidth: Measure.caption * Math.min(fontScale, 2) }]}
           >
             {page.title}
           </AmbientText>
@@ -357,8 +356,7 @@ export function FeatureAnnouncement({
                 </AmbientText>
               </View>
               <View style={styles.tasteControls}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <PressFade
                   accessibilityRole="button"
                   accessibilityLabel={previewLabel}
                   accessibilityState={{ busy: status === 'loading' }}
@@ -370,7 +368,7 @@ export function FeatureAnnouncement({
                   ) : (
                     <PlayIcon size={IconSize['2xl']} color={colors.background} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
                 <View style={styles.waveform} accessibilityElementsHidden>
                   {MUSIC_ANNOUNCEMENT.waveform.map((height, waveIndex) => {
                     const heard = waveIndex / MUSIC_ANNOUNCEMENT.waveform.length < progress;
@@ -440,7 +438,7 @@ const styles = StyleSheet.create({
   handle: { paddingBottom: Spacing[5] },
   close: {
     position: 'absolute',
-    zIndex: 1,
+    zIndex: Layer.above,
     right: 12,
     top: 16,
     minWidth: Size.touch,
@@ -450,18 +448,15 @@ const styles = StyleSheet.create({
   },
   count: {
     paddingRight: Spacing[12],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginBottom: Spacing['3.5'],
   },
   visual: { alignItems: 'center', marginBottom: Spacing[5] },
   heading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
-    lineHeight: Leading[38],
+    ...Type.block.title.hero,
     marginBottom: Spacing[4],
   },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[24] },
+  body: { ...Type.read.text.subhead },
   example: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -470,7 +465,7 @@ const styles = StyleSheet.create({
     borderTopWidth: Stroke.line,
     borderBottomWidth: Stroke.line,
   },
-  exampleLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  exampleLabel: { ...Type.line.text.subhead },
   taste: { marginVertical: Spacing[7], paddingVertical: Spacing[5], borderTopWidth: Stroke.line, borderBottomWidth: Stroke.line },
   tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
   tasteControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing[5], marginVertical: Spacing[4] },
@@ -483,7 +478,7 @@ const styles = StyleSheet.create({
   },
   waveform: { flex: 1, height: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[1] },
   tasteStatus: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
-  meta: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
+  meta: { ...Type.line.text.xs },
   elapsedSlot: { alignItems: 'flex-end', justifyContent: 'center' },
   elapsedReserve: { fontVariant: ['tabular-nums'], color: 'transparent' },
   elapsedValue: { fontVariant: ['tabular-nums'], position: 'absolute', right: 0 },
