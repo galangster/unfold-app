@@ -1,7 +1,8 @@
 import { Arrive } from '@/lib/arrive';
 import { memo, useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import {
   StarIcon,
   MicrophoneStageIcon,
@@ -12,9 +13,8 @@ import {
 } from '@/components/icons';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { stagger } from '@/constants/animations';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { stripHtml, isHtmlContent } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -22,6 +22,7 @@ import { formatJournalDay } from '@/lib/journal-month-groups';
 
 import { Note, NoteCategory } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 // Re-export for convenience
 export type { Note, NoteCategory };
@@ -94,10 +95,9 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
     <Animated.View entering={reducedMotion ? undefined : Arrive.soft(stagger(index))}>
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onLongPress={handleLongPress}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${displayTitle}, ${kind ? `${kind}, ` : ''}${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
       >
@@ -151,7 +151,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 });
@@ -170,9 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   day: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
   },
   content: {
     flex: 1,
@@ -187,17 +185,13 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
   },
   scriptureRow: {
     marginBottom: Spacing['1.5'],
   },
   preview: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginBottom: Spacing['1.5'],
   },
   metadataRow: {
@@ -207,13 +201,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   metadataText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   tagText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });

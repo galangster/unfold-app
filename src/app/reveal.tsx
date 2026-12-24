@@ -1,8 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, useWindowDimensions, TouchableOpacity, AccessibilityInfo } from 'react-native';
+import { View, StyleSheet, ScrollView, useWindowDimensions, AccessibilityInfo } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useRevealActivity } from '@/hooks/useRevealActivity';
@@ -19,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { CaretUp } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersistAsync, updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -41,12 +42,12 @@ import { peekSyncOutbox } from '@/lib/sync-outbox';
 import type { ActiveSeriesCandidate } from '@/lib/devotional-active-selection';
 import { mergeDevotionalLifecycle } from '@/lib/devotional-lifecycle';
 import { reportReadyPushForLockedDay } from '@/lib/day-unlock-telemetry';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
 import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
 // Gesture thresholds
@@ -509,7 +510,7 @@ export default function RevealScreen() {
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
             {reducedMotion ? (
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], color: colors.text }}>
+              <Text accessibilityRole="header" style={{ ...Type.block.title.display, color: colors.text }}>
                 {dayTitle ?? "Today's reading"}
               </Text>
             ) : <ScatterTitle
@@ -546,16 +547,14 @@ export default function RevealScreen() {
           </Animated.View>
 
           {reducedMotion || !focused ? (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center', color: colors.text }}>
+            <Text style={{ ...Type.block.text.subhead, textAlign: 'center', color: colors.text }}>
               Swipe up to reveal your devotional
             </Text>
           ) : <ShimmerText
             text="Swipe up to reveal your devotional"
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.subhead,
+              ...Type.block.text.subhead,
               textAlign: 'center',
-              lineHeight: Leading[22],
               marginTop: Spacing[2],
               color: colors.text,
             }}
@@ -568,10 +567,9 @@ export default function RevealScreen() {
           {/* Always-reachable alternative to the swipe gesture — visually
               secondary since swiping is the primary affordance, but never
               hidden from touch or screen-reader navigation. */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={activateReveal}
-            hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['4'], right: Spacing['4'] }}
             style={styles.revealButton}
             accessibilityRole="button"
             accessibilityLabel="Reveal today's reading"
@@ -579,7 +577,7 @@ export default function RevealScreen() {
             <Text style={[styles.revealButtonText, { color: colors.textMuted }]}>
               Reveal
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         </Animated.View>
         </GestureDetector>
     </Animated.View>
@@ -618,8 +616,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[3],
   },
   revealButtonText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     textAlign: 'center',
     textDecorationLine: 'underline',
   },

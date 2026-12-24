@@ -8,12 +8,14 @@ import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationRes
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
 import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useAutoHide } from '@/hooks/useAutoHide';
-import { View, ActivityIndicator, AccessibilityInfo, Alert, StyleSheet, TouchableOpacity, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
+import { View, AccessibilityInfo, Alert, StyleSheet, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { ADAPTIVE_READABLE_MEASURE, adaptiveFrameStyle, adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useRouter, useLocalSearchParams, useIsFocused } from 'expo-router';
 import { useModalNavigation } from '@/hooks/useModalNavigation';
 import { qaMethodReadingsHref } from '@/lib/qa-method-readings-route';
@@ -33,11 +35,11 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import NetInfo from '@react-native-community/netinfo';
 import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -2495,8 +2497,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'], lineHeight: Leading[30],
+                ...Type.block.title['2xl'],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2707,8 +2708,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'], lineHeight: Leading[30],
+                ...Type.block.title['2xl'],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2726,11 +2726,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
             <Text
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.subhead,
+                ...Type.read.text.subhead,
                 color: colors.textMuted,
                 textAlign: 'center',
-                lineHeight: Leading[24],
               }}
             >
               {usesDailyRecovery
@@ -2743,8 +2741,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && isWaitingForConnection && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs, lineHeight: Leading[16],
+                  ...Type.block.text.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['2.5'],
@@ -2757,8 +2754,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && !isWaitingForConnection && autoRetrySecondsLeft !== null && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
+                  ...Type.line.text.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['2.5'],
@@ -2769,8 +2765,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             )}
 
             {(isRetrying || isDailyChecking || isDailyRunning) && (
-              <ActivityIndicator
-                color={colors.accent}
+              <Spinner
                 size="large"
                 style={{ marginTop: Spacing['6'] }}
               />
@@ -2779,8 +2774,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && retryError && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.footnote,
+                  ...Type.line.text.footnote,
                   color: colors.error,
                   textAlign: 'center',
                   marginTop: Spacing['3'],
@@ -2855,7 +2849,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   offered once the primary check above has actually been
                   tried (or failed) so it doesn't compete for attention. */}
               {!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError) && (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressFade
                   onPress={handleRetryGeneration}
                   disabled={isCheckingForSyncedDay || readBudgetBlocked}
                   accessibilityRole="button"
@@ -2873,14 +2867,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <ArrowsClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
                   <Text
                     style={{
-                      fontFamily: FontFamily.uiMedium,
-                      fontSize: FontSize.sm,
+                      ...Type.line.medium.sm,
                       color: colors.textMuted,
                     }}
                   >
                     Write the rest
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Go back to last renderable day before this one - same solid button style */}
@@ -2933,8 +2926,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   // Tappable, opens the day-menu sheet. It sits in the header, or at the top of the page beside the side rail.
   const dayIndicator = (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={openDayMenu}
       accessibilityRole="button"
       accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
@@ -2947,8 +2939,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         minimumFontScale={0.75}
         style={{
           flexShrink: 1,
-          fontFamily: FontFamily.uiMedium,
-          fontSize: FontSize.base,
+          ...Type.line.medium.base,
           color: colors.text,
           textAlign: 'center',
         }}
@@ -2956,7 +2947,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         Day {viewingDay} of {totalDays}
       </Text>
       <CaretDownIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.small} />
-    </TouchableOpacity>
+    </PressFade>
   );
 
   return (
@@ -3173,11 +3164,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     <View style={{ marginTop: Spacing[7], alignItems: 'center', paddingHorizontal: Spacing['5'] }}>
                       <Text
                         style={{
-                          fontFamily: FontFamily.body,
-                          fontSize: FontSize.sm,
+                          ...Type.read.text.sm,
                           color: colors.textMuted,
                           textAlign: 'center',
-                          lineHeight: Leading[22],
                           marginBottom: (isWaitingForConnection || autoRetrySecondsLeft !== null) ? Spacing['2'] : Spacing['5'],
                         }}
                       >
@@ -3186,8 +3175,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       {isWaitingForConnection && !isGeneratingMore && (
                         <Text
                           style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.xs, lineHeight: Leading[16],
+                            ...Type.block.text.xs,
                             color: colors.textMuted,
                             textAlign: 'center',
                             marginBottom: Spacing['4'],
@@ -3199,8 +3187,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       {!isWaitingForConnection && autoRetrySecondsLeft !== null && !isGeneratingMore && (
                         <Text
                           style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.xs,
+                            ...Type.line.text.xs,
                             color: colors.textMuted,
                             textAlign: 'center',
                             marginBottom: Spacing['4'],
@@ -3211,11 +3198,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       )}
                       {isGeneratingMore ? (
                           <View style={{ alignItems: 'center', gap: Spacing['3'] }}>
-                            <ActivityIndicator color={colors.accent} size="large" />
+                            <Spinner size="large" />
                             <Text
                               style={{
-                                fontFamily: FontFamily.ui,
-                                fontSize: FontSize.sm,
+                                ...Type.line.text.sm,
                                 color: colors.textMuted,
                               }}
                             >
@@ -3313,7 +3299,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         {dayLabelGone ? (
           <SideRailGroup quiet>
             <SideRailButton
-              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
+              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ ...Type.line.medium.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
               label={`Day ${viewingDay} of ${totalDays}`}
               hint="Opens day selector menu"
               testID="side-rail-day"
@@ -3574,8 +3560,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     color: Fixed.white,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote, lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
     textAlign: 'center',
   },
   bookmarkToastContainer: {
@@ -3589,16 +3574,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    zIndex: 200,
+    zIndex: Layer.toast,
   },
   bookmarkToastText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     color: Fixed.white,
     flex: 1,
   },
   bookmarkToastLink: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 });

@@ -6,7 +6,7 @@
  *
  * Zero and `transparent` are always fine. `width` and `height` are layout facts
  * rather than scale steps, so they are not checked, except the 44 point touch
- * area. Vibration goes through lib/haptics.
+ * area and a line drawn as a thin box. `maxWidth` is a step of `Measure`. Vibration goes through lib/haptics.
  */
 
 const SPACE = /^(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/;
@@ -14,6 +14,9 @@ const RADIUS = /^border([A-Z][a-z]+)*Radius$/;
 const STROKE = /^border([A-Z][a-z]+)?Width$/;
 const TOUCH = /^(min)?(width|height)$/i;
 const TOUCH_AREA = 44;
+/** `height: 1` is a divider, and `Stroke` says how thick. */
+const HAIR = /^(width|height)$/;
+const HAIRS = new Set([0.5, 1, 1.5]);
 const COLOR = /(^|[a-z])color$|^background$/i;
 const COLOR_ATTRIBUTES = /^(color|fill|stroke|stopColor|tintColor|placeholderTextColor|selectionColor|cursorColor)$/;
 /** `size` is a type of scale step only on an icon or a spinner. */
@@ -62,6 +65,11 @@ const TOKENS = {
   tint: "Tint or Veil in constants/tint",
   stroke: "Stroke in constants/spacing",
   touch: "Size.touch in constants/spacing",
+  hair: "Stroke in constants/spacing",
+  layer: "Layer in constants/spacing",
+  measure: "Measure in constants/spacing",
+  reach: "Reach or Spacing in constants/spacing",
+  strength: "Tint or Veil in constants/tint",
   iconWeight: "IconWeight in constants/spacing",
   haptic: "Touch in lib/haptics",
   icon: "IconSize in constants/spacing",
@@ -78,6 +86,8 @@ function kindOf(name) {
   if (RADIUS.test(name)) return "radius";
   if (STROKE.test(name)) return "stroke";
   if (TOUCH.test(name)) return "touch";
+  if (name === "zIndex") return "layer";
+  if (name === "maxWidth") return "measure";
   if (name === "fontSize" || name === "lineHeight" || name === "letterSpacing" || name === "fontFamily") return name;
   if (name === "fontWeight") return "weight";
   if (name === "damping" || name === "stiffness" || name === "dampingRatio") return "spring";
@@ -130,6 +140,9 @@ function isHandTyped(kind, node) {
   if (kind === "fontFamily") return typeof node.value === "string";
   if (kind === "weight") return true;
   if (kind === "touch") return node.value === TOUCH_AREA;
+  if (kind === "hair") return HAIRS.has(node.value);
+  if (kind === "strength") return typeof node.value === "number" && fades(node);
+  if (kind === "layer") return typeof node.value === "number" && node.value !== 0;
   if (kind === "iconWeight") return typeof node.value === "string";
   if (kind === "delay") return typeof node.value === "number" && node.value > FRAME_MS;
   if (typeof node.value === "string") return /^-?[\d.]*[1-9][\d.]*px$/.test(node.value);
@@ -140,7 +153,8 @@ module.exports = {
   meta: {
     type: "problem",
     docs: { description: "Require design tokens for style values" },
-    schema: [],
+    // Checks a file has not met yet: { skip: ["layer"] }. eslint.config.js says why.
+    schema: [{ type: "object", properties: { skip: { type: "array", items: { enum: Object.keys(TOKENS) } } }, additionalProperties: false }],
     messages: {
       token: "{{value}} is typed in by hand. Use {{token}}.",
       className: "className has no effect here: the app has no Tailwind theme. Use style with the design tokens.",
@@ -149,8 +163,9 @@ module.exports = {
   create(context) {
     const icons = new Set();
     const reported = new Set();
+    const skip = new Set(context.options[0]?.skip);
     const report = (kind, label, node) => {
-      if (reported.has(node)) return;
+      if (skip.has(kind) || reported.has(node)) return;
       reported.add(node);
       context.report({ node, messageId: "token", data: { value: label, token: TOKENS[kind] } });
     };
@@ -191,6 +206,13 @@ module.exports = {
     };
     const check = (name, value) => {
       if (kindOf(name) === "delay") return checkDelay(name, value);
+      if (name === "hitSlop") {
+        const sides = value?.type === "JSXExpressionContainer" ? value.expression : value;
+        const table = sides?.type === "Identifier" ? initOf(sides) : sides;
+        if (table?.type !== "ObjectExpression") return checkKind("reach", name, value);
+        for (const side of table.properties) if (side.type === "Property") checkKind("reach", name, side.value);
+        return;
+      }
       // Dimmed because it cannot be used: `opacity: disabled ? 0.65 : 1`.
       if (name === "opacity" && value?.type === "ConditionalExpression" && (DISABLED.test(context.sourceCode.getText(value.test)) || (isOne(value.consequent) && fades(value.alternate)) || (isOne(value.alternate) && fades(value.consequent)))) {
         return checkKind("disabled", name, { ...value, alternate: null, consequent: isOne(value.consequent) ? value.alternate : value.consequent });
@@ -201,6 +223,9 @@ module.exports = {
         for (const side of value.properties) if (side.type === "Property" && side.key.name === "opacity" && fades(side.value)) checkKind("disabled", `${name}.opacity`, side.value);
         return;
       }
+      // A fixed strength: a drawing, a mark, a quieter line.
+      const fixed = value?.type === "TSAsExpression" ? value.expression : value;
+      if (name === "opacity" && fixed?.type === "Literal") return checkKind("strength", name, fixed);
       if (name === "boxShadow") {
         for (const node of literals(value)) if (node.value && node.value !== "none") report("shadow", `${name}: ${context.sourceCode.getText(node)}`, node);
         return;
@@ -226,6 +251,12 @@ module.exports = {
       },
       Property(node) {
         if (node.computed || node.parent.type !== "ObjectExpression") return;
+        if (HAIR.test(node.key.name)) {
+          // `{ x: 0, y: 0, width: 1 }` is a share of a drawing, and a 1 by 1 box is only there for VoiceOver.
+          const other = node.key.name === "width" ? "height" : "width";
+          const box = node.parent.properties.some((p) => p.type === "Property" && (p.key.name === "x" || (p.key.name === other && p.value.type === "Literal" && p.value.value === node.value.value)));
+          if (!box && node.value.type === "Literal") checkKind("hair", node.key.name, node.value);
+        }
         check(node.key.type === "Identifier" ? node.key.name : String(node.key.value), node.value);
       },
       // A press with no activeOpacity fades to 0.2.

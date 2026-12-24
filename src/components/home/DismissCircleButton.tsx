@@ -3,7 +3,7 @@ import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { XIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
-import { PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { PressOpacity, IconSize, IconWeight, Reach } from '@/constants/spacing';
 
 interface Props {
   colors: ColorTheme;
@@ -24,7 +24,7 @@ export function DismissCircleButton({
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={onPress}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+      hitSlop={Reach.far}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}

@@ -1,0 +1,29 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
+{
+  "src/app/(tabs)/(bible)/index.tsx": "Modal",
+  "src/app/(tabs)/(today)/reading.tsx": "Modal",
+  "src/app/feelings.tsx": "Pressable",
+  "src/app/how-it-works.tsx": "Animated.Text",
+  "src/components/CheckInSheet.tsx": "Modal, Animated.Text",
+  "src/components/CompletionCelebration.tsx": "Modal",
+  "src/components/EveningCelebration.tsx": "Modal",
+  "src/components/HomeOnboardingTooltips.tsx": "Modal",
+  "src/components/RecoveryButton.tsx": "Pressable",
+  "src/components/ScatterTitle.tsx": "Animated.Text",
+  "src/components/TypewriterText.tsx": "Animated.Text",
+  "src/components/ambient/AmbientQuietEnding.tsx": "Modal",
+  "src/components/ambient/AmbientSoundControls.tsx": "Modal",
+  "src/components/bookshelf/SeriesBookShareSheet.tsx": "Modal",
+  "src/components/home/ContextSlot.tsx": "BlurView",
+  "src/components/home/DevotionalCard.tsx": "Animated.Text, BlurView",
+  "src/components/home/TodayCardStack.tsx": "BlurView",
+  "src/components/motion/BreathPrayerGuide.tsx": "Pressable",
+  "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx": "Modal",
+  "src/components/onboarding/ShockStat.tsx": "Animated.Text",
+  "src/components/reading/StudyMethodSheet.tsx": "Modal",
+  "src/components/ui/**": "Text, Animated.Text, TextInput, TouchableOpacity, Pressable, ActivityIndicator, Switch, Modal, BlurView",
+  "src/components/voice-check-in/VoiceCheckInSheet.tsx": "Modal",
+}
+`;

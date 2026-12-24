@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   clamp,
@@ -10,14 +11,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
@@ -114,9 +115,8 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
         importantForAccessibility="no-hide-descendants"
       >
         <Animated.View style={[styles.actions, { width: actionWidth }, actionStyle]}>
-          <TouchableOpacity
+          <PressFade
             onPress={handleDelete}
-            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${accessibilityLabel}`}
@@ -125,7 +125,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
               <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Remove</Text>
-          </TouchableOpacity>
+          </PressFade>
         </Animated.View>
       </View>
 
@@ -176,9 +176,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.text.xs,
     textAlign: 'center',
   },
 });

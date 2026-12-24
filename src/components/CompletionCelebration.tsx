@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, AppState, View, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { AccessibilityInfo, AppState, View, Modal, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,7 +10,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, Page, Stroke } from '@/constants/spacing';
 import { Ease, Narrative, Spring, beat, Move } from '@/constants/animations';
@@ -194,7 +196,7 @@ export function CompletionCelebration({
           paddingRight: insets.right,
           paddingBottom: Math.max(insets.bottom, Spacing['8']),
         }}>
-      <TouchableOpacity
+      <PressFade
         disabled={!!nextStep}
         accessible={!nextStep && !hasWeek}
         activeOpacity={PressOpacity.none}
@@ -220,11 +222,9 @@ export function CompletionCelebration({
                 accessible={week ? true : undefined}
                 accessibilityRole={week ? 'header' : undefined}
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: type === 'series' ? FontSize.display : FontSize.display,
+                  ...Type.block.title.display,
                   color: colors.text,
                   textAlign: 'left',
-                  lineHeight: type === 'series' ? Leading[48] : Leading[48],
                   letterSpacing: Tracking.display,
                 }}
               >
@@ -237,11 +237,9 @@ export function CompletionCelebration({
               <Text
                 accessibilityLabel={week?.spokenLine}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.read.text.body,
                   color: colors.textMuted,
                   textAlign: 'left',
-                  lineHeight: Leading[28],
                 }}
               >
                 {subtitle}
@@ -252,11 +250,9 @@ export function CompletionCelebration({
               <Animated.View style={[{ marginTop: Spacing['4'], alignSelf: 'stretch' }, subtitleStyle]}>
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.body,
+                    ...Type.read.text.body,
                     color: colors.textMuted,
                     textAlign: 'left',
-                    lineHeight: Leading[28],
                   }}
                 >
                   {detail}
@@ -297,9 +293,7 @@ export function CompletionCelebration({
                     already inside a ScrollView, so long text scrolls instead. */}
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.base,
-                    lineHeight: Leading[24],
+                    ...Typography.bodyMd,
                     color: colors.textMuted,
                     textAlign: 'left',
                   }}
@@ -325,21 +319,20 @@ export function CompletionCelebration({
               accessibilityRole="button"
               onPress={() => runAction(onDismiss)}
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.footnote,
+                ...Type.line.text.footnote,
                 color: colors.textMuted,
               }}
             >
               Continue
             </Text> : null}
           </Animated.View>}
-      </TouchableOpacity>
+      </PressFade>
           {nextStep && (
             <Animated.View style={[{ padding: Spacing['8'], gap: Spacing['4'] }, hintStyle]}>
-              {nextStep.title ? <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], color: colors.text }}>
+              {nextStep.title ? <Text accessibilityRole="header" style={{ ...Type.block.title['2xl'], color: colors.text }}>
                 {nextStep.title}
               </Text> : null}
-              {nextStep.detail ? <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[26], color: colors.textMuted }}>
+              {nextStep.detail ? <Text style={{ ...Type.read.text.base, color: colors.textMuted }}>
                 {nextStep.detail}
               </Text> : null}
               <Button fullWidth size="lg" label={nextStep.primaryLabel} onPress={() => runAction(nextStep.onPrimary)} />

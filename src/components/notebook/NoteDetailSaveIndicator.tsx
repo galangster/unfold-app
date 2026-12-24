@@ -5,9 +5,9 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { CheckIcon } from '@/components/icons';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { getNoteDetailSaveIndicatorLayout, type NoteDetailSaveState } from '@/lib/note-detail-save-indicator';
+import { Type } from '@/constants/typography';
 
 export function NoteDetailSaveIndicator({
   isKeyboardUp,
@@ -74,7 +74,6 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   text: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
 });

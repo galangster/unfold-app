@@ -1,6 +1,8 @@
 /** @jsxImportSource react */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
+import { PressScale } from '@/components/ui/PressScale';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -11,15 +13,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MusicNotesIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
 import { Spring, Move } from '@/constants/animations';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
+import { Type } from '@/constants/typography';
 
 type PlayerDisplay = {
   selectedTrackId: ReturnType<typeof useAmbientAudioState.getState>['selectedTrackId'];
@@ -153,11 +155,11 @@ export function AmbientSoundPlayer({
           motionStyle,
         ]}
       >
-        <Pressable
+        <PressFade
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`Change background sound. ${track.title}. ${ambientStatusText(displayState)}`}
-          style={({ pressed }) => [styles.detail, pressed && styles.pressed]}
+          style={styles.detail}
         >
           <View style={[styles.mark, { borderColor: colors.border }]}>
             <MusicNotesIcon
@@ -174,8 +176,8 @@ export function AmbientSoundPlayer({
               {ambientStatusText(displayState)}
             </AmbientText>
           </View>
-        </Pressable>
-        <Pressable
+        </PressFade>
+        <PressScale
           onPress={() => toggle()}
           accessibilityRole="button"
           accessibilityLabel={
@@ -187,22 +189,22 @@ export function AmbientSoundPlayer({
                   ? 'Retry sound'
                   : 'Play sound'
           }
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          style={styles.iconButton}
         >
           {playing ? (
             <PauseIcon size={IconSize.xl} color={colors.accent} />
           ) : (
             <PlayIcon size={IconSize.xl} color={colors.accent} />
           )}
-        </Pressable>
-        <Pressable
+        </PressScale>
+        <PressScale
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Stop and dismiss music"
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          style={styles.iconButton}
         >
           <XIcon size={IconSize.lg} color={colors.textMuted} />
-        </Pressable>
+        </PressScale>
       </Animated.View>
     </GestureDetector>
   );
@@ -235,13 +237,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   copy: { flex: 1 },
-  title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing[1] },
+  title: { ...Type.line.medium.footnote },
+  subtitle: { ...Type.line.text.xs, marginTop: Spacing[1] },
   iconButton: {
     minWidth: Size.touch,
     minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: PressOpacity.default },
 });

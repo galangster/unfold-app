@@ -13,6 +13,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { Ease, Loop } from '@/constants/animations';
 import { Stroke } from '@/constants/spacing';
+import { Veil } from '@/constants/tint';
 
 const RINGS = [0, 1, 2] as const;
 
@@ -71,7 +72,7 @@ export function GenerationPulse({ color, size = 200, active = true }: {
       {RINGS.map((index) => (
         <Ripple key={index} index={index} color={color} size={size * 0.9} moving={moving} />
       ))}
-      <View style={{ width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: color, opacity: 0.85 }} />
+      <View style={{ width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: color, opacity: Veil.strong }} />
     </View>
   );
 }

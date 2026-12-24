@@ -1,10 +1,11 @@
-import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BookBookmarkIcon, TextAaIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 export function CompactEditorToolbar({
   onOpenFormatting,
@@ -27,30 +28,28 @@ export function CompactEditorToolbar({
         { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
       ]}
     >
-      <TouchableOpacity
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel={formattingExpanded ? 'Close formatting' : 'Formatting'}
         accessibilityState={{ expanded: formattingExpanded }}
-        activeOpacity={PressOpacity.default}
         onPress={onOpenFormatting}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
         <TextAaIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
         <Text style={[styles.label, { color: colors.text }]}>Formatting</Text>
-      </TouchableOpacity>
+      </PressFade>
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-      <TouchableOpacity
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel="Insert Scripture"
-        activeOpacity={PressOpacity.default}
         onPress={onInsertScripture}
         style={[styles.action, stackActions && styles.actionStacked]}
       >
         <BookBookmarkIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
         <Text style={[styles.label, { color: colors.text }]}>Insert Scripture</Text>
-      </TouchableOpacity>
+      </PressFade>
     </View>
   );
 }
@@ -85,9 +84,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
     textAlign: 'center',
   },
 });

@@ -3,14 +3,14 @@ import { Linter } from 'eslint';
 const RULE = 'unfold/design-tokens';
 const rule = jest.requireActual('../../../eslint-rules/design-tokens');
 
-function reports(code: string) {
+function reports(code: string, options: object[] = []) {
   return new Linter()
     .verify(code, [
       {
         files: ['**/*.js'],
         languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
         plugins: { unfold: { rules: { 'design-tokens': rule } } },
-        rules: { [RULE]: 'error' },
+        rules: { [RULE]: ['error', ...options] as never },
       },
     ], 'example.js')
     .map((message) => (message.fatal ? `FATAL ${message.message}` : message.ruleId));
@@ -91,6 +91,12 @@ describe('unfold/design-tokens', () => {
     ['a color name in a gradient', "export const s = <Gradient colors={['tomato', colors.text]} />;"],
     ['a named background', "export const s = { background: 'tomato' };"],
     ['a press with no strength', 'export const s = <TouchableOpacity onPress={go} />;'],
+    ['a place in the stack', 'export const s = { zIndex: 10 };'],
+    ['a widest width', 'export const s = { maxWidth: 400 };'],
+    ['a tap reach', 'export const s = <Row hitSlop={12} />;'],
+    ['one side of a tap reach', 'export const s = <Row hitSlop={{ top: 12, left: 0 }} />;'],
+    ['a hairline', 'export const s = { height: 1, flex: 1 };'],
+    ['a fixed opacity', 'export const s = { opacity: 0.4 };'],
     ['className', 'export const s = <View className="p-4" />;'],
   ])('rejects %s', (_name, code) => {
     expect(reports(code)).toEqual([RULE]);
@@ -107,6 +113,22 @@ describe('unfold/design-tokens', () => {
       export const u = <><CaretIcon size={IconSize.md} weight={IconWeight.base} /><Avatar size={64} /><Row activeOpacity={PressOpacity.default} /></>;
       export const css = \`color: \${ink}; font-size: \${FontSize.sm}px; margin: \${Spacing[1]}px; transition: opacity \${Duration.fast}ms;\`;`),
     ).toEqual([]);
+  });
+
+  it('accepts named layers, widths and reach, a share of a drawing, and a box only VoiceOver finds', () => {
+    expect(
+      reports(`export const s = [
+        { zIndex: Layer.bar, maxWidth: Measure.page, height: Stroke.line, opacity: Veil.muted },
+        { x: 0, y: 0, width: 1, height: 0.5 }, { width: 1, height: 1, opacity: 0 }, { maxWidth: '80%', zIndex: 0 },
+      ];
+      export const t = <Row hitSlop={Reach.base} />;`),
+    ).toEqual([]);
+  });
+
+  it('leaves out the checks a file has not met yet, and only those', () => {
+    const code = 'export const s = { zIndex: 10, padding: 13 };';
+    expect(reports(code)).toEqual([RULE, RULE]);
+    expect(reports(code, [{ skip: ['layer'] }])).toEqual([RULE]);
   });
 
   it('pins the exempt files', () => {

@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { firstReadingLabel } from '@/lib/bookshelf';
 import { Spacing, Size, Page } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
@@ -165,15 +166,11 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     minWidth: 0,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.tight,
   },
   subtitle: {
     marginTop: Spacing['2'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
 });

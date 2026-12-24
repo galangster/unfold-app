@@ -14,14 +14,14 @@ import React from 'react';
 import {
   View,
   ViewProps,
-  TouchableOpacity,
   TouchableOpacityProps,
   StyleSheet,
 } from 'react-native';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke } from '@/constants/spacing';
 import { elevated } from '@/constants/shadows';
 import { Corner } from '@/constants/radius';
+import { PressScale } from './PressScale';
 import { alpha } from './utils';
 import { Tint } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
@@ -114,15 +114,14 @@ export function Card({
     };
 
     return (
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressScale
         onPress={onPress ? handlePress : undefined}
         onLongPress={onLongPress}
         style={cardStyle}
         {...(rest as TouchableOpacityProps)}
       >
         {children}
-      </TouchableOpacity>
+      </PressScale>
     );
   }
 

@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import React, { useRef, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import Slider from '@react-native-community/slider';
 import { SkipBackIcon, SkipForwardIcon, PauseIcon, PlayIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
@@ -8,8 +9,8 @@ import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { AMBIENT_TRACKS, formatTrackDuration } from '@/lib/ambient-audio-catalog';
 import { seekAmbientSound, skipAmbientSound } from '@/lib/ambient-audio';
 import { AmbientText } from './AmbientText';
-import { PressOpacity, IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
-import { FontSize, FontFamily } from '@/constants/fonts';
+import { IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
 
 export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) {
   const { colors } = useTheme();
@@ -53,15 +54,15 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
         <AmbientText style={[styles.time, { color: colors.textMuted }]}>{formatTrackDuration(duration)}</AmbientText>
       </View>
       <View style={styles.buttons}>
-        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel="Previous song" onPress={() => skipAmbientSound('previous')} style={styles.button}>
+        <PressFade accessibilityRole="button" accessibilityLabel="Previous song" onPress={() => skipAmbientSound('previous')} style={styles.button}>
           <SkipBackIcon size={IconSize['2xl']} color={colors.accent} />
-        </TouchableOpacity>
-        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel={status === 'playing' ? 'Pause music' : 'Resume music'} onPress={onToggle} style={styles.button}>
+        </PressFade>
+        <PressFade accessibilityRole="button" accessibilityLabel={status === 'playing' ? 'Pause music' : 'Resume music'} onPress={onToggle} style={styles.button}>
           {status === 'playing' ? <PauseIcon size={IconSize['3xl']} color={colors.accent} /> : <PlayIcon size={IconSize['3xl']} color={colors.accent} />}
-        </TouchableOpacity>
-        <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" accessibilityLabel="Next song" onPress={() => skipAmbientSound('next')} style={styles.button}>
+        </PressFade>
+        <PressFade accessibilityRole="button" accessibilityLabel="Next song" onPress={() => skipAmbientSound('next')} style={styles.button}>
           <SkipForwardIcon size={IconSize['2xl']} color={colors.accent} />
-        </TouchableOpacity>
+        </PressFade>
       </View>
     </View>
   );
@@ -69,10 +70,10 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
 
 const styles = StyleSheet.create({
   player: { paddingBottom: Spacing[4], marginBottom: Spacing[4], borderBottomWidth: Stroke.hair },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, textAlign: 'center', marginBottom: Spacing[3] },
+  title: { ...Type.line.title.lg, textAlign: 'center', marginBottom: Spacing[3] },
   slider: { width: '100%', height: Size.touch },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, fontVariant: ['tabular-nums'] },
+  time: { ...Type.line.text.footnote, fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[7], marginTop: Spacing[2] },
   button: { minWidth: Size.large, minHeight: Size.large, alignItems: 'center', justifyContent: 'center' },
 });

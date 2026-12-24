@@ -1,11 +1,12 @@
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import {
   clearQaMethodReadingReturn,
@@ -56,9 +57,8 @@ export function QaMethodReadingReturnBar() {
           },
         ]}
       >
-        <TouchableOpacity
+        <PressFade
           onPress={handleContinue}
-          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Return to sample. Opens the sample reading."
           testID="qa-method-reading-return-continue"
@@ -67,17 +67,16 @@ export function QaMethodReadingReturnBar() {
           <Text style={[styles.continueLabel, { color: colors.background }]}>
             Return to sample
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </PressFade>
+        <PressFade
           onPress={handleClose}
-          activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel="Dismiss return to sample"
           testID="qa-method-reading-return-close"
           style={styles.close}
         >
           <XIcon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />
-        </TouchableOpacity>
+        </PressFade>
       </View>
     </View>
   );

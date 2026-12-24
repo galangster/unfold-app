@@ -5,11 +5,12 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BookBookmarkIcon, WarningCircleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import type { ColorTheme } from '@/constants/colors';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { Button } from '@/components/ui/Button';
+import { Type } from '@/constants/typography';
+import { Tint } from '@/constants/tint';
 
 const GENERIC_DOWNLOAD_ERROR = 'The download didn’t finish. Try again.';
 
@@ -107,7 +108,7 @@ export function DownloadBibleSheet({
                   // progress < 0 means Content-Length is absent (no progress info)
                   // — render full-width bar at 30% opacity as an indeterminate indicator
                   progress != null && progress < 0
-                    ? { backgroundColor: colors.accent, width: '100%', opacity: 0.3 }
+                    ? { backgroundColor: colors.accent, width: '100%', opacity: Tint.ring }
                     : { backgroundColor: colors.accent, width: `${Math.round((progress ?? 0) * 100)}%` },
                 ]}
               />
@@ -145,9 +146,7 @@ const styles = StyleSheet.create({
   },
   sizeText: {
     textAlign: 'center',
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
   },
   progressContainer: {
     width: '100%',
@@ -166,8 +165,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.trackThick,
   },
   progressText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     fontVariant: ['tabular-nums'],
   },
   downloadButton: { marginTop: Spacing[4] },

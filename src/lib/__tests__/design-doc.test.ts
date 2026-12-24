@@ -6,7 +6,7 @@ import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Layer, Measure, Reach, Spacing } from '@/constants/spacing';
 import { LINE_HEIGHTS, Typography } from '@/constants/typography';
 
 jest.mock('react-native-reanimated', () => ({
@@ -81,6 +81,13 @@ describe('DESIGN.md tells the truth about the tokens', () => {
       ].filter(([, listed, actual]) => listed !== actual);
     });
     expect(wrong).toEqual([]);
+  });
+
+  it('lists the layers, widths and reach', () => {
+    for (const [name, scale] of Object.entries({ Layer, Measure, Reach })) {
+      const steps = Object.entries(scale).map(([step, value]) => `${step} ${value}`).join(', ');
+      expect(doc).toContain(`(\`${name}\`): ${steps}.`);
+    }
   });
 
   it('lists every duration', () => {

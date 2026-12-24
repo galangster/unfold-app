@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Text, StyleSheet, ViewStyle } from 'react-native';
+import { StyleSheet, ViewStyle } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import { BookOpenIcon } from '@/components/icons';
 import { useRouter } from 'expo-router';
 import { FontSize, FontFamily, Tracking } from '@/constants/fonts';

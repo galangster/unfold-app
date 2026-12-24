@@ -1,7 +1,8 @@
 import { Arrive } from '@/lib/arrive';
 import { useEffect } from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import Animated, {
@@ -15,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { IconSize, Spacing, PressOpacity, IconWeight } from '@/constants/spacing';
+import { IconSize, Spacing, PressOpacity, IconWeight, Reach } from '@/constants/spacing';
 import { Ease, Loop, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Corner } from '@/constants/radius';
@@ -38,7 +39,7 @@ interface StreakDisplayProps {
 }
 
 /** The chip is drawn 24 pt high; this makes the touch area 44. */
-const STREAK_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const;
+const STREAK_HIT_SLOP = { top: Reach.base, bottom: Reach.base, left: Reach.close, right: Reach.close } as const;
 
 export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onPress }: StreakDisplayProps) {
   const { colors, isDark } = useTheme();
@@ -118,8 +119,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
   }
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${streak} day${streak !== 1 ? 's' : ''} streak`}
@@ -198,6 +198,6 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         </View>
       )}
       </Animated.View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }

@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import {
   ArrowCounterClockwiseIcon,
@@ -18,14 +18,15 @@ import {
   XIcon,
 } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page, Measure } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 import { Tint } from '@/constants/tint';
 
@@ -45,8 +46,7 @@ function RoundIconButton({
   children: ReactNode;
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
@@ -54,7 +54,7 @@ function RoundIconButton({
       style={[voiceSheetStyles.roundButton, { backgroundColor, borderColor: alpha(color, Tint.line) }]}
     >
       {children}
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -184,8 +184,7 @@ export function VoicePlayback({
     <>
       <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Ready to review</Text>
       <Text style={[voiceSheetStyles.timer, { color: colors.text }]}>{formatRecordingTime(isPlaying ? playbackMs : durationMs)}</Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause recording playback' : 'Play recording'}
         onPress={onToggle}
@@ -210,7 +209,7 @@ export function VoicePlayback({
           ))}
         </View>
         <Text style={[voiceSheetStyles.playbackTime, { color: colors.textMuted }]}>{formatRecordingTime(durationMs)}</Text>
-      </TouchableOpacity>
+      </PressFade>
     </>
   );
 }
@@ -309,8 +308,8 @@ export const voiceSheetStyles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetScroll: { flexShrink: 1 },
   sheetScrollContent: { paddingBottom: Spacing['1'] },
-  sheetEyebrow: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm },
-  demoLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, marginTop: Spacing[1] },
+  sheetEyebrow: { ...Type.line.strong.sm },
+  demoLabel: { ...Type.line.medium.xs, marginTop: Spacing[1] },
   roundButton: {
     width: Size.touch,
     height: Size.touch,
@@ -339,11 +338,11 @@ export const voiceSheetStyles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   title: { ...Typography.sheetTitle, textAlign: 'center' },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], textAlign: 'center', maxWidth: 310 },
-  kicker: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
+  body: { ...Type.read.text.sm, textAlign: 'center', maxWidth: Measure.note },
+  kicker: { ...Type.line.strong.xs },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
   liveDot: { width: 7, height: 7, borderRadius: Radius.full },
-  timer: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.hero, lineHeight: Leading[40], fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
+  timer: { ...Type.block.medium.hero, fontVariant: ['tabular-nums'], letterSpacing: Tracking.display },
   waveform: {
     width: '100%',
     height: 72,
@@ -368,10 +367,10 @@ export const voiceSheetStyles = StyleSheet.create({
   },
   playButton: { width: Size.touch, height: Size.touch, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: Spacing['0.5'] },
-  playbackTime: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
+  playbackTime: { ...Type.line.text.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
-  disclosure: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], textAlign: 'center', maxWidth: 320 },
-  fieldLabel: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.xs },
+  disclosure: { ...Type.read.text.xs, textAlign: 'center', maxWidth: Measure.note },
+  fieldLabel: { ...Type.line.strong.xs },
   reviewActions: { width: '100%', flexDirection: 'row', gap: Spacing['2'] },
   secondaryButton: {
     minHeight: 50,
@@ -383,8 +382,8 @@ export const voiceSheetStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing['2'],
   },
-  secondaryButtonText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  secondaryButtonText: { ...Type.line.medium.sm },
   textButton: { minHeight: Size.touch, paddingHorizontal: Spacing['4'], alignItems: 'center', justifyContent: 'center' },
-  textButtonLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
-  privacyLine: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
+  textButtonLabel: { ...Type.line.medium.sm },
+  privacyLine: { ...Type.line.text.xs, textAlign: 'center', marginTop: Spacing['3'], letterSpacing: Tracking.wide },
 });

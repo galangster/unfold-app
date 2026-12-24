@@ -7,7 +7,8 @@ import { SunMark } from '@/components/light/SunMark';
 import { AppText as Text } from '@/components/ui/AppText';
 import { alpha } from '@/components/ui/utils/alpha';
 import { DarkColors } from '@/constants/colors';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Glowing, LightMove, Sheen } from '@/constants/light';
 import { Corner } from '@/constants/radius';
 import { IconSize, Size, Spacing, Stroke } from '@/constants/spacing';
@@ -77,9 +78,9 @@ const styles = StyleSheet.create({
   // The light comes over the lower edge, like a morning about to start.
   light: { position: 'absolute', bottom: -POOL.height / 2, left: '50%', marginLeft: -POOL.width / 2 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: Size.small },
-  mark: { fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading['28'], color: alpha(INK.text, Veil.strong) },
+  mark: { ...Type.block.title.xl, color: alpha(INK.text, Veil.strong) },
   words: { gap: Spacing['1'] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading['36'], color: INK.text },
-  line: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading['22'], color: alpha(INK.text, Veil.strong) },
-  code: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.body, lineHeight: Leading['22'], letterSpacing: Tracking.label, color: INK.text },
+  title: { ...Type.block.title.headline, color: INK.text },
+  line: { ...Type.read.text.sm, color: alpha(INK.text, Veil.strong) },
+  code: { ...Type.block.medium.body, letterSpacing: Tracking.label, color: INK.text },
 });

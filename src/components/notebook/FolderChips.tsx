@@ -7,15 +7,17 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
+import { View, ScrollView, StyleSheet, type AccessibilityActionEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -101,24 +103,23 @@ export function FolderChips({
       {/* Breadcrumb trail when inside a subfolder */}
       {breadcrumbs.length > 0 && (
         <View style={[styles.breadcrumbRow, compact && { paddingHorizontal: 0 }]}>
-          <TouchableOpacity
+          <PressFade
             accessibilityRole="button"
             onPress={() => {
               Touch.tap();
               onDrillInto?.(null);
               onSelectFolder(null);
             }}
-            activeOpacity={PressOpacity.default}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
           >
             <Text style={[styles.breadcrumbText, { color: colors.textMuted }]}>All</Text>
-          </TouchableOpacity>
+          </PressFade>
           {breadcrumbs.map((crumb, i) => {
             const isLast = i === breadcrumbs.length - 1;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
                 <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight={IconWeight.small} />
-                <TouchableOpacity
+                <PressFade
                   accessibilityRole="button"
                   accessibilityState={{ selected: isLast }}
                   onPress={() => {
@@ -129,7 +130,7 @@ export function FolderChips({
                     }
                   }}
                   activeOpacity={isLast ? PressOpacity.none : PressOpacity.default}
-                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                 >
                   <Text
                     style={[
@@ -140,7 +141,7 @@ export function FolderChips({
                   >
                     {crumb.name}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </View>
             );
           })}
@@ -196,7 +197,7 @@ export function FolderChips({
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Create new folder"
-            hitSlop={{ left: 4, right: 4 }}
+            hitSlop={{ left: Spacing['1'], right: Spacing['1'] }}
           >
             <View
               style={[
@@ -211,7 +212,7 @@ export function FolderChips({
               <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.small} />
               {/* With no folders yet, a bare plus doesn't say what it adds. */}
               {folders.length === 0 && (
-                <Text style={[styles.pillText, { fontFamily: FontFamily.ui, color: colors.textMuted }]}>
+                <Text style={[styles.pillText, { color: colors.textMuted }]}>
                   New folder
                 </Text>
               )}
@@ -282,11 +283,10 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         },
       ]}
     >
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onLongPress={folder ? handleLongPress : undefined}
         delayLongPress={400}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`Filter by ${label}`}
         accessibilityHint={
@@ -337,13 +337,13 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         >
           {label}
         </Text>
-      </TouchableOpacity>
+      </PressFade>
       {/* Chevron indicator for folders with subfolders — its own accessible
           element and hit target, sibling to the label touchable above. */}
       {hasChildren && folderId && onDrillIn && (
         <PressScale
           onPress={() => onDrillIn(folderId)}
-          hitSlop={{ top: 14, bottom: 14, left: 10, right: 14 }}
+          hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.base, right: Spacing['3.5'] }}
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel={`Open ${label} subfolders`}
@@ -388,8 +388,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   pillText: {
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
   },
   addPill: {
     backgroundColor: 'transparent',
@@ -410,8 +409,7 @@ const styles = StyleSheet.create({
     gap: Spacing[1],
   },
   breadcrumbText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     flexShrink: 1,
   },
 });

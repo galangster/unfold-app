@@ -23,7 +23,6 @@ import {
 } from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { TrashIcon, PencilSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -34,6 +33,7 @@ import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { Input } from '@/components/ui/Input';
 import { Touch } from '@/lib/haptics';
+import { Type, Typography } from '@/constants/typography';
 
 interface BibleNoteSheetProps {
   highlight: BibleHighlight | null;
@@ -228,21 +228,16 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['2'],
   },
   reference: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     marginBottom: Spacing['1.5'],
   },
   verseText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginBottom: Spacing['4'],
     fontStyle: 'normal',
   },
   noteBody: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
     marginBottom: Spacing['6'],
     minHeight: 80,
   },

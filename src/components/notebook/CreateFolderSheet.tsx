@@ -19,13 +19,13 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   TextInput,
   StyleSheet,
   ScrollView,
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -35,8 +35,7 @@ import {
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
 import { CheckIcon, FolderSimplePlusIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
@@ -195,7 +194,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                 {parentFolderName ? 'New subfolder' : 'New folder'}
               </Text>
               {parentFolderName && (
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+                <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
                   Inside "{parentFolderName}"
                 </Text>
               )}
@@ -241,10 +240,9 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
               {FOLDER_COLORS.map(({ value: color, name }) => {
                 const isSelected = selectedColor === color;
                 return (
-                  <TouchableOpacity
+                  <PressFade
                     key={color}
                     onPress={() => handleColorSelect(color)}
-                    activeOpacity={PressOpacity.default}
                     style={styles.colorTarget}
                     accessibilityRole="button"
                     accessibilityLabel={`${name} folder color`}
@@ -265,7 +263,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                         <CheckIcon size={IconSize.sm} color={DarkColors.background} weight={IconWeight.small} />
                       )}
                     </View>
-                  </TouchableOpacity>
+                  </PressFade>
                 );
               })}
             </View>

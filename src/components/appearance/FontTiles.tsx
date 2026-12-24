@@ -3,7 +3,8 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LockSimpleIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { IconSize, IconWeight, Spacing } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
   },
   third: { flexBasis: '30%' },
   half: { flexBasis: '45%' },
-  letters: { fontSize: FontSize['2xl'], lineHeight: Leading['32'] },
-  name: { fontSize: FontSize.xs, lineHeight: Leading['16'], textAlign: 'center' },
+  letters: Type.block.text['2xl'],
+  name: { ...Type.block.text.xs, textAlign: 'center' },
   lock: { position: 'absolute', top: Spacing['2'], right: Spacing['2'] },
   ring: { borderRadius: Corner.cardNested },
 });

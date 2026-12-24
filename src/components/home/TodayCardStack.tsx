@@ -1,6 +1,7 @@
 import React from 'react';
-import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, TouchableOpacity, View } from 'react-native';
+import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -17,10 +18,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
@@ -37,7 +38,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { type HighlightKey } from '@/lib/highlight-palette';
 import { balanceHeadline } from '@/lib/balance-headline';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { HIGHLIGHT_INK, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { getBibleHighlightStrokeStyle, type BibleTextLine } from '@/lib/bible-reader-visuals';
 import type { BibleHighlightColor } from '@/lib/store';
@@ -101,7 +102,7 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
       accessibilityRole="button"
       accessibilityLabel={card.dismissAccessibilityLabel ?? `Dismiss ${card.title}`}
       accessibilityHint={card.dismissAccessibilityHint ?? 'Hides this optional Today card without deleting its content'}
-      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      hitSlop={Reach.base}
       style={styles.dismissButton}
     >
       <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} />
@@ -242,8 +243,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
   }
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={card.onPress}
       accessibilityRole="button"
       accessibilityLabel={card.accessibilityLabel}
@@ -251,7 +251,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       style={styles.pressableBody}
     >
       {body}
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -430,7 +430,7 @@ export function TodayCardStack({
             : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
           borderColor: alpha(colors.text, GLASS.borderAlpha[glassMode]),
           shadowColor: colors.accent,
-          zIndex: model.totalCount + 1,
+          zIndex: model.totalCount + Layer.above,
         },
         reducedMotion ? null : topCardAnimatedStyle,
       ]}
@@ -537,19 +537,13 @@ const styles = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
   },
   body: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
   },
   bodyQuote: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
     marginBottom: Spacing['1'],
   },
   actionPill: {
@@ -566,9 +560,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2'],
   },
   actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
   },
   actionList: {
     flexDirection: 'row',
@@ -595,7 +587,7 @@ const styles = StyleSheet.create({
     right: Spacing['2'],
     top: Spacing['2'],
     width: Size.small,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   moreCountLabel: {
     ...Typography.caption,

@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ChatCircleIcon } from '@/components/icons';
 import { CompanionPersonalityOptions } from '@/components/companion/CompanionPersonalityOptions';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -12,6 +11,7 @@ import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { SettingsReveal, SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 export function CompanionPersonalitySection() {
   const { colors } = useTheme();
@@ -48,5 +48,5 @@ export function CompanionPersonalitySection() {
 }
 
 const styles = StyleSheet.create({
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20], paddingHorizontal: Spacing['4'], paddingTop: Spacing['4'] },
+  description: { ...Type.read.text.footnote, paddingHorizontal: Spacing['4'], paddingTop: Spacing['4'] },
 });

@@ -1,17 +1,17 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
+import { WritingField } from '@/components/ui/WritingField';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   AppState,
   View,
-  TextInput,
-  TouchableOpacity,
   ScrollView,
   Platform,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Keyboard,
-  ActivityIndicator,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -40,9 +40,9 @@ import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
+import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
@@ -140,7 +140,7 @@ import { WelcomeBackStep } from '@/components/onboarding/WelcomeBackStep';
 import { isUsableSampleDevotionalDay } from '@/lib/onboarding-sample-day-shape';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { stripOuterQuotes } from '@/lib/cn';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useOnboardingDarkColors } from '@/hooks/useOnboardingDarkColors';
 import {
   resolveVerifiedEntitlementExit,
@@ -223,7 +223,7 @@ function TapPrompt({ color }: { color: string }) {
 
   return (
     <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1'] }, animStyle]}>
-      <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color, flexShrink: 1 }}>
+      <Text style={{ ...Type.line.medium.subhead, color, flexShrink: 1 }}>
         Tap anywhere to continue
       </Text>
       <CaretRightIcon size={IconSize.sm} color={color} weight={IconWeight.small} />
@@ -1984,7 +1984,7 @@ function OnboardingFlow() {
     if (step.type === 'hook') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2018,7 +2018,7 @@ function OnboardingFlow() {
 
             {/* Bottom spacer */}
             <View style={{ paddingBottom: Spacing['8'] }} />
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2029,7 +2029,7 @@ function OnboardingFlow() {
     if (step.type === 'solution') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2069,7 +2069,7 @@ function OnboardingFlow() {
               </View>
             </View>
 
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2078,7 +2078,7 @@ function OnboardingFlow() {
     if (step.type === 'unfoldIntro') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2106,7 +2106,7 @@ function OnboardingFlow() {
               </View>
             </View>
 
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2126,7 +2126,7 @@ function OnboardingFlow() {
             <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}>
               <ExpoImage
                 source={require('../../assets/icon-paywall.png')}
-                style={{ width: 42, height: 42, opacity: 0.92, marginBottom: Spacing['6'] }}
+                style={{ width: 42, height: 42, opacity: Veil.dense, marginBottom: Spacing['6'] }}
                 contentFit="contain"
                 tintColor={colors.accent}
                 cachePolicy="memory-disk"
@@ -2134,7 +2134,7 @@ function OnboardingFlow() {
 
               <TypewriterText
                 text={confirmation.title}
-                style={{ fontSize: FontSize.headline, lineHeight: Leading[36], letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center', fontFamily: FontFamily.display }}
+                style={{ ...Type.block.title.headline, letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center' }}
                 charDelay={34}
                 delay={beat(2)}
                 highlightWord={confirmation.highlightWord}
@@ -2144,7 +2144,7 @@ function OnboardingFlow() {
 
               {/* The next step, kept apart from the welcome so each can be read on its own. */}
               <View style={{ marginTop: Spacing['3'], alignItems: 'center', opacity: screenReady ? 1 : 0 }}>
-                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.textMuted, textAlign: 'center' }}>
+                <Text style={{ ...Type.block.text.lg, color: colors.textMuted, textAlign: 'center' }}>
                   {confirmation.detail}
                 </Text>
               </View>
@@ -2162,7 +2162,7 @@ function OnboardingFlow() {
     if (step.type === 'shockStat') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2181,7 +2181,7 @@ function OnboardingFlow() {
             <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter, opacity: screenReady ? 1 : 0 }}>
               <TapPrompt color={colors.text} />
             </View>
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2201,7 +2201,7 @@ function OnboardingFlow() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2226,10 +2226,8 @@ function OnboardingFlow() {
             <AnimatedText
               entering={Arrive.tell(beat(3))}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
+                ...Typography.bodyMd,
                 color: colors.textMuted,
-                lineHeight: Leading[24],
                 marginBottom: Spacing['8'],
               }}
             >
@@ -2248,10 +2246,8 @@ function OnboardingFlow() {
             <AnimatedText
               entering={Arrive.tell(beat(16))}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.body,
+                ...Type.read.text.body,
                 color: colors.text,
-                lineHeight: Leading[28],
                 marginTop: Spacing['10'],
               }}
             >
@@ -2262,10 +2258,8 @@ function OnboardingFlow() {
             <AnimatedText
               entering={Arrive.tell(beat(19))}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.sm,
+                ...Type.read.text.sm,
                 color: colors.textMuted,
-                lineHeight: Leading[22],
                 marginTop: Spacing['3'],
               }}
             >
@@ -2276,7 +2270,7 @@ function OnboardingFlow() {
             <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
               <TapPrompt color={colors.text} />
             </Animated.View>
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2317,13 +2311,13 @@ function OnboardingFlow() {
                     <HeartIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A theme or topic</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
+                    <Text style={{ ...Type.line.medium.xl, color: colors.text, letterSpacing: Tracking.tight }}>A theme or topic</Text>
+                    <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, marginTop: Spacing[2] }}>
                       Trust, courage, joy, lament, discipline...
                     </Text>
                   </View>
                   <View style={{ marginTop: Spacing['3'] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.lg, color: colors.accent }}>→</Text>
+                    <Text style={{ ...Type.line.medium.lg, color: colors.accent }}>→</Text>
                   </View>
                 </View>
               </View>
@@ -2358,13 +2352,13 @@ function OnboardingFlow() {
                     <BookOpenIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>A style of study</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
+                    <Text style={{ ...Type.line.medium.xl, color: colors.text, letterSpacing: Tracking.tight }}>A style of study</Text>
+                    <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, marginTop: Spacing[2] }}>
                       Book study, character study, psalms, parables...
                     </Text>
                   </View>
                   <View style={{ marginTop: Spacing['3'] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.lg, color: colors.accent }}>→</Text>
+                    <Text style={{ ...Type.line.medium.lg, color: colors.accent }}>→</Text>
                   </View>
                 </View>
               </View>
@@ -2396,13 +2390,13 @@ function OnboardingFlow() {
                     <MagicWandIcon size={IconSize['2xl']} color={colors.accent} weight={IconWeight.base} />
                   </View>
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
-                    <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, marginTop: Spacing[2], lineHeight: Leading[22] }}>
+                    <Text style={{ ...Type.line.medium.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
+                    <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, marginTop: Spacing[2] }}>
                       We'll craft something based on what you share
                     </Text>
                   </View>
                   <View style={{ marginTop: Spacing['3'] }}>
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.lg, color: colors.accent }}>→</Text>
+                    <Text style={{ ...Type.line.medium.lg, color: colors.accent }}>→</Text>
                   </View>
                 </View>
               </View>
@@ -2424,8 +2418,7 @@ function OnboardingFlow() {
             <View style={{ marginBottom: Spacing['4'] }}>
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.footnote, lineHeight: Leading[18],
+                  ...Type.block.text.footnote,
                   color: data.selectedThemes.length >= 3 ? colors.accent : colors.textMuted,
                 }}
               >
@@ -2574,7 +2567,7 @@ function OnboardingFlow() {
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2.5'] }}>
                     <CrownIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>More study types coming soon</Text>
+                    <Text style={{ ...Type.line.medium.sm, color: colors.textMuted }}>More study types coming soon</Text>
                   </View>
                 </View>
               </View>
@@ -2654,7 +2647,7 @@ function OnboardingFlow() {
             onChangeText={commitName}
             onEndEditing={(e) => commitName(e.nativeEvent.text)}
             placeholder={step.placeholder}
-            style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+            style={{ ...Type.line.text.lg }}
             containerStyle={{ minHeight: Size.action, borderRadius: Corner.fieldLarge, paddingHorizontal: Spacing['5'] }}
             autoFocus
             autoCapitalize="words"
@@ -2721,7 +2714,7 @@ function OnboardingFlow() {
         INPUT_LIMITS.LONG_TEXT.max,
       );
       const charsLeft = charsLeftLabel ? (
-        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
+        <Text style={{ ...Type.line.text.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
           {charsLeftLabel}
         </Text>
       ) : null;
@@ -2781,7 +2774,7 @@ function OnboardingFlow() {
                   ? { paddingLeft: Spacing['5'], paddingRight: DISCOVERY_FIELD_HEIGHT }
                   : { padding: Spacing['5'] }),
               }}
-              style={{ fontSize: FontSize.body }}
+              style={Type.line.text.body}
               multiline
               accessibilityLabel={isDiscoveryStep ? 'In your own words' : getStepQuestion()}
               autoFocus={!isDiscoveryStep && step.id !== 'aboutMe'}
@@ -2891,16 +2884,12 @@ function OnboardingFlow() {
             padding: Spacing['5'],
             minHeight: 100,
           }}>
-            <TextInput
+            <WritingField
               value={diagnosticDraft}
               onChangeText={setDiagnosticDraft}
               placeholder="Type your answer..."
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.body,
+                ...Type.line.text.body,
                 color: colors.text,
                 textAlignVertical: 'top',
                 paddingTop: 0,
@@ -2914,7 +2903,7 @@ function OnboardingFlow() {
           {(() => {
             const label = remainingCharsLabel(diagnosticDraft.length, INPUT_LIMITS.LONG_TEXT.max);
             return label ? (
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
+              <Text style={{ ...Type.line.text.xs, color: colors.textMuted, marginTop: Spacing['1.5'], textAlign: 'right' }}>
                 {label}
               </Text>
             ) : null;
@@ -3034,8 +3023,7 @@ function OnboardingFlow() {
             <Text
               accessibilityRole="text"
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.sm, lineHeight: Leading[20],
+                ...Type.block.text.sm,
                 // textMuted, not textMuted: the caption is the only sighted
                 // explanation for the locked chips, and textMuted sits at
                 // 2.0:1 dark / 2.5:1 light, under WCAG AA (WR-21 rule).
@@ -3055,8 +3043,7 @@ function OnboardingFlow() {
                   <View key={person.id}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing['1'] }}>
                       <Text style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSize.sm,
+                        ...Type.line.text.sm,
                         color: colors.textMuted,
                       }}>
                         {label}
@@ -3065,7 +3052,7 @@ function OnboardingFlow() {
                         onPress={() => removePerson(person.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${label}`}
-                        hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
+                        hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Spacing['4'], right: Spacing['4'] }}
                       >
                         <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </PressScale>
@@ -3076,7 +3063,7 @@ function OnboardingFlow() {
                       autoFocus={person.id === lastAddedKeyPersonIdRef.current}
                       onFocus={() => consumeAutofocus(person.id)}
                       placeholder="Their name"
-                      style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+                      style={{ ...Type.line.text.lg }}
                       maxLength={INPUT_LIMITS.NAME.max}
                       returnKeyType="done"
                     />
@@ -3108,7 +3095,7 @@ function OnboardingFlow() {
             onChangeText={(text) => setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, label: text } }))}
             placeholder="What is it?"
             accessibilityLabel="What is coming up?"
-            style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg }}
+            style={{ ...Type.line.text.lg }}
             maxLength={INPUT_LIMITS.SHORT_TEXT.max}
             returnKeyType="done"
           />
@@ -3117,7 +3104,7 @@ function OnboardingFlow() {
           {/* One question at a time: the date comes once there is something to date. */}
           {event.label.trim() || event.date ? (
             <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.text, marginTop: Spacing['6'] }}>
+              <Text accessibilityRole="header" style={{ ...Type.line.medium.base, color: colors.text, marginTop: Spacing['6'] }}>
                 When is it?
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginTop: Spacing['3'] }}>
@@ -3162,10 +3149,10 @@ function OnboardingFlow() {
                   marginTop: Spacing['3'],
                 }}
               >
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
+                <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>
                   Pick another date
                 </Text>
-                <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>
+                <Text style={{ ...Type.line.medium.sm, color: colors.accent }}>
                   {event.date ? formatDateOnlyForDisplay(event.date) : 'Choose'}
                 </Text>
               </PressScale>
@@ -3189,7 +3176,7 @@ function OnboardingFlow() {
 
               {/* Only a named event with a date is kept, so say what is missing. */}
               {!!event.label.trim() !== !!event.date ? (
-                <Text accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted, marginTop: Spacing['4'] }}>
+                <Text accessibilityLiveRegion="polite" style={{ ...Typography.bodyMd, color: colors.textMuted, marginTop: Spacing['4'] }}>
                   {event.date ? 'Name it too, so we know what to walk toward.' : 'Add a date too, so we can keep it in mind. An estimate is fine.'}
                 </Text>
               ) : null}
@@ -3299,8 +3286,8 @@ function OnboardingFlow() {
               exclusionZones={ONBOARDING_MIRROR_LOADING_EXCLUSION}
             />
             <View style={{ alignItems: 'center', gap: Spacing['4'] }}>
-              <ActivityIndicator size="small" color={colors.accent} />
-              <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted }}>
+              <Spinner />
+              <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>
                 Crafting something for you...
               </Text>
             </View>
@@ -3324,7 +3311,7 @@ function OnboardingFlow() {
             {/* Their own answers come first, so there is something real to say yes to */}
             {sharedAnswers.length > 0 ? (
               <Animated.View entering={Arrive.tell()}>
-                <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, lineHeight: Leading[24], color: colors.textMuted }}>
+                <Text style={{ ...Typography.bodyMd, color: colors.textMuted }}>
                   {`You shared: ${sharedAnswers.join(', ')}.`}
                 </Text>
               </Animated.View>
@@ -3333,10 +3320,8 @@ function OnboardingFlow() {
             {/* Opening reflection */}
             <Animated.View entering={Arrive.linger(beat(1))}>
               <Text style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.lg,
+                ...Type.read.text.lg,
                 color: colors.text,
-                lineHeight: Leading[30],
               }}>
                 {displayContent.reflection}
               </Text>
@@ -3348,10 +3333,8 @@ function OnboardingFlow() {
             {displayContent.workingRead && (
               <Animated.View entering={Arrive.linger(beat(3))}>
                 <Text style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.base,
+                  ...Typography.bodyMd,
                   color: alpha(colors.text, Veil.muted),
-                  lineHeight: Leading[24],
                 }}>
                   {displayContent.workingRead}
                 </Text>
@@ -3373,16 +3356,13 @@ function OnboardingFlow() {
               }}
             >
               <Text style={{
-                fontFamily: SourceSerifFontFamily.regular,
-                fontSize: FontSize.lg,
+                ...Type.read.text.lg, fontFamily: SourceSerifFontFamily.regular,
                 color: colors.text,
-                lineHeight: Leading[30],
               }}>
                 "{stripOuterQuotes(displayContent.verse)}"
               </Text>
               <Text style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.sm,
+                ...Type.line.text.sm,
                 color: colors.accent,
                 marginTop: Spacing['2'],
               }}>
@@ -3407,16 +3387,12 @@ function OnboardingFlow() {
                   padding: Spacing['5'],
                   minHeight: 100,
                 }}>
-                  <TextInput
+                  <WritingField
                     value={mirrorCorrectionDraft}
                     onChangeText={setMirrorCorrectionDraft}
                     placeholder="What did we get wrong?"
-                    placeholderTextColor={colors.textMuted}
-                    selectionColor={colors.accent}
-                    cursorColor={colors.accent}
                     style={{
-                      fontFamily: FontFamily.body,
-                      fontSize: FontSize.body,
+                      ...Type.line.text.body,
                       color: colors.text,
                       textAlignVertical: 'top',
                       paddingTop: 0,
@@ -3610,10 +3586,8 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={Arrive.linger(beat(2))}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.read.text.body,
                   color: colors.text,
-                  lineHeight: Leading[28],
                 }}
               >
                 I built Unfold because I needed it. I craved something deeper than a daily verse notification — something that actually knew where I was and met me there.
@@ -3622,10 +3596,8 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={Arrive.linger(beat(4))}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.read.text.body,
                   color: colors.text,
-                  lineHeight: Leading[28],
                 }}
               >
                 So this app is for me just as much as it is for you. I believe people everywhere deserve a space that takes their spiritual life seriously — not as a product, but as something sacred.
@@ -3634,10 +3606,8 @@ function OnboardingFlow() {
               <AnimatedText
                 entering={Arrive.linger(beat(5))}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.read.text.body,
                   color: colors.text,
-                  lineHeight: Leading[28],
                 }}
               >
                 I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
@@ -3651,8 +3621,7 @@ function OnboardingFlow() {
             >
               <Text
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: FontSize.headline,
+                  ...Type.line.title.headline,
                   letterSpacing: Tracking.snug,
                   color: colors.text,
                 }}
@@ -3662,9 +3631,9 @@ function OnboardingFlow() {
               <View
                 style={{
                   width: 48,
-                  height: 1.5,
+                  height: Stroke.strong,
                   backgroundColor: colors.accent,
-                  opacity: 0.5,
+                  opacity: Veil.half,
                   marginTop: Spacing['1.5'],
                   borderRadius: Radius.full,
                 }}
@@ -3848,7 +3817,7 @@ function OnboardingFlow() {
         gap: Spacing['3'],
       }}>
         {/* The question sits with the two answers to it, not at the end of the text. */}
-        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, lineHeight: Leading[26], color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
+        <Text style={{ ...Type.block.text.lg, color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
         </Text>
         <Button
@@ -3875,12 +3844,11 @@ function OnboardingFlow() {
         <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} edges={['top', 'left', 'right']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginBottom: Spacing['4'] }}>
             <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted }} />
-            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.6 }} />
-            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.3 }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: Veil.muted }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: Tint.ring }} />
           </View>
           <Text style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.subhead,
+            ...Type.line.text.subhead,
             color: colors.textMuted,
             letterSpacing: Tracking.wider,
             textAlign: 'center',
@@ -3918,7 +3886,7 @@ function OnboardingFlow() {
   if (!step) {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted }}>Loading next question…</Text>
+        <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>Loading next question…</Text>
       </View>
     );
   }
@@ -3933,7 +3901,7 @@ function OnboardingFlow() {
 
       {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
-        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
+        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: Layer.above }} pointerEvents="none">
           <LinearGradient
             colors={['transparent', alpha(colors.accent, Tint.firm), alpha(colors.accent, Tint.edge)]}
             style={{ height: 350 }}
@@ -3941,7 +3909,7 @@ function OnboardingFlow() {
         </Animated.View>
       )}
       {/* Above the gradient, which would dim the button at the foot of the page. */}
-      <SafeAreaView style={{ flex: 1, zIndex: 2 }} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field }}>
             {currentStepId === 'purchaseConfirmation' ? (
@@ -3950,7 +3918,7 @@ function OnboardingFlow() {
             ) : currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
@@ -3960,7 +3928,7 @@ function OnboardingFlow() {
             ) : existingUser?.hasCompletedOnboarding ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
@@ -4011,7 +3979,7 @@ function OnboardingFlow() {
                   </View>
                   {showInput && (
                     <Animated.View entering={Arrive.page()} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
-                      <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
+                      <Text style={{ ...Type.block.text.lg, color: colors.textMuted }}>
                         {baseStep?.type === 'themeType' && themeSelectionMode === 'theme'
                           ? "Select up to 3 themes that resonate with where you are."
                           : baseStep?.type === 'themeType' && themeSelectionMode === 'type'
@@ -4085,8 +4053,7 @@ function OnboardingFlow() {
                             />
                           </View>
                           <Text style={{
-                            fontFamily: FontFamily.body,
-                            fontSize: FontSize.subhead,
+                            ...Type.line.text.subhead,
                             color: colors.textMuted,
                             letterSpacing: Tracking.wider,
                             textAlign: 'center',
@@ -4105,7 +4072,7 @@ function OnboardingFlow() {
                         />
                         {showInput && (
                           <Animated.View entering={Arrive.page()} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
-                            <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.textMuted, lineHeight: Leading[26] }}>
+                            <Text style={{ ...Type.block.text.lg, color: colors.textMuted }}>
                               {getStepSubtext()}
                             </Text>
                           </Animated.View>
@@ -4191,7 +4158,7 @@ function OnboardingFlow() {
       {/* DEV: Floating step picker — jump to any onboarding screen */}
       {__DEV__ && (
         <>
-          <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+          <PressFade accessibilityRole="button"
             onPress={() => setDevStepPickerVisible(!devStepPickerVisible)}
             style={{
               position: 'absolute',
@@ -4203,11 +4170,11 @@ function OnboardingFlow() {
               backgroundColor: alpha(DarkColors.accent, Tint.ring),
               alignItems: 'center',
               justifyContent: 'center',
-              zIndex: 999,
+              zIndex: Layer.cover,
             }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.accent }}>⚙</Text>
-          </TouchableOpacity>
+            <Text style={{ ...Type.line.text.sm, color: colors.accent }}>⚙</Text>
+          </PressFade>
 
           {devStepPickerVisible && (
             <View
@@ -4221,11 +4188,11 @@ function OnboardingFlow() {
                 borderRadius: Corner.cardNested,
                 borderWidth: Stroke.line,
                 borderColor: alpha(DarkColors.accent, Tint.line),
-                zIndex: 999,
+                zIndex: Layer.cover,
                 overflow: 'hidden',
               }}
             >
-              <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+              <PressFade accessibilityRole="button"
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
                   paddingVertical: Spacing[2],
@@ -4237,18 +4204,18 @@ function OnboardingFlow() {
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: colors.accent }}>
+                <Text style={{ ...Type.line.text.micro, color: colors.accent }}>
                   Show all steps
                 </Text>
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
+                <Text style={{ ...Type.line.text.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
                   {devShowAllSteps ? 'ON' : 'OFF'}
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
               <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
                 {ALL_STEPS.map((s) => {
                   const isFiltered = !STEPS.find((fs) => fs.id === s.id);
                   return (
-                  <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+                  <PressFade accessibilityRole="button"
                     key={s.id}
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);
@@ -4264,13 +4231,12 @@ function OnboardingFlow() {
                     }}
                   >
                     <Text style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.xs,
+                      ...Type.line.text.xs,
                       color: currentStepId === s.id ? colors.accent : isFiltered ? colors.textMuted : colors.textMuted,
                     }}>
                       {s.id}{isFiltered ? ' (skipped)' : ''}
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                   );
                 })}
               </ScrollView>

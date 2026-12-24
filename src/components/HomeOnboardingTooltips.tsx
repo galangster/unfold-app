@@ -1,7 +1,8 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Modal, View, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
+import { Modal, View, useWindowDimensions, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   runOnJS,
@@ -12,7 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Delay, Move } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -23,7 +25,7 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, Layer, Reach } from '@/constants/spacing';
 import {
   foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
@@ -527,8 +529,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         </Svg>
         <Text
           style={{
-            fontFamily: FontFamily.uiSemiBold,
-            fontSize: FontSize.subhead,
+            ...Type.line.strong.subhead,
             color: colors.text,
             letterSpacing: Tracking.snug,
             marginBottom: Spacing[1],
@@ -538,10 +539,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         </Text>
         <Text
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.footnote,
+            ...Type.block.text.footnote,
             color: tooltipBodyColor,
-            lineHeight: Leading[18],
             marginBottom: Spacing['3.5'],
           }}
         >
@@ -569,31 +568,29 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
           <View style={styles.actionsRow}>
             {!isLastStep && (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
-                hitSlop={{ top: 10, bottom: 10, left: 8 }}
+                hitSlop={{ top: Reach.base, bottom: Reach.base, left: Reach.close }}
                 style={styles.skipButton}
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.footnote,
+                    ...Type.line.text.footnote,
                     color: colors.textMuted,
                   }}
                 >
                   Skip
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
             )}
             <Button
               size="sm"
               haptic={false}
               label={isLastStep ? 'Got it' : 'Next'}
               onPress={handleNext}
-              hitSlop={8}
+              hitSlop={Reach.close}
             />
           </View>
         </View>
@@ -624,7 +621,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    zIndex: 1000,
+    zIndex: Layer.cover,
   },
   tooltipCard: {
     position: 'absolute',

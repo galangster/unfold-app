@@ -5,17 +5,17 @@
  */
 import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PressFade } from '@/components/ui/PressFade';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -106,8 +106,7 @@ export default function RecentlyDeletedScreen() {
                       {preview ? <Text numberOfLines={2} style={[styles.preview, { color: colors.textMuted }]}>{preview.trim()}</Text> : null}
                       <Text style={[styles.expiry, { color: colors.textMuted }]}>{remaining === 0 ? 'Expires today' : `${remaining} days left`}</Text>
                     </View>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
+                    <PressFade
                       onPress={() => handleRestore(note.id)}
                       accessibilityRole="button"
                       accessibilityLabel={`Restore ${note.title || 'untitled note'}`}
@@ -115,7 +114,7 @@ export default function RecentlyDeletedScreen() {
                     >
                       <ArrowCounterClockwiseIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                       <Text style={[styles.restoreText, { color: colors.accent }]}>Restore</Text>
-                    </TouchableOpacity>
+                    </PressFade>
                   </View>
                 </Animated.View>
               );
@@ -130,18 +129,18 @@ export default function RecentlyDeletedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['12'] },
-  retention: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], marginTop: Spacing['2'], marginBottom: Spacing['3'] },
+  retention: { ...Type.read.text.sm, marginTop: Spacing['2'], marginBottom: Spacing['3'] },
   empty: { paddingTop: Spacing['12'] },
   monthHeader: { minHeight: Size.large, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  monthTitle: { flex: 1, fontFamily: FontFamily.display, fontSize: FontSize.xl, lineHeight: Leading[28] },
+  monthTitle: { flex: 1, ...Type.block.title.xl },
   monthCount: { ...Typography.cardMeta },
   noteRow: { minHeight: 122, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'] },
   dateColumn: { minWidth: 34, alignItems: 'center' },
-  day: { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30] },
+  day: { ...Type.block.title['2xl'] },
   noteContent: { flex: 1, minWidth: 0 },
-  noteTitle: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24], marginBottom: Spacing['1'] },
-  preview: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], marginBottom: Spacing['1.5'] },
-  expiry: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  noteTitle: { ...Type.block.title.lg, marginBottom: Spacing['1'] },
+  preview: { ...Type.block.text.sm, marginBottom: Spacing['1.5'] },
+  expiry: { ...Type.read.text.xs },
   restoreAction: { minWidth: Size.touch, minHeight: Size.touch, paddingHorizontal: Spacing['2'], borderWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1'] },
-  restoreText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
+  restoreText: { ...Type.line.medium.xs },
 });

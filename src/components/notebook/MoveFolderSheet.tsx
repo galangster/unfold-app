@@ -28,11 +28,11 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,8 +48,8 @@ import {
   CaretLeftIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke } from '@/constants/spacing';
+import { FontFamily } from '@/constants/fonts';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { Move } from '@/constants/animations';
@@ -60,7 +60,7 @@ import { SheetFrame } from '@/components/ui/SheetFrame';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -250,7 +250,7 @@ export function MoveFolderSheet({
             {/* Breadcrumb navigation when drilled into a subfolder */}
             {sheetBreadcrumbs.length > 0 && (
               <View style={styles.breadcrumbRow}>
-                <TouchableOpacity
+                <PressFade
                   onPress={() => {
                     const parentFolder = sheetBreadcrumbs.length > 1
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2]
@@ -258,8 +258,7 @@ export function MoveFolderSheet({
                     setSheetParentId(parentFolder?.id ?? null);
                     Touch.tap();
                   }}
-                  activeOpacity={PressOpacity.default}
-                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                   style={styles.backButton}
                   accessibilityRole="button"
                   accessibilityLabel="Go back to parent folder"
@@ -270,7 +269,7 @@ export function MoveFolderSheet({
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2].name
                       : 'All folders'}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </View>
             )}
 
@@ -282,9 +281,8 @@ export function MoveFolderSheet({
             >
               {/* "All Notes" option — only in filter/picker mode */}
               {showAllNotes && (
-                <TouchableOpacity
+                <PressFade
                   onPress={() => handleSelect(null)}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Show all notes"
                   accessibilityState={{ selected: currentFolderId === undefined || currentFolderId === null }}
@@ -314,14 +312,13 @@ export function MoveFolderSheet({
                   {!currentFolderId && (
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Unfiled option — only in move-note mode (not filter mode) */}
               {!showAllNotes && (
-                <TouchableOpacity
+                <PressFade
                   onPress={() => handleSelect(null)}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Move to unfiled"
                   accessibilityState={{ selected: !currentFolderId }}
@@ -351,7 +348,7 @@ export function MoveFolderSheet({
                   {!currentFolderId && (
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Divider */}
@@ -401,13 +398,12 @@ export function MoveFolderSheet({
                   {displayFolders.length > 0 && (
                     <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   )}
-                  <TouchableOpacity
+                  <PressFade
                     onPress={() => {
                       Touch.tap();
                       onClose();
                       onCreateFolder();
                     }}
-                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel="Create new folder"
                     style={styles.folderRow}
@@ -428,7 +424,7 @@ export function MoveFolderSheet({
                     >
                       New folder
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                 </>
               )}
 
@@ -526,14 +522,13 @@ function DraggableFolderRow({
       { translateY: dragOffsetY.value },
       { scale: rowScale.value },
     ],
-    zIndex: rowScale.value > 1 ? 10 : 0,
+    zIndex: rowScale.value > 1 ? Layer.bar : Layer.base,
   }));
 
   return (
     <Animated.View style={animatedRowStyle}>
-      <TouchableOpacity
+      <PressFade
         onPress={onSelect}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${showAllNotes ? 'Filter by' : 'Move to'} ${folder.name}`}
         accessibilityState={{ selected: isSelected }}
@@ -578,7 +573,7 @@ function DraggableFolderRow({
           <GestureDetector gesture={dragGesture}>
             <Animated.View
               style={styles.dragHandle}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={Reach.close}
             >
               <DotsSixVerticalIcon
                 size={IconSize.md}
@@ -615,7 +610,7 @@ function DraggableFolderRow({
         {hasChildren && onDrillIn && (
           <PressScale
             onPress={onDrillIn}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Reach.close }}
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`View subfolders of ${folder.name}`}
@@ -630,7 +625,7 @@ function DraggableFolderRow({
         {showDeleteButton && onDelete && (
           <PressScale
             onPress={onDelete}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={Reach.close}
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${folder.name}`}
@@ -639,7 +634,7 @@ function DraggableFolderRow({
             <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
           </PressScale>
         )}
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }
@@ -693,8 +688,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.row,
   },
   folderName: {
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     flex: 1,
     flexShrink: 1,
   },
@@ -727,8 +721,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     textAlign: 'center',
   },
   breadcrumbRow: {
@@ -744,8 +737,7 @@ const styles = StyleSheet.create({
     gap: Spacing[1],
   },
   breadcrumbText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     flexShrink: 1,
   },
   drillInButton: {

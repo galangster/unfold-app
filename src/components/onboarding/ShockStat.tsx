@@ -11,8 +11,8 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily, Tracking, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { FontFamily, Tracking, FontSize } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { beat, Move } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
@@ -146,7 +146,7 @@ export function ShockStat({ colors, onReady }: ShockStatProps) {
 
         <AnimatedText
           entering={reducedMotion ? undefined : Arrive.page(beat(12))}
-          style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm, color: colors.textMuted, lineHeight: Leading[22] }}
+          style={{ ...Type.read.text.sm, color: colors.textMuted }}
         >
           U.S. Protestant churchgoers, Lifeway Research, 2025
         </AnimatedText>
@@ -170,7 +170,7 @@ function Figure({ value, words, startDelay, wordsDelay, colors, reducedMotion }:
       <TypewriterNumber text={value} startDelay={reducedMotion ? 0 : startDelay} fontSize={FontSize['6xl']} colors={colors} />
       <AnimatedText
         entering={reducedMotion ? undefined : Arrive.page(wordsDelay)}
-        style={{ fontFamily: FontFamily.body, fontSize: FontSize.lg, color: colors.text, lineHeight: Leading[26] }}
+        style={{ ...Type.block.text.lg, color: colors.text }}
       >
         {words}
       </AnimatedText>

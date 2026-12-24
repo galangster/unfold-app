@@ -1,9 +1,9 @@
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import {
   chapterStatusLabel,
@@ -71,7 +71,7 @@ export function ChapterJourney({
               index > 0 ? { borderTopColor: colors.border, borderTopWidth: Stroke.line } : null,
             ]}
           >
-            <TouchableOpacity
+            <PressFade
               testID={`book-chapter-${chapter.fromDay}`}
               accessibilityRole="button"
               accessibilityState={{ disabled: !openable }}
@@ -80,7 +80,6 @@ export function ChapterJourney({
               onPress={() => {
                 if (openable) onOpenChapter(chapter);
               }}
-              activeOpacity={PressOpacity.default}
               style={styles.row}
             >
               {week ? null : <View style={styles.numberSlot}>
@@ -124,7 +123,7 @@ export function ChapterJourney({
                   weight={IconWeight.firm}
                 />
               ) : null}
-            </TouchableOpacity>
+            </PressFade>
           </View>
         );
       })}
@@ -142,15 +141,11 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   headingTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
     flexShrink: 1,
   },
   headingCount: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     flexShrink: 0,
   },
   rowWrap: {},
@@ -166,8 +161,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   number: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     fontVariant: ['tabular-nums'],
   },
   info: {
@@ -176,9 +170,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   title: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
   },
   status: {
     ...Typography.cardMeta,

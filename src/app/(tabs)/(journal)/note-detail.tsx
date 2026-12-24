@@ -5,7 +5,6 @@ import {
   Keyboard,
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   Platform,
   AccessibilityInfo,
@@ -13,6 +12,8 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { WritingField } from '@/components/ui/WritingField';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
 import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,11 +50,11 @@ import {
   useBridgeState,
   useKeyboard,
 } from '@10play/tentap-editor';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import {
@@ -1336,11 +1337,11 @@ export default function NoteDetailScreen() {
           right={<View style={styles.headerRight}>
             {isKeyboardUp && (
               <>
-                <TouchableOpacity
+                <PressFade
                   onPress={handleUndo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canUndo}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={!IS_NATIVE_EDITOR && !editorState.canUndo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Undo note edit"
@@ -1351,13 +1352,13 @@ export default function NoteDetailScreen() {
                     color={!IS_NATIVE_EDITOR && !editorState.canUndo ? colors.textHint : colors.textMuted}
                     weight={IconWeight.base}
                   />
-                </TouchableOpacity>
+                </PressFade>
 
-                <TouchableOpacity
+                <PressFade
                   onPress={handleRedo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canRedo}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={!IS_NATIVE_EDITOR && !editorState.canRedo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Redo note edit"
@@ -1368,31 +1369,29 @@ export default function NoteDetailScreen() {
                     color={!IS_NATIVE_EDITOR && !editorState.canRedo ? colors.textHint : colors.textMuted}
                     weight={IconWeight.base}
                   />
-                </TouchableOpacity>
+                </PressFade>
 
-                <TouchableOpacity
+                <PressFade
                   onPress={handleMinimize}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={PressOpacity.default}
+                  hitSlop={Reach.base}
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
                   <ArrowsInSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-                </TouchableOpacity>
+                </PressFade>
 
                 {/* Done — dismisses the keyboard and flushes the pending save */}
-                <TouchableOpacity
+                <PressFade
                   onPress={handleDismissKeyboard}
                   style={styles.actionButton}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Done editing"
                 >
                   <Text style={[styles.actionText, { color: colors.accent }]}>
                     Done
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </>
             )}
 
@@ -1404,7 +1403,7 @@ export default function NoteDetailScreen() {
                 setDeleteConfirm(false);
               }}
               style={styles.headerButton}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={Reach.base}
               activeOpacity={PressOpacity.default}
               testID="note-more-button"
               accessibilityRole="button"
@@ -1486,17 +1485,14 @@ export default function NoteDetailScreen() {
         )}
 
         {/* ── Title — always a TextInput (read-only for non-premium) ── */}
-        <TextInput
+        <WritingField
           ref={titleInputRef}
           testID="note-title-input"
           value={title}
           onChangeText={handleTitleChange}
           placeholder="Title"
-          placeholderTextColor={colors.textMuted}
           editable={isPremium}
           autoFocus={isNewNote && isPremium}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
           style={[
             styles.titleInput,
             { color: colors.text, fontFamily: titleFontFamily },
@@ -1507,7 +1503,6 @@ export default function NoteDetailScreen() {
           }}
           blurOnSubmit={false}
           maxLength={200}
-          keyboardAppearance={isDark ? 'dark' : 'light'}
           accessibilityLabel="Note title"
           accessibilityHint={isPremium ? 'Edits the note title' : 'Shows the note title'}
           accessibilityValue={{ text: title }}
@@ -1735,7 +1730,7 @@ export default function NoteDetailScreen() {
 
       {showMoreMenu && (
         <View style={styles.menuOverlay} pointerEvents="box-none" testID="note-more-menu-overlay">
-          <TouchableOpacity
+          <PressFade
             style={styles.backdrop}
             activeOpacity={PressOpacity.none}
             onPress={dismissMoreMenu}
@@ -1755,10 +1750,9 @@ export default function NoteDetailScreen() {
               },
             ]}
           >
-            <TouchableOpacity
+            <PressFade
               onPress={handleShare}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-share"
               accessibilityRole="button"
@@ -1769,14 +1763,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 Share
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleToggleFavorite}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-toggle-favorite"
               accessibilityRole="button"
@@ -1792,14 +1785,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {isFavorite ? 'Remove favorite' : 'Favorite'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleMoveToFolder}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-move-to-folder"
               accessibilityRole="button"
@@ -1810,14 +1802,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {currentFolder ? `Folder: ${currentFolder.name}` : 'Move'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleDelete}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-delete"
               accessibilityRole="button"
@@ -1828,7 +1819,7 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.error }]}>
                 {deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
           </Animated.View>
         </View>
       )}
@@ -1888,7 +1879,7 @@ function ToolbarButton({
 }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={onPress}
       disabled={!!disabled}
       style={[
@@ -1905,7 +1896,7 @@ function ToolbarButton({
       <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -1947,8 +1938,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2'],
   },
   actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
   },
   moreMenu: {
     position: 'absolute',
@@ -1956,7 +1946,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.menu,
     borderWidth: Stroke.line,
     paddingVertical: Spacing['1.5'],
-    zIndex: 1,
+    zIndex: Layer.above,
   },
   menuItem: {
     flexDirection: 'row',
@@ -1966,8 +1956,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3'],
   },
   menuItemText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   menuDivider: {
     height: Stroke.hair,
@@ -1976,7 +1965,7 @@ const styles = StyleSheet.create({
   },
   menuOverlay: {
     ...StyleSheet.absoluteFill,
-    zIndex: 200,
+    zIndex: Layer.toast,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
@@ -1998,13 +1987,11 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   metadataDot: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   metadataText: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     letterSpacing: Tracking.wide,
   },
   scriptureSection: {
@@ -2027,7 +2014,7 @@ const styles = StyleSheet.create({
   },
   titleDivider: {
     width: 40,
-    height: 1.5,
+    height: Stroke.strong,
     borderRadius: Radius.full,
     marginHorizontal: Page.gutter,
     marginBottom: Spacing['1'],
@@ -2057,8 +2044,7 @@ const styles = StyleSheet.create({
     borderWidth: Stroke.line,
   },
   tagPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   toolbar: {
     borderTopWidth: Stroke.hair,
@@ -2078,15 +2064,11 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   formattingTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   formattingDescription: {
     flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     textAlign: 'right',
   },
   formattingGrid: {
@@ -2108,9 +2090,7 @@ const styles = StyleSheet.create({
   },
   toolbarButtonLabel: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
     textAlign: 'center',
   },
 });

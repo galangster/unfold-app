@@ -2,7 +2,6 @@ import { Arrive } from '@/lib/arrive';
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
-  TouchableOpacity,
   FlatList,
   ListRenderItemInfo,
   TextInput,
@@ -12,6 +11,7 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -38,10 +38,10 @@ import {
   TrashIcon,
   PencilLineIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -191,9 +191,8 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
   }, [highlight, onPress]);
 
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={handlePress}
-      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`Verse note on ${reference}: ${highlight.note ?? ''}`}
       accessibilityHint="Opens this chapter in the Bible reader"
@@ -231,7 +230,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
           </Text>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -250,19 +249,14 @@ const verseNoteStyles = StyleSheet.create({
   },
   reference: {
     flex: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   note: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
     marginBottom: Spacing['2'],
   },
   verseText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });
 
@@ -334,18 +328,18 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         animatedStyle,
       ]}
     >
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         activeOpacity={PressOpacity.none}
-        hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+        hitSlop={Spacing['0.5']}
         accessibilityRole="button"
         accessibilityLabel="Create new note"
         style={fabStyles.touchable}
       >
         <PlusIcon size={IconSize['2xl']} color={colors.background} weight={IconWeight.small} />
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }
@@ -362,7 +356,7 @@ const fabStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...Glow.action,
-    zIndex: 100,
+    zIndex: Layer.float,
   },
   touchable: {
     width: Size.field,
@@ -503,9 +497,8 @@ interface FolderActionRowProps {
 function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowProps) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={onPress}
-      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={folderSheetStyles.actionRow}
@@ -519,14 +512,13 @@ function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowP
       >
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
 const folderSheetStyles = StyleSheet.create({
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Type.line.strong.lg,
     marginBottom: Spacing['4'],
   },
   actions: {
@@ -543,8 +535,7 @@ const folderSheetStyles = StyleSheet.create({
     alignItems: 'center',
   },
   actionLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
   },
   renameRow: {
     flexDirection: 'row',
@@ -1340,7 +1331,7 @@ export default function JournalHubScreen() {
               {hasContent && !showSearch && (
                 <PressScale
                   onPress={() => setShowSearch(true)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={PressOpacity.default}
                   style={mainStyles.headerAction}
                   accessibilityRole="button"
@@ -1422,8 +1413,7 @@ export default function JournalHubScreen() {
                         {reflectionMonthMarkers[index] ? (
                           <JournalMonthHeader marker={reflectionMonthMarkers[index]} />
                         ) : null}
-                        <TouchableOpacity
-                          activeOpacity={PressOpacity.default}
+                        <PressFade
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
                           onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
@@ -1454,7 +1444,7 @@ export default function JournalHubScreen() {
                             </View>
                             <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
-                        </TouchableOpacity>
+                        </PressFade>
                         </View>
                       );
                     })
@@ -1471,9 +1461,8 @@ export default function JournalHubScreen() {
                   entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
                   style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, Tint.whisper), borderColor: alpha(colors.accent, Tint.wash) }]}
                 >
-                  <TouchableOpacity
+                  <PressFade
                     onPress={handleWriteToday}
-                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel={
                       hasExistingEntry
@@ -1500,15 +1489,14 @@ export default function JournalHubScreen() {
                         {hasExistingEntry ? 'Continue' : 'Write'}
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </PressFade>
 
                   {firstUnansweredQuestion && (
-                    <TouchableOpacity
+                    <PressFade
                       accessibilityRole="button"
                       accessibilityLabel={`Answer: ${firstUnansweredQuestion.question}`}
                       accessibilityHint="Opens the questions for this day"
                       onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
-                      activeOpacity={PressOpacity.default}
                     >
                       <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, Tint.wash) }]}>
                         <View style={todayCardStyles.text}>
@@ -1525,7 +1513,7 @@ export default function JournalHubScreen() {
                         </View>
                         <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </View>
-                    </TouchableOpacity>
+                    </PressFade>
                   )}
                 </Animated.View>
               )}
@@ -1547,8 +1535,7 @@ export default function JournalHubScreen() {
                     return (
                       <View key={entry.id}>
                         {marker ? <JournalMonthHeader marker={marker} /> : null}
-                        <TouchableOpacity
-                          activeOpacity={PressOpacity.default}
+                        <PressFade
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
                           onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
@@ -1572,13 +1559,12 @@ export default function JournalHubScreen() {
                             </View>
                             <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
-                        </TouchableOpacity>
+                        </PressFade>
                       </View>
                     );
                   })}
                   <View style={archiveStyles.libraryRow}>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
+                    <PressFade
                       onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
                       accessibilityRole="link"
                       accessibilityLabel="Past series"
@@ -1586,7 +1572,7 @@ export default function JournalHubScreen() {
                     >
                       <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>Past series</Text>
                       <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
-                    </TouchableOpacity>
+                    </PressFade>
                   </View>
                 </Animated.View>
               )}
@@ -1639,8 +1625,7 @@ export default function JournalHubScreen() {
               {/* WR-15: Recently Deleted entry point — only when there is
                   something to recover. */}
               {deletedNotesCount > 0 && !searchQuery.trim() && (
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <PressFade
                   onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
                   accessibilityRole="button"
                   accessibilityLabel={`Recently deleted, ${deletedNotesCount} ${deletedNotesCount === 1 ? 'note' : 'notes'}`}
@@ -1653,11 +1638,11 @@ export default function JournalHubScreen() {
                     marginTop: Spacing['2'],
                   }}
                 >
-                  <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>
+                  <Text style={{ ...Type.line.medium.sm, color: colors.textMuted }}>
                     {`Recently deleted (${deletedNotesCount})`}
                   </Text>
                   <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Empty states only — populated notes render as virtualized
@@ -1834,9 +1819,7 @@ const mainStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
-    lineHeight: Leading[38],
+    ...Type.block.title.hero,
     letterSpacing: Tracking.tight,
     flexShrink: 0,
     minWidth: 0,
@@ -1883,11 +1866,11 @@ const todayCardStyles = StyleSheet.create({
   card: { marginHorizontal: Page.gutter, marginTop: Spacing['5'], borderRadius: Corner.cardNested, borderWidth: Stroke.line, overflow: 'hidden' },
   row: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
   text: { flex: 1, gap: Spacing['1'] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
+  title: { ...Type.block.title.lg },
   meta: { ...Typography.cardMeta },
-  action: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  action: { ...Type.line.medium.sm },
   question: { borderTopWidth: Stroke.line },
-  questionText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  questionText: { ...Type.read.text.sm },
 });
 
 const archiveStyles = StyleSheet.create({
@@ -1905,8 +1888,7 @@ const archiveStyles = StyleSheet.create({
     gap: Spacing[1],
   },
   viewAllText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   monthHeader: {
     minHeight: Size.large,
@@ -1918,9 +1900,7 @@ const archiveStyles = StyleSheet.create({
   },
   monthTitle: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   monthCount: {
     ...Typography.cardMeta,
@@ -1938,29 +1918,21 @@ const archiveStyles = StyleSheet.create({
     alignItems: 'center',
   },
   day: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
   },
   entryContent: {
     flex: 1,
     minWidth: 0,
   },
   entryTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
     marginBottom: Spacing['1'],
   },
   entryPreview: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginBottom: Spacing['1.5'],
   },
   entryMeta: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });

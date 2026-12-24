@@ -40,9 +40,10 @@ import { AlwaysDarkTheme } from '@/lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page, Layer, Measure, Reach } from '@/constants/spacing';
 import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
@@ -57,9 +58,9 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
-const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
+const CLOSE_HIT_SLOP = Reach.far;
 
 // ─── Animated Counter ─────────────────────────────────────────
 interface CountUpProps {
@@ -521,27 +522,27 @@ function ArchetypeCard({ data }: { data: RecapData }) {
       </View>
 
       <Reveal delay={0}>
-        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: 1 }]}>You are</Text>
+        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: Layer.above }]}>You are</Text>
       </Reveal>
 
       {/* The big archetype name — this is THE moment */}
-      <Animated.View style={[nameRevealStyle, { zIndex: 1 }]}>
+      <Animated.View style={[nameRevealStyle, { zIndex: Layer.above }]}>
         <Text style={s.archetypeName}>{data.archetypeName}</Text>
       </Animated.View>
 
       <Reveal delay={beat(4)}>
-        <View style={[s.archetypeDivider, { zIndex: 1 }]} />
+        <View style={[s.archetypeDivider, { zIndex: Layer.above }]} />
       </Reveal>
 
       <Reveal delay={beat(5)}>
-        <Text style={[s.archetypeDesc, { zIndex: 1 }]}>
+        <Text style={[s.archetypeDesc, { zIndex: Layer.above }]}>
           {data.archetypeDescription}
         </Text>
       </Reveal>
 
       {data.transformationNarrative && (
         <Reveal delay={beat(7)}>
-          <View style={[s.narrativePill, { zIndex: 1 }]}>
+          <View style={[s.narrativePill, { zIndex: Layer.above }]}>
             <Text style={s.narrativeText}>
               {data.transformationNarrative}
             </Text>
@@ -737,7 +738,7 @@ function JournalCard({ data }: { data: RecapData }) {
           <View style={s.wordBlock}>
             <CountUp
               to={data.totalWordsWritten}
-              style={[s.statNumber, { color: accent, fontSize: FontSize['4xl'] }]}
+              style={[s.statNumber, { color: accent, ...Type.line.title['4xl'] }]}
               duration={Narrative.hold}
               delay={0}
             />
@@ -1286,8 +1287,7 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
   },
   pageCount: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     color: DarkColors.textMuted,
   },
 
@@ -1309,44 +1309,38 @@ const s = StyleSheet.create({
     paddingBottom: Spacing[16],
   },
   hookLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     color: DarkColors.textMuted,
   },
   hookTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['7xl'],
+    ...Type.line.title['7xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
     textAlign: 'center',
   },
   hookLine: {
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
     marginVertical: Spacing['6'],
     alignSelf: 'center',
   },
   hookName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
+    ...Type.line.title['2xl'],
     letterSpacing: Tracking.snug,
     color: DarkColors.accent,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   hookDate: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     color: DarkColors.textMuted,
     textAlign: 'center',
     marginBottom: Spacing['4'],
   },
   hookTeaser: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    ...Typography.bodyMd,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[24],
     marginTop: Spacing['2'],
   },
 
@@ -1358,23 +1352,19 @@ const s = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   label: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     marginTop: Spacing['3.5'],
     marginBottom: Spacing['1'],
     textAlign: 'center',
   },
   heroNumber: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['8xl'],
+    ...Type.block.title['8xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
-    lineHeight: Leading['128'],
     textAlign: 'center',
   },
   heroUnit: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg,
+    ...Type.line.text.lg,
     color: DarkColors.textMuted,
     textAlign: 'center',
     marginBottom: Spacing['6'],
@@ -1395,41 +1385,35 @@ const s = StyleSheet.create({
     flex: 1,
   },
   statNumber: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
+    ...Type.line.title['2xl'],
     letterSpacing: Tracking.snug,
   },
   statLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
   statDivider: {
-    width: 1,
+    width: Stroke.line,
     height: 28,
     backgroundColor: DarkColors.fillSubtle,
   },
 
   // Insight + quote
   insight: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.read.text.sm,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[22],
     marginTop: Spacing['4'],
     paddingHorizontal: Spacing['4'],
   },
   quote: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.read.text.sm,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[22],
     marginTop: Spacing['5'],
     paddingHorizontal: Spacing['4'],
-    maxWidth: 300,
+    maxWidth: Measure.note,
   },
 
   // ─── Archetype Card (3) ───
@@ -1439,8 +1423,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   archetypeName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['6xl'],
+    ...Type.line.title['6xl'],
     color: DarkColors.accent,
     letterSpacing: Tracking.display,
     textAlign: 'center',
@@ -1452,19 +1435,17 @@ const s = StyleSheet.create({
   },
   archetypeDivider: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
-    opacity: 0.4,
+    opacity: Tint.bold,
     marginVertical: Spacing['4'],
   },
   archetypeDesc: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.body,
+    ...Type.read.text.body,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[28],
     paddingHorizontal: Spacing['4'],
-    maxWidth: 320,
+    maxWidth: Measure.note,
   },
   narrativePill: {
     marginTop: Spacing['7'],
@@ -1476,11 +1457,9 @@ const s = StyleSheet.create({
     borderColor: alpha(DarkColors.accent, Tint.wash),
   },
   narrativeText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
+    ...Type.read.text.footnote,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[20],
   },
 
   // ─── Scripture Card (4) ───
@@ -1489,19 +1468,16 @@ const s = StyleSheet.create({
     marginVertical: Spacing['4'],
   },
   featureLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     marginBottom: Spacing['1'],
   },
   featureName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['4xl'],
+    ...Type.line.title['4xl'],
     letterSpacing: Tracking.display,
   },
   featureCount: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
@@ -1517,8 +1493,7 @@ const s = StyleSheet.create({
     gap: Spacing['2'],
   },
   barLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     width: 72,
     textAlign: 'right',
@@ -1535,8 +1510,7 @@ const s = StyleSheet.create({
     borderRadius: Corner.trackThick,
   },
   barCount: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    ...Type.line.text.micro,
     color: DarkColors.textMuted,
     width: 24,
   },
@@ -1570,8 +1544,7 @@ const s = StyleSheet.create({
     minHeight: 3,
   },
   moodLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['1.5'],
   },
@@ -1584,12 +1557,10 @@ const s = StyleSheet.create({
     marginVertical: Spacing['3'],
   },
   wordLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.read.text.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['1'],
     textAlign: 'center',
-    lineHeight: Leading[18],
     paddingHorizontal: Spacing['2'],
   },
 
@@ -1604,8 +1575,7 @@ const s = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   streakBadgeText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
   },
 
   // ─── Closing Card (8) ───
@@ -1619,37 +1589,32 @@ const s = StyleSheet.create({
     top: '40%',
   },
   closingTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['5xl'],
+    ...Type.block.title['5xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
     marginTop: Spacing['5'],
     marginBottom: Spacing['1'],
     textAlign: 'center',
-    lineHeight: Leading[56],
   },
   closingName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     color: DarkColors.accent,
     marginBottom: Spacing['1'],
     textAlign: 'center',
   },
   closingLine: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
     marginVertical: Spacing['5'],
-    opacity: 0.4,
+    opacity: Tint.bold,
   },
   closingMessage: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.body,
+    ...Type.read.text.body,
     color: DarkColors.textMuted,
     textAlign: 'center',
-    lineHeight: Leading[28],
     marginBottom: Spacing[9],
-    maxWidth: 300,
+    maxWidth: Measure.note,
   },
 
   // ─── Off-screen share card (captured as image) ───
@@ -1668,28 +1633,25 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
   },
   shareCardLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     color: DarkColors.textMuted,
     marginBottom: Spacing['3'],
   },
   shareCardTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['6xl'],
+    ...Type.line.title['6xl'],
     color: DarkColors.text,
     letterSpacing: Tracking.display,
     textAlign: 'center',
   },
   shareCardDivider: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
-    opacity: 0.5,
+    opacity: Veil.half,
     marginVertical: Spacing['4'],
   },
   shareCardName: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     color: DarkColors.accent,
     textAlign: 'center',
     marginBottom: Spacing['6'],
@@ -1703,20 +1665,17 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   shareCardStatNum: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
+    ...Type.line.title.hero,
     color: DarkColors.text,
     letterSpacing: Tracking.snug,
   },
   shareCardStatLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     color: DarkColors.textMuted,
     marginTop: Spacing['0.5'],
   },
   shareCardArchetype: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
     color: DarkColors.textMuted,
     textAlign: 'center',
     marginTop: Spacing['1'],
@@ -1726,8 +1685,7 @@ const s = StyleSheet.create({
     bottom: 24,
   },
   shareCardFooterText: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.sm,
+    ...Type.line.title.sm,
     color: DarkColors.textMuted,
     letterSpacing: Tracking.ornament,
   },

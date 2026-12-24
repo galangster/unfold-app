@@ -8,8 +8,9 @@
  */
 
 import { useCallback, useEffect, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Modal } from 'react-native';
+import { View, StyleSheet, ScrollView, Modal } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
   adaptiveFrameStyle,
@@ -27,10 +28,10 @@ import Animated, {
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
-import { Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Stroke } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Stroke, Layer, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Corner, Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
@@ -377,7 +378,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         {/* Backdrop */}
         <Animated.View style={[smStyles.backdrop, backdropStyle]}>
-          <TouchableOpacity
+          <PressFade
             style={StyleSheet.absoluteFill}
             activeOpacity={PressOpacity.none}
             onPress={handleClose}
@@ -414,7 +415,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 ]}
                 onPress={handleClose}
                 activeOpacity={PressOpacity.default}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                hitSlop={Reach.far}
                 accessibilityRole="button"
                 accessibilityLabel="Close study method"
               >
@@ -538,7 +539,7 @@ const smStyles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10,
+    zIndex: Layer.bar,
   },
   scrollContent: {
     paddingHorizontal: Spacing['7'],
@@ -546,8 +547,7 @@ const smStyles = StyleSheet.create({
     paddingBottom: Spacing['8'],
   },
   methodTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     marginBottom: Spacing['2.5'],
     paddingRight: Spacing['8'],
   },
@@ -568,8 +568,7 @@ const smStyles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   difficultyLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     textTransform: 'capitalize',
     marginLeft: Spacing['1.5'],
   },
@@ -579,14 +578,11 @@ const smStyles = StyleSheet.create({
     borderRadius: Corner.chipCell,
   },
   styleBadgeText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    ...Type.line.medium.micro,
     letterSpacing: Tracking.wide,
   },
   description: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     marginBottom: Spacing['5'],
   },
   divider: {
@@ -612,15 +608,11 @@ const smStyles = StyleSheet.create({
     marginTop: Spacing[2],
   },
   bulletText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     flex: 1,
   },
   guideSummary: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     marginBottom: Spacing['4'],
   },
   stepsList: {
@@ -640,13 +632,10 @@ const smStyles = StyleSheet.create({
     marginTop: Spacing.px,
   },
   stepNumberText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.micro,
+    ...Type.line.strong.micro,
   },
   stepText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     flex: 1,
   },
 });

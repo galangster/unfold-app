@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button, Sheet } from '@/components/ui';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { APP_FEEDBACK_MAX_LENGTH, getFeedbackProgress } from '@/lib/app-feedback-policy';
 import { sendAppFeedback, type AppFeedbackSource } from '@/lib/app-feedback';
 import { Input } from '@/components/ui/Input';
+import { Type } from '@/constants/typography';
 
 export function AppFeedbackSheet({ visible, onClose, source }: {
   visible: boolean;
@@ -46,7 +46,7 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
     <Sheet visible={visible} onClose={onClose} bottomPadding={Spacing['6']}>
       {(dismiss) => (
       <View style={{ gap: Spacing['4'] }}>
-        <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize['2xl'], lineHeight: Leading[30], color: colors.text }}>
+        <Text accessibilityRole="header" style={{ ...Type.block.title['2xl'], color: colors.text }}>
           {status === 'sent' ? 'Sent. Thank you.' : 'Send feedback'}
         </Text>
         {status === 'sent' ? (
@@ -67,11 +67,11 @@ export function AppFeedbackSheet({ visible, onClose, source }: {
               testID="app-feedback-input"
               containerStyle={{ minHeight: 140, maxHeight: 220 }}
             />
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], color: colors.textMuted }}>
+            <Text style={{ ...Type.block.text.xs, color: colors.textMuted }}>
               {draft.length}/{APP_FEEDBACK_MAX_LENGTH} Includes your app version and Support ID.
             </Text>
             {status === 'error' && (
-              <Text accessibilityRole="alert" style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.text }}>
+              <Text accessibilityRole="alert" style={{ ...Type.block.text.sm, color: colors.text }}>
                 Not sent. Your words are saved.
               </Text>
             )}

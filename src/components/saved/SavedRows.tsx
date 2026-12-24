@@ -1,10 +1,10 @@
 import { memo, type ReactNode } from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BookmarkSimpleIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -13,6 +13,7 @@ import type { SavedItem } from '@/lib/saved-highlights';
 import type { SavedBookmarkItem } from '@/lib/saved-items';
 import { stripOuterQuotes } from '@/lib/cn';
 import { Tint } from '@/constants/tint';
+import { Type, Typography } from '@/constants/typography';
 
 type ThemeColors = ReturnType<typeof useTheme>['colors'];
 
@@ -46,7 +47,7 @@ function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: s
       } : undefined}
     >
       <Text
-        style={{ fontFamily: readingFont.body, fontSize: FontSize.base, color: colors.text, lineHeight: Leading[24] }}
+        style={{ ...Typography.bodyMd, fontFamily: readingFont.body, color: colors.text }}
         numberOfLines={numberOfLines}
       >
         "{text}"
@@ -60,7 +61,7 @@ function Origin({ icon, label, colors }: { icon: ReactNode; label: string; color
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['3'] }}>
       {icon}
-      <Text style={{ flexShrink: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+      <Text style={{ flexShrink: 1, ...Type.line.text.xs, color: colors.textMuted }}>
         {label}
       </Text>
     </View>
@@ -84,8 +85,7 @@ export const SavedRow = memo(function SavedRow({
   const accent = highlightSwatch(item.color);
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
@@ -104,7 +104,7 @@ export const SavedRow = memo(function SavedRow({
       {item.kind === 'note' ? (
         <>
           <Text
-            style={{ fontFamily: FontFamily.body, fontSize: FontSize.base, color: colors.text, lineHeight: Leading[24], marginBottom: Spacing['3'] }}
+            style={{ ...Typography.bodyMd, color: colors.text, marginBottom: Spacing['3'] }}
             numberOfLines={4}
           >
             {item.note}
@@ -118,7 +118,7 @@ export const SavedRow = memo(function SavedRow({
           <Origin icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
         </>
       )}
-    </TouchableOpacity>
+    </PressFade>
   );
 });
 
@@ -135,8 +135,7 @@ export const BookmarkRow = memo(function BookmarkRow({
 }) {
   const { label, reference, quote } = item;
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
@@ -155,6 +154,6 @@ export const BookmarkRow = memo(function BookmarkRow({
         label={`Bookmark · ${label} · ${reference}`}
         colors={colors}
       />
-    </TouchableOpacity>
+    </PressFade>
   );
 });

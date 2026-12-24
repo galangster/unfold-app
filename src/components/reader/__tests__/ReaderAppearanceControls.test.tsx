@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import { ReaderAppearanceControls } from '../ReaderAppearanceControls';
 import { ReaderLibraryRow } from '../ReaderLibraryRow';
 
@@ -201,7 +202,7 @@ describe('ReaderLibraryRow', () => {
     );
 
     const row = tree.root.findByProps({ testID: 'reader-library-row' });
-    expect(row.type).toBe(TouchableOpacity);
+    expect(row.type).toBe(PressFade);
     expect(row.props.accessibilityRole).toBe('button');
     expect(row.props.accessibilityLabel).toBe('Open 3 saved highlights and notes');
     expect(row.props.accessibilityState).toEqual({ disabled: false });

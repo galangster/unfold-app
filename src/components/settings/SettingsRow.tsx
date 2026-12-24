@@ -1,16 +1,17 @@
 import { Arrive } from '@/lib/arrive';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { View } from 'react-native';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { CaretDownIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Corner } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 type RowIcon = typeof CaretRightIcon;
 
@@ -25,7 +26,7 @@ export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy
         justifyContent: 'center', alignItems: 'center',
       }}
     >
-      {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />}
+      {busy ? <Spinner /> : <Icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />}
     </View>
   );
 }
@@ -46,8 +47,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
 }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <GesturePressFade
       onPress={onPress}
       disabled={busy}
       testID={testID}
@@ -65,9 +65,9 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
     >
       <SettingsIcon icon={icon} busy={busy} />
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
+        <Text style={{ ...Type.line.text.subhead, color: colors.text }}>{label}</Text>
         {detail ? (
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+          <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
             {detail}
           </Text>
         ) : null}
@@ -77,7 +77,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
       ) : (
         <CaretDownIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
       )}
-    </TouchableOpacity>
+    </GesturePressFade>
   );
 }
 

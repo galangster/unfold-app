@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import * as ts from 'typescript';
 
-const PRESSABLES = new Set(['TouchableOpacity', 'Pressable', 'PressScale']);
+const PRESSABLES = new Set(['TouchableOpacity', 'Pressable', 'PressScale', 'PressFade', 'GesturePressFade']);
 
 function screens(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
   getScripturePractice,
@@ -336,8 +335,7 @@ export function ScripturePracticeSheet({
             { paddingBottom: Math.max(insets.bottom, Spacing['4']) + Spacing['8'] },
           ]}
         >
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => onOpenBible(reference)}
             disabled={!canOpenAssignedBible}
             accessibilityRole="link"
@@ -349,7 +347,7 @@ export function ScripturePracticeSheet({
             <Text style={[styles.reference, { color: colors.accent }]}>
               {reference || 'Assigned passage'}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {onIntro ? (
             <IntroBody
@@ -411,8 +409,7 @@ export function ScripturePracticeSheet({
                   />
                 </View>
               ) : null}
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={openPicker}
                 accessibilityRole="button"
                 accessibilityLabel="Preview another method. Does not change the assigned day method."
@@ -422,12 +419,11 @@ export function ScripturePracticeSheet({
                 <Text style={[styles.pickerLabel, { color: colors.textMuted }]}>
                   Try another way
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
               {pickerOpen ? PRACTICE_CATALOG.map((item) => {
                 const selected = item.id === methodId;
                 return (
-                  <TouchableOpacity
-                    activeOpacity={PressOpacity.default}
+                  <PressFade
                     key={item.id}
                     onPress={() => { onChangeMethod(item.id); setPickerOpen(false); }}
                     accessibilityRole="button"
@@ -444,7 +440,7 @@ export function ScripturePracticeSheet({
                     {assignedMethodId === item.id ? (
                       <Text style={[styles.pickerAssigned, { color: colors.textMuted }]}>Assigned</Text>
                     ) : null}
-                  </TouchableOpacity>
+                  </PressFade>
                 );
               }) : null}
             </View>
@@ -541,8 +537,7 @@ function IntroBody({
         testID="scripture-practice-physical"
       />
       {onReadChapter && chapterReference ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={onReadChapter}
           accessibilityRole="button"
           accessibilityLabel={`Read the surrounding chapter, ${chapterReference}`}
@@ -552,7 +547,7 @@ function IntroBody({
           <Text style={[styles.textActionLabel, { color: colors.accent }]}>
             {`Read the surrounding chapter (${chapterReference})`}
           </Text>
-        </TouchableOpacity>
+        </PressFade>
       ) : null}
     </View>
   );
@@ -629,8 +624,7 @@ function StepBody({
             testID="scripture-practice-passage"
           />
           {primaryState === 'ready' ? (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               onPress={onTogglePassage}
               accessibilityRole="button"
               accessibilityLabel={passageHidden ? 'Show words' : 'Hide words'}
@@ -640,7 +634,7 @@ function StepBody({
               <Text style={[styles.textActionLabel, { color: colors.accent }]}>
                 {passageHidden ? 'Show words' : 'Hide words'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
           ) : null}
         </>
       ) : null}
@@ -701,8 +695,7 @@ function StepBody({
               No related passages are available here. Stay with the assigned passage in your Bible.
             </Text>
           ) : crossReferences.map((item) => (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               key={item.reference}
               onPress={() => onOpenBible(item.reference)}
               accessibilityRole="link"
@@ -711,7 +704,7 @@ function StepBody({
               style={styles.textAction}
             >
               <Text style={[styles.textActionLabel, { color: colors.accent }]}>{item.reference}</Text>
-            </TouchableOpacity>
+            </PressFade>
           ))}
         </View>
       ) : null}
@@ -748,7 +741,7 @@ function CompareBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID="scripture-practice-compare-loading">
-        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
+        <Spinner accessible accessibilityLabel="Loading the passage" />
       </View>
     );
   }
@@ -809,7 +802,7 @@ function PassageBlock({
   if (state === 'loading' || state === 'idle') {
     return (
       <View testID={testID}>
-        <ActivityIndicator accessible accessibilityLabel="Loading the passage" color={colors.accent} />
+        <Spinner accessible accessibilityLabel="Loading the passage" />
       </View>
     );
   }
@@ -885,17 +878,13 @@ const styles = StyleSheet.create({
     gap: Spacing['4'],
   },
   reference: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.strong.base,
   },
   block: {
     gap: Spacing['3'],
   },
   intro: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   prompt: {
     ...Typography.bodyMd,
@@ -904,14 +893,10 @@ const styles = StyleSheet.create({
     ...Typography.uiSm,
   },
   stepTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
   },
   verse: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[30],
+    ...Type.read.text.lg,
   },
   unavailable: {
     ...Typography.bodyMd,

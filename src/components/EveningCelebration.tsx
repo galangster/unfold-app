@@ -22,12 +22,12 @@
 import { useEffect, useMemo } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
   Modal,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   cancelAnimation,
   useSharedValue,
@@ -39,7 +39,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Narrative, beat, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -271,7 +272,7 @@ export function EveningCelebration({
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <TouchableOpacity accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
+      <PressFade accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
         <Animated.View style={[StyleSheet.absoluteFill, overlayStyle]}>
 
           {/* Expanding dark circle fills the screen */}
@@ -321,7 +322,7 @@ export function EveningCelebration({
           </View>
 
         </Animated.View>
-      </TouchableOpacity>
+      </PressFade>
     </Modal>
   );
 }
@@ -334,8 +335,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['12'],
   },
   messageText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize['2xl'], lineHeight: Leading[32],
+    ...Type.block.medium['2xl'],
     textAlign: 'center',
     letterSpacing: Tracking.tight,
   },

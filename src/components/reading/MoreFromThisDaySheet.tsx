@@ -3,15 +3,16 @@
  * related passages, the act, the prayer on its own, the companion and Share.
  */
 import { useCallback, useEffect, useRef, type ComponentType } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Sheet } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import {
   ArrowRightIcon, BookOpenIcon, ChatCircleIcon, HandsPrayingIcon, PencilLineIcon, SunIcon, UploadSimpleIcon,
 } from '@/components/icons';
 import { Duration } from '@/constants/animations';
-import { IconSize, IconWeight, PressOpacity, Spacing, Stroke } from '@/constants/spacing';
+import { IconSize, IconWeight, Spacing, Stroke } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useActNote } from '@/hooks/useActNote';
 import type { DevotionalDay } from '@/lib/store';
@@ -44,9 +45,8 @@ function Row({ Icon, title, detail, onPress, testID }: {
 }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <PressFade
       testID={testID}
-      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={[title, detail].filter(Boolean).join('. ')}
@@ -57,7 +57,7 @@ function Row({ Icon, title, detail, onPress, testID }: {
         <Text style={[Typography.uiLg, { color: colors.text }]}>{title}</Text>
         {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}
       </View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 

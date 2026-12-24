@@ -19,9 +19,8 @@ import {
   withSequence,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -183,8 +182,7 @@ export function GrowthGraph({ colors, animationDelay = 0 }: GrowthGraphProps) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing['2'] }}>
           {LABELS.map((label, i) => (
             <Text key={label} style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs,
               color: colors.textMuted,
               width: graphWidth / 3,
               textAlign: i === 0 ? 'left' : i === 2 ? 'right' : 'center',

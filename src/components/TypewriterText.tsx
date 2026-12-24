@@ -13,7 +13,8 @@ import Animated, {
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Delay, Duration, Ease, Loop, Narrative, Spring, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import type { TextStyle } from 'react-native';
@@ -37,7 +38,7 @@ interface TypewriterTextProps {
   highlightColor?: string;
 }
 
-const CHAR_STYLE: TextStyle = { fontFamily: FontFamily.display, fontSize: FontSize['2xl'], letterSpacing: Tracking.snug };
+const CHAR_STYLE: TextStyle = { ...Type.line.title['2xl'], letterSpacing: Tracking.snug };
 
 const COLOR_FADE_DELAY_MS = Delay.xs;
 const COLOR_FADE_MS = Narrative.reveal;

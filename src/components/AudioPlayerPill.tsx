@@ -16,7 +16,8 @@
 
 import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback } from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -36,17 +37,18 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
+import { PressFade } from '@/components/ui/PressFade';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -56,7 +58,6 @@ const SWIPE_DISMISS_THRESHOLD = 80;
 const DOT_SIZE = 8;
 const ICON_SIZE = 16;
 const ICON_HIT_SIZE = 36;
-const MAX_TITLE_WIDTH = 160;
 
 // ---------------------------------------------------------------------------
 // Component
@@ -212,8 +213,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
           onAccessibilityAction={onAccessibilityAction}
         >
           {/* Body — tap to expand to sheet */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={handleExpand}
             style={styles.bodyTouchable}
             accessible={false}
@@ -236,20 +236,20 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
                 styles.title,
                 {
                   color: isCompleted ? colors.textMuted : colors.text,
-                  maxWidth: MAX_TITLE_WIDTH,
+                  maxWidth: Measure.pill,
                 },
               ]}
             >
               {displayTitle}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {/* Play / Pause — separate tap target */}
           {!isCompleted && (
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleToggle}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={Reach.close}
               style={styles.iconTouchable}
               accessible={false}
             >
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
     alignItems: 'center',
-    zIndex: 100,
+    zIndex: Layer.float,
   },
   pill: {
     flexDirection: 'row',
@@ -297,8 +297,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   title: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     flexShrink: 1,
   },
   iconTouchable: {
