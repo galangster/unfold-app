@@ -8,10 +8,11 @@ jest.mock('react-native-svg', () => {
   const { View: MockView } = require('react-native');
   return { __esModule: true, default: MockView, Defs: MockView, Line: MockView, LinearGradient: MockView, Path: MockView, RadialGradient: MockView, Ellipse: MockView, Stop: MockView };
 });
+let mockDraggable = true;
 const mockStarts: unknown[] = [];
 const mockHand: Record<string, (event?: { x: number }) => void> = {};
 jest.mock('react-native-gesture-handler', () => {
-  const pan: Record<string, unknown> = { activeOffsetX: () => pan, failOffsetY: () => pan };
+  const pan: Record<string, unknown> = { enabled: (on: boolean) => { mockDraggable = on; return pan; }, activeOffsetX: () => pan, failOffsetY: () => pan };
   for (const name of ['onStart', 'onUpdate', 'onFinalize']) pan[name] = (heard: () => void) => { mockHand[name] = heard; return pan; };
   return { Gesture: { Pan: () => pan }, GestureDetector: ({ children }: { children: unknown }) => children };
 });
@@ -98,5 +99,15 @@ describe('HourSky', () => {
     draw(435);
     expect(withTiming).not.toHaveBeenCalled();
     expect(markAt()).toBeCloseTo(435 / 1440);
+  });
+
+  it('only shows the hour where something else sets it', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(<HourSky minutes={480} />); });
+    const sky = tree.root.findAllByProps({ testID: 'hour-sky' })[0].props;
+    expect(mockDraggable).toBe(false);
+    expect(sky.accessible).toBe(false);
+    expect(sky.accessibilityElementsHidden).toBe(true);
+    expect(sky.importantForAccessibility).toBe('no-hide-descendants');
   });
 });

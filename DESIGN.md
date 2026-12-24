@@ -276,7 +276,8 @@ A streak is a ring of days around the sun (`StreakSky`). On the streak page the 
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
-- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours.
+- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
+- The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
 
 ## Motion
 

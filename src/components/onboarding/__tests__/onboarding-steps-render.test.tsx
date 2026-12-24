@@ -474,7 +474,7 @@ describe('companion name', () => {
   async function completeFromReminderTime() {
     const screen = await openAt('reminderTime');
     await act(async () => {
-      findByLabel(screen, 'Morning, 8:00 AM')[0].props.onPress();
+      findByLabel(screen, 'Create my series')[0].props.onPress();
     });
     await act(async () => {
       await new Promise<void>((resolve) => {
