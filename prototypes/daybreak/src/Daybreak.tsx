@@ -191,8 +191,8 @@ export function Daybreak() {
     const last = rows.value[rows.value.length - 1];
     if (f.kind !== 'phone' || !last || morning.value === 0 || morning.value === 1) return 0;
     const end = paperTop.value + last.y + last.h;
-    return (1 - ramp(end, end + SPACE[10], sunY.value)) * ramp(LID.phone.solid - SPACE[10], LID.phone.solid, sunY.value);
-  }, [f.kind]);
+    return NIGHT.hides[theme.dark ? 'dark' : 'light'] * (1 - ramp(end, end + SPACE[10], sunY.value)) * ramp(LID.phone.solid - SPACE[10], LID.phone.solid, sunY.value);
+  }, [f.kind, theme.dark]);
   const dawn = useMemo(() => ({ front: skyFront, soft, behind, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [behind, f.kind, skyFront, soft]);
   const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold, behind } : undefined), [behind, f.kind, sunGold, sunX, sunY]);
   const day = morningOf(theme);
@@ -677,7 +677,8 @@ export function Daybreak() {
     };
   }, [closed, room.psalm, roof]);
   const leaf = useMemo(() => (facing || closed ? { from: closed ? f.page.w + PAGE.light.side : f.page.x - PAGE.light.before, to: closed ? f.page.w : f.page.x - PAGE.light.before + PAGE.light.wide, night: light3(night.paper), day: light3(theme.paper), late: light3(day.paper), plum: light3(edgeOf.skyPlum), rose: light3(edgeOf.skyRose), by: lit } : undefined), [closed, f.page.w, f.page.x, day, edgeOf, facing, lit, night, theme]);
-  const warmS = useAnimatedStyle(() => ({ opacity: theme.dark ? dayOn.value * morning.value * ramp(marks.value.body - f.H * 0.95, marks.value.body - f.H * 0.6, y.value) * (1 - ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.6, y.value)) : 0 }), [f.H, theme.dark]);
+  /** Open, it has gone before the promise stands on the other page, whose small line needs the dark. */
+  const warmS = useAnimatedStyle(() => ({ opacity: theme.dark ? dayOn.value * flat.value * morning.value * ramp(marks.value.body - f.H * 0.95, marks.value.body - f.H * 0.6, y.value) * (1 - ramp(marks.value.ask - f.H * (facing ? 1.25 : 0.95), marks.value.ask - f.H * (facing ? 0.95 : 0.6), y.value)) : 0 }), [f.H, facing, theme.dark]);
   const read = useDerivedValue(() => Math.max(lightPsalm.value, lightBody.value));
   const melt = useMemo(() => ({ from: PAGE.melt.from, to: PAGE.melt.to, amount: read, foot: { tall: PAGE.melt.foot, edge } }), [edge, read]);
   // Words are gone before the page thins into the sky above it.

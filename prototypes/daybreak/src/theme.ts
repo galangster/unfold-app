@@ -47,8 +47,8 @@ const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: '#F0C092', gold: ['#FAD
 const DAWN: Theme = { ...DARK, paper: '#44273A', paper0: 'rgba(68,39,58,0)' };
 export type Sunrise = typeof SUNRISE;
 export const sunriseOf = (theme: Theme): Sunrise => (theme.dark ? EMBERS : SUNRISE);
-/** The morning's warmth on a dark page: the sun's light coming up it from below. */
-export const WARMTH = ['rgba(206,104,74,0)', 'rgba(206,104,74,.36)'] as const;
+/** The morning's warmth on a dark page: the sun's light coming up it from below. It lies over the words, so any stronger and a gold reference falls under 4.5 to 1. */
+export const WARMTH = ['rgba(206,104,74,0)', 'rgba(206,104,74,.24)'] as const;
 export const morningOf = (theme: Theme): Theme => (theme.dark ? DAWN : theme);
 /** A color as red, green and blue from 0 to 1, for the sky's own drawing. */
 export const light3 = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
