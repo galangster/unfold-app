@@ -27,7 +27,7 @@ import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/compone
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { Tracking } from '@/constants/fonts';
-import { Type, Typography } from '@/constants/typography';
+import { TextCap, Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
@@ -99,7 +99,7 @@ function PencilWriting({ accent }: { accent: string }) {
   const LINE_W1 = 130;
   const LINE_W2 = 110;
   const LINE_W3 = 80;
-  const ICON_SIZE = 32;
+  const ICON_SIZE = IconSize['4xl'];
   // Pencil tip offset: position so the tip leads the line
   const TIP_OFFSET_X = ICON_SIZE * 0.15;
   const TIP_OFFSET_Y = ICON_SIZE - 8;
@@ -738,7 +738,7 @@ export function FeatureRevealWord({ word, delay, color, style, reducedMotion = f
   }));
 
   return (
-    <Animated.Text accessible={false} importantForAccessibility="no" style={[style, { color }, animStyle]}>
+    <Animated.Text maxFontSizeMultiplier={TextCap.app} accessible={false} importantForAccessibility="no" style={[style, { color }, animStyle]}>
       {word}{' '}
     </Animated.Text>
   );

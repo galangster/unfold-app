@@ -22,8 +22,9 @@ import Animated, {
   useReducedMotion,
   type SharedValue,
 } from 'react-native-reanimated';
+import { MarkGlow } from '@/components/light/MarkGlow';
 import { DarkColors } from '@/constants/colors';
-import { Delay, Duration, Ease } from '@/constants/animations';
+import { Ease } from '@/constants/animations';
 import { Stroke } from '@/constants/spacing';
 
 interface RippleLoaderProps {
@@ -88,6 +89,9 @@ export function RippleLoader({
       {rings.map((sv, i) => (
         <Ring key={i} sv={sv} size={size} color={color} />
       ))}
+      <View style={{ position: 'absolute', width: size * 0.4, height: size * 0.4 }}>
+        <MarkGlow size={size * 0.4} />
+      </View>
       {/* Solid center dot to anchor the animation visually */}
       <View
         style={[

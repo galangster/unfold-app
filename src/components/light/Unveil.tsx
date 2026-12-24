@@ -4,6 +4,7 @@ import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValu
 import { AppText as Text } from '@/components/ui/AppText';
 import { Ease, Travel } from '@/constants/animations';
 import { LightMove, LightStep } from '@/constants/light';
+import { TextCap } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 /** Longer titles arrive as fast as this many words. */
@@ -39,6 +40,8 @@ interface UnveilProps {
   text: string;
   style: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
+  /** Already lit when it is first seen, with the same line breaks as one that arrives. */
+  lit?: boolean;
   /** A new key plays it again. */
   playKey?: string;
   maxFontSizeMultiplier?: number;
@@ -52,7 +55,7 @@ interface UnveilProps {
  * title a screen opens on. VoiceOver reads it whole from the first moment. A
  * long title is plain text, and so is every title under Reduce Motion.
  */
-export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier, numberOfLines, testID }: UnveilProps) {
+export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier = TextCap.app, numberOfLines, lit, testID }: UnveilProps) {
   const { reducedMotion } = useAccessibleAnimation();
   // Loose words can't be cut at a line, so a title that runs past its lines goes back to plain text.
   const [tooTall, setTooTall] = useState<string | null>(null);
@@ -70,27 +73,28 @@ export function Unveil({ text, style, containerStyle, playKey = text, maxFontSiz
     );
   }
   // A new title starts from its own first frame, not from the last one's end.
-  return <Arriving key={playKey} text={text} style={style} containerStyle={containerStyle} maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} onTooTall={() => setTooTall(text)} testID={testID} />;
+  return <Arriving key={playKey} text={text} style={style} containerStyle={containerStyle} maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} lit={lit} onTooTall={() => setTooTall(text)} testID={testID} />;
 }
 
-function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOfLines, onTooTall, testID }: UnveilProps & { onTooTall: () => void }) {
+function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOfLines, lit = false, onTooTall, testID }: UnveilProps & { onTooTall: () => void }) {
   const { fontScale } = useWindowDimensions();
-  const clock = useSharedValue(0);
+  const clock = useSharedValue(lit ? 1 : 0);
   const lines = text.split('\n').map((line) => line.split(' ').filter(Boolean));
   const count = lines.reduce((sum, line) => sum + line.length, 0);
   const before = (line: number) => lines.slice(0, line).reduce((sum, words) => sum + words.length, 0);
 
   useEffect(() => {
+    if (lit) return;
     clock.value = withTiming(1, {
       duration: LightMove.kindle.duration + Math.min(count - 1, MOST_STEPS) * LightStep.word,
       easing: Ease.steady,
     });
     return () => cancelAnimation(clock);
-  }, [clock, count]);
+  }, [clock, count, lit]);
 
   const flat = StyleSheet.flatten(style) ?? {};
   // A space in the title's own size, so lines break where plain text would.
-  const grown = Math.min(fontScale, maxFontSizeMultiplier ?? fontScale);
+  const grown = Math.min(fontScale, maxFontSizeMultiplier || fontScale);
   const space = ((flat.fontSize ?? 0) * SPACE_WIDTH + (flat.letterSpacing ?? 0)) * grown;
   const tallest = numberOfLines && flat.lineHeight ? (numberOfLines + 0.5) * flat.lineHeight * grown : Infinity;
   return (
@@ -103,7 +107,7 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
       style={containerStyle}
     >
       {lines.map((words, line) => (
-        <View key={line} style={[styles.line, { columnGap: space }]}>
+        <View key={line} style={[styles.line, flat.textAlign === 'center' && styles.centered, { columnGap: space }]}>
           {words.map((word, index) => (
             <Word
               key={`${word}-${index}`}
@@ -124,4 +128,7 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
 /** PP Editorial New Light's space, as a share of its size. */
 const SPACE_WIDTH = 0.21;
 
-const styles = StyleSheet.create({ line: { flexDirection: 'row', flexWrap: 'wrap' } });
+const styles = StyleSheet.create({
+  line: { flexDirection: 'row', flexWrap: 'wrap' },
+  centered: { justifyContent: 'center' },
+});

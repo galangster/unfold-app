@@ -1,6 +1,6 @@
 import { actReminderLine, previewActReminder } from '../act-reminder';
 import { buildReaderContents } from '../reader-contents';
-import { chooseEnding, chooseOneThing, hadHardDay, progressWeek, withoutAmen, type OneThingInput } from '../reading-ending';
+import { chooseEnding, chooseOneThing, hadHardDay, lineToCarry, withoutAmen, type OneThingInput } from '../reading-ending';
 import type { CheckIn, Devotional, DevotionalDay, JournalEntry } from '../store';
 
 const now = new Date(2026, 11, 23, 9, 0);
@@ -99,12 +99,12 @@ describe('a hard day', () => {
   });
 });
 
-it('shows a week as a week, and a longer series seven days at a time', () => {
-  const read = (...numbers: number[]) => numbers.map((dayNumber) => ({ dayNumber, isRead: true }));
-  expect(progressWeek(3, 7, read(1, 2))).toEqual({ first: 1, done: [true, true, true, false, false, false, false] });
-  expect(progressWeek(9, 10, read(8, 9))).toEqual({ first: 8, done: [true, true, false] });
-  // Counts the days finished, not the place reached.
-  expect(progressWeek(2, 4, read(3))).toEqual({ first: 1, done: [false, true, true, false] });
+describe('the line to carry', () => {
+  it('is the one written to be carried, then the one worth quoting', () => {
+    expect(lineToCarry({ carryLine: ' Go slowly. ', quotableLine: 'Another.' })).toBe('Go slowly.');
+    expect(lineToCarry({ carryLine: '', quotableLine: '“Trust grows quietly.”' })).toBe('Trust grows quietly.');
+    expect(lineToCarry(null)).toBe('');
+  });
 });
 
 describe('when the act comes back', () => {

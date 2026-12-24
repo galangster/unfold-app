@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { DarkColors, LightColors } from '@/constants/colors';
 import { FontFamily } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Glowing } from '@/constants/light';
 import { Corner, Radius } from '@/constants/radius';
 import { Gap, Spacing, Stroke } from '@/constants/spacing';
@@ -55,7 +55,7 @@ export function ThemePages({ value, onChange, face }: ThemePagesProps) {
                     <View style={styles.light}>
                       <LightPool width={POOL} height={PAGE_HEIGHT} color={light} strength={Glowing.mark[paper]} />
                     </View>
-                    <Text maxFontSizeMultiplier={1} style={[styles.letters, { color: ink.text, fontFamily: face }]}>Aa</Text>
+                    <Text maxFontSizeMultiplier={TextCap.fixed} style={[styles.letters, { color: ink.text, fontFamily: face }]}>Aa</Text>
                   </View>
                 );
               })}

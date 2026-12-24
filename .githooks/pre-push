@@ -1,0 +1,28 @@
+#!/bin/sh
+# Before code leaves this computer: the whole app's lint, its types, and the
+# tests that hold DESIGN.md and the exception lists to the code. GitHub runs the
+# rest of the tests.
+
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+# Nothing to check when only branches are being deleted.
+none=0000000000000000000000000000000000000000
+pushing=
+while read -r _ local_sha _ _; do
+  case "$local_sha" in "$none" | '') ;; *) pushing=1 ;; esac
+done
+[ -n "$pushing" ] || exit 0
+
+if ! command -v npm >/dev/null || [ ! -d node_modules/eslint ]; then
+  echo "pre-push: this needs node and an install. Run 'bun install' in $(pwd), or push from a terminal that has node." >&2
+  exit 1
+fi
+
+# Side by side, since neither needs the other. Both reports print either way.
+npm run --silent typecheck &
+types=$!
+failed=
+npm run --silent check:design || failed=1
+wait "$types" || failed=1
+[ -z "$failed" ]

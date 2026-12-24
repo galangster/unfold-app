@@ -3,23 +3,20 @@
  *
  * A peaceful, distinct alternative to CompletionCelebration for the
  * evening wind-down flow. Instead of energetic expanding circles and
- * upward-drifting motes, this shows a dark sky filling with twinkling
- * stars and a single gentle message.
+ * upward-drifting motes, the day's light goes down, the stars come out and one
+ * gentle line is left.
  *
  * ANIMATION STORYBOARD
  *
- *   0ms        dark overlay expands from center (600ms)
- *   200ms      first stars begin appearing (staggered over 1800ms)
- *   300ms      stars begin twinkling (continuous, randomized cycles)
+ *   0ms        dark overlay expands from center (Narrative.linger)
+ *   0ms        the day's light sinks below the page (4200ms)
+ *   200ms      stars come out from the top down, then twinkle; one gold star
+ *              for each day kept (components/light/NightSky)
  *   2400ms     message text fades in (800ms)
- *   3600ms     dismiss hint appears (600ms)
- *
- * The star field runs on two shared clocks (one-shot intro + repeating phase)
- * rather than one infinite loop per star; each star derives its own fade-in
- * and twinkle from them in its style worklet (see lib/evening-twinkle.ts).
+ *   5200ms     one star falls, once
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -29,14 +26,10 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
-  cancelAnimation,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withDelay,
-  withRepeat,
-  Easing,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tracking } from '@/constants/fonts';
@@ -44,72 +37,9 @@ import { Type } from '@/constants/typography';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Narrative, beat, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import {
-  SKY_INTRO_MS,
-  SKY_PHASE_PERIOD_MS,
-  STAR_APPEAR_DELAY_MAX_MS,
-  STAR_APPEAR_DELAY_MIN_MS,
-  snapTwinklePeriod,
-  starFrame,
-} from '@/lib/evening-twinkle';
+import { NightSky } from '@/components/light/NightSky';
 import { DarkColors } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
-
-// ─── Single twinkling star ───────────────────────────────────────────────────
-// A star owns no animation: it reads the shared sky clocks and derives its
-// fade-in and twinkle from them with its own stable random parameters.
-function Star({
-  x,
-  y,
-  size,
-  appearDelay,
-  twinklePeriod,
-  brightness,
-  color,
-  intro,
-  phase,
-}: {
-  x: number;
-  y: number;
-  size: number;
-  appearDelay: number;
-  twinklePeriod: number;
-  brightness: number;
-  color: string;
-  intro: SharedValue<number>;
-  phase: SharedValue<number>;
-}) {
-  const style = useAnimatedStyle(() => {
-    const frame = starFrame(
-      intro.value * SKY_INTRO_MS,
-      phase.value * SKY_PHASE_PERIOD_MS,
-      appearDelay,
-      twinklePeriod,
-      brightness,
-    );
-    return {
-      opacity: frame.opacity,
-      transform: [{ scale: frame.scale }],
-    };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          left: x,
-          top: y,
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-        },
-        style,
-      ]}
-    />
-  );
-}
 
 // ─── Expanding dark circle ───────────────────────────────────────────────────
 function DarkExpansion({ bgColor, width, height }: { bgColor: string; width: number; height: number }) {
@@ -143,12 +73,15 @@ interface EveningCelebrationProps {
   onDismiss: () => void;
   /** Tonight's line, drawn by the caller (getEveningCelebrationMessage). */
   message: string;
+  /** Days read in a row: each is one gold star. */
+  kept?: number;
 }
 
 export function EveningCelebration({
   visible,
   onDismiss,
   message,
+  kept,
 }: EveningCelebrationProps) {
   const { reducedMotion } = useAccessibleAnimation();
   // Live window size: an open or closed folding display resizes the sky.
@@ -161,60 +94,6 @@ export function EveningCelebration({
   const overlayBg = DarkColors.background;
   const starColor = DarkColors.text;
   const messageColor = DarkColors.text;
-
-  // Generate stars fresh each time celebration shows. Positions are fractions
-  // of the window, so a resize moves the sky without reshuffling it.
-  const starField = useMemo(() => {
-    if (!visible) return [];
-    const count = 55;
-    return Array.from({ length: count }, (_, i) => ({
-      id: i,
-      x: Math.random(),
-      y: Math.random(),
-      size: Math.random() * 2.5 + 1.2,
-      // Stagger appearance: first stars appear at 200ms, last at ~2000ms
-      appearDelay:
-        STAR_APPEAR_DELAY_MIN_MS +
-        Math.random() * (STAR_APPEAR_DELAY_MAX_MS - STAR_APPEAR_DELAY_MIN_MS),
-      // Each star twinkles at its own pace (2-5 seconds per cycle), snapped to
-      // a divisor of the shared phase clock so its wrap is invisible
-      twinklePeriod: snapTwinklePeriod(2000 + Math.random() * 3000),
-      // Brightness varies per star (dimmer ones feel farther away)
-      brightness: 0.4 + Math.random() * 0.6,
-    }));
-  }, [visible]);
-  const stars = useMemo(
-    () => starField.map((star) => ({
-      ...star,
-      x: star.x * (windowWidth - 4),
-      y: star.y * (windowHeight - 4),
-    })),
-    [starField, windowWidth, windowHeight],
-  );
-
-  // Shared star-field clocks (see lib/evening-twinkle.ts): `intro` counts the
-  // first SKY_INTRO_MS once, `phase` cycles forever. Every star derives its
-  // own fade-in and twinkle from these two values instead of running a loop.
-  const skyIntro = useSharedValue(0);
-  const skyPhase = useSharedValue(0);
-
-  useEffect(() => {
-    if (!visible || reducedMotion) return;
-
-    skyIntro.value = withTiming(1, { duration: SKY_INTRO_MS, easing: Easing.linear });
-    skyPhase.value = withRepeat(
-      withTiming(1, { duration: SKY_PHASE_PERIOD_MS, easing: Easing.linear }),
-      -1,
-      false,
-    );
-
-    return () => {
-      cancelAnimation(skyIntro);
-      cancelAnimation(skyPhase);
-      skyIntro.value = 0;
-      skyPhase.value = 0;
-    };
-  }, [visible, reducedMotion, skyIntro, skyPhase]);
 
   // The sky fills the window. The words stay out of a side strip.
   const { left, right } = useSafeAreaInsets();
@@ -281,36 +160,7 @@ export function EveningCelebration({
             <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayBg }]} />
           )}
 
-          {/* Twinkling stars */}
-          {!reducedMotion && stars.map((s) => (
-            <Star
-              key={s.id}
-              x={s.x}
-              y={s.y}
-              size={s.size}
-              appearDelay={s.appearDelay}
-              twinklePeriod={s.twinklePeriod}
-              brightness={s.brightness}
-              color={starColor}
-              intro={skyIntro}
-              phase={skyPhase}
-            />
-          ))}
-          {reducedMotion && stars.slice(0, 30).map((s) => (
-            <View
-              key={s.id}
-              style={{
-                position: 'absolute',
-                left: s.x,
-                top: s.y,
-                width: s.size,
-                height: s.size,
-                borderRadius: s.size / 2,
-                backgroundColor: starColor,
-                opacity: s.brightness * 0.7,
-              }}
-            />
-          ))}
+          <NightSky kept={kept} color={starColor} light={DarkColors.accent} />
 
           {/* Single message line — centered */}
           <View style={[styles.textContainer, sideInsets]}>

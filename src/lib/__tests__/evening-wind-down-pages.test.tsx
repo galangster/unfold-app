@@ -148,6 +148,12 @@ describe('Evening wind-down pages', () => {
     expect(prayer).not.toContain('Evening wind-down');
   });
 
+  it('tells VoiceOver which movement of the prayer it is on', () => {
+    const headers = render().root.findAll((node) => typeof node.type === 'string' && node.props.accessibilityRole === 'header')
+      .map((node) => node.props.accessibilityLabel).filter(Boolean);
+    expect(headers).toEqual(mockExamen.movements.map(({ title }, index) => `${index + 1} of ${mockExamen.movements.length}. ${title}`));
+  });
+
   it('keeps both pages mounted when the device opens and closes', () => {
     mockLayout = phone;
     const tree = render();

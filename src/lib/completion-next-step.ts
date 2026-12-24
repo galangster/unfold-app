@@ -1,5 +1,5 @@
-import { SERIES_NEXT_STEPS, completionVariation } from '@/constants/daily-copy';
 import { getDayMenuPresentation, getSelectableDayLimit } from './devotional-day-access';
+import { titleWithPeriod } from './display-title';
 import {
   weekCompleteAnnouncement,
   weekCompleteMoment,
@@ -8,27 +8,14 @@ import {
   type WeekCompleteMoment,
 } from './series-weeks';
 import type { Devotional } from './store';
-import { drawCopy } from './variation-bag';
 
 /**
- * What the finish screen offers after a whole series. `seed` is the install's
- * copy seed (copySeed()) and `ordinal` this completion's place
- * (takeCompletionOrdinal), so two in a row never get the same paragraph.
- */
-export function seriesNextStep(seed: string, ordinal: number): { title: string; detail: string } {
-  return {
-    title: 'Where would you like to go next?',
-    detail: drawCopy(SERIES_NEXT_STEPS, completionVariation(seed, ordinal), 'next-step-series'),
-  };
-}
-
-/**
- * When the next week's first day opens, by the pacing rule. 'now' when it is
+ * When the next day opens, by the pacing rule. 'now' when it is
  * ready to read, 'tomorrow' when the pace holds it one day, else null. A
  * paused series (not the current one, or premium inactive) gets no new days,
  * so it promises nothing (R4).
  */
-function nextWeekOpens(
+function nextDayOpens(
   devotional: Devotional,
   nextDay: number,
   now: Date,
@@ -54,7 +41,24 @@ export function resolveWeekCompletion(
   { seriesPaused }: { seriesPaused: boolean },
 ): WeekCompleteMoment | null {
   if (!devotional || !weekFinishedBy(weeks, completedDay)) return null;
-  return weekCompleteMoment(weeks, completedDay, nextWeekOpens(devotional, completedDay + 1, now, seriesPaused));
+  return weekCompleteMoment(weeks, completedDay, nextDayOpens(devotional, completedDay + 1, now, seriesPaused));
+}
+
+/** What the finish says is coming: the next day by its name, when the phone has it. */
+export function whatIsAhead(
+  devotional: Devotional | null | undefined,
+  completedDay: number,
+  now: Date,
+  { seriesPaused }: { seriesPaused: boolean },
+): { label: string; title: string } | null {
+  if (!devotional || completedDay >= devotional.totalDays) return null;
+  const nextDay = completedDay + 1;
+  const opens = nextDayOpens(devotional, nextDay, now, seriesPaused);
+  const next = devotional.days.find((day) => day.dayNumber === nextDay);
+  if (!opens || next?.isRead) return null;
+  const title = next?.title?.trim();
+  if (opens === 'now') return title ? { label: `Day ${nextDay}`, title: titleWithPeriod(title) } : null;
+  return { label: 'Tomorrow', title: title ? titleWithPeriod(title) : `Day ${nextDay}.` };
 }
 
 /** The screen-reader announcement after a completion (row 20). */

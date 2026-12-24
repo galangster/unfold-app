@@ -24,7 +24,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
-import { Type, Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { Touch } from '@/lib/haptics';
 
 interface Props {
@@ -45,8 +45,6 @@ interface Props {
   active?: boolean;
 }
 
-const BODY_TEXT_MAX_SCALE = 1.28;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 const BUBBLE_TAIL_WIDTH = 6;
 const BUBBLE_TAIL_HEIGHT = 14;
 const BUBBLE_TAIL_CENTER_Y = 18;
@@ -119,20 +117,20 @@ export function TodayCompanionBubble({
         style={[styles.bubble, onDismiss && styles.bubbleWithDismiss]}
       >
         {children ?? (
-          <Text style={[styles.text, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
+          <Text style={[styles.text, { color: colors.text }]} maxFontSizeMultiplier={TextCap.body}>
             {text}
           </Text>
         )}
 
         {label ? (
-          <Text style={[styles.label, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          <Text style={[styles.label, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
             {label}
           </Text>
         ) : null}
 
         {actionLabel ? (
           <View style={styles.actionLink}>
-            <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+            <Text style={[styles.actionText, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
               {actionLabel}
             </Text>
             <ArrowRightIcon size={IconSize.sm} color={accentColor} weight={IconWeight.base} />

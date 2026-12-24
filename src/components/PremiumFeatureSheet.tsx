@@ -32,7 +32,6 @@ import {
   CalendarIcon,
   HourglassIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { Corner } from '@/constants/radius';
@@ -43,6 +42,7 @@ import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Feature definitions — each gate point maps to contextual copy + icon
@@ -256,16 +256,13 @@ const pfStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   headline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
   description: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
+    ...Type.block.text.subhead,
     textAlign: 'center',
-    lineHeight: Leading[22],
     marginBottom: Spacing['6'],
     paddingHorizontal: Spacing['2'],
   },

@@ -18,10 +18,9 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { TravelingLine } from '@/components/light/TravelingLine';
 import { PressScale } from '@/components/ui/PressScale';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
 import { Duration, Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
@@ -30,6 +29,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Corner, Radius } from '@/constants/radius';
 import { Tint, Veil } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so this custom tab bar stays decoupled from router internals.
 type TabBarProps = {
@@ -46,7 +46,7 @@ const TAB_BAR_SCRIM_OPACITY_DARK = 0.82;
 const TAB_BAR_SCRIM_OPACITY_LIGHT = 0.86;
 
 /** The lit line above the open tab, and how far its light falls. */
-const LIT_LINE = 44;
+const LIT_LINE = Size.touch;
 const LIT_REACH = 46;
 
 function NoteDraftDock() {
@@ -457,8 +457,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 maxFontSizeMultiplier={labelMaxScale}
                 style={{
                   alignSelf: 'stretch',
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.xs,
+                  ...Type.line.medium.xs,
                   color: currentColor,
                   marginTop: Spacing['0.5'],
                   letterSpacing: 0,
@@ -546,7 +545,7 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   draftDockWrap: {
     position: 'absolute',
-    zIndex: 40,
+    zIndex: Layer.tabs,
   },
   draftDock: {
     minHeight: Size.action,
@@ -571,16 +570,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   draftDockTitle: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
+    ...Type.line.strong.sm,
   },
   draftDockPreview: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing['0.5'],
   },
   draftDockAction: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.footnote,
+    ...Type.line.strong.footnote,
   },
 });

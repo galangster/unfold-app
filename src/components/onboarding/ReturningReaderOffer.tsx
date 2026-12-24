@@ -7,9 +7,8 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui/Button';
 import { Glowing } from '@/constants/light';
 import { Radius } from '@/constants/radius';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Arrive } from '@/lib/arrive';
 import { BOOK_COVER_ASPECT } from '@/lib/book-opening';
@@ -91,6 +90,6 @@ const styles = StyleSheet.create({
   title: { ...Typography.displayMd, textAlign: 'center' },
   track: { width: 128, height: 3, borderRadius: Radius.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radius.full },
-  label: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
+  label: { ...Type.block.text.sm, textAlign: 'center' },
   actions: { gap: Spacing[2] },
 });

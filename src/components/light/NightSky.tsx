@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
@@ -131,8 +131,9 @@ export function NightSky({ kept = 0, deep = true, color, light: tint, count = 48
   const ink = color ?? (isDark ? colors.text : colors.accent);
   const light = tint ?? themed.light;
   const mode = tint ? 'dark' : themed.mode;
-  const days = Math.min(kept, MOST_KEPT);
-  const stars = useMemo(() => scatter(count, days, Math.random()), [count, days]);
+  // One night has one sky: its stars stay where they came out, also when the count moves on at midnight.
+  const [{ days, seed }] = useState(() => ({ days: Math.min(kept, MOST_KEPT), seed: Math.random() }));
+  const stars = useMemo(() => scatter(count, days, seed), [count, days, seed]);
   const intro = useSharedValue(reducedMotion ? 1 : 0);
   const phase = useSharedValue(0);
   const down = useSharedValue(reducedMotion ? 1 : 0);

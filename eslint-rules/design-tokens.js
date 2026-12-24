@@ -69,6 +69,7 @@ const TOKENS = {
   layer: "Layer in constants/spacing",
   measure: "Measure in constants/spacing",
   reach: "Reach or Spacing in constants/spacing",
+  cap: "TextCap in constants/typography",
   strength: "Tint or Veil in constants/tint",
   iconWeight: "IconWeight in constants/spacing",
   haptic: "Touch in lib/haptics",
@@ -88,6 +89,7 @@ function kindOf(name) {
   if (TOUCH.test(name)) return "touch";
   if (name === "zIndex") return "layer";
   if (name === "maxWidth") return "measure";
+  if (name === "maxFontSizeMultiplier") return "cap";
   if (name === "fontSize" || name === "lineHeight" || name === "letterSpacing" || name === "fontFamily") return name;
   if (name === "fontWeight") return "weight";
   if (name === "damping" || name === "stiffness" || name === "dampingRatio") return "spring";
@@ -171,6 +173,7 @@ module.exports = {
     };
     /** `const PAD = 13` is the same number with a name on it. */
     const named = (node) => {
+      if (node?.type === "JSXExpressionContainer") return named(node.expression);
       // `SIZES.pad`, from `const SIZES = { pad: 13 }` in the same file.
       if (node?.type === "MemberExpression" && node.object.type === "Identifier") {
         const table = initOf(node.object);

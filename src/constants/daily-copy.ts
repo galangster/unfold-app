@@ -140,13 +140,6 @@ export function completionCopy(
     };
 }
 
-/** The paragraph after a finished series (lib/completion-next-step.ts). */
-export const SERIES_NEXT_STEPS = [
-  'Your streak continues across series. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your completed series stays in your library.',
-  'Your completed series stays in your library, and your streak carries on. On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow.',
-  'On Today, choose a recommended study or a new direction. Prepare it now or tomorrow, then read tomorrow. Your streak continues, and this series stays in your library.',
-] as const;
-
 // ─── Today ──────────────────────────────────────────────────────────────────
 
 /**

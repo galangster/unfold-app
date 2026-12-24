@@ -14,5 +14,5 @@ export function ReaderText({ ref, ...props }: ReaderTextProps) {
   const { fontScale } = useWindowDimensions();
   // Caller refs target the native host directly, so focus does not depend on
   // NativeWind's Text wrapper.
-  return <AppText key={fontScale} maxFontSizeMultiplier={1.8} {...props} ref={ref} {...(ref ? { cssInterop: false } : null)} />;
+  return <AppText key={fontScale} {...props} ref={ref} {...(ref ? { cssInterop: false } : null)} />;
 }

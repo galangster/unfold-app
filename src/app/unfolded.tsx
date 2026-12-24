@@ -41,7 +41,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
 import { Tracking } from '@/constants/fonts';
-import { Type, Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page, Layer, Measure, Reach } from '@/constants/spacing';
 import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
@@ -397,7 +397,7 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 
       {/* The BIG title */}
       <Animated.View style={titleStyle}>
-        <Text maxFontSizeMultiplier={1} style={s.hookTitle}>Your story</Text>
+        <Text maxFontSizeMultiplier={TextCap.fixed} style={s.hookTitle}>Your story</Text>
       </Animated.View>
 
       {/* Expanding gold line */}
@@ -1148,7 +1148,7 @@ function Recap() {
   }));
 
   const bg = CARD_BACKGROUNDS[page] ?? CARD_BACKGROUNDS[0];
-  const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? 6000 : 0;
+  const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? CARD_DURATIONS[0] : 0;
   const emberColor = useMemo(() => CARD_ACCENTS[page] ?? DarkColors.accent, [page]);
   const cardSurface = (
   <Animated.View

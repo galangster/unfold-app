@@ -24,7 +24,7 @@ import type { ContextSlotType } from '@/lib/context-slot-priority';
 import type { ColorTheme } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,8 +61,6 @@ interface Props {
 
 const ENTER_DURATION = Duration.normal;
 const EXIT_DURATION = Duration.fast;
-const BODY_TEXT_MAX_SCALE = 1.26;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 
 // ---------------------------------------------------------------------------
 // Resume Card (inline, not via NotificationCard)
@@ -126,16 +124,16 @@ function ResumeCard({
                 )}
               </View>
               <View style={styles.resumeTextColumn}>
-                <Text numberOfLines={2} style={[styles.resumeTitle, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
+                <Text numberOfLines={2} style={[styles.resumeTitle, { color: colors.text }]} maxFontSizeMultiplier={TextCap.body}>
                   {resumeProps.title}
                 </Text>
-                <Text style={[styles.resumeTimeAgo, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{resumeProps.label} · {resumeProps.timeAgo}</Text>
+                <Text style={[styles.resumeTimeAgo, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>{resumeProps.label} · {resumeProps.timeAgo}</Text>
               </View>
             </View>
 
             <View style={[styles.resumeFooterRow, useCompactFooter && styles.resumeFooterRowCompact]}>
               <View style={[styles.resumeCta, useCompactFooter && styles.resumeCtaCompact, { borderColor: alpha(colors.accent, Tint.lineStrong), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
-                <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{actionLabel}</Text>
+                <Text style={[styles.resumeCtaText, { color: colors.text }]} maxFontSizeMultiplier={TextCap.label}>{actionLabel}</Text>
                 <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
               </View>
             </View>

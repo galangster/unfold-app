@@ -20,6 +20,15 @@ Preserve these codebase-wide invariants when relevant:
 
 Verify documentation claims against the source revision under review. `SYSTEM-MAP.md` describes TestFlight build 218 and is historical context; current code and tests are authoritative.
 
+## Design system
+
+[DESIGN.md](DESIGN.md) names every token and shared part. Build a screen from
+`@/components/ui` and the tokens in `src/constants`. Lint rejects the hand-made
+version, and `bunx eslint --fix <file>` rewrites most text styles. If a part is
+missing, add it to `components/ui`; do not style one inside a screen. An
+exception goes in `eslint.config.js` with its reason, and in the lists that
+`design-exceptions.test.ts` holds.
+
 ## Verification
 
 `QUALITY.md` owns the Change Verification Loop. Follow it before merge.

@@ -13,7 +13,7 @@ import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
-import { InText, Type, Typography } from '@/constants/typography';
+import { InText, Type, Typography, TextCap } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
@@ -22,8 +22,7 @@ import { useReadingFont } from '@/lib/useReadingFont';
 import { Touch } from '@/lib/haptics';
 
 // Display type keeps its layout under the app's 1.8 Dynamic Type ceiling: the
-// headings stop growing at 1.3, and the words drop to one column at 1.5.
-const DISPLAY_MAX_SCALE = 1.3;
+// headings stop growing at 1.28, and the words drop to one column at 1.5.
 const SINGLE_COLUMN_FONT_SCALE = 1.5;
 
 // The single-line words shrink to fit, so they take no lineHeight: iOS shrinks
@@ -155,7 +154,7 @@ function FeelingList({ onChoose, focusOnArrival }: { onChoose: (feeling: Feeling
         <ReaderText
           ref={promptRef}
           accessibilityRole="header"
-          maxFontSizeMultiplier={DISPLAY_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.body}
           style={[styles.prompt, { color: colors.text }]}
         >
           How are you?
@@ -213,7 +212,7 @@ function FeelingAnswer({ feeling, onBeginSeries, focusOnArrival }: { feeling: Fe
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.5}
-          maxFontSizeMultiplier={DISPLAY_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.body}
           style={[styles.answerWord, { color: colors.text }]}
         >
           {feeling.word}

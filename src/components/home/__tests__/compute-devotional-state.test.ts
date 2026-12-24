@@ -136,6 +136,7 @@ describe('computeDevotionalState', () => {
 
     expect(state.type).toBe('premium-paused');
     if (state.type === 'premium-paused') {
+      expect(state.nextDay).toBe(baseInput.currentDevotional?.currentDay);
       expect(state.seriesTitle).toBe('Faith Foundations');
       expect(state.daysCompleted).toBe(6);
       expect(state.onOpenBible).toBe(onOpenBible);
@@ -209,7 +210,7 @@ describe('computeDevotionalState', () => {
     const state = computeDevotionalState({ ...baseInput, isJourneyComplete: true, progress: 100 });
 
     expect(state.type === 'journey-complete' && state.subtitle).toBe(
-      'Faith Foundations is complete. Your streak continues across series. Prepare your next study now or tomorrow, then return for tomorrow’s reading.',
+      'Faith Foundations is complete.',
     );
   });
 
@@ -223,7 +224,7 @@ describe('computeDevotionalState', () => {
     });
 
     expect(state.type === 'journey-complete' && state.subtitle).toBe(
-      'Faith Foundations is complete. Your streak continues across series. Unlock your next study whenever you’re ready.',
+      'Faith Foundations is complete. Unlock your next study whenever you’re ready.',
     );
   });
 
@@ -236,7 +237,7 @@ describe('computeDevotionalState', () => {
     });
 
     expect(state.type === 'journey-complete' && state.subtitle).toBe(
-      'Faith Foundations is complete. Your streak continues across series. Prepare your next study now or tomorrow, then return for tomorrow’s reading.',
+      'Faith Foundations is complete.',
     );
   });
 

@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
+import { SKY_FIGURES } from '@/lib/sky-figures';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
-import { Horizon } from '@/components/light/Horizon';
+import { DaySky } from '@/components/light/DaySky';
 import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
 import { PageLight } from '@/components/light/PageLight';
@@ -103,7 +104,7 @@ export default function LightKit() {
             <StreakSky key={`month-${take}`} days={30} />
             <StreakSky key={`year-${take}`} days={365} />
           </View>
-          <Horizon day={5} total={7} />
+          <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
         </Piece>
         <Piece title="An hour of the day">
           <HourSky minutes={hour} label="Hour" valueText={`${Math.floor(hour / 60)}:${String(hour % 60).padStart(2, '0')}`} onChange={() => undefined} onCommit={setHour} />
