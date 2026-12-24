@@ -1,9 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, TextInput, unstable_TextAncestorContext } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, unstable_TextAncestorContext } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { DarkColors, Fixed } from '@/constants/colors';
 import { TextCap } from '@/constants/typography';
+import { EmberDots } from '@/components/light/EmberDots';
 import { AnimatedText } from '../AnimatedText';
 import { AppText } from '../AppText';
 import { Input } from '../Input';
@@ -14,6 +15,7 @@ import { WritingField } from '../WritingField';
 
 const mockColors = DarkColors;
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: mockColors, isDark: true }) }));
+jest.mock('@/components/light/EmberDots', () => ({ EmberDots: () => null }));
 jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { Text: jest.requireActual<typeof import('react-native')>('react-native').Text } }));
 
 function render(element: React.ReactElement) {
@@ -24,8 +26,12 @@ function render(element: React.ReactElement) {
 
 describe('shared parts bring the theme with them', () => {
   it('Spinner is small and in the accent, unless told otherwise', () => {
-    expect(render(<Spinner />).findByType(ActivityIndicator).props).toMatchObject({ size: 'small', color: DarkColors.accent });
-    expect(render(<Spinner size="large" color={DarkColors.textMuted} />).findByType(ActivityIndicator).props).toMatchObject({ size: 'large', color: DarkColors.textMuted });
+    const dots = (element: React.ReactElement) => render(element).findByType(EmberDots).props;
+    expect(dots(<Spinner />)).toMatchObject({ color: DarkColors.accent, waiting: true });
+    expect(dots(<Spinner size="large" color={DarkColors.textMuted} />)).toMatchObject({ color: DarkColors.textMuted });
+    expect(dots(<Spinner size="large" />).size).toBeGreaterThan(dots(<Spinner />).size);
+    const room = render(<Spinner accessibilityLabel="Searching" />).findAllByProps({ accessibilityRole: 'progressbar' })[0];
+    expect(room.props).toMatchObject({ accessible: true, accessibilityLabel: 'Searching' });
   });
 
   it('Toggle has the accent, a white thumb and a name', () => {

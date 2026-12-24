@@ -1,5 +1,5 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
-import { Appearance, ScrollView, StyleSheet, View, type ColorSchemeName } from 'react-native';
+import { Appearance, StyleSheet, View, type ColorSchemeName } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { logBugError } from '@/lib/bug-logger';
 import {
@@ -12,11 +12,10 @@ import { performFullLocalReset } from '@/lib/full-reset';
 import { addAppBreadcrumb } from '@/lib/sentry';
 import { useUnfoldStore, type ThemeMode } from '@/lib/store';
 import { DarkColors, LightColors, type ColorTheme } from '@/constants/colors';
-import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
 import { RecoveryButton } from '@/components/RecoveryButton';
-import { Spacing, Measure } from '@/constants/spacing';
+import { RecoveryMessage, RecoveryPage } from '@/components/RecoveryPage';
+import { Spacing } from '@/constants/spacing';
 
 /** Boundary resets that may end in another catch before "Go to Today" is offered. */
 export const FAILED_RETRIES_BEFORE_HOME = 2;
@@ -232,12 +231,11 @@ export class ErrorBoundary extends Component<Props, State> {
     const offerHome = shouldOfferHomeEscape(this.state.retryCount);
     return (
       <>
-        <Text style={[styles.title, { color: colors.text }]}>This screen stopped working</Text>
-        <Text style={[styles.message, { color: colors.textMuted }]}>
+        <RecoveryMessage color={colors.textMuted}>
           {offerHome
             ? 'This keeps happening here. Starting again from Today usually clears it.'
             : 'This screen ran into a problem. Trying again usually clears it.'}
-        </Text>
+        </RecoveryMessage>
         {offerHome && (
           <RecoveryButton
             label="Go to Today"
@@ -263,28 +261,27 @@ export class ErrorBoundary extends Component<Props, State> {
     const { confirmingReset, resetting, resetFailed } = this.state;
     return (
       <>
-        <Text style={[styles.title, { color: colors.text }]}>Unfold can’t start</Text>
-        <Text style={[styles.message, { color: colors.textMuted }]}>
+        <RecoveryMessage color={colors.textMuted}>
           Something saved on this phone may be the cause.
-        </Text>
+        </RecoveryMessage>
         {confirmingReset ? (
           <View style={styles.confirmBlock} testID="error-boundary-reset-confirm-block">
             <Text style={[styles.confirmTitle, { color: colors.text }]}>
               Erase this phone’s copy?
             </Text>
-            <Text style={[styles.message, { color: colors.textMuted }]}>
+            <RecoveryMessage color={colors.textMuted}>
               Your readings, journal, notes and settings leave this phone, and it can’t reach your synced copy again. This can’t be undone. Your subscription stays with Apple or Google; restore it after.
-            </Text>
+            </RecoveryMessage>
             {resetFailed && (
-              <Text style={[styles.message, { color: colors.error }]} testID="error-boundary-reset-failed">
+              <RecoveryMessage color={colors.error} testID="error-boundary-reset-failed">
                 It didn’t finish. Try again, or reinstall Unfold.
-              </Text>
+              </RecoveryMessage>
             )}
             <RecoveryButton
               label={resetting ? 'Resetting…' : 'Erase and start again'}
               onPress={this.handleConfirmReset}
               colors={colors}
-              primary
+              destructive
               disabled={resetting}
               testID="error-boundary-reset-confirm"
             />
@@ -326,58 +323,16 @@ export class ErrorBoundary extends Component<Props, State> {
     const colors = resolveBoundaryColors(
       resolveBoundaryScheme(readThemeMode(), readSystemColorScheme()),
     );
+    const recovering = this.state.mode === 'recovery';
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} testID="error-boundary-fallback">
-        <View style={styles.content}>
-          <Text style={[styles.logo, { color: colors.accent }]}>Unfold</Text>
-          <View style={[styles.iconContainer, { backgroundColor: colors.inputBackground }]}>
-            <Text style={[styles.icon, { color: colors.textMuted }]}>✦</Text>
-          </View>
-          {this.state.mode === 'recovery' ? this.renderRecovery(colors) : this.renderError(colors)}
-        </View>
-      </ScrollView>
+      <RecoveryPage colors={colors} title={recovering ? 'Unfold can’t start' : 'This screen stopped working'} testID="error-boundary-fallback">
+        {recovering ? this.renderRecovery(colors) : this.renderError(colors)}
+      </RecoveryPage>
     );
   }
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing['6'],
-  },
-  content: {
-    width: '100%',
-    maxWidth: Measure.note,
-    alignItems: 'center',
-  },
-  logo: {
-    ...Type.line.title.xl,
-    marginBottom: Spacing['8'],
-    letterSpacing: Tracking.label,
-  },
-  iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Spacing['6'],
-  },
-  icon: {
-    ...Type.line.text.headline,
-  },
-  title: {
-    ...Type.line.strong.xl,
-    marginBottom: Spacing['3'],
-    textAlign: 'center',
-  },
-  message: {
-    ...Type.block.text.subhead,
-    textAlign: 'center',
-    marginBottom: Spacing['4'],
-  },
   confirmBlock: {
     width: '100%',
     alignItems: 'center',

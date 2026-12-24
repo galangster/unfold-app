@@ -12,10 +12,10 @@
  */
 
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ExclusiveOfferSheet } from '../ExclusiveOfferSheet';
+import { Spinner } from '../ui/Spinner';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -455,7 +455,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
 
   it('escapes instead of spinning when the offerings query never runs', async () => {
     // The old check read `offeringsResult`, which is undefined for a disabled
-    // query — falsy, so the sheet spun on an ActivityIndicator with the CTA
+    // query — falsy, so the sheet spun with the CTA
     // disabled and no escape hatch.
     mockRevenueCatEnabled = false;
     const onDismiss = jest.fn();
@@ -464,7 +464,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
 
     expect(mockGetOfferings).not.toHaveBeenCalled();
     expect(textOf(tree)).toContain('View plans');
-    expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+    expect(tree.root.findAllByType(Spinner)).toHaveLength(0);
   });
 
   it('escapes when the offerings query fails outright', async () => {
@@ -474,7 +474,7 @@ describe('ExclusiveOfferSheet offering-failure state', () => {
     const tree = await mountSheet({ onDismiss, context: 'churned' });
     await waitFor(() => textOf(tree).includes('View plans'), 'the failed query to surface an escape');
 
-    expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+    expect(tree.root.findAllByType(Spinner)).toHaveLength(0);
   });
 });
 
