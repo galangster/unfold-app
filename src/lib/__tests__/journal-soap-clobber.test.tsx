@@ -20,6 +20,7 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => ({ devotionalId: 'dev-1', dayNumber: '1' }),
   // Today-flow mount: closeJournal reads segments + the enclosing stack state.
@@ -310,6 +311,31 @@ describe('SOAP multi-field debounce clobber regression (RV-UI-4)', () => {
     expect(soapInput('Observation journal entry').props.value).toBe(OBSERVATION_TEXT);
     expect(useUnfoldStore.getState().journalEntries[0]?.soapResponses).toEqual(EXPECTED_SOAP);
 
+    act(() => tree.unmount());
+  });
+
+  it('takes in another device\'s words while either layout still has a save waiting', () => {
+    act(() => { useUnfoldStore.setState({ journalEntries: [] }); });
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    const input = (label: string) => tree.root.findAll(
+      (node: any) => node.type === TextInput && node.props.accessibilityLabel === label,
+    )[0];
+    act(() => { input('Scripture journal entry').props.onChangeText(SCRIPTURE_TEXT); });
+    act(() => { jest.advanceTimersByTime(500); });
+    act(() => { tree.root.findAll((node: any) => node.props.onChange && node.props.tabs)[0].props.onChange('freewrite'); });
+    act(() => { input('Journal entry').props.onChangeText('Mine.'); });
+    // The SOAP save is due first. The page's words are still waiting for theirs.
+    act(() => { jest.advanceTimersByTime(400); });
+    const saved = useUnfoldStore.getState().journalEntries[0];
+    expect(saved).toMatchObject({ content: '', soapResponses: { scripture: SCRIPTURE_TEXT } });
+    act(() => {
+      useUnfoldStore.setState({ journalEntries: [{ ...saved, content: 'From the phone.', updatedAt: '2099-01-01T00:00:00.000Z' }] });
+    });
+    act(() => { jest.advanceTimersByTime(3000); });
+    const { content } = useUnfoldStore.getState().journalEntries[0];
+    expect(content).toContain('Mine.');
+    expect(content).toContain('From the phone.');
     act(() => tree.unmount());
   });
 });

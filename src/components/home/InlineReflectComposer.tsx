@@ -12,6 +12,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { createAutosaveController, shouldFlushAutosaveOnAppState } from '@/lib/autosave-controller';
+import { dropJournalDraft, keepJournalDraft } from '@/lib/writing-drafts';
 import { reflectionComposerPlaceholder } from '@/constants/daily-copy';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
 import { flushUnfoldStorePersist } from '@/lib/store';
@@ -38,6 +39,8 @@ interface Props {
   reflectionStatus: ReflectionStatus;
   /** Persist the draft. Called debounced while typing and flushed on blur/unmount. */
   onSaveDraft: (text: string) => void;
+  /** The day it writes to. Each keystroke is kept for it until a save, so a crash loses nothing. */
+  day?: { devotionalId: string; dayNumber: number };
   /** Open the full journal (SOAP, questions, prayer). */
   onOpenFull: () => void;
   /** Demoted re-read action, rendered as a quiet link beside the reflect link. */
@@ -63,6 +66,7 @@ export function InlineReflectComposer({
   readStoredText,
   reflectionStatus,
   onSaveDraft,
+  day,
   onOpenFull,
   onReadAgain,
   onFocus,
@@ -84,6 +88,8 @@ export function InlineReflectComposer({
   const savedRef = useRef(initialDraft);
   const onSaveDraftRef = useRef(onSaveDraft);
   onSaveDraftRef.current = onSaveDraft;
+  const dayRef = useRef(day);
+  dayRef.current = day;
   const readStoredTextRef = useRef(readStoredText);
   readStoredTextRef.current = readStoredText;
   const [syncSession] = useState(captureSyncSession);
@@ -93,7 +99,11 @@ export function InlineReflectComposer({
       createAutosaveController({
         save: () => {
           if (!isSyncSessionCurrent(syncSession)) return;
-          if (textRef.current === savedRef.current) return;
+          const letDraftGo = () => { if (dayRef.current) dropJournalDraft({ ...dayRef.current, field: 'content' }); };
+          if (textRef.current === savedRef.current) {
+            letDraftGo();
+            return;
+          }
           // A change that removes this field, such as a finished reflection
           // from another device, unmounts it before its effect can run.
           const stored = readStoredTextRef.current?.();
@@ -103,6 +113,7 @@ export function InlineReflectComposer({
           }
           savedRef.current = textRef.current;
           if (stored !== textRef.current) onSaveDraftRef.current(textRef.current);
+          letDraftGo();
           setSavedText(textRef.current);
         },
       }),
@@ -148,6 +159,7 @@ export function InlineReflectComposer({
     // before the change has rendered.
     textRef.current = value;
     setText(value);
+    if (dayRef.current) keepJournalDraft({ ...dayRef.current, field: 'content', base: savedRef.current, text: value });
     autosave.schedule();
   }, [autosave]);
 

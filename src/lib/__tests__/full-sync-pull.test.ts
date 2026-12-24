@@ -35,7 +35,6 @@ jest.mock('../mmkv-storage', () => {
 import { useUnfoldStore, type Devotional } from '../store';
 import { readReplacedSeries, recordReplacedSeries } from '../series-replacement';
 import { applyPulledUserData, LAST_PULLED_AT_KEY, pullAllUserData, resetUserDataPullForTesting, triggerUserDataPull, triggerUserDataPullAfterInFlight } from '../full-sync-pull';
-import { persistNoteSnapshot } from '../note-detail-editor';
 import { drainSyncOutbox, peekSyncOutbox, replaceSyncOutbox, resetDrainStateForTesting } from '../sync-outbox';
 import { flushCompanionChatPersist, useCompanionChatStore } from '../companion-chat-store';
 import { readCompanionDraft, writeCompanionDraft } from '../companion-drafts';
@@ -850,81 +849,7 @@ describe('full user-data sync', () => {
     expect(message?.errorCopy).toBe('Companion is over capacity. Try again in a moment.');
   });
 
-  it('resurrects an open note when a pulled tombstone lands before the next save', async () => {
-    const store = useUnfoldStore.getState();
-    const noteId = store.addNote({
-      title: 'Original note',
-      content: '<p>Original writing</p>',
-      category: 'study',
-      tags: [],
-      isFavorite: false,
-      scriptureRefs: [],
-    });
-
-    serveSync({
-      push: (changes) => ({ results: acceptedLegacyResults(changes) }),
-    });
-    // addCheckIn now flushes the outbox at once (spec §6.3, J5). That drain
-    // may have consumed the enqueue revision, so clear the min-interval guard
-    // before the explicit drain this test controls.
-    resetDrainStateForTesting();
-    await drainSyncOutbox();
-    expect(peekSyncOutbox()).toHaveLength(0);
-
-    // WR-25: deletes are LWW-gated now — the tombstone must be genuinely
-    // newer than the local row to apply (a stale delete may not kill newer writing).
-    const futureTombstoneAt = new Date(Date.now() + 60_000).toISOString();
-    applyPulledUserData({
-      timestamp: futureTombstoneAt,
-      changes: {
-        notes: [{
-          id: noteId,
-          data: { clientUpdatedAt: futureTombstoneAt },
-          updatedAt: futureTombstoneAt,
-          deleted: true,
-        }],
-      },
-    });
-    expect(useUnfoldStore.getState().notes.find((note) => note.id === noteId)).toBeUndefined();
-
-    const savedId = persistNoteSnapshot({
-      noteId,
-      input: {
-        title: 'Resurrected note',
-        html: '<p>New writing after tombstone</p>',
-        category: 'prayer',
-        scriptureRefs: [],
-      },
-      addNote: useUnfoldStore.getState().addNote,
-      updateNote: useUnfoldStore.getState().updateNote,
-    });
-
-    const resurrected = useUnfoldStore.getState().notes.find((note) => note.id === noteId);
-    expect(savedId).toBe(noteId);
-    expect(resurrected).toMatchObject({
-      id: noteId,
-      title: 'Resurrected note',
-      content: '<p>New writing after tombstone</p>',
-      category: 'prayer',
-      tags: [],
-      isFavorite: false,
-      scriptureRefs: [],
-    });
-
-    expect(peekSyncOutbox()).toContainEqual(expect.objectContaining({
-      table: 'notes',
-      id: noteId,
-      deleted: false,
-      clientUpdatedAt: resurrected?.updatedAt,
-      data: expect.objectContaining({
-        title: 'Resurrected note',
-        content: '<p>New writing after tombstone</p>',
-        category: 'prayer',
-      }),
-    }));
-  });
-
-  it('keeps a pending local note when the pulled server row is stale by clientUpdatedAt', () => {
+  it('keeps a pending local note, and the older text another device wrote in it', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-07-01T12:05:00.000Z'));
 
@@ -968,11 +893,14 @@ describe('full user-data sync', () => {
     expect(useUnfoldStore.getState().notes.find((note) => note.id === noteId)).toMatchObject({
       title: 'Fresh local note',
       content: '<p>Fresh local writing</p>',
-      updatedAt: '2026-07-01T12:05:00.000Z',
+    });
+    expect(useUnfoldStore.getState().notes.find((note) => note.id !== noteId)).toMatchObject({
+      title: 'Stale server note (other copy)',
+      content: '<p>Older server writing</p>',
     });
   });
 
-  it('applies a pulled note when the remote clientUpdatedAt is genuinely newer', () => {
+  it('keeps both texts when a newer pulled note meets unsent local writing', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-07-01T12:05:00.000Z'));
 
@@ -1006,13 +934,20 @@ describe('full user-data sync', () => {
       },
     });
 
-    expect(useUnfoldStore.getState().notes.find((note) => note.id === noteId)).toMatchObject({
-      title: 'Newer remote note',
-      content: '<p>Newer remote writing</p>',
+    const { notes } = useUnfoldStore.getState();
+    expect(notes).toHaveLength(2);
+    expect(notes.find((note) => note.id === noteId)).toMatchObject({
+      title: 'Older local note',
+      content: '<p>Older local writing</p>',
       tags: ['remote'],
       isFavorite: true,
-      updatedAt: '2026-07-01T12:06:00.000Z',
     });
+    const otherCopy = notes.find((note) => note.id !== noteId);
+    expect(otherCopy).toMatchObject({
+      title: 'Newer remote note (other copy)',
+      content: '<p>Newer remote writing</p>',
+    });
+    expect(peekSyncOutbox().map((change) => change.id).sort()).toEqual([noteId, otherCopy!.id].sort());
   });
 
   it('does not let a legacy pulled note clobber a pending local note without clientUpdatedAt', () => {

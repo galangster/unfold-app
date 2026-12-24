@@ -154,15 +154,6 @@ const OWN_PARTS = [
   },
 ];
 
-/**
- * Being redesigned, so they move over as part of that work. This list only gets
- * shorter: src/lib/__tests__/design-exceptions.test.ts holds it.
- */
-const DESIGN_SYSTEM_PENDING = [
-  "src/app/life-update.tsx",
-  "src/components/LifeContextInput.tsx",
-];
-
 module.exports = defineConfig([
   expoConfig,
   {
@@ -299,15 +290,6 @@ module.exports = defineConfig([
     plugins: { unfold: unfoldRules },
     rules: { "unfold/shared-parts": ["error", { allow: OWN_PARTS.filter(({ files }) => files.includes(file)).flatMap(({ allow }) => allow) }] },
   })),
-  {
-    files: DESIGN_SYSTEM_PENDING,
-    ignores: DESIGN_TOKEN_EXEMPT,
-    rules: {
-      "unfold/type-presets": "off",
-      "unfold/shared-parts": "off",
-      "unfold/design-tokens": ["error", { skip: ["hair", "layer", "measure", "reach", "strength", "cap"] }],
-    },
-  },
   {
     // `fontSize` here is the reader's saved text setting, not a style.
     files: ["src/lib/store.ts", "src/lib/store-migrations.ts"],
