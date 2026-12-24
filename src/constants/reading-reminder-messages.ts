@@ -104,8 +104,9 @@ export const FIRST_DAY_BODIES: DayFrame[] = [
 ];
 
 /**
- * The pointer sits past the last day of the series. The title stays the
- * series name. No body claims more of the series or that it is finished.
+ * Nothing is left to announce, though a read may be missing on this phone.
+ * The title stays the series name. No body claims more of the series or that
+ * it is finished.
  */
 export const PAST_END_BODIES: string[] = [
   'Open Unfold to choose what you read next.',
@@ -116,6 +117,33 @@ export const PAST_END_BODIES: string[] = [
   'Choose a new direction on Today when you’re ready.',
   'A few minutes in Scripture is a good place to start.',
   'Read something new today, at your own pace.',
+];
+
+/**
+ * The series is finished and the next one is already picked. Today shows the
+ * pick and starts it, so these name it and claim nothing is written yet.
+ */
+export const AFTER_SERIES_PICK_TITLES: ((name: string) => string)[] = [
+  (name) => `Next for you: ${name}`,
+  (name) => `Picked for you: ${name}`,
+  (name) => `Where to next? ${name}`,
+  (name) => `A next step: ${name}`,
+  (name) => `Something new: ${name}`,
+  (name) => `Ready for ${name}?`,
+  (name) => `What comes next: ${name}`,
+  (name) => `Your next series: ${name}`,
+];
+
+/** Bodies under a picked-series title, which already names it. They give its length in days. */
+export const AFTER_SERIES_PICK_BODIES: ((days: number) => string)[] = [
+  (days) => `You finished your series. ${days} new days can begin today.`,
+  (days) => `${days} days, whenever you’re ready to begin.`,
+  (days) => `A new ${days}-day series is waiting for you on Today.`,
+  (days) => `Keep going with ${days} more days in the Word.`,
+  (days) => `Your next ${days} days have a place to start.`,
+  (days) => `${days} days, one reading at a time.`,
+  () => 'See it on Today, or choose something of your own.',
+  (days) => `Begin ${days} new days with a single reading.`,
 ];
 
 /** The day is on the device but its date has passed unread. */

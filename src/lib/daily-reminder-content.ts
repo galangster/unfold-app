@@ -1,4 +1,6 @@
 import {
+  AFTER_SERIES_PICK_BODIES,
+  AFTER_SERIES_PICK_TITLES,
   FIRST_DAY_BODIES,
   FIRST_DAY_TITLES,
   IDLE_BODIES,
@@ -12,6 +14,8 @@ import {
   PAUSED_SERIES_BODIES,
   PAUSED_TITLES,
 } from '@/constants/reading-reminder-messages';
+import { getStoredNextPick } from './auto-trial-series';
+import { isSeriesComplete } from './book-of-seasons';
 import { getDaysLeftUnread } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import type { PremiumAccessPolicy } from './premium-access-policy';
@@ -222,6 +226,45 @@ function readingInItsOwnWords(day: DevotionalDay, daysLeft: number): DailyRemind
 }
 
 /**
+ * Nothing in this series is left to announce. Usually every day is read.
+ * `advanceDay` stops at the last day, so `currentDay` can still name a reading
+ * that is done; past the total covers a pointer that sync moved on. Either can
+ * come with an earlier read missing on this phone.
+ */
+export function hasNothingLeftToAnnounce(devotional: Devotional): boolean {
+  if (isSeriesComplete(devotional)) return true;
+  const totalDays = getServerOwnedSeriesTotalDays(devotional);
+  if (totalDays <= 0) return false;
+  if (devotional.currentDay > totalDays) return true;
+  return devotional.currentDay === totalDays && Boolean(getCurrentReminderDay(devotional)?.isRead);
+}
+
+/** The local day of the latest read in the series, as a day index, or null before the first. */
+function getLatestReadDay(devotional: Devotional | null | undefined): number | null {
+  const latest = (devotional?.days ?? []).reduce((time, day) => (
+    day.isRead ? Math.max(time, Date.parse(day.readAt ?? '') || 0) : time
+  ), 0);
+  return latest > 0 ? dayIndexFor(new Date(latest)) : null;
+}
+
+/**
+ * After the last day. The first morning names the series already picked for
+ * this reader, which Today offers, and every second morning after it does the
+ * same. The mornings between ask for nothing in particular.
+ */
+function finishedContent(devotional: Devotional, variation: CopyVariation): DailyReminderContent {
+  const pick = isSeriesComplete(devotional) ? getStoredNextPick(devotional) : null;
+  const daysSince = variation.dayIndex - (getLatestReadDay(devotional) ?? variation.dayIndex - 1);
+  if (pick && daysSince % 2 !== 0) {
+    return {
+      title: drawCopy(AFTER_SERIES_PICK_TITLES, variation, 'reminder-pick-title')(pick.themeName),
+      body: drawCopy(AFTER_SERIES_PICK_BODIES, variation, 'reminder-pick-body')(pick.suggestedLength),
+    };
+  }
+  return { title: devotional.title, body: drawCopy(PAST_END_BODIES, variation, 'reminder-past-end-body') };
+}
+
+/**
  * Copy for the reminder that fires at `now`. Each pre-rolled occurrence
  * passes its own fire date, so it draws that day's lines from the bag.
  */
@@ -242,6 +285,12 @@ export function getDailyReminderContent({
       title: drawCopy(IDLE_TITLES, variation, 'reminder-idle-title'),
       body: drawCopy(IDLE_BODIES, variation, 'reminder-idle-body'),
     };
+  }
+
+  if (hasNothingLeftToAnnounce(currentDevotional)) {
+    // The paused lines name no series here, so none says this one goes on.
+    if (premiumPolicy === 'denied') return pausedContent(variation, false);
+    return finishedContent(currentDevotional, variation);
   }
 
   // Existing generated readings should remain specific and useful. Churned users
@@ -286,17 +335,11 @@ export function getDailyReminderContent({
   // fetch it on open.
   const nextDayNumber = Math.max(1, currentDevotional.currentDay || 1);
   const totalDays = getServerOwnedSeriesTotalDays(currentDevotional);
-  // Past the last day there is no next day to promise, paused or not.
-  const pastEnd = totalDays > 0 && nextDayNumber > totalDays;
 
   // Premium-denied users should never see generation or "next day is being
   // prepared" copy. That implies work is happening when the series is paused.
-  // Past the end, the paused lines name no series, so none says it goes on.
-  if (premiumPolicy === 'denied') return pausedContent(variation, !pastEnd);
+  if (premiumPolicy === 'denied') return pausedContent(variation, true);
 
-  if (pastEnd) {
-    return { title: currentDevotional.title, body: drawCopy(PAST_END_BODIES, variation, 'reminder-past-end-body') };
-  }
   if (nextDayNumber === 1) return firstDayContent(variation, currentDevotional.title);
   const inSeries = nextDayNumber <= totalDays;
   return {
@@ -316,8 +359,7 @@ export function buildDailyReminderFingerprint({
   readToday = false,
 }: DailyReminderFingerprintInput): string {
   const currentDay = getCurrentReminderDay(currentDevotional);
-  const latestRead = Math.max(0, ...(currentDevotional?.days ?? []).map((day) => (
-    day.isRead && Date.parse(day.readAt ?? '')) || 0));
+  const nextPick = currentDevotional ? getStoredNextPick(currentDevotional) : null;
 
   // JSON.stringify prevents collisions from content containing separators.
   // Keep this aligned with getDailyReminderContent().
@@ -333,7 +375,9 @@ export function buildDailyReminderFingerprint({
     currentDevotional?.currentDay ?? '',
     currentDevotional?.seriesStartDate ?? '',
     // A read on another device decides whether the current day is late.
-    latestRead ? dayIndexFor(new Date(latestRead)) : '',
+    getLatestReadDay(currentDevotional) ?? '',
+    currentDevotional && hasNothingLeftToAnnounce(currentDevotional) ? 'finished' : '',
+    isSeriesComplete(currentDevotional) ? 'complete' : '',
     currentDevotional ? getServerOwnedSeriesTotalDays(currentDevotional) : '',
     currentDay?.dayNumber ?? '',
     currentDay ? 'day' : currentDevotional ? 'pending' : 'empty',
@@ -342,6 +386,8 @@ export function buildDailyReminderFingerprint({
     currentDay?.scriptureReference ?? '',
     currentDay ? deriveLockLine(currentDay.scriptureText ?? '') : '',
     currentDay?.isRead ? '1' : '0',
+    nextPick?.themeName ?? '',
+    nextPick?.suggestedLength ?? '',
     currentDay?.generatedAt ?? '',
   ]);
 }

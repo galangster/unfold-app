@@ -44,6 +44,8 @@ import {
   NEXT_DAY_TITLES,
   OVERDUE_BODIES,
   OVERDUE_TITLES,
+  AFTER_SERIES_PICK_BODIES,
+  AFTER_SERIES_PICK_TITLES,
   PAST_END_BODIES,
   PAUSED_NO_SERIES_BODIES,
   PAUSED_SERIES_BODIES,
@@ -139,6 +141,8 @@ const NEW_LINES: Record<string, readonly string[]> = {
   reminderFirstDayTitles: FIRST_DAY_TITLES,
   reminderFirstDayBodies: FIRST_DAY_BODIES.map(firstDayFrame),
   reminderPastEndBodies: PAST_END_BODIES,
+  reminderPickTitles: AFTER_SERIES_PICK_TITLES.map((line) => line('Honest Before God')),
+  reminderPickBodies: AFTER_SERIES_PICK_BODIES.map((line) => line(7)),
   companionPlaceholders: COMPANION_INPUT_PLACEHOLDERS,
   middayTemplates: MIDDAY_CONTENT_TEMPLATES.map((template) => template(SAMPLE_DAY)),
   eveningTemplates: EVENING_CONTENT_TEMPLATES.map((template) => template(SAMPLE_DAY)),
@@ -164,6 +168,7 @@ describe('rotating copy — house style', () => {
       ...NEW_LINES.reminderIdleTitles, ...NEW_LINES.reminderIdleBodies,
       ...NEW_LINES.reminderFirstDayTitles, ...NEW_LINES.reminderFirstDayBodies,
       ...NEW_LINES.reminderPastEndBodies,
+      ...NEW_LINES.reminderPickTitles, ...NEW_LINES.reminderPickBodies,
       ...DAY_COMPLETE_TITLES, ...SERIES_COMPLETE_TITLES,
       ...SERIES_NEXT_STEPS,
       ...Object.values(TODAY_CARD_COPY).flat(),
@@ -218,6 +223,7 @@ describe('rotating copy — house style', () => {
       [PAUSED_TITLES, PAUSED_NO_SERIES_BODIES],
       [IDLE_TITLES, IDLE_BODIES],
       [FIRST_DAY_TITLES, NEW_LINES.reminderFirstDayBodies],
+      [NEW_LINES.reminderPickTitles, NEW_LINES.reminderPickBodies],
     ];
     for (const [titles, bodies] of states) {
       for (const title of titles) {

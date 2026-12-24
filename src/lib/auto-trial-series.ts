@@ -1,4 +1,5 @@
 import type { Devotional, NextPick, SeriesArc } from '@/lib/store';
+import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 
 export type { NextPick };
 
@@ -8,6 +9,17 @@ export function isAutoTrialSeries(
   d?: { seriesArc?: { seriesKind?: unknown } | null } | null,
 ): boolean {
   return d?.seriesArc?.seriesKind === 'auto_trial';
+}
+
+/**
+ * The series picked for after this one, which comes with its last day. Today
+ * offers the stored pick for an auto-trial series only, and asks the server
+ * for one after any other, so nothing else may name it either.
+ */
+export function getStoredNextPick(devotional: Devotional): NextPick | null {
+  if (!isAutoTrialSeries(devotional)) return null;
+  const totalDays = getServerOwnedSeriesTotalDays(devotional);
+  return devotional.days.find((day) => day.dayNumber === totalDays)?.nextPick ?? null;
 }
 
 export function isOnboardingFirstReading(
