@@ -47,6 +47,8 @@ play() { # name, device, look, flow, screen to film, seconds at most
   if [ $code != 0 ] && [ $((SECONDS - began)) -lt 400 ] && [ -z "$(find "shots/$1-log" -type d -name "${4%.yaml}")" ]; then
     echo "$1: the driver did not start, once more"; walk "$1" "${6:-900}" "$4"; code=$?
   fi
+  # At once, so a walk that runs out of time still has its pictures.
+  mv ./*.png shots/ 2>/dev/null
   [ $code = 0 ] || { echo "$1: the walk ended early ($code)"; failed=1; keep_report "$1"; }
   kill -INT $film
   for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
@@ -66,6 +68,5 @@ case "${1:-}" in
 esac
 # What this Xcode can do to the hinge, for a walk on the open screen.
 xcrun simctl help 2>&1 | grep -iE 'post|hinge|fold|display' > shots/hinge.txt; xcrun simctl help ui >> shots/hinge.txt 2>&1
-mv ./*.png shots/ 2>/dev/null
 ls shots
 exit $failed
