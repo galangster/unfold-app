@@ -11,6 +11,7 @@ import { Glowing } from '@/constants/light';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
+import { labelReference } from '@/lib/bible-translations';
 import { stripOuterQuotes } from '@/lib/cn';
 import { FONT_SIZE_VALUES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -27,6 +28,7 @@ const PASSAGE_LEADING = 1.75;
 const ENOUGH_WORDS = 150;
 const SHEPHERD = {
   reference: 'Psalm 23:1-3',
+  translation: 'BSB',
   text: 'The LORD is my shepherd; I shall not want. He makes me lie down in green pastures; He leads me beside quiet waters. He restores my soul; He guides me in the paths of righteousness for the sake of His name.',
 };
 
@@ -42,15 +44,16 @@ export function PagePreview() {
   });
   const own = today?.scriptureReference && (today.scriptureText?.length ?? 0) >= ENOUGH_WORDS;
   const reference = own ? today.scriptureReference : SHEPHERD.reference;
-  const passage = useReaderScripture(reference, own ? today.scriptureText : SHEPHERD.text) ?? '';
+  const { text: passage = '', translation } = useReaderScripture(reference, own ? today.scriptureText : SHEPHERD.text);
+  const label = labelReference(reference, translation ?? (own ? undefined : SHEPHERD.translation));
   const words = useWordsSettling(size);
 
   return (
-    <View testID="page-preview" accessible accessibilityLabel={`Preview of your page, ${reference}`} style={[styles.window, { backgroundColor: colors.background }]}>
+    <View testID="page-preview" accessible accessibilityLabel={`Preview of your page, ${label}`} style={[styles.window, { backgroundColor: colors.background }]}>
       <View pointerEvents="none" style={styles.light}>
         <LightPool width={POOL} height={WINDOW_HEIGHT * 2} color={light} strength={Glowing.behindWords[mode]} />
       </View>
-      <Text style={[styles.reference, { color: colors.accent }]}>{reference}</Text>
+      <Text style={[styles.reference, { color: colors.accent }]}>{label}</Text>
       <Animated.View style={[styles.words, words]}>
         <Text
           style={{

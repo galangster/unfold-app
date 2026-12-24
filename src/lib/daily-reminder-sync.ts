@@ -25,6 +25,8 @@ import {
 import { getCurrentDevotional, hasReadAnyDayToday } from '@/lib/home-devotional-state';
 import { getEffectivePremiumAccessPolicy } from '@/lib/premium-state';
 import type { PremiumAccessPolicy } from '@/lib/premium-access-policy';
+import type { BibleTranslation } from '@/lib/bible-db';
+import { loadDayWords } from '@/lib/load-day-words';
 import { parseReminderClock } from '@/lib/push-notification-helpers';
 import { captureSyncSession } from '@/lib/sync-session-fence';
 import { getDeviceTimezone } from '@/lib/device-timezone';
@@ -74,6 +76,22 @@ function getLatestReadAt(devotional: Devotional | null | undefined): Date | null
     if (!latest || readAt > latest) latest = readAt;
   }
   return latest;
+}
+
+/**
+ * The Bible's own words for the reading the reminder can quote, so a refill
+ * keeps the translation beside them whoever runs it. Without them the
+ * reminder has the day's own text and a plain reference. Never throws.
+ */
+async function loadReminderWords(): Promise<void> {
+  try {
+    const { devotionals, currentDevotionalId, bibleReaderSettings } = useUnfoldStore.getState();
+    const series = getCurrentDevotional(devotionals, currentDevotionalId);
+    const day = series?.days.find((item) => item.dayNumber === series.currentDay);
+    if (day) await loadDayWords([day.scriptureReference], bibleReaderSettings.translation as BibleTranslation);
+  } catch (error) {
+    logger.warn('[daily-reminder] Passage lookup failed; the reminder keeps the reading’s own text', error);
+  }
 }
 
 export interface DailyReminderHorizonWrite {
@@ -128,6 +146,7 @@ async function writeDailyReminderHorizon(
   originatingOperation: number,
   now: Date,
 ): Promise<DailyReminderHorizonWrite> {
+  await loadReminderWords();
   const state = useUnfoldStore.getState();
   const currentDevotional = getCurrentDevotional(state.devotionals, state.currentDevotionalId);
   const owner = getDailyReminderOwner({
@@ -194,15 +213,16 @@ export async function runDailyReminderBackgroundTopup(now = new Date()): Promise
     const dailyReminderEnabled = state.user?.dailyReminderEnabled ?? Boolean(reminderTime);
     if (!reminderTime || !dailyReminderEnabled) return 'skipped';
 
-    const refill = `${withDeviceTimezone(buildDailyReminderFingerprint({
+    const zoneAndDay = `${withDeviceTimezone('')}|${now.toDateString()}`;
+    const refill = () => `${buildDailyReminderFingerprint({
       reminderTime,
       dailyReminderEnabled,
       currentDevotional: getCurrentDevotional(state.devotionals, state.currentDevotionalId),
       premiumPolicy,
       pushRegistered: Boolean(state.user?.pushRegisteredAt),
       readToday: hasReadAnyDayToday(state.devotionals, now),
-    }))}|${now.toDateString()}`;
-    if (refill === lastBackgroundRefill) return 'skipped';
+    })}${zoneAndDay}`;
+    if (refill() === lastBackgroundRefill) return 'skipped';
 
     // Claim the operation before the first await. A reader who turns the
     // reminder off (or a reset) meanwhile begins newer work, and this
@@ -224,7 +244,8 @@ export async function runDailyReminderBackgroundTopup(now = new Date()): Promise
     if (mirrorLocalReminderScheduled(holdsNextMorning)) await pushMirroredFlagFromBackground();
     // Not latched: the next wake retries the mornings that did not land.
     if (!complete) return 'failed';
-    lastBackgroundRefill = refill;
+    // Read again: the write looked up the passage's words, which are part of it.
+    lastBackgroundRefill = refill();
     logger.log(`[daily-reminder-topup] Refilled the morning reminder (owner=${owner})`);
     return 'written';
   } catch (error) {

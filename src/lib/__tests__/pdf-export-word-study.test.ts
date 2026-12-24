@@ -3,7 +3,7 @@ import type { WordStudy } from '@/lib/word-study';
 import * as Print from 'expo-print';
 import { exportDevotionalToPDF, generateDevotionalHTML } from '@/lib/pdf-export';
 
-const mockScriptureWords = jest.fn(async (..._args: unknown[]): Promise<string | null> => null);
+const mockScriptureWords = jest.fn(async (..._args: unknown[]): Promise<{ text: string; translation: string } | null> => null);
 jest.mock('@/lib/scripture-words', () => ({
   MAX_RELATED_VERSES: 8,
   scriptureWords: (...args: unknown[]) => mockScriptureWords(...args),
@@ -74,7 +74,7 @@ describe('PDF word-study rendering', () => {
 
 describe('PDF passage words', () => {
   it('prints the Bible’s own words, and the reading’s words when the device has no match', async () => {
-    mockScriptureWords.mockImplementation(async (reference) => (reference === 'Matthew 11:28' ? 'The real passage.' : null));
+    mockScriptureWords.mockImplementation(async (reference) => (reference === 'Matthew 11:28' ? { text: 'The real passage.', translation: 'KJV' } : null));
     const print = (Print.printToFileAsync as jest.Mock).mockResolvedValue({ uri: 'file:///x.pdf' });
     const devotional = makeDevotional('A word.');
     devotional.days[0].crossReferences = [
@@ -86,10 +86,22 @@ describe('PDF passage words', () => {
 
     const html = print.mock.calls[0][0].html as string;
     expect(html).toContain('real');
+    expect(html).toContain('Matthew 11:28 KJV');
+    expect(html).toContain('>Tobit 1:1<');
+    expect(html).toContain('King James Version (KJV)');
     expect(html).toContain('Only');
     expect(html).not.toContain('““');
     expect(html).not.toContain('MISQUOTED');
     expect(html).not.toContain('all who are weary');
     expect(mockScriptureWords).toHaveBeenCalledWith('Matthew 11:28', 'KJV', { localOnly: true, maxVerses: Infinity });
+  });
+
+  it('prints no notice when no passage came from the Bible on the phone', async () => {
+    mockScriptureWords.mockResolvedValue(null);
+    const print = (Print.printToFileAsync as jest.Mock).mockClear().mockResolvedValue({ uri: 'file:///x.pdf' });
+
+    await exportDevotionalToPDF(makeDevotional('A word.'), { translation: 'KJV' });
+
+    expect(print.mock.calls[0][0].html).not.toContain('King James Version');
   });
 });

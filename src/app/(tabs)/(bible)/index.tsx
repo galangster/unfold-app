@@ -66,6 +66,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Touch } from '@/lib/haptics';
+import { labelReference } from '@/lib/bible-translations';
 
 // Persisted once the user has ever seen the Bible home screen (book grid +
 // search). Non-sensitive, so this doesn't need encryption — same pattern as
@@ -385,10 +386,10 @@ export default function BibleHomeScreen() {
                 onPress={() => handleSearchResultPress(result)}
                 style={[styles.searchResult, { borderBottomColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${result.reference}. ${result.text}`}
+                accessibilityLabel={`${labelReference(result.reference, result.translation)}. ${result.text}`}
                 accessibilityHint="Opens the chapter at this verse"
               >
-                <Text maxFontSizeMultiplier={0} style={[styles.searchResultRef, { color: colors.accent }]}>{result.reference}</Text>
+                <Text maxFontSizeMultiplier={0} style={[styles.searchResultRef, { color: colors.accent }]}>{labelReference(result.reference, result.translation)}</Text>
                 <Text maxFontSizeMultiplier={0} style={[styles.searchResultText, { color: colors.text }]}>{result.text}</Text>
               </PressFade>
             ))}

@@ -22,6 +22,7 @@ import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
 import { stripOuterQuotes } from '@/lib/cn';
 import { parsePositiveInteger } from '@/lib/reveal-params';
 import { Touch } from '@/lib/haptics';
+import { labelReference } from '@/lib/bible-translations';
 
 type StayFocus = 'prayer' | 'passage';
 
@@ -66,7 +67,7 @@ export default function StayScreen() {
   );
   const day = renderableDay.status === 'ready' ? renderableDay.day : undefined;
   // The same words the reader showed: its translation first, then the day's text.
-  const passageText = useReaderScripture(day?.scriptureReference, day?.scriptureText);
+  const { text: passageText, translation } = useReaderScripture(day?.scriptureReference, day?.scriptureText);
   const texts: Record<StayFocus, string | undefined> = {
     prayer: day?.closingPrayer,
     passage: passageText ? stripOuterQuotes(passageText) : undefined,
@@ -114,7 +115,7 @@ export default function StayScreen() {
           {body}
         </Text>
         {kind === 'passage' && body && day?.scriptureReference ? (
-          <Text style={[styles.reference, { color: colors.accent }]}>{day.scriptureReference}</Text>
+          <Text style={[styles.reference, { color: colors.accent }]}>{labelReference(day.scriptureReference, translation)}</Text>
         ) : null}
       </>
     );

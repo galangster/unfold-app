@@ -15,7 +15,9 @@ import UnfoldReadingSessionActivity from '@/widgets/ios/UnfoldReadingSession';
 import { useUnfoldStore } from '@/lib/store';
 import type { LiveActivity } from 'expo-widgets';
 import { getWidgetSeriesTotalDays } from '@/lib/devotional-series-boundary';
-import { buildWidgetTimelineEntries, getWidgetSeriesFields } from '@/lib/widget-timeline';
+import type { BibleTranslation } from '@/lib/bible-db';
+import { loadDayWords } from '@/lib/load-day-words';
+import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages } from '@/lib/widget-timeline';
 import { hasReadTodayGlobal } from './home-devotional-state';
 
 // Track active reading session
@@ -103,6 +105,22 @@ export function resetWidgetSyncFingerprintForTesting(): void {
  * since the last successful sync (RS10-1).
  */
 export function syncWidgets(): void {
+  pushIfChanged();
+  void pushBibleWords();
+}
+
+/** The Bible's own words take a lookup, so they follow in a push of their own. */
+async function pushBibleWords(): Promise<void> {
+  try {
+    const state = useUnfoldStore.getState();
+    const passages = widgetPassages(state.getCurrentDevotional(), new Date());
+    if (await loadDayWords(passages, state.bibleReaderSettings.translation as BibleTranslation)) pushIfChanged();
+  } catch (error) {
+    logger.log('[Widgets] passage error (non-fatal):', error);
+  }
+}
+
+function pushIfChanged(): void {
   try {
     const now = new Date();
     const fingerprint = buildSyncFingerprint(now);

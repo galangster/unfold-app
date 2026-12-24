@@ -67,6 +67,9 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/lib/quoted-translation', () => ({
+  quotedTranslation: jest.fn(async (words: string) => (words === 'Come to me' ? 'BSB' : null)),
+}));
 jest.mock('@/lib/useReadingFont', () => ({
   useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }),
 }));
@@ -82,7 +85,7 @@ jest.mock('@/lib/store', () => ({
     medium: { body: 18 },
     large: { body: 20 },
   },
-  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [], addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
+  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [], bibleReaderSettings: { translation: 'BSB' }, addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -1562,17 +1565,18 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     );
   });
 
-  it('shares prose and Scripture through the share sheet with the link only in the message', () => {
+  it('shares prose and Scripture through the share sheet with the link only in the message', async () => {
     const tree = renderReader();
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 1, text: 'Rest is a gift.', reference: '' });
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 2, text: 'Come to me', reference: 'Matthew 11:28' });
+    await act(async () => {});
 
     expect(shareSpy).toHaveBeenCalledTimes(2);
     expect(shareSpy.mock.calls[0]).toEqual([{
       message: '“Rest is a gift.”\n\nExcerpt from Quiet Path Series, Day 1: A Quiet Path\nShared from Unfold · https://unfoldapp.co',
     }]);
     expect(shareSpy.mock.calls[1]).toEqual([{
-      message: '“Come to me”\nMatthew 11:28\n\nShared from Unfold · https://unfoldapp.co',
+      message: '“Come to me”\nMatthew 11:28 BSB\n\nShared from Unfold · https://unfoldapp.co',
     }]);
     expect(mockAddBookmark).not.toHaveBeenCalled();
   });

@@ -3,6 +3,7 @@ import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
+import { labelReference } from '@/lib/bible-translations';
 import { stripOuterQuotes } from '@/lib/cn';
 import { FONT_SIZE_VALUES, useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -25,7 +26,7 @@ export function DayPassage({ day }: DayPassageProps) {
   const readingFont = useReadingFont();
   const fontSize = useUnfoldStore((s) => s.user?.fontSize ?? 'medium');
   const scriptureSize = FONT_SIZE_VALUES[fontSize].scripture;
-  const passage = useReaderScripture(day.scriptureReference, day.scriptureText);
+  const { text: passage, translation } = useReaderScripture(day.scriptureReference, day.scriptureText);
   const passageStyle = {
     fontFamily: readingFont.body,
     fontSize: scriptureSize,
@@ -39,7 +40,7 @@ export function DayPassage({ day }: DayPassageProps) {
         {`Day ${day.dayNumber} · ${day.title}`}
       </Text>
       {day.scriptureReference ? (
-        <Text style={[styles.reference, { color: colors.accent }]}>{day.scriptureReference}</Text>
+        <Text style={[styles.reference, { color: colors.accent }]}>{labelReference(day.scriptureReference, translation)}</Text>
       ) : null}
       {passage ? (
         <Text testID="day-passage-text" style={passageStyle}>

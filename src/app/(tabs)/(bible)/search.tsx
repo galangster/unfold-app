@@ -18,6 +18,7 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { labelReference } from '@/lib/bible-translations';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -125,10 +126,10 @@ export default function BibleSearchScreen() {
       onPress={() => handleResultPress(item)}
       style={[styles.resultItem, { borderBottomColor: colors.border }]}
       accessibilityRole="button"
-      accessibilityLabel={`${item.reference}. ${item.text}`}
+      accessibilityLabel={`${labelReference(item.reference, item.translation)}. ${item.text}`}
     >
       <Text maxFontSizeMultiplier={0} style={[styles.resultRef, { color: colors.accent }]}>
-        {item.reference}
+        {labelReference(item.reference, item.translation)}
       </Text>
       <Text maxFontSizeMultiplier={0} style={[styles.resultText, { color: colors.text }]}>
         {item.text}

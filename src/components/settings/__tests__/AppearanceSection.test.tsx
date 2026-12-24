@@ -73,7 +73,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }) }));
-jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: (_reference: string, text: string) => text }));
+jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: (_reference: string, text: string) => ({ text }) }));
 
 jest.mock('@/lib/store', () => ({
   ...jest.requireActual('@/lib/reading-size'),
@@ -212,11 +212,11 @@ describe('AppearanceSection', () => {
   });
 
   it('previews Psalm 23 when there is no reading, or its passage is too short to fill the page', () => {
-    expect(words(createSection())).toContain('Psalm 23:1-3');
+    expect(words(createSection())).toContain('Psalm 23:1-3 BSB');
     mockAppearanceState.currentDevotionalId = 'one';
     mockAppearanceState.devotionals = [
       { id: 'one', currentDay: 1, days: [{ dayNumber: 1, scriptureReference: 'John 11:35', scriptureText: 'Jesus wept.' }] },
     ];
-    expect(words(createSection())).toContain('Psalm 23:1-3');
+    expect(words(createSection())).toContain('Psalm 23:1-3 BSB');
   });
 });

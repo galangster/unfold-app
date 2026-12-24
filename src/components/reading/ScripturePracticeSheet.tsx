@@ -41,6 +41,7 @@ import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PressScale } from '@/components/ui/PressScale';
+import { labelReference } from '@/lib/bible-translations';
 
 const PRACTICE_CATALOG = Object.values(SCRIPTURE_PRACTICES);
 const ANSWER_LIMIT = PRACTICE_ANSWER_MAX_CHARS;
@@ -514,6 +515,7 @@ function IntroBody({
         colors={colors}
         state={primaryState}
         text={primaryVerse?.text ?? null}
+        source={labelReference(primaryVerse?.reference ?? '', primaryVerse?.translation)}
         hidden={false}
         testID="scripture-practice-passage"
       />
@@ -610,6 +612,7 @@ function StepBody({
           colors={colors}
           state={primaryState}
           text={primaryVerse?.passage?.verses.map((verse) => verse.text).join(' ') ?? primaryVerse?.text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+\s*/g, '') ?? null}
+          source={labelReference(primaryVerse?.reference ?? '', primaryVerse?.translation)}
           hidden={false}
           testID="scripture-practice-manuscript"
         />
@@ -620,6 +623,7 @@ function StepBody({
             colors={colors}
             state={primaryState}
             text={primaryVerse?.text ?? null}
+            source={labelReference(primaryVerse?.reference ?? '', primaryVerse?.translation)}
             hidden={passageHidden}
             testID="scripture-practice-passage"
           />
@@ -790,12 +794,15 @@ function PassageBlock({
   colors,
   state,
   text,
+  source,
   hidden,
   testID,
 }: {
   colors: ReturnType<typeof useTheme>['colors'];
   state: 'idle' | 'loading' | 'ready' | 'unavailable';
   text: string | null;
+  /** "John 3:16 BSB" */
+  source: string;
   hidden: boolean;
   testID: string;
 }) {
@@ -814,9 +821,12 @@ function PassageBlock({
     );
   }
   return (
-    <Text testID={testID} style={[styles.verse, { color: colors.text }]}>
-      {hidden ? hidePracticeWords(text) : text}
-    </Text>
+    <View style={styles.passage}>
+      <Text testID={testID} style={[styles.verse, { color: colors.text }]}>
+        {hidden ? hidePracticeWords(text) : text}
+      </Text>
+      <Text style={[styles.source, { color: colors.textMuted }]}>{source}</Text>
+    </View>
   );
 }
 
@@ -895,6 +905,8 @@ const styles = StyleSheet.create({
   stepTitle: {
     ...Type.block.title['2xl'],
   },
+  passage: { gap: Spacing['2'] },
+  source: { ...Typography.cardMeta },
   verse: {
     ...Type.read.text.lg,
   },

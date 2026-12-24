@@ -6,6 +6,10 @@ import { RichMessageText, splitQuoteReference, VERSE_PILL_PAD } from '../RichMes
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
+// Only these words are in the Bible here.
+jest.mock('@/hooks/useQuotedTranslation', () => ({
+  useQuotedTranslation: (words: string | null) => (words?.includes('I shall not want') ? 'BSB' : null),
+}));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE', textMuted: '#999' } }),
@@ -19,6 +23,11 @@ function visibleText(json: any): string {
   return visibleText(json.children);
 }
 
+/** The words inside one rendered part, with those its own children render. */
+function shownIn(node: any): string {
+  return typeof node === 'string' ? node : node.children.map(shownIn).join('');
+}
+
 function render(text: string) {
   let tree: any;
   act(() => {
@@ -28,6 +37,24 @@ function render(text: string) {
 }
 
 describe('RichMessageText verse pills', () => {
+  it('names the translation beside quoted words, and nowhere else', () => {
+    const pill = (reference: string) => `${VERSE_PILL_PAD}${reference}${VERSE_PILL_PAD}`;
+    expect(visibleText(render('“The LORD is my shepherd; I shall not want.” [Psalm 23:1]').toJSON())).toContain(pill('Psalm 23:1 BSB'));
+    expect(visibleText(render('> The LORD is my shepherd; I shall not want. — [Psalm 23:1]').toJSON())).toContain('Psalm 23:1 BSB');
+    expect(visibleText(render('Try [Psalm 23:1] tonight.').toJSON())).toContain(pill('Psalm 23:1'));
+  });
+
+  it('adds no second label when the reply names the Bible itself', () => {
+    const shown = (text: string) => visibleText(render(text).toJSON());
+    expect(shown('“The LORD is my shepherd; I shall not want” (Psalm 23:1, KJV)')).not.toContain('BSB');
+    expect(shown('> The LORD is my shepherd; I shall not want. (KJV)\n> — [Psalm 23:1]')).not.toContain('BSB');
+  });
+
+  it('reads the translation out with the reference', () => {
+    const tree = render('“The LORD is my shepherd; I shall not want.” [Psalm 23:1]');
+    expect(tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Open Psalm 23:1 BSB').length).toBeGreaterThan(0);
+  });
+
   it('pads the reference with narrow no-break spaces so punctuation stays attached', () => {
     const source = 'Elijah heard it in 1 Kings 19:11-12? Then read Psalm 46:10, and rest.';
     const tree = render(source);
@@ -35,7 +62,7 @@ describe('RichMessageText verse pills', () => {
     const pills = tree.root
       .findAllByType(Text)
       .filter((node: any) => node.props.accessibilityRole === 'button');
-    expect(pills.map((node: any) => node.props.children.join(''))).toEqual([
+    expect(pills.map((node: any) => shownIn(node))).toEqual([
       `${VERSE_PILL_PAD}1 Kings 19:11-12${VERSE_PILL_PAD}`,
       `${VERSE_PILL_PAD}Psalm 46:10${VERSE_PILL_PAD}`,
     ]);
@@ -72,7 +99,7 @@ describe('RichMessageText verse pills', () => {
     const pills = tree.root
       .findAllByType(Text)
       .filter((node: any) => node.props.accessibilityRole === 'button');
-    expect(pills.map((node: any) => node.props.children.join(''))).toEqual([
+    expect(pills.map((node: any) => shownIn(node))).toEqual([
       `${VERSE_PILL_PAD}Acts 5-7${VERSE_PILL_PAD}`,
     ]);
     expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe(

@@ -495,6 +495,7 @@ export const ChapterPage = React.memo(function ChapterPage({
               key={`opening-${fontScale}`}
               bookName={citationBookName(bookName)}
               chapter={chapter}
+              translation={translation}
               title={title}
               fontFamily={fontFamily}
               arrived={active && settled && placed}

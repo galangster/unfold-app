@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { logger } from '@/lib/logger';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { TRANSLATION_NOTICES, labelReference } from '@/lib/bible-translations';
 import { MAX_RELATED_VERSES, scriptureWords } from '@/lib/scripture-words';
 import { unwrapQuotes } from '@/lib/selection-share';
 import type { Devotional } from './store';
@@ -106,25 +107,35 @@ function generateLinedSpace(lineCount: number, accent: string): string {
 
 /**
  * The series with each passage in the Bible's own words, as the reader shows
- * it. A passage the local Bible does not have keeps the reading's own text,
- * without quote marks: the page adds them.
+ * it, and the translation after its reference. A passage the local Bible does
+ * not have keeps the reading's own text and a plain reference, without quote
+ * marks: the page adds them. `bible` is the Bible printed from, if any.
  */
-async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<Devotional> {
-  const words = async (reference: string | undefined, fallback: string, maxVerses: number) =>
-    (reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null) ?? unwrapQuotes(fallback);
-  const days = await Promise.all(devotional.days.map(async (day) => ({
-    ...day,
-    scriptureText: await words(day.scriptureReference, day.scriptureText, Infinity),
-    crossReferences: day.crossReferences && await Promise.all(day.crossReferences.map(async (ref) => ({
-      ...ref,
-      text: await words(ref.reference, ref.text, MAX_RELATED_VERSES),
-    }))),
-  })));
-  return { ...devotional, days };
+async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<{ devotional: Devotional; bible: BibleTranslation | null }> {
+  let bible: BibleTranslation | null = null;
+  const passage = async (reference: string, fallback: string, maxVerses: number) => {
+    const found = reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null;
+    if (found) bible = translation;
+    return { reference: labelReference(reference, found?.translation), text: found?.text ?? unwrapQuotes(fallback) };
+  };
+  const days = await Promise.all(devotional.days.map(async (day) => {
+    const scripture = await passage(day.scriptureReference, day.scriptureText, Infinity);
+    return {
+      ...day,
+      scriptureReference: scripture.reference,
+      scriptureText: scripture.text,
+      crossReferences: day.crossReferences && await Promise.all(day.crossReferences.map(async (ref) => ({
+        ...ref,
+        ...await passage(ref.reference, ref.text, MAX_RELATED_VERSES),
+      }))),
+    };
+  }));
+  return { devotional: { ...devotional, days }, bible };
 }
 
 // Generate HTML content for the PDF
-export function generateDevotionalHTML(devotional: Devotional, options?: PDFExportOptions): string {
+/** `printedBible` is the Bible its passages were printed from, whose notice goes on the last page. */
+export function generateDevotionalHTML(devotional: Devotional, options?: PDFExportOptions, printedBible: BibleTranslation | null = null): string {
   const accent = safeAccentColor(options?.accentColor);
   const accentBg = accentLight(accent);
   const accentBorder = accentRgba(accent, 0.22);
@@ -379,6 +390,8 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     `
     : '';
 
+  const notice = TRANSLATION_NOTICES.find((item) => item.id === printedBible);
+
   const journeySummaryPage = `
     <div class="journey-page page-break">
       <div class="day-header">
@@ -403,6 +416,8 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           ${generateLinedSpace(12, accent)}
         </div>
       </div>
+
+      ${notice ? `<p class="translation-notice">${escapeHTML(`${notice.name} (${notice.id}). ${notice.notice}`)}</p>` : ''}
 
       <div class="page-footer">
         <span class="footer-brand">Unfold</span>
@@ -612,6 +627,15 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           color: ${accent};
           display: block;
           margin-bottom: 0.06in;
+        }
+
+        .translation-notice {
+          font-family: ${WebFontStack.ui};
+          font-size: 8pt;
+          line-height: 1.5;
+          color: ${BODY_COLOR};
+          margin-top: 0.3in;
+          page-break-inside: avoid;
         }
 
     .export-emphasis { font-style: normal; font-weight: 600; }
@@ -1114,7 +1138,8 @@ export async function exportDevotionalToPDF(
       return false;
     }
 
-    const html = generateDevotionalHTML(await withBibleWords(devotional, options?.translation), options);
+    const printed = await withBibleWords(devotional, options?.translation);
+    const html = generateDevotionalHTML(printed.devotional, options, printed.bible);
 
     // Generate PDF (expo-print creates a UUID-named file)
     // margins in points (72 PPI): 0.75in = 54pt

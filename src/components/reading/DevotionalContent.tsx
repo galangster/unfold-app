@@ -48,6 +48,7 @@ import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
+import { labelReference } from '@/lib/bible-translations';
 
 /** Reflection numbers sit a little above the reader's own text size. */
 const REFLECTION_NUMBER_RATIO = 1.1;
@@ -489,10 +490,10 @@ export function DevotionalContent({
             }}
             hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.close, right: Reach.close }}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${day.scriptureReference} in scripture view`}
+            accessibilityLabel={`Open ${labelReference(day.scriptureReference, versedScripture?.translation)} in scripture view`}
           >
             <Text style={[dcStyles.scriptureRef, { color: colors.accent }]}>
-              {day.scriptureReference}
+              {labelReference(day.scriptureReference, versedScripture?.translation)}
             </Text>
           </PressFade>
 
@@ -601,10 +602,10 @@ export function DevotionalContent({
                 }}
                 hitSlop={{ top: Spacing['2.5'], bottom: Spacing['2.5'], left: Reach.close, right: Reach.close }}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${ref.reference} in scripture view`}
+                accessibilityLabel={`Open ${labelReference(ref.reference, crossReferenceWords[ref.reference]?.translation)} in scripture view`}
               >
                 <Text style={[dcStyles.crossRefReference, { color: colors.accent }]}>
-                  {ref.reference}
+                  {labelReference(ref.reference, crossReferenceWords[ref.reference]?.translation)}
                 </Text>
               </PressFade>
               <Text
@@ -616,7 +617,7 @@ export function DevotionalContent({
                   lineHeight: Math.round(fontSizes.body * 1.5),
                 }}
               >
-                {`\u201C${crossReferenceWords[ref.reference] ?? stripOuterQuotes(ref.text)}\u201D`}
+                {`\u201C${crossReferenceWords[ref.reference]?.text ?? stripOuterQuotes(ref.text)}\u201D`}
               </Text>
             </View>
           ))}

@@ -1,5 +1,6 @@
 import { parseSegments, plainReply, preprocessMarkdown } from '../RichMessageText';
 
+jest.mock('@/hooks/useQuotedTranslation', () => ({ useQuotedTranslation: () => null }));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));

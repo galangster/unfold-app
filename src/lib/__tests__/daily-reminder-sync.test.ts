@@ -64,6 +64,12 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DAILY: 'daily', DATE: 'date', TIME_INTERVAL: 'timeInterval' },
 }));
 
+// A process that has looked nothing up yet, as on a background wake.
+const mockLoadDayWords = jest.fn(async (_references: readonly string[], _translation: string) => false);
+jest.mock('@/lib/load-day-words', () => ({
+  loadDayWords: (references: readonly string[], translation: string) => mockLoadDayWords(references, translation),
+}));
+
 const mockSyncUserProfileToBackend = jest.fn(async (_user: unknown, _clientUpdatedAt?: string) => undefined);
 jest.mock('@/lib/user-profile-sync', () => ({
   syncUserProfileToBackend: (user: unknown, clientUpdatedAt?: string) =>
@@ -100,6 +106,7 @@ const mockState = {
     days: MockDay[];
   }[],
   currentDevotionalId: 'dev-1',
+  bibleReaderSettings: { translation: 'KJV' },
   userUpdatedAt: undefined as string | undefined,
   updateUser: (patch: Record<string, unknown>) => {
     Object.assign(mockState.user, patch);
@@ -115,6 +122,7 @@ jest.mock('@/lib/store', () => ({
 }));
 
 import { logEvent } from '../analytics';
+import { setDayWords } from '../day-words';
 import {
   beginDailyReminderOperation,
   commitDailyReminderSetting,
@@ -224,6 +232,9 @@ beforeEach(() => {
   mockSyncUserProfileToBackend.mockResolvedValue(undefined);
   mockScheduleNotificationAsync.mockClear();
   mockCancelScheduledNotificationAsync.mockClear();
+  mockLoadDayWords.mockReset();
+  mockLoadDayWords.mockResolvedValue(false);
+  setDayWords({ translation: 'BSB', words: new Map() });
   resetSyncSessionFenceForTesting();
   resetDailyReminderOwnershipForTesting();
   resetDailyReminderBackgroundTopupForTests();
@@ -407,6 +418,31 @@ describe('runDailyReminderBackgroundTopup', () => {
 
     expect(pendingDates()[0]).toEqual(at(8, 8));
     expect(mockState.user.localDailyReminderScheduled).toBe(true);
+  });
+
+  it('looks the passage up first, so a wake keeps the translation in the reminder', async () => {
+    seed({ lastRead: at(7, 8, 30), daySixOnDevice: true });
+    mockLoadDayWords.mockImplementation(async ([reference], translation) => {
+      setDayWords({ translation: translation as 'KJV', words: new Map([[reference, 'Return, O Lord, deliver my soul.']]) });
+      return true;
+    });
+
+    await expect(runDailyReminderBackgroundTopup(at(9, 5))).resolves.toBe('written');
+
+    expect(mockLoadDayWords).toHaveBeenCalledWith(['Psalm 6'], 'KJV');
+    const bodies = [...mockPending.values()].map((request) => request.content.body);
+    expect(bodies).toContain('Return, O Lord, deliver my soul. (Psalm 6 KJV)');
+    // The words are part of the fingerprint, so a second wake has nothing to do.
+    await expect(runDailyReminderBackgroundTopup(at(9, 11))).resolves.toBe('skipped');
+  });
+
+  it('still refills when the passage cannot be looked up', async () => {
+    seed({ lastRead: at(7, 8, 30), daySixOnDevice: true });
+    mockLoadDayWords.mockRejectedValue(new Error('db closed'));
+
+    await expect(runDailyReminderBackgroundTopup(at(9, 5))).resolves.toBe('written');
+
+    expect(pendingDates()).toEqual(mornings(9, 22));
   });
 
   it('skips a second same-day wake after a successful refill', async () => {

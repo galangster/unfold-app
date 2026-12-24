@@ -65,6 +65,7 @@ import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
+import { labelReference } from '@/lib/bible-translations';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,6 +77,7 @@ interface ScriptureSearchSheetProps {
   onInsert: (data: {
     reference: string;
     text: string;
+    translation?: string;
     scriptureRef: ScriptureRef;
   }) => void;
   existingRefs?: ScriptureRef[];
@@ -261,6 +263,7 @@ export function ScriptureSearchSheet({
     onInsert({
       reference: verseResult.reference,
       text: verseResult.text,
+      translation: verseResult.translation,
       scriptureRef: parsedRef,
     });
     setQuery('');
@@ -392,8 +395,7 @@ export function ScriptureSearchSheet({
               {verseResult.text}
             </Text>
             <Text style={[sheetStyles.previewRef, { color: colors.textMuted }]}>
-              — {verseResult.reference}
-              {verseResult.translation ? ` (${verseResult.translation.toUpperCase()})` : ''}
+              — {labelReference(verseResult.reference, verseResult.translation)}
             </Text>
           </Animated.View>
         )}
@@ -405,7 +407,7 @@ export function ScriptureSearchSheet({
               size="lg"
               haptic={false}
               label="Insert"
-              accessibilityLabel={`Insert ${verseResult.reference} into note`}
+              accessibilityLabel={`Insert ${labelReference(verseResult.reference, verseResult.translation)} into note`}
               icon={<ArrowRightIcon weight={IconWeight.small} />}
               iconPosition="right"
               onPress={handleInsert}

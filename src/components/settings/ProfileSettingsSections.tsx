@@ -5,7 +5,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import { CreditCardIcon, NoteIcon, GiftIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
+import { BookOpenTextIcon, CreditCardIcon, NoteIcon, GiftIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
@@ -142,6 +142,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
       <View style={styles.sectionBlock} onLayout={onSectionLayout?.('data')}>
         <SettingsSectionHeader label="Your data" />
         <View style={getSettingsCardStyle(colors)}>
+          <SettingsRow icon={BookOpenTextIcon} label="Bible translations" onPress={() => router.push('/(tabs)/(you)/bible-translations')} />
           <SettingsRow icon={ShieldCheckIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
           <SettingsRow icon={NoteIcon} label="Terms of Use" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
           <SettingsRow
