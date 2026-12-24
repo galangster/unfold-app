@@ -48,7 +48,7 @@ export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, le
 export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.22], button: [150, 0.12] } as const;
 
 export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { read: 75 } };
-export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320, /** Once the light has run, it settles to this much of itself. */ rest: 0.7, settle: 700, /** Then a spark goes up from the verse into the sun, up the page's side first (the higher `curve`, the longer), and the sun answers. */ fly: 980, early: 190, curve: 2.4, trail: 0.0105, sun: 0.34, sunFor: 520 };
+export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320, /** Once the light has run, it settles to this much of itself. */ rest: 0.7, settle: 700, /** Then a spark goes up from the verse into the sun, up the page's side first (the higher `curve`, the longer), and the sun answers: it warms from the middle of the spark's landing, and grows a little and settles. */ fly: 980, early: 190, curve: 2.4, trail: 0.0105, warm: 0.8, sun: 0.2, sunFor: 520 };
 /** The reader's own words, arriving above the prayer, and the kept verse's place in the book. Past `lines` they trail off, so the prayer and Amen stay in view. */
 export const OWN = { lines: 4, ms: 900, rise: 14, fromAt: 1100, fromMs: 500 };
 /** The place to write comes once the question has been asked. */

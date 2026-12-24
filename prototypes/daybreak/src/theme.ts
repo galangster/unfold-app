@@ -4,7 +4,7 @@ export const LIGHT = {
   dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#5A5145', /** The words that ask for an answer. They stand on the sky, whatever its hour. */ prompt: '#4C4439', line: 'rgba(28,23,16,.14)',
   fill: '#DCB158', accent: '#6B5524', kept: 'rgba(244,196,96,.36)', ring: 'rgba(28,23,16,.26)',
   glow: '255,190,80', onFill: '#1C1710',
-  gold: ['#F4C770', '#E4AA4A'] as [string, string], /** A fine edge of its own, so it keeps its shape on an evening's yellow. */ goldEdge: 'inset 0 0 0 1px rgba(150,88,18,.16), inset 0 1.5px 0 rgba(255,246,220,.5), 0 8px 24px -4px rgba(196,120,30,.4)',
+  gold: ['#F4C770', '#E4AA4A'] as [string, string], /** A fine edge of its own, so it keeps its shape on an evening's yellow. */ goldEdge: 'inset 0 1.5px 0.5px rgba(255,248,226,.55), inset 0 0 0 1px rgba(150,88,18,.2)', goldFall: '0 8px 24px -4px rgba(196,120,30,.4)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
   glass: 'rgba(255,253,248,.82)', path: 'rgba(150,86,20,.62)', /** A day not yet lit is only a rim. It is drawn at a little over half its size. `lit` is the path to tomorrow once today's light has gone on, and `next` is tomorrow's rim then. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)', lit: '#C87414', next: '0 0 0 3.5px rgba(214,130,24,1), 0 0 20px 7px rgba(255,190,80,.75)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
@@ -13,7 +13,7 @@ export const DARK: Theme = {
   dark: true, paper: '#120E15', paper0: 'rgba(18,14,21,0)', ink: '#F5F0EB', soft: '#CFC6BC', prompt: '#CFC6BC', line: 'rgba(245,240,235,.16)',
   fill: '#C8A55C', accent: '#D8B76E', kept: 'rgba(214,150,60,.26)', ring: 'rgba(245,240,235,.3)',
   glow: '255,214,140', onFill: '#1C1710',
-  gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55), 0 10px 44px -4px rgba(255,160,60,.34)',
+  gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55)', goldFall: '0 10px 44px -4px rgba(255,160,60,.34)',
   lamp: ['#FFFDF2', '#F0A94A'], sky: ['#232B52', '#7A4E58'], glass: 'rgba(48,42,46,.82)', path: 'rgba(245,240,235,.85)', ahead: { fill: 'rgba(245,240,235,0)', rim: '0 0 0 2.5px rgba(245,240,235,.82)', lit: '#F2AC3C', next: '0 0 0 3px rgba(242,176,72,1), 0 0 20px 7px rgba(255,190,80,.5)' }, veil: 'rgba(18,14,21,.34)', behind: '#1D1D39',
 };
 /** The theme's own light, as strong as `a`. */

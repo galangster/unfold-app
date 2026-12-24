@@ -47,12 +47,13 @@ export function Button({ label, name, onPress, theme, gold, style, still, pill, 
           if (gold && !still) { ring.value = 0; ring.value = withTiming(1, { duration: PRESS.ring, easing: OUT }); }
           onHold?.(false);
         }}
-        style={gold ? [styles.gold, { backgroundColor: theme.gold[1], boxShadow: theme.goldEdge }, narrow && { minWidth: 176 }] : [styles.quiet, pill && [styles.pill, { borderColor: theme.ring }]]}>
+        style={gold ? [styles.gold, { backgroundColor: theme.gold[1], boxShadow: theme.goldFall }, narrow && { minWidth: 176 }] : [styles.quiet, pill && [styles.pill, { borderColor: theme.ring }]]}>
         {gold ? (
           <View pointerEvents="none" style={styles.face}>
             <LinearGradient colors={theme.gold} style={styles.shine} />
             <Animated.View style={[styles.glint, glint]} />
             <Animated.View style={[styles.touch, touch]} />
+            <View style={[styles.halo, { boxShadow: theme.goldEdge }]} />
           </View>
         ) : null}
         <Text pointerEvents="none" maxFontSizeMultiplier={1.5} style={gold ? [styles.goldText, { color: theme.onFill }] : [styles.quietText, { color: theme.ink }]}>{label}</Text>
@@ -63,7 +64,7 @@ export function Button({ label, name, onPress, theme, gold, style, still, pill, 
 
 const styles = StyleSheet.create({
   gold: { minHeight: TOUCH.button, minWidth: 200, borderRadius: RADIUS.full, paddingHorizontal: SPACE[7], alignItems: 'center', justifyContent: 'center' },
-  face: { position: 'absolute', left: 0, right: 0, top: 1, bottom: 0, borderRadius: RADIUS.full, overflow: 'hidden' },
+  face: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.full, overflow: 'hidden' },
   shine: { flex: 1 },
   halo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.full },
   ring: { borderWidth: 2 },

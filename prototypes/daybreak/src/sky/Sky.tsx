@@ -116,7 +116,7 @@ type Props = {
   band?: { from: number; to: number; amount: SharedValue<number>; /** It also covers what leaves by the page's foot, this tall, and rises with the page's lower edge. */ foot?: { tall: number; edge: SharedValue<number> } };
   leaf?: Leaf;
   /** Night turning to morning: how far down the light has come up to, and how tall its edge is. */
-  dawn?: { front: SharedValue<number>; soft: number; /** How far below the light's edge the sun is, as a share of the height. */ ride: number };
+  dawn?: { front: SharedValue<number>; soft: number; /** How far the sun has gone behind the page's words, from 0 to 1. Its light stays. */ behind: SharedValue<number>; /** How far below the light's edge the sun is, as a share of the height. */ ride: number };
   /** The page hides all of it, so there is nothing to draw. */
   covered?: SharedValue<boolean>;
 };
@@ -137,7 +137,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, morn: s.morn, veil: s.veil, disc: s.disc, gold: s.gold, sun: [s.x, y],
+      hr: s.hr, morn: s.morn, veil: s.veil, disc: s.disc * (1 - (dawn?.behind.value ?? 0)), gold: s.gold, sun: [s.x, y],
       // Until the light has come up the page, the strip melts into the night over its full height. It has no edge then.
       fade: [band ? 1 : 0, from * (1 - ramp(to, height * 0.6, dawn?.front.value ?? 0)), to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,

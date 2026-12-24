@@ -117,7 +117,7 @@ export function Daybreak() {
   const dusk = useSharedValue(false);
   // The sun takes on the kept verse's gold as the light goes into it, and carries it through the reading and the prayer. At Amen all of it goes into the day's lamp.
   const carrying = useRef(false);
-  const gild = useCallback(() => { if (carrying.current) sky.to({ gold: 1 }, SHIFT.quick); }, [sky]);
+  const gild = useCallback(() => { if (carrying.current) sky.to({ gold: 1 }, KEEP.warm); }, [sky]);
   useEffect(() => {
     carrying.current = mine !== undefined;
     if (!carrying.current) sky.to({ gold: 0 }, SHIFT.settle);
@@ -127,7 +127,7 @@ export function Daybreak() {
     // They have read on, and the verse or the sun has gone from view.
     if (stayRef.current !== 'no' || dusk.value || from.y < f.top || from.y > f.H) { gild(); return; }
     spark.current?.fly(from);
-    after(KEEP.fly - KEEP.early, () => { sky.to({ bloom: KEEP.sun }, SHIFT.quick); gild(); });
+    after(KEEP.fly - KEEP.early, () => { sky.to({ bloom: KEEP.sun }, SHIFT.press); gild(); });
     after(KEEP.fly + KEEP.sunFor, () => sky.to({ bloom: 0 }, SHIFT.settle));
   }, [after, dusk, f.H, f.top, gild, sky]);
   useEffect(() => stop, [stop]);
@@ -179,18 +179,25 @@ export function Daybreak() {
   const led = useSharedValue(0);
   useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) led.value = withTiming(v ? 1 : 0, { duration: still ? REDUCED : FADE.short }); }, [still]);
   const skyFront = useDerivedValue(() => -soft + (front.value + soft) * led.value, [soft]);
-  const dawn = useMemo(() => ({ front: skyFront, soft, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [f.kind, skyFront, soft]);
   /** On a phone the page hides the sky, so the sun comes up the page itself, to its place at the top. */
   const sunX = useDerivedValue(() => sky.drawn.value.x);
   const sunY = useDerivedValue(() => Math.max(sky.drawn.value.y, front.value + f.H * NIGHT.ride.phone), [f.H]);
   const sunGold = useDerivedValue(() => sky.drawn.value.gold);
-  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold } : undefined), [f.kind, sunGold, sunX, sunY]);
   const paperTop = useDerivedValue(() => marks.value.body + BODY_TOP - y.value);
+  /** Where the night's lines are, told by the words themselves: a paragraph, or a verse and where it is from, inside a part of its own. */
+  const rows = useSharedValue<Rows>([]);
+  /** There it goes behind the words as it would behind a cloud, so each of them can be read. From 0 to 1. */
+  const behind = useDerivedValue(() => {
+    const last = rows.value[rows.value.length - 1];
+    if (f.kind !== 'phone' || !last || morning.value === 0 || morning.value === 1) return 0;
+    const end = paperTop.value + last.y + last.h;
+    return (1 - ramp(end, end + SPACE[10], sunY.value)) * ramp(LID.phone.solid - SPACE[10], LID.phone.solid, sunY.value);
+  }, [f.kind]);
+  const dawn = useMemo(() => ({ front: skyFront, soft, behind, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [behind, f.kind, skyFront, soft]);
+  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold, behind } : undefined), [behind, f.kind, sunGold, sunX, sunY]);
   const day = morningOf(theme);
   const edgeOf = sunriseOf(theme);
   const turn = { night, day, edge: edgeOf, morning, front, soft };
-  /** Where the night's lines are, told by the words themselves: a paragraph, or a verse and where it is from, inside a part of its own. */
-  const rows = useSharedValue<Rows>([]);
   const parts = useRef<Record<string, { y: number; h: number }>>({});
   const row = (key: string) => (e: LayoutChangeEvent) => {
     const { y: at, height } = e.nativeEvent.layout;
@@ -884,9 +891,9 @@ const STEP = { below: 2, above: 3 };
 /** The promise in the reading, and when its place in the book and the words after it come. */
 const DAWN = BODY.findIndex((b) => 'dawn' in b && b.dawn);
 const TOLD = { from: [0, 0.5], after: [0.4, 1] } as const;
-/** The fade at the foot of the page: its height, and how much of that is plain paper. */
 /** The paper at the page's top, and how much of it is solid before it thins. */
 const LID = { duo: { height: 62, solid: 34 }, phone: { height: 180, solid: 130 } };
+/** The fade at the foot of the page: its height, and how much of that is plain paper. */
 const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 110 + TOOLS.room, solid: 92 } };
 /** How long a page takes to thin into the sky at its end. */
 const TAIL = 190;
