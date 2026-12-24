@@ -157,7 +157,10 @@ export function Daybreak() {
   }, [duo, f.H]);
   const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * Math.max(0, 1 - edge.value / 80); return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
 
-  useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...rest(f, 'fin'), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky]); // eslint-disable-line
+  // On the finish the sun stays clear of the verse: a long one, or larger text, sends it higher.
+  const [verseTop, setVerseTop] = useState(0);
+  const finSun = () => { const at = rest(f, 'fin'); return f.kind === 'open' || !verseTop ? at : { x: at.x, y: Math.min(at.y, verseTop - AMEN.clear) }; };
+  useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
   useEffect(() => { if (place === 'day' && !firstRun.current) scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, Math.max(0, y.value), after1.value), 0.8); }); }, [f.kind, f.W, f.H]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
@@ -235,7 +238,7 @@ export function Daybreak() {
     feel.amen(still ? 0.05 : AMEN.dayAt / 1000);
     prayer.current?.leave();
     ownOn.value = withTiming(0, { duration: still ? REDUCED : AMEN.button });
-    const dawn = rest(f, 'fin');
+    const dawn = finSun();
     button.current?.measureInWindow((_x, top) => {
       if (!still && !duo) sky.set({ x: f.W / 2, y: Math.min(f.H * 1.05, top + 27) });
       sky.to({ bloom: still ? 0 : AMEN.bloom }, AMEN.bloomIn);
@@ -259,7 +262,7 @@ export function Daybreak() {
     stop();
     dayOn.value = 0;
     finOn.value = 1;
-    sky.to({ ...rest(f, 'fin'), bloom: AMEN.rest, hr: AMEN.hour }, 0.3);
+    sky.to({ ...finSun(), bloom: AMEN.rest, hr: AMEN.hour }, 0.3);
     done.current?.finish();
     carry.current?.finish();
     beads.current?.finish();
@@ -411,7 +414,7 @@ export function Daybreak() {
       <Animated.View style={[styles.page, { left: f.page.x, width: W }, finS]} pointerEvents={place === 'fin' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'fin'} importantForAccessibility={place === 'fin' ? 'auto' : 'no-hide-descendants'}>
         <Pressable accessible={false} style={[styles.fin, { paddingTop: f.top + 12, paddingBottom: f.kind === 'open' ? 40 : duo ? 28 : 52 }]} onPress={finishNow}>
           {/* The space above gives way first, so a long verse or larger text never meets the way back. */}
-          <View style={f.kind === 'open' ? { flexGrow: 1 } : { flexShrink: 1, flexBasis: f.H * (f.kind === 'phone' ? 466 / 852 : 0.47) - f.top - 12 }} />
+          <View onLayout={(e) => setVerseTop(f.kind === 'open' ? 0 : Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} style={f.kind === 'open' ? { flexGrow: 1 } : { flexShrink: 1, flexBasis: f.H * (f.kind === 'phone' ? 466 / 852 : 0.47) - f.top - 12 }} />
           {/* Open, the verse is already large on the page of sky. */}
           {f.kind === 'open' ? null : <>
           <Words ref={carry} key={carried} shown={place === 'fin'} text={SHORT[carried - 1]!} size={Math.round(heroSize(SHORT[carried - 1]!) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={1.16} color={theme.ink} heading within={W - 48} {...share} />

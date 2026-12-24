@@ -16,6 +16,8 @@ if (f.includes('\nfloat H;')) {
 must('void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/(px*393.);', 'half4 main(vec2 fc){\nvec2 p=fc/(px*393.);');
 must('gl_FragCoord.xy', 'fc*3.');
 must('gl_FragColor=vec4(clamp(c,0.,1.),1.);', 'float al=1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px);\nreturn half4(half3(clamp(c,0.,1.)*al),half(al));');
+// The app's finish wants a sun that grows more with the bloom than the design page's does.
+must('(1.+bloom*.45)', '(1.+bloom*1.4)');
 const head = [...names, ['vec3', 'fade']].map(([t, n]) => `uniform ${t} ${n};`).join('\n');
 writeFileSync(new URL('../src/sky/shader.ts', import.meta.url),
   `// Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.\nexport const SKY = \`\n${head}\n${f}\n\`;\n`);

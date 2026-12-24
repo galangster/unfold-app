@@ -42,21 +42,25 @@ export function useLift(height: number, still: boolean, onChange: (open: boolean
 /** A hand on the page or on what lies under it moves the page's edge. */
 function usePull({ edge, full, held, settle }: LiftHandle) {
   const from = useSharedValue(0);
-  return useMemo(() => Gesture.Pan().activeOffsetY([-8, 8]).failOffsetX([-14, 14])
+  /** When a drag last ended, so its release isn't also taken for a tap. */
+  const ended = useSharedValue(0);
+  const pan = useMemo(() => Gesture.Pan().activeOffsetY([-8, 8]).failOffsetX([-14, 14])
     .onStart(() => { cancelAnimation(edge); held.value = true; from.value = edge.value; })
     .onUpdate((e) => { const to = from.value - e.translationY; edge.value = to > full.value ? full.value + (to - full.value) * LIFT.stretch : Math.max(0, to); })
     .onFinalize((e, ok) => {
       if (!held.value) return;
       held.value = false;
+      ended.value = Date.now();
       const lands = edge.value - e.velocityY * LIFT.throw;
       settle(ok && lands < full.value * 0.55 ? 0 : full.value, -e.velocityY);
-    }), [edge, from, full, held, settle]);
+    }), [edge, ended, from, full, held, settle]);
+  return { pan, ended };
 }
 
 /** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
 export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
   const { edge, full } = lift;
-  const pull = usePull(lift);
+  const { pan, ended } = usePull(lift);
   const grip = useAnimatedStyle(() => ({ opacity: 0.32 * Math.max(0, Math.min(1, edge.value / 60)) }));
   const outer = useAnimatedStyle(() => {
     const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
@@ -67,7 +71,7 @@ export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: 
     <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
       <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
       <Animated.View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink }, grip]} />
-      {open ? <GestureDetector gesture={pull}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={lift.close} style={StyleSheet.absoluteFill} /></GestureDetector> : null}
+      {open ? <GestureDetector gesture={pan}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { if (Date.now() - ended.value > 120) lift.close(); }} style={StyleSheet.absoluteFill} /></GestureDetector> : null}
     </Animated.View>
   );
 }
@@ -75,7 +79,7 @@ export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: 
 /** What lies under the page. A hand anywhere on it moves the page's edge. */
 export function Under({ lift, open, theme, height, children, label, wide }: { wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
   const { edge, full } = lift;
-  const pan = usePull(lift);
+  const { pan } = usePull(lift);
   const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
   const box = useAnimatedStyle(() => ({ height: Math.max(full.value, edge.value) , transform: [{ translateY: Math.max(0, full.value - edge.value) }] }));
   return (
