@@ -149,11 +149,11 @@ describe('WaitingVerse', () => {
 
   it('gives way to the next passage, and comes round again', () => {
     const tree = render(<WaitingVerse passages={passages} />);
-    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1']);
+    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1 BSB']);
     wait(40_000);
-    expect(shown(tree)).toEqual(['You will keep', 'Isaiah 26:3']);
+    expect(shown(tree)).toEqual(['You will keep', 'Isaiah 26:3 BSB']);
     wait(40_000);
-    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1']);
+    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1 BSB']);
     act(() => tree.unmount());
   });
 
@@ -161,7 +161,7 @@ describe('WaitingVerse', () => {
     mockListening = true;
     const tree = render(<WaitingVerse passages={passages} />);
     wait(120_000);
-    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1']);
+    expect(shown(tree)).toEqual(['In God alone', 'Psalm 62:1 BSB']);
     act(() => tree.unmount());
   });
 });

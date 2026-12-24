@@ -12,6 +12,7 @@
  */
 
 export const FEELINGS_TRANSLATION = 'Berean Standard Bible';
+export const FEELINGS_TRANSLATION_ID = 'BSB';
 
 export type Verse = { number: number; text: string };
 

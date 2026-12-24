@@ -3,12 +3,13 @@ import { StyleSheet } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { beat, Duration, Ease } from '@/constants/animations';
-import { FEELINGS_TRANSLATION } from '@/constants/feelings';
+import { FEELINGS_TRANSLATION, FEELINGS_TRANSLATION_ID } from '@/constants/feelings';
 import { Measure, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { Arrive } from '@/lib/arrive';
+import { labelReference } from '@/lib/bible-translations';
 import { useTheme } from '@/lib/theme';
 
 /** Long enough to read a passage three times over, slowly. */
@@ -40,7 +41,9 @@ export function WaitingVerse({ passages }: { passages: readonly { reference: str
       accessibilityLabel={`${passage.text} ${passage.reference}, ${FEELINGS_TRANSLATION}`}
     >
       <Text style={[Type.read.title.headline, styles.words, { color: colors.text }]}>{passage.text}</Text>
-      <Text style={[Type.read.text.footnote, styles.words, { color: colors.textMuted }]}>{passage.reference}</Text>
+      <Text style={[Type.read.text.footnote, styles.words, { color: colors.textMuted }]}>
+        {labelReference(passage.reference, FEELINGS_TRANSLATION_ID)}
+      </Text>
     </Animated.View>
   );
 }
