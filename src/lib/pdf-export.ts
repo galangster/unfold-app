@@ -109,11 +109,13 @@ function generateLinedSpace(lineCount: number, accent: string): string {
  * The series with each passage in the Bible's own words, as the reader shows
  * it, and the translation after its reference. A passage the local Bible does
  * not have keeps the reading's own text and a plain reference, without quote
- * marks: the page adds them.
+ * marks: the page adds them. `bible` is the Bible printed from, if any.
  */
-async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<Devotional> {
+async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<{ devotional: Devotional; bible: BibleTranslation | null }> {
+  let bible: BibleTranslation | null = null;
   const passage = async (reference: string, fallback: string, maxVerses: number) => {
     const found = reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null;
+    if (found) bible = translation;
     return { reference: labelReference(reference, found?.translation), text: found?.text ?? unwrapQuotes(fallback) };
   };
   const days = await Promise.all(devotional.days.map(async (day) => {
@@ -128,11 +130,12 @@ async function withBibleWords(devotional: Devotional, translation: BibleTranslat
       }))),
     };
   }));
-  return { ...devotional, days };
+  return { devotional: { ...devotional, days }, bible };
 }
 
 // Generate HTML content for the PDF
-export function generateDevotionalHTML(devotional: Devotional, options?: PDFExportOptions): string {
+/** `printedBible` is the Bible its passages were printed from, whose notice goes on the last page. */
+export function generateDevotionalHTML(devotional: Devotional, options?: PDFExportOptions, printedBible: BibleTranslation | null = null): string {
   const accent = safeAccentColor(options?.accentColor);
   const accentBg = accentLight(accent);
   const accentBorder = accentRgba(accent, 0.22);
@@ -387,7 +390,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     `
     : '';
 
-  const bible = TRANSLATION_NOTICES.find((item) => item.id === (options?.translation ?? 'BSB'));
+  const notice = TRANSLATION_NOTICES.find((item) => item.id === printedBible);
 
   const journeySummaryPage = `
     <div class="journey-page page-break">
@@ -414,7 +417,7 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
         </div>
       </div>
 
-      ${bible ? `<p class="translation-notice">${escapeHTML(`${bible.name} (${bible.id}). ${bible.notice}`)}</p>` : ''}
+      ${notice ? `<p class="translation-notice">${escapeHTML(`${notice.name} (${notice.id}). ${notice.notice}`)}</p>` : ''}
 
       <div class="page-footer">
         <span class="footer-brand">Unfold</span>
@@ -1135,7 +1138,8 @@ export async function exportDevotionalToPDF(
       return false;
     }
 
-    const html = generateDevotionalHTML(await withBibleWords(devotional, options?.translation), options);
+    const printed = await withBibleWords(devotional, options?.translation);
+    const html = generateDevotionalHTML(printed.devotional, options, printed.bible);
 
     // Generate PDF (expo-print creates a UUID-named file)
     // margins in points (72 PPI): 0.75in = 54pt

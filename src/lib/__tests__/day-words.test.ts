@@ -35,6 +35,21 @@ describe('dayScripture', () => {
     expect(words.dayScripture(DAY)).toEqual({ reference: 'Psalm 23:1 KJV', text: 'KJV words.' });
   });
 
+  it('keeps the widgets’ words when the reminder asks for another day, at the same time too', async () => {
+    const NEXT = { scriptureReference: 'Psalm 24:1', scriptureText: 'Its own text.' };
+    await expect(Promise.all([words.loadDayWords(['Psalm 23:1'], 'BSB'), words.loadDayWords(['Psalm 24:1'], 'BSB')])).resolves.toEqual([true, true]);
+    expect(words.dayScripture(DAY).reference).toBe('Psalm 23:1 BSB');
+    expect(words.dayScripture(NEXT).reference).toBe('Psalm 24:1 BSB');
+  });
+
+  it('drops a lookup in the translation the reader has just left', async () => {
+    const left = words.loadDayWords(['Psalm 23:1'], 'BSB');
+    const chosen = words.loadDayWords(['Psalm 23:1'], 'KJV');
+    await expect(left).resolves.toBe(false);
+    await expect(chosen).resolves.toBe(true);
+    expect(words.dayScripture(DAY).reference).toBe('Psalm 23:1 KJV');
+  });
+
   it('never labels a passage the Bible does not have', async () => {
     mockWords.mockResolvedValue(null);
     await expect(words.loadDayWords(['Psalm 23:1'], 'BSB')).resolves.toBe(false);

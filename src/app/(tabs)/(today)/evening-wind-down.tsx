@@ -38,6 +38,7 @@ import { resolveRitualCompletion } from '@/lib/ritual-session';
 import { getDeviceTimezone } from '@/lib/device-timezone';
 import { generateExamen } from '@/lib/examen-service';
 import { fetchVerse } from '@/lib/bible-api';
+import { labelReference } from '@/lib/bible-translations';
 import { getEveningCelebrationMessage } from '@/constants/check-in-messages';
 import { Tint, Veil } from '@/constants/tint';
 import { copyVariationFor } from '@/lib/copy-variation';
@@ -613,7 +614,7 @@ export default function EveningWindDownScreen() {
                     marginBottom: Spacing['5'],
                   }}
                 >
-                  {currentDay.eveningScriptureRef}
+                  {labelReference(currentDay.eveningScriptureRef, scripture?.translation)}
                 </Text>
 
                 {scriptureLoading ? (

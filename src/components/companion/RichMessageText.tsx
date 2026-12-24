@@ -9,7 +9,7 @@
  * (TouchableOpacity can't be nested inside Text in RN).
  */
 import { memo, useMemo, useState, useRef, useCallback } from 'react';
-import { View, StyleSheet, type ViewStyle } from 'react-native';
+import { View, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
@@ -26,7 +26,7 @@ import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 import { useQuotedTranslation } from '@/hooks/useQuotedTranslation';
 import { labelReference } from '@/lib/bible-translations';
-import { quotationBeside } from '@/lib/quotation-beside';
+import { namesABible, quotationBeside } from '@/lib/quotation-beside';
 
 interface Props {
   text: string;
@@ -436,7 +436,7 @@ function QuotedPassage({
   const { colors } = useTheme();
   const readingFont = useReadingFont();
   const { words, reference } = useMemo(() => splitQuoteReference(text), [text]);
-  const translation = useQuotedTranslation(words, reference);
+  const label = labelReference(reference ?? '', useQuotedTranslation(namesABible(text) ? null : words, reference));
 
   return (
     <View
@@ -458,10 +458,10 @@ function QuotedPassage({
             onVersePress(reference);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${reference}`}
+          accessibilityLabel={`Open ${label}`}
           style={styles.quoteReference}
         >
-          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{labelReference(reference, translation)}</Text>
+          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{label}</Text>
         </PressScale>
       )}
     </View>
@@ -473,9 +473,18 @@ function plainWords(segments: readonly TextSegment[]): string {
 }
 
 /** A reference in running text. Beside words it quotes, it says which Bible they are from. */
-function PillReference({ reference, quotation }: { reference: string; quotation: string | null }) {
-  const translation = useQuotedTranslation(quotation, reference);
-  return labelReference(reference, translation);
+function VersePill({ reference, quotation, onPress, style }: {
+  reference: string;
+  quotation: string | null;
+  onPress: () => void;
+  style: TextStyle;
+}) {
+  const label = labelReference(reference, useQuotedTranslation(quotation, reference));
+  return (
+    <Text onPress={onPress} accessibilityRole="button" accessibilityLabel={`Open ${label}`} style={style}>
+      {VERSE_PILL_PAD}{label}{VERSE_PILL_PAD}
+    </Text>
+  );
 }
 
 function MessageLine({
@@ -520,11 +529,11 @@ function MessageLine({
           // glue characters are what keeps the tinted background from hugging
           // the glyphs there; the small web-only padding rounds it out.
           return (
-            <Text
+            <VersePill
               key={key}
+              reference={seg.reference}
+              quotation={quotationBeside(plainWords(segments.slice(0, i)), plainWords(segments.slice(i + 1)))}
               onPress={() => onVersePress(key, seg.reference)}
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${seg.reference}`}
               style={{
                 ...Type.line.medium.sm,
                 // The same as the text around it, so a line that holds a
@@ -536,14 +545,7 @@ function MessageLine({
                 paddingHorizontal: Spacing['1.5'],
                 paddingVertical: Spacing[1],
               }}
-            >
-              {VERSE_PILL_PAD}
-              <PillReference
-                reference={seg.reference}
-                quotation={quotationBeside(plainWords(segments.slice(0, i)), plainWords(segments.slice(i + 1)))}
-              />
-              {VERSE_PILL_PAD}
-            </Text>
+            />
           );
         }
         if (seg.type === 'bold') {

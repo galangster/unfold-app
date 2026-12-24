@@ -41,6 +41,14 @@ describe('quotationBeside', () => {
     expect(quotationBeside('In ', ' David says, “The LORD is my shepherd.”')).toBe('The LORD is my shepherd.');
   });
 
+  it('leaves the reference to a writer who names the Bible', () => {
+    for (const after of [', KJV).', ' (NIV)', ', King James Version']) {
+      expect(quotationBeside('“The LORD is my shepherd” (', after)).toBeNull();
+    }
+    expect(quotationBeside('In the KJV, “The LORD is my shepherd” (', ')')).toBeNull();
+    expect(quotationBeside('A net full of fish. “The LORD is my shepherd” (', ')')).toBe('The LORD is my shepherd');
+  });
+
   it('leaves a reference alone when nothing beside it is quoted', () => {
     expect(quotationBeside('Try reading ', ' tonight.')).toBeNull();
     expect(quotationBeside('You said “I feel lost.” I hear you. Try ', '.')).toBeNull();

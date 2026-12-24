@@ -407,7 +407,7 @@ export function ScriptureSearchSheet({
               size="lg"
               haptic={false}
               label="Insert"
-              accessibilityLabel={`Insert ${verseResult.reference} into note`}
+              accessibilityLabel={`Insert ${labelReference(verseResult.reference, verseResult.translation)} into note`}
               icon={<ArrowRightIcon weight={IconWeight.small} />}
               iconPosition="right"
               onPress={handleInsert}

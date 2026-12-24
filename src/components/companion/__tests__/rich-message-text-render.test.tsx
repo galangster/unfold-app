@@ -44,6 +44,17 @@ describe('RichMessageText verse pills', () => {
     expect(visibleText(render('Try [Psalm 23:1] tonight.').toJSON())).toContain(pill('Psalm 23:1'));
   });
 
+  it('adds no second label when the reply names the Bible itself', () => {
+    const shown = (text: string) => visibleText(render(text).toJSON());
+    expect(shown('“The LORD is my shepherd; I shall not want” (Psalm 23:1, KJV)')).not.toContain('BSB');
+    expect(shown('> The LORD is my shepherd; I shall not want. (KJV)\n> — [Psalm 23:1]')).not.toContain('BSB');
+  });
+
+  it('reads the translation out with the reference', () => {
+    const tree = render('“The LORD is my shepherd; I shall not want.” [Psalm 23:1]');
+    expect(tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Open Psalm 23:1 BSB').length).toBeGreaterThan(0);
+  });
+
   it('pads the reference with narrow no-break spaces so punctuation stays attached', () => {
     const source = 'Elijah heard it in 1 Kings 19:11-12? Then read Psalm 46:10, and rest.';
     const tree = render(source);

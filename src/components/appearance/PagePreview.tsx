@@ -45,14 +45,15 @@ export function PagePreview() {
   const own = today?.scriptureReference && (today.scriptureText?.length ?? 0) >= ENOUGH_WORDS;
   const reference = own ? today.scriptureReference : SHEPHERD.reference;
   const { text: passage = '', translation } = useReaderScripture(reference, own ? today.scriptureText : SHEPHERD.text);
+  const label = labelReference(reference, translation ?? (own ? undefined : SHEPHERD.translation));
   const words = useWordsSettling(size);
 
   return (
-    <View testID="page-preview" accessible accessibilityLabel={`Preview of your page, ${reference}`} style={[styles.window, { backgroundColor: colors.background }]}>
+    <View testID="page-preview" accessible accessibilityLabel={`Preview of your page, ${label}`} style={[styles.window, { backgroundColor: colors.background }]}>
       <View pointerEvents="none" style={styles.light}>
         <LightPool width={POOL} height={WINDOW_HEIGHT * 2} color={light} strength={Glowing.behindWords[mode]} />
       </View>
-      <Text style={[styles.reference, { color: colors.accent }]}>{labelReference(reference, translation ?? (own ? undefined : SHEPHERD.translation))}</Text>
+      <Text style={[styles.reference, { color: colors.accent }]}>{label}</Text>
       <Animated.View style={[styles.words, words]}>
         <Text
           style={{

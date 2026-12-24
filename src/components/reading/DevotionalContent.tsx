@@ -490,7 +490,7 @@ export function DevotionalContent({
             }}
             hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.close, right: Reach.close }}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${day.scriptureReference} in scripture view`}
+            accessibilityLabel={`Open ${labelReference(day.scriptureReference, versedScripture?.translation)} in scripture view`}
           >
             <Text style={[dcStyles.scriptureRef, { color: colors.accent }]}>
               {labelReference(day.scriptureReference, versedScripture?.translation)}
@@ -602,7 +602,7 @@ export function DevotionalContent({
                 }}
                 hitSlop={{ top: Spacing['2.5'], bottom: Spacing['2.5'], left: Reach.close, right: Reach.close }}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${ref.reference} in scripture view`}
+                accessibilityLabel={`Open ${labelReference(ref.reference, crossReferenceWords[ref.reference]?.translation)} in scripture view`}
               >
                 <Text style={[dcStyles.crossRefReference, { color: colors.accent }]}>
                   {labelReference(ref.reference, crossReferenceWords[ref.reference]?.translation)}

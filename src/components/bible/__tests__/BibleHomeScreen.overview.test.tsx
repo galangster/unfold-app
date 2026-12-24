@@ -527,7 +527,7 @@ describe('Bible hub overview restoration', () => {
     act(() => tree.update(<BibleHomeScreen />));
     expect(renderedBookNames(tree)).toContain('Genesis');
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Continue reading John 3' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Continue reading John 3 BSB' }).props.onPress();
     });
     expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=43&chapter=3&verse=16');
   });

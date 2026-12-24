@@ -34,6 +34,7 @@ import {
 import { alpha } from '@/components/ui';
 import { Corner } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Size, Stroke, Layer } from '@/constants/spacing';
+import { labelReference } from '@/lib/bible-translations';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -299,9 +300,9 @@ export function BookChapterNavigator({
                 onSelect(result.bookId, result.chapter, result.verse);
               }}
               style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
-              accessibilityLabel={`${result.reference}: ${result.text}`}
+              accessibilityLabel={`${labelReference(result.reference, result.translation)}: ${result.text}`}
             >
-              <Text maxFontSizeMultiplier={0} style={[styles.searchRef, { color: colors.accent }]}>{result.reference}</Text>
+              <Text maxFontSizeMultiplier={0} style={[styles.searchRef, { color: colors.accent }]}>{labelReference(result.reference, result.translation)}</Text>
               <Text maxFontSizeMultiplier={0} style={[styles.searchSnippet, { color: colors.text }]}>
                 {result.text}
               </Text>

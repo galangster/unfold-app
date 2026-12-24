@@ -30,19 +30,20 @@ export function ContinueReading({ position, translation, onPress }: {
   const { verses } = useBibleChapter({ bookId: position.bookId, chapter: position.chapter, translation, prefetch: false });
   const title = `${citationBookName(position.bookName)} ${position.chapter}`;
   const words = verses.find((verse) => verse.verse === (position.verse ?? 1))?.text;
+  const label = labelReference(title, words ? translation : null);
   return (
     <PressScale
       onPress={onPress}
       testID="bible-continue"
       accessibilityRole="button"
-      accessibilityLabel={`Continue reading ${title}`}
+      accessibilityLabel={`Continue reading ${label}`}
       style={[styles.card, { backgroundColor: colors.fillSubtle, borderColor: colors.border }]}
     >
       <View pointerEvents="none" style={styles.pool}>
         <LightPool width={POOL} height={POOL * 0.7} color={light} strength={Glowing.passage[mode]} />
       </View>
       <View style={styles.head}>
-        <Text maxFontSizeMultiplier={0} style={[styles.title, { color: colors.text }]}>{labelReference(title, words ? translation : null)}</Text>
+        <Text maxFontSizeMultiplier={0} style={[styles.title, { color: colors.text }]}>{label}</Text>
         <CaretRightIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
       </View>
       {/* Two lines are kept, so the page below doesn't move when the words come in. */}

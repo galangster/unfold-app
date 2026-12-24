@@ -46,6 +46,7 @@ let mockOperation = 0;
 let emitAppState: ((next: AppStateStatus) => void) | null = null;
 let mockDeviceTimezone: string | null = 'America/New_York';
 
+jest.mock('@/lib/load-day-words', () => ({ loadDayWords: jest.fn(async () => false) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: Object.assign(
     (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),

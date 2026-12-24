@@ -95,4 +95,13 @@ describe('PDF passage words', () => {
     expect(html).not.toContain('all who are weary');
     expect(mockScriptureWords).toHaveBeenCalledWith('Matthew 11:28', 'KJV', { localOnly: true, maxVerses: Infinity });
   });
+
+  it('prints no notice when no passage came from the Bible on the phone', async () => {
+    mockScriptureWords.mockResolvedValue(null);
+    const print = (Print.printToFileAsync as jest.Mock).mockClear().mockResolvedValue({ uri: 'file:///x.pdf' });
+
+    await exportDevotionalToPDF(makeDevotional('A word.'), { translation: 'KJV' });
+
+    expect(print.mock.calls[0][0].html).not.toContain('King James Version');
+  });
 });
