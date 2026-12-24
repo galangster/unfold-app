@@ -82,7 +82,7 @@ function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
         entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
         style={[PAGE_FRAME, styles.prompt]}
       >
-        <Text accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
+        <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
         {chips}
       </Animated.View>
     );
@@ -127,10 +127,10 @@ export default function BibleSearchScreen() {
       accessibilityRole="button"
       accessibilityLabel={`${item.reference}. ${item.text}`}
     >
-      <Text style={[styles.resultRef, { color: colors.accent }]}>
+      <Text maxFontSizeMultiplier={0} style={[styles.resultRef, { color: colors.accent }]}>
         {item.reference}
       </Text>
-      <Text style={[styles.resultText, { color: colors.text }]} numberOfLines={2}>
+      <Text maxFontSizeMultiplier={0} style={[styles.resultText, { color: colors.text }]}>
         {item.text}
       </Text>
     </PressFade>

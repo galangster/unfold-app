@@ -6,14 +6,9 @@ import {
   BIBLE_HUB_SEGMENTED_MIN_HEIGHT,
   BIBLE_HUB_SEGMENTED_NATIVE_FONT_SIZE,
   BIBLE_HUB_SEGMENTED_VERTICAL_PADDING,
-  BIBLE_HUB_HEADER_GAP,
-  BIBLE_HUB_HEADER_PROFILE_WIDTH,
   bibleHubBookAccessibilityHint,
-  bibleHubHeaderTitleReserve,
-  bibleHubHeaderTrailingWidth,
   bibleHubOverviewMetrics,
   bibleHubSegmentedMetrics,
-  shouldStackBibleHubHeader,
 } from '../bible-hub-overview-layout';
 
 const WIDTHS = [320, 375, 402, 768] as const;
@@ -66,19 +61,6 @@ describe('bible hub compact overview geometry', () => {
     expect(large.height).toBe(39 + BIBLE_HUB_SEGMENTED_VERTICAL_PADDING);
     expect(large.height).toBeGreaterThanOrEqual(BIBLE_HUB_SEGMENTED_MIN_HEIGHT);
     expect(large.width).toBeLessThanOrEqual(320 - 48);
-  });
-
-  it('keeps the 720pt hub header on one row and stacks only when trailing chrome no longer fits', () => {
-    const title = bibleHubHeaderTitleReserve();
-    const trailingAt720 = bibleHubHeaderTrailingWidth(1, 720);
-    const segmented = bibleHubSegmentedMetrics(1, 720);
-
-    expect(trailingAt720).toBe(segmented.width + BIBLE_HUB_HEADER_GAP + BIBLE_HUB_HEADER_PROFILE_WIDTH);
-    expect(title + BIBLE_HUB_HEADER_GAP + trailingAt720).toBeLessThan(720 - 48);
-    expect(shouldStackBibleHubHeader(720, 1)).toBe(false);
-    expect(shouldStackBibleHubHeader(720, 3)).toBe(false);
-    expect(shouldStackBibleHubHeader(320, 1)).toBe(true);
-    expect(shouldStackBibleHubHeader(390, 2)).toBe(true);
   });
 
   it('names category and chapter count in book hints, including one-chapter books', () => {

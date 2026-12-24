@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
+import type { ReaderChrome } from '@/components/bible/ChapterPage';
+import { Move } from '@/constants/animations';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { nextBibleTabBarStateAfterActions } from '@/lib/bible-reader-visuals';
+import { useUIState } from '@/lib/ui-state';
+
+/**
+ * The bars around a chapter. They leave as the reader goes on and return as they
+ * turn back; the tab bar also makes way while verses are chosen. The scroll runs on
+ * the UI thread and only crosses to JS when a bar leaves or returns.
+ */
+export function useReaderBars({ choosing, hasSideRail, fixed }: {
+  choosing: boolean;
+  hasSideRail: boolean;
+  /** A screen reader can't reach a bar that has left, so they stay. */
+  fixed: boolean;
+}) {
+  const { reducedMotion } = useAccessibleAnimation();
+  const setTabBarHidden = useUIState((state) => state.setTabBarHidden);
+  const hidden = useSharedValue(false);
+  const held = useSharedValue(false);
+  const progress = useSharedValue(0);
+  const offset = useSharedValue(0);
+  const away = useSharedValue(0);
+  const [isAway, setIsAway] = useState(false);
+  const tabBarHiddenRef = useRef(false);
+  // Whether scrolling had already put the tab bar away before verses were chosen.
+  const wasScrolledAwayRef = useRef(false);
+
+  const applyTabBar = useCallback((next: boolean, mode?: 'slide' | 'instant') => {
+    setTabBarHidden(next, mode);
+    tabBarHiddenRef.current = next;
+    hidden.value = next;
+  }, [hidden, setTabBarHidden]);
+
+  const onHidden = useCallback((next: boolean) => {
+    applyTabBar(next);
+    setIsAway(next);
+    away.value = reducedMotion ? Number(next) : withTiming(Number(next), Move.settle);
+  }, [applyTabBar, away, reducedMotion]);
+
+  /** Another chapter begins, so both bars are back. */
+  const bringBack = useCallback(() => {
+    wasScrolledAwayRef.current = false;
+    onHidden(false);
+  }, [onHidden]);
+
+  useEffect(() => () => { setTabBarHidden(false); }, [setTabBarHidden]);
+
+  useEffect(() => {
+    held.value = choosing || fixed;
+    if (hasSideRail) {
+      // The rail never leaves on scroll, so letting go of the verses always brings it back.
+      wasScrolledAwayRef.current = false;
+      applyTabBar(choosing, 'instant');
+      return;
+    }
+    if (choosing) wasScrolledAwayRef.current = tabBarHiddenRef.current;
+    // At once, not sliding: the tray stands where the tabs were.
+    const next = nextBibleTabBarStateAfterActions({
+      showActions: choosing,
+      wasScrollHiddenBeforeActions: wasScrolledAwayRef.current,
+    });
+    applyTabBar(next.hidden, next.mode);
+  }, [applyTabBar, choosing, fixed, hasSideRail, held]);
+
+  useEffect(() => { if (fixed) bringBack(); }, [bringBack, fixed]);
+
+  const chrome = useMemo<ReaderChrome>(() => ({ hidden, held, offset, progress, onHidden }), [held, hidden, offset, onHidden, progress]);
+  return { chrome, away, isAway, bringBack };
+}
