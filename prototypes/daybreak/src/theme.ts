@@ -42,9 +42,9 @@ export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. On a phone the sun comes up the page with it, and `disc` and `glow` are that sun. */
-const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -64px 90px 56px rgba(178,98,112,.6)', plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
-/** In the dark theme it comes as embers, never brighter than the words can stand. */
-const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: '#F0C092', glow: '0 0 20px 9px rgba(226,150,98,.6), 0 0 44px 24px rgba(168,94,60,.5), 0 0 110px 70px rgba(134,72,52,.4), 0 -64px 90px 50px rgba(92,48,58,.6)', plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
+const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', /** And its color once it carries a kept verse. */ gold: ['#FCDD90', '#F4B044'] as [string, string], glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -64px 90px 56px rgba(178,98,112,.6)', plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
+/** In the dark theme it comes as embers. Only the sun itself is bright, and the words are quiet while it passes. */
+const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: '#F0C092', gold: ['#FAD68A', '#EFA840'], glow: '0 0 20px 9px rgba(226,150,98,.6), 0 0 44px 24px rgba(168,94,60,.5), 0 0 110px 70px rgba(134,72,52,.4), 0 -64px 90px 50px rgba(92,48,58,.6)', plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
 /** The dark theme's morning: the page is warm, and still dark. */
 const DAWN: Theme = { ...DARK, paper: '#322038', paper0: 'rgba(50,32,56,0)' };
 export type Sunrise = typeof SUNRISE;

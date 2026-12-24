@@ -3,8 +3,8 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import { NIGHT, ramp } from '../motion';
-import { RADIUS } from '../space';
-import type { Sunrise, Theme } from '../theme';
+import { RADIUS, SPACE } from '../space';
+import { GLOW, type Sunrise, type Theme } from '../theme';
 
 /**
  * The page of a reading that begins at night and ends in the morning. The light comes up it from the bottom, as it does over a hill:
@@ -38,7 +38,7 @@ export function Fade({ night, day, morning, bare, up, plain, locations, style }:
  * A reading's page. `words` draws them in a theme. While there is a night to leave, they are there twice, and the light's edge is where the one gives way to the other.
  * `top` is where the page starts on the screen.
  */
-export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
+export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   // Nothing here moves while the page is out of sight, or once it is morning.
   const nightS = useAnimatedStyle(() => ({ transform: [{ translateY: morning.value === 1 ? 0 : Math.max(0, front.value - top.value + soft / 2) }] }), [soft]);
@@ -53,6 +53,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1 - (1 - NIGHT.hush) * ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => (morning.value === 1 ? { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] } : { opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
+  const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);
   return (
     <View>
       {bare ? null : (
@@ -63,7 +64,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
             <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.22, 0.48, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
-          {sun && !fade ? <Animated.View style={[styles.sun, { backgroundColor: edge.disc, boxShadow: edge.glow }, sunS]} /> : null}
+          {sun && !fade ? <Animated.View style={[styles.sun, { backgroundColor: edge.disc, boxShadow: edge.glow }, sunS]}><Animated.View style={[styles.gold, { boxShadow: GLOW.kindled }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View></Animated.View> : null}
         </View>
       )}
       <Animated.View style={[fade ? null : styles.clip, lit]}><Animated.View style={[style, litIn]}>{words(day, false)}</Animated.View></Animated.View>
@@ -84,6 +85,8 @@ export function Told({ told, comes = [0, 1], spoken, style, ...rest }: TextProps
 const SUN = 44;
 const styles = StyleSheet.create({
   sun: { position: 'absolute', left: -SUN / 2, top: -SUN / 2, width: SUN, height: SUN, borderRadius: RADIUS.full },
+  gold: { position: 'absolute', left: SPACE[1], right: SPACE[1], top: SPACE[1], bottom: SPACE[1], borderRadius: RADIUS.full },
+  round: { borderRadius: RADIUS.full },
   clip: { overflow: 'hidden' },
   above: { position: 'absolute', left: 0, right: 0 },
 });

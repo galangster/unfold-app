@@ -34,9 +34,9 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
-      // The lamp is a seed of gold in the middle of the sun. It ripens until it fills it, then the two draw in as one light.
-      lit.value = still ? withTiming(1, { duration: REDUCED }) : withTiming(1, { duration: AMEN.kindle.seed });
-      if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle.meet, easing: IN_OUT }), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
+      // By now the sun is gold. The lamp comes up inside it, just as large, then the two draw in as one light.
+      lit.value = still ? withTiming(1, { duration: REDUCED }) : withTiming(1, { duration: AMEN.kindle.meet, easing: IN_OUT });
+      if (!still) flash.value = withSequence(withTiming(1, { duration: 0 }), withDelay(AMEN.kindle.meet + AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);

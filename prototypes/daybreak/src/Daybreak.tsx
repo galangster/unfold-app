@@ -115,13 +115,21 @@ export function Daybreak() {
   const spark = useRef<SparkHandle>(null);
   /** Whether the reading is under the stars. */
   const dusk = useSharedValue(false);
+  // The sun takes on the kept verse's gold as the light goes into it, and carries it through the reading and the prayer. At Amen all of it goes into the day's lamp.
+  const carrying = useRef(false);
+  const gild = useCallback(() => { if (carrying.current) sky.to({ gold: 1 }, SHIFT.quick); }, [sky]);
+  useEffect(() => {
+    carrying.current = mine !== undefined;
+    if (!carrying.current) sky.to({ gold: 0 }, SHIFT.settle);
+    else if (still) gild();
+  }, [gild, mine, sky, still]);
   const onFly = useCallback((from: { x: number; y: number }) => {
     // They have read on, and the verse or the sun has gone from view.
-    if (stayRef.current !== 'no' || dusk.value || from.y < f.top || from.y > f.H) return;
+    if (stayRef.current !== 'no' || dusk.value || from.y < f.top || from.y > f.H) { gild(); return; }
     spark.current?.fly(from);
-    after(KEEP.fly - KEEP.early, () => sky.to({ bloom: KEEP.sun }, SHIFT.quick));
+    after(KEEP.fly - KEEP.early, () => { sky.to({ bloom: KEEP.sun }, SHIFT.quick); gild(); });
     after(KEEP.fly + KEEP.sunFor, () => sky.to({ bloom: 0 }, SHIFT.settle));
-  }, [after, dusk, f.H, f.top, sky]);
+  }, [after, dusk, f.H, f.top, gild, sky]);
   useEffect(() => stop, [stop]);
 
   const title = useRef<WordsHandle>(null);
@@ -174,7 +182,8 @@ export function Daybreak() {
   /** On a phone the page hides the sky, so the sun comes up the page itself, to its place at the top. */
   const sunX = useDerivedValue(() => sky.drawn.value.x);
   const sunY = useDerivedValue(() => Math.max(sky.drawn.value.y, front.value + f.H * NIGHT.ride.phone), [f.H]);
-  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY } : undefined), [f.kind, sunX, sunY]);
+  const sunGold = useDerivedValue(() => sky.drawn.value.gold);
+  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold } : undefined), [f.kind, sunGold, sunX, sunY]);
   const paperTop = useDerivedValue(() => marks.value.body + BODY_TOP - y.value);
   const day = morningOf(theme);
   const edgeOf = sunriseOf(theme);
@@ -523,7 +532,7 @@ export function Daybreak() {
       sky.to({ bloom: still ? 0 : AMEN.bloom }, AMEN.bloomIn);
     });
     amen.value = withTiming(1, { duration: still ? REDUCED : AMEN.button, easing: OUT });
-    after(still ? 0 : AMEN.sunAt, () => sky.to(finSun(), AMEN.sun));
+    after(still ? 0 : AMEN.sunAt, () => sky.to({ ...finSun(), gold: 1 }, AMEN.sun));
     after(still ? 0 : AMEN.dayAt, () => {
       dayOn.value = withTiming(0, { duration: REDUCED });
       finOn.value = 1;
@@ -542,7 +551,7 @@ export function Daybreak() {
     dayOn.value = 0;
     finOn.value = 1;
     passed.current = true;
-    sky.to({ ...finSun(), bloom: AMEN.rest }, SHIFT.quick);
+    sky.to({ ...finSun(), gold: 1, bloom: AMEN.rest }, SHIFT.quick);
     sky.to({ hr: hour.sky }, AMEN.settle);
     done.current?.finish();
     carry.current?.finish();
@@ -570,7 +579,7 @@ export function Daybreak() {
       title.current?.hide(); passage.current?.hide();
       scheduleOnUI(() => { 'worklet'; scrollTo(scroller, 0, 0, false); y.value = 0; stay.value = 1; placeUI.value = 'day'; });
       dayOn.value = 1;
-      sky.to({ ...rest(f, 'after'), rise: 1, bloom: still ? 0 : HOME.bloom, hr: hour.sky }, SHIFT.settle);
+      sky.to({ ...rest(f, 'after'), gold: mine === undefined ? 0 : 1, rise: 1, bloom: still ? 0 : HOME.bloom, hr: hour.sky }, SHIFT.settle);
       show(0, 2.6);
     });
   };

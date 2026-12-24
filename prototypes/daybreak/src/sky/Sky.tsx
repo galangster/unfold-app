@@ -10,11 +10,11 @@ import { SKY } from './shader';
  * One sky under everything. It never cuts: a place asks it to move, and it springs there from the speed it already has.
  * x and y are the sun in points. `lift` is the hinge: 0 before dawn, 1 flat or no hinge.
  */
-export type SkyValues = { x: number; y: number; rise: number; bloom: number; night: number; hr: number; veil: number; lift: number; /** 1 is the sun itself. At 0 it has gone into its lamp, and only its light is left. */ disc: number };
+export type SkyValues = { x: number; y: number; rise: number; bloom: number; night: number; hr: number; veil: number; lift: number; /** 1 is the sun itself. At 0 it has gone into its lamp, and only its light is left. */ disc: number; /** How much of a kept verse's gold it has taken on. */ gold: number };
 type Key = keyof SkyValues;
 type Store = { s: SkyValues; v: SkyValues; to: SkyValues; om: SkyValues; t: number; skipped: number };
-const KEYS: Key[] = ['x', 'y', 'rise', 'bloom', 'night', 'hr', 'veil', 'lift', 'disc'];
-const all = (n: number): SkyValues => ({ x: n, y: n, rise: n, bloom: n, night: n, hr: n, veil: n, lift: n, disc: n });
+const KEYS: Key[] = ['x', 'y', 'rise', 'bloom', 'night', 'hr', 'veil', 'lift', 'disc', 'gold'];
+const all = (n: number): SkyValues => ({ x: n, y: n, rise: n, bloom: n, night: n, hr: n, veil: n, lift: n, disc: n, gold: n });
 /** The canvas is drawn at this share of its size and scaled up. The sky is soft, so the eye can't tell and the phone stays cool. */
 const SHARE = 0.5;
 
@@ -32,7 +32,7 @@ export type SkyHandle = {
 };
 
 export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
-  const start: SkyValues = { x: 196, y: 372, rise: 1, bloom: 0, night: 0, hr: 0, veil: 1, lift: 1, disc: 1, ...first };
+  const start: SkyValues = { x: 196, y: 372, rise: 1, bloom: 0, night: 0, hr: 0, veil: 1, lift: 1, disc: 1, gold: 0, ...first };
   const store = useSharedValue<Store>({ s: { ...start }, v: all(0), to: { ...start }, om: all(TIME.rate), t: 40, skipped: 0 });
   const drawn = useSharedValue<SkyValues & { t: number }>({ ...start, t: 40 });
   const quiet = useSharedValue(still);
@@ -101,7 +101,7 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
 const program = Skia.RuntimeEffect.Make(SKY);
 if (!program) throw new Error('The sky program did not compile.');
 
-type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; sun: number[]; fade: number[]; foot: number[]; leaf: number[]; leafn: number[]; leafd: number[]; dawnat: number[]; ride: number; plum: number[]; rose: number[]; wave: number[] };
+type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; gold: number; sun: number[]; fade: number[]; foot: number[]; leaf: number[]; leafn: number[]; leafd: number[]; dawnat: number[]; ride: number; plum: number[]; rose: number[]; wave: number[] };
 /** Open, the reading's page is the sky itself, lit behind the words. Where it starts and is whole, its papers as red, green and blue from 0 to 1, and how much there is of each. */
 export type Leaf = { from: number; to: number; night: number[]; day: number[]; /** The page of the reading, once it is morning. */ late: number[]; by: SharedValue<{ /** Whether that is the page on the screen. */ late: boolean; /** It thins into the sky above this height. */ top: number; night: number; day: number }>; plum: number[]; rose: number[] };
 const NONE = [0, 0, 0];
@@ -127,7 +127,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
   const to = band?.to ?? 1;
   const amount = band?.amount;
   const foot = band?.foot;
-  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NO_FOOT, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, dawnat: [0, 1, 0], ride: 0, plum: NONE, rose: NONE, wave: [0, 0, 0, 0] });
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, gold: 0, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NO_FOOT, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, dawnat: [0, 1, 0], ride: 0, plum: NONE, rose: NONE, wave: [0, 0, 0, 0] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
     if ((amount && amount.value === 0) || covered?.value) return null;
@@ -137,7 +137,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, veil: s.veil, disc: s.disc, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
+      hr: s.hr, veil: s.veil, disc: s.disc, gold: s.gold, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: (leaf?.by.value.late ? leaf.late : leaf?.day) ?? NONE,
       dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], ride: dawn?.ride ?? 0, plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
