@@ -16,9 +16,10 @@ import { useTheme } from '@/lib/theme';
 const POOL = 360;
 
 /** How a chapter begins: the book, its number in the light, and the words that stand above a psalm. */
-export function ChapterOpening({ bookName, chapter, title, fontFamily, arrived, onPress }: {
+export function ChapterOpening({ bookName, chapter, translation, title, fontFamily, arrived, onPress }: {
   bookName: string;
   chapter: number;
+  translation: string;
   /** The words above a psalm. */
   title: string | null;
   fontFamily: string;
@@ -49,12 +50,13 @@ export function ChapterOpening({ bookName, chapter, title, fontFamily, arrived, 
       <PressScale
         onPress={onPress}
         accessibilityRole="header"
-        accessibilityLabel={`${bookName} ${chapter}`}
+        accessibilityLabel={`${bookName} ${chapter} ${translation}`}
         accessibilityHint="Opens the books and chapters"
         style={styles.name}
       >
         <Text maxFontSizeMultiplier={0} style={[styles.book, { color: colors.textMuted }]}>{bookName}</Text>
         <Text maxFontSizeMultiplier={TextCap.display} style={[styles.numeral, { color: colors.text }]}>{chapter}</Text>
+        <Text maxFontSizeMultiplier={0} style={[styles.translation, { color: colors.textMuted }]}>{translation}</Text>
       </PressScale>
       <View style={styles.rule}>{arrived ? <LitRule gap={0} /> : null}</View>
       {title ? <Text maxFontSizeMultiplier={0} style={[styles.title, { color: colors.textMuted, fontFamily }]}>{title}</Text> : null}
@@ -68,6 +70,7 @@ const styles = StyleSheet.create({
   name: { alignItems: 'center' },
   book: { ...Type.block.title.xl },
   numeral: { ...Type.block.title['7xl'], letterSpacing: Tracking.display },
+  translation: { ...Type.line.medium.xs, letterSpacing: Tracking.wider },
   rule: { width: Spacing['9'], height: Stroke.strong, marginTop: Spacing['3'] },
   title: { ...Type.read.text.sm, textAlign: 'center', marginTop: Spacing['5'] },
 });

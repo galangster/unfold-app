@@ -22,6 +22,7 @@ import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import type { PremiumAccessPolicy } from './premium-access-policy';
 import type { Devotional, DevotionalDay } from './store';
 import { copyVariationAt, dayIndexFor, drawCopy, type CopyVariation } from './variation-bag';
+import { dayScripture } from './day-words';
 import { deriveLockLine } from './widget-lock-line';
 
 export interface DailyReminderContentInput {
@@ -225,9 +226,10 @@ const RETURN_TURNS = ['verse', 'plain', 'line', 'plain', 'plain', 'plain'] as co
  */
 function readingInItsOwnWords(day: DevotionalDay, daysLeft: number): DailyReminderContent | null {
   const turn = RETURN_TURNS[(daysLeft - 1) % RETURN_TURNS.length];
-  const verse = deriveLockLine(day.scriptureText ?? '');
-  if (turn === 'verse' && verse && day.scriptureReference) {
-    return { title: day.title, body: `${verse} (${day.scriptureReference})` };
+  const { text, reference } = dayScripture(day);
+  const verse = deriveLockLine(text);
+  if (turn === 'verse' && verse && reference) {
+    return { title: day.title, body: `${verse} (${reference})` };
   }
   if (turn === 'line' && day.quotableLine) return { title: day.title, body: truncateBody(day.quotableLine) };
   return null;
@@ -371,6 +373,8 @@ export function buildDailyReminderFingerprint({
   const currentDay = getCurrentReminderDay(currentDevotional);
   const nextPick = currentDevotional ? getStoredNextPick(currentDevotional) : null;
 
+  const scripture = dayScripture(currentDay);
+
   // JSON.stringify prevents collisions from content containing separators.
   // Keep this aligned with getDailyReminderContent().
   return JSON.stringify([
@@ -393,8 +397,8 @@ export function buildDailyReminderFingerprint({
     currentDay ? 'day' : currentDevotional ? 'pending' : 'empty',
     currentDay?.title ?? '',
     currentDay?.quotableLine ?? '',
-    currentDay?.scriptureReference ?? '',
-    currentDay ? deriveLockLine(currentDay.scriptureText ?? '') : '',
+    scripture.reference,
+    deriveLockLine(scripture.text),
     currentDay?.isRead ? '1' : '0',
     nextPick?.themeName ?? '',
     nextPick?.suggestedLength ?? '',

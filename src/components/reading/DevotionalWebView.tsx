@@ -39,6 +39,9 @@ import { Corner, Radius } from '@/constants/radius';
 import { TAP_MAX_MS, TAP_SLOP_PX } from './useSelectionBarOutsideTap';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
+import type { BibleTranslation } from '@/lib/bible-db';
+import { labelReference } from '@/lib/bible-translations';
+import { quotedTranslation } from '@/lib/quoted-translation';
 
 /** Paragraphs that come in one by one. */
 const READING_STAGGER = [1, 2, 3, 4, 5, 6];
@@ -2726,6 +2729,23 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     });
   };
 
+  const shareSelection = async (text: string, reference: string | undefined) => {
+    const store = useUnfoldStore.getState();
+    // The page only knows the reference, so the words say which Bible they are from.
+    const translation = reference
+      ? await quotedTranslation(text, reference, store.bibleReaderSettings.translation as BibleTranslation)
+      : null;
+    const message = formatSelectionShareText({
+      text,
+      scriptureReference: reference && labelReference(reference, translation),
+      seriesTitle: seriesTitleFor(store.devotionals),
+      dayNumber: resolvedDayNumber,
+      dayTitle: dayTitle || day.title,
+    });
+    // The link is in the message, so no url (it would share twice).
+    if (message) Share.share({ message }).catch((error) => logger.warn('Share failed:', error));
+  };
+
   // Bookmark, Share, and Copy from the iOS bar or the Android menu. The page
   // sends Bookmark and Share text with its white space already collapsed.
   const handleSelectionAction = ({ action, text, reference, requestId }: SelectionActionMessage) => {
@@ -2745,15 +2765,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
         return;
       }
       case 'share': {
-        const message = formatSelectionShareText({
-          text,
-          scriptureReference: reference,
-          seriesTitle: seriesTitleFor(useUnfoldStore.getState().devotionals),
-          dayNumber: resolvedDayNumber,
-          dayTitle: dayTitle || day.title,
-        });
-        // The link is in the message, so no url (it would share twice).
-        if (message) Share.share({ message }).catch((error) => logger.warn('Share failed:', error));
+        void shareSelection(text, reference);
         return;
       }
       case 'bookmark': {

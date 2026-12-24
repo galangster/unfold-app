@@ -15,6 +15,7 @@ import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import { getDaysReadToday, getTodayDay, getTodayDayNumber, hasReadTodayGlobal } from './home-devotional-state';
 import { countReadDaysWithinBoundary } from './series-path';
 import { copyVariationAt, drawCopy } from './variation-bag';
+import { dayScripture } from './day-words';
 import { deriveLockLine } from './widget-lock-line';
 
 export type WidgetSharedProps = {
@@ -108,6 +109,11 @@ export const WIDGET_DAY_READY_LINES: readonly ((dayNumber: number) => string)[] 
  */
 export const WIDGET_SERIES_DONE_LINE = 'Ready for what’s next';
 
+/** The passages the timeline shows, for looking their words up ahead. */
+export function widgetPassages(devotional: Devotional | null | undefined, now: Date): string[] {
+  return timelineEntries(now).flatMap(({ date }) => getWidgetDay(devotional, date).day?.scriptureReference ?? []);
+}
+
 /**
  * The day the widgets show. A series finished on an earlier date rests on its
  * last day, also when sync has moved `currentDay` past the end.
@@ -171,9 +177,10 @@ export function getLockScreenProps(
   forDate: Date
 ): LockScreenProps {
   const { day: todayDay, dayNumber } = getWidgetDay(devotional, forDate);
+  const scripture = dayScripture(todayDay);
   return {
-    lockLine: deriveLockLine(todayDay?.scriptureText ?? ''),
-    lockReference: todayDay?.scriptureReference ?? '',
+    lockLine: deriveLockLine(scripture.text),
+    lockReference: scripture.reference,
     lockDayNumber: dayNumber,
     lockDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
     lockReadToday: getDaysReadToday(devotional, forDate).length > 0,
@@ -208,6 +215,7 @@ export function getTodayReadingProps(
   entry: WidgetTimelineEntry
 ): TodayReadingProps {
   const { day: todayDay, dayNumber, isDone } = getWidgetDay(devotional, forDate);
+  const scripture = dayScripture(todayDay);
   const nextDay = devotional?.days?.find((d) => d.dayNumber === dayNumber + 1);
   const readyLine =
     devotional && !todayDay && !isDone && entry === 'midnight' ? dayReadyLine(devotional, dayNumber, forDate) : '';
@@ -218,8 +226,8 @@ export function getTodayReadingProps(
     dayTitle: isDone ? WIDGET_SERIES_DONE_LINE : todayDay?.title ?? missingDayTitle,
     dayReadyLine: readyLine,
     dayNumber,
-    scriptureReference: todayDay?.scriptureReference ?? '',
-    scriptureText: todayDay?.scriptureText ?? '',
+    scriptureReference: scripture.reference,
+    scriptureText: scripture.text,
     quotableLine: todayDay?.quotableLine ?? '',
     nextDayTitle: nextDay?.title ?? '',
   };

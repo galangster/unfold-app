@@ -62,7 +62,7 @@ jest.mock('@/lib/home-devotional-state', () => ({
 const PASSAGE = 'The Lord is my shepherd; I shall not want.';
 let mockPassage: string | undefined = PASSAGE;
 jest.mock('@/hooks/useReaderScripture', () => ({
-  useReaderScripture: () => mockPassage,
+  useReaderScripture: () => ({ text: mockPassage }),
 }));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
 jest.mock('@/lib/companion-personality', () => ({ resolveCompanionPersonality: () => 'warm' }));

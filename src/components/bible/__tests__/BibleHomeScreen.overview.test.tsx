@@ -518,7 +518,7 @@ describe('Bible hub overview restoration', () => {
     expect(tree.root.findByProps({ accessibilityLabel: 'Search the Bible' }).props.value).toBe('John 3:16');
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Genesis' })).toHaveLength(0);
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'John 3:16. For God so loved the world.' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'John 3:16 BSB. For God so loved the world.' }).props.onPress();
     });
     expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=43&chapter=3&verse=16&fromSearch=true');
 

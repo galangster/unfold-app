@@ -14,6 +14,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import type { BibleReadingPosition } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
+import { labelReference } from '@/lib/bible-translations';
 
 const POOL = 300;
 
@@ -41,7 +42,7 @@ export function ContinueReading({ position, translation, onPress }: {
         <LightPool width={POOL} height={POOL * 0.7} color={light} strength={Glowing.passage[mode]} />
       </View>
       <View style={styles.head}>
-        <Text maxFontSizeMultiplier={0} style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Text maxFontSizeMultiplier={0} style={[styles.title, { color: colors.text }]}>{labelReference(title, words ? translation : null)}</Text>
         <CaretRightIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
       </View>
       {/* Two lines are kept, so the page below doesn't move when the words come in. */}

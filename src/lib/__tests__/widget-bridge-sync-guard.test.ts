@@ -10,6 +10,7 @@
  */
 
 // ── Mock native widget modules — jest.fn() inside factory avoids hoisting ──
+jest.mock('@/lib/load-day-words', () => ({ loadDayWords: jest.fn(async () => false) }));
 jest.mock('@/widgets/ios/UnfoldStreak', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
@@ -46,6 +47,7 @@ jest.mock('@/lib/logger', () => ({
 
 // ── Zustand store stub — mutable object shared across tests ───────────────────
 const mockStoreState = {
+  bibleReaderSettings: { translation: 'BSB' },
   streakCurrent: 3,
   streakLongest: 10,
   streakLastReadDate: null as string | null,
@@ -72,6 +74,8 @@ jest.mock('@/lib/store', () => ({
 
 // ── Imports AFTER all mocks ───────────────────────────────────────────────────
 import { syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
+import { setDayWords } from '@/lib/day-words';
+import { loadDayWords } from '@/lib/load-day-words';
 import { WIDGET_DAY_READY_LINES } from '@/lib/widget-timeline';
 import UnfoldStreakDefault from '@/widgets/ios/UnfoldStreak';
 import UnfoldTodayDefault from '@/widgets/ios/UnfoldToday';
@@ -137,6 +141,25 @@ describe('clearWidgets (P3-4 full reset)', () => {
       throw new Error('no widget extension');
     });
     expect(() => clearWidgets()).not.toThrow();
+  });
+});
+
+describe('the Bible’s own words', () => {
+  it('follow in a second push once they are looked up', async () => {
+    mockStoreState.getCurrentDevotional = () => ({
+      id: 'd1', currentDay: 1, days: [{ dayNumber: 1, scriptureReference: 'Psalm 23:1', scriptureText: 'Own text.' }],
+    });
+    jest.mocked(loadDayWords).mockImplementationOnce(async () => {
+      setDayWords({ translation: 'BSB', words: new Map([['Psalm 23:1', 'The LORD is my shepherd.']]) });
+      return true;
+    });
+    syncWidgets();
+    expect(totalUpdateTimelineCalls()).toBe(4);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(jest.mocked(loadDayWords)).toHaveBeenLastCalledWith(['Psalm 23:1', 'Psalm 23:1'], 'BSB');
+    expect(totalUpdateTimelineCalls()).toBe(8);
+    setDayWords({ translation: 'BSB', words: new Map() });
   });
 });
 

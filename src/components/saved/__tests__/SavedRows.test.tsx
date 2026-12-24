@@ -131,7 +131,7 @@ it.each([
   }];
 
   const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
-  fireEvent.press(view.getByLabelText(`Bookmark, Held in Grace, ${reference}: ${scriptureText}`));
+  fireEvent.press(view.getByLabelText(`Bookmark, Held in Grace, ${reference} ${translation}: ${scriptureText}`));
 
   expect(mockRouterPush).toHaveBeenCalledWith({
     pathname: '/(tabs)/(today)/reading',

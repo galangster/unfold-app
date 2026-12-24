@@ -56,7 +56,7 @@ jest.mock('@/lib/store', () => ({
   FONT_SIZE_VALUES: { medium: { body: 17, scripture: 21, title: 32 } },
 }));
 jest.mock('@/lib/home-devotional-state', () => ({ getCurrentDevotional: () => undefined }));
-jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: () => undefined }));
+jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: () => ({ text: undefined }) }));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
 jest.mock('@/lib/companion-personality', () => ({ resolveCompanionPersonality: () => 'warm' }));
 jest.mock('@/lib/premium-gating', () => ({

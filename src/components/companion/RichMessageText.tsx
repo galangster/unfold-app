@@ -24,6 +24,9 @@ import { smartQuotes } from '@/lib/smart-quotes';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { useQuotedTranslation } from '@/hooks/useQuotedTranslation';
+import { labelReference } from '@/lib/bible-translations';
+import { quotationBeside } from '@/lib/quotation-beside';
 
 interface Props {
   text: string;
@@ -433,6 +436,7 @@ function QuotedPassage({
   const { colors } = useTheme();
   const readingFont = useReadingFont();
   const { words, reference } = useMemo(() => splitQuoteReference(text), [text]);
+  const translation = useQuotedTranslation(words, reference);
 
   return (
     <View
@@ -457,11 +461,21 @@ function QuotedPassage({
           accessibilityLabel={`Open ${reference}`}
           style={styles.quoteReference}
         >
-          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{reference}</Text>
+          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{labelReference(reference, translation)}</Text>
         </PressScale>
       )}
     </View>
   );
+}
+
+function plainWords(segments: readonly TextSegment[]): string {
+  return segments.map((seg) => (seg.type === 'verse' ? seg.reference : seg.content)).join('');
+}
+
+/** A reference in running text. Beside words it quotes, it says which Bible they are from. */
+function PillReference({ reference, quotation }: { reference: string; quotation: string | null }) {
+  const translation = useQuotedTranslation(quotation, reference);
+  return labelReference(reference, translation);
 }
 
 function MessageLine({
@@ -523,7 +537,12 @@ function MessageLine({
                 paddingVertical: Spacing[1],
               }}
             >
-              {VERSE_PILL_PAD}{seg.reference}{VERSE_PILL_PAD}
+              {VERSE_PILL_PAD}
+              <PillReference
+                reference={seg.reference}
+                quotation={quotationBeside(plainWords(segments.slice(0, i)), plainWords(segments.slice(i + 1)))}
+              />
+              {VERSE_PILL_PAD}
             </Text>
           );
         }

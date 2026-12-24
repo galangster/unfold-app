@@ -10,6 +10,7 @@
 const mockStart = jest.fn();
 const mockGetInstances = jest.fn(() => [] as { end: jest.Mock }[]);
 
+jest.mock('@/lib/load-day-words', () => ({ loadDayWords: jest.fn(async () => false) }));
 jest.mock('@/widgets/ios/UnfoldStreak', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },

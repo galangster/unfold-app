@@ -588,6 +588,7 @@ export default function BibleReaderScreen() {
       {sideRail ? null : (
         <ReaderHeader
           title={chapterName}
+          translation={translation}
           away={away}
           isAway={isAway}
           offset={chrome.offset}

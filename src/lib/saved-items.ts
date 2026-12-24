@@ -11,6 +11,7 @@ import { buildSavedHighlights, type SavedItem } from '@/lib/saved-highlights';
 import type { SyncPushChange } from '@/lib/sync-types';
 import { bookmarkKind, EXCERPT_BOOKMARK_LABEL } from '@/lib/bookmark-identity';
 import { unwrapQuotes } from '@/lib/selection-share';
+import { labelReference } from '@/lib/bible-translations';
 
 /**
  * Journal › Saved: one list over devotional highlights, Bible highlights,
@@ -55,7 +56,7 @@ export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional)
     // day's passage, which it does not quote).
     reference: kind === 'excerpt'
       ? EXCERPT_BOOKMARK_LABEL
-      : isScripture ? bookmark.scriptureReference : day?.scriptureReference || bookmark.scriptureReference,
+      : isScripture ? labelReference(bookmark.scriptureReference, bookmark.translation) : day?.scriptureReference || bookmark.scriptureReference,
     // An excerpt can start with a quotation that closes inside it: only a
     // pair that wraps all of it comes off.
     quote: kind === 'excerpt' ? unwrapQuotes(quoteSource) : stripOuterQuotes(quoteSource),

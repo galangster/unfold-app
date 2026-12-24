@@ -12,6 +12,7 @@ export default function YouLayout() {
     >
       <Stack.Screen name="index" options={ScreenChange.fade} />
       <Stack.Screen name="settings" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
+      <Stack.Screen name="bible-translations" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
       <Stack.Screen name="gifts" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
       <Stack.Screen name="past-devotionals" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
       <Stack.Screen name="your-sky" options={{ animation: 'ios_from_right', gestureEnabled: true }} />

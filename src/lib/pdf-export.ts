@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { logger } from '@/lib/logger';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { TRANSLATION_NOTICES, labelReference } from '@/lib/bible-translations';
 import { MAX_RELATED_VERSES, scriptureWords } from '@/lib/scripture-words';
 import { unwrapQuotes } from '@/lib/selection-share';
 import type { Devotional } from './store';
@@ -106,20 +107,27 @@ function generateLinedSpace(lineCount: number, accent: string): string {
 
 /**
  * The series with each passage in the Bible's own words, as the reader shows
- * it. A passage the local Bible does not have keeps the reading's own text,
- * without quote marks: the page adds them.
+ * it, and the translation after its reference. A passage the local Bible does
+ * not have keeps the reading's own text and a plain reference, without quote
+ * marks: the page adds them.
  */
 async function withBibleWords(devotional: Devotional, translation: BibleTranslation = 'BSB'): Promise<Devotional> {
-  const words = async (reference: string | undefined, fallback: string, maxVerses: number) =>
-    (reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null) ?? unwrapQuotes(fallback);
-  const days = await Promise.all(devotional.days.map(async (day) => ({
-    ...day,
-    scriptureText: await words(day.scriptureReference, day.scriptureText, Infinity),
-    crossReferences: day.crossReferences && await Promise.all(day.crossReferences.map(async (ref) => ({
-      ...ref,
-      text: await words(ref.reference, ref.text, MAX_RELATED_VERSES),
-    }))),
-  })));
+  const passage = async (reference: string, fallback: string, maxVerses: number) => {
+    const found = reference ? await scriptureWords(reference, translation, { localOnly: true, maxVerses }) : null;
+    return { reference: labelReference(reference, found?.translation), text: found?.text ?? unwrapQuotes(fallback) };
+  };
+  const days = await Promise.all(devotional.days.map(async (day) => {
+    const scripture = await passage(day.scriptureReference, day.scriptureText, Infinity);
+    return {
+      ...day,
+      scriptureReference: scripture.reference,
+      scriptureText: scripture.text,
+      crossReferences: day.crossReferences && await Promise.all(day.crossReferences.map(async (ref) => ({
+        ...ref,
+        ...await passage(ref.reference, ref.text, MAX_RELATED_VERSES),
+      }))),
+    };
+  }));
   return { ...devotional, days };
 }
 
@@ -379,6 +387,8 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
     `
     : '';
 
+  const bible = TRANSLATION_NOTICES.find((item) => item.id === (options?.translation ?? 'BSB'));
+
   const journeySummaryPage = `
     <div class="journey-page page-break">
       <div class="day-header">
@@ -403,6 +413,8 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           ${generateLinedSpace(12, accent)}
         </div>
       </div>
+
+      ${bible ? `<p class="translation-notice">${escapeHTML(`${bible.name} (${bible.id}). ${bible.notice}`)}</p>` : ''}
 
       <div class="page-footer">
         <span class="footer-brand">Unfold</span>
@@ -612,6 +624,15 @@ export function generateDevotionalHTML(devotional: Devotional, options?: PDFExpo
           color: ${accent};
           display: block;
           margin-bottom: 0.06in;
+        }
+
+        .translation-notice {
+          font-family: ${WebFontStack.ui};
+          font-size: 8pt;
+          line-height: 1.5;
+          color: ${BODY_COLOR};
+          margin-top: 0.3in;
+          page-break-inside: avoid;
         }
 
     .export-emphasis { font-style: normal; font-weight: 600; }

@@ -118,6 +118,7 @@ import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
+import { labelReference } from '@/lib/bible-translations';
 
 
 /* ─────────────────────────────────────────────────────────
@@ -1243,9 +1244,9 @@ export default function NoteDetailScreen() {
   }, [editor]);
 
   const handleScriptureInsert = useCallback(
-    (data: { reference: string; text: string; scriptureRef: ScriptureRef }) => {
+    (data: { reference: string; text: string; translation?: string; scriptureRef: ScriptureRef }) => {
       setPendingScriptureInsert({
-        reference: data.reference,
+        reference: labelReference(data.reference, data.translation),
         text: data.text,
       });
 

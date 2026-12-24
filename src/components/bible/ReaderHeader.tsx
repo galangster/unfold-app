@@ -10,6 +10,7 @@ import { Layer, Reach, Size, Spacing, Stroke } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
 import { TextCap, Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
+import { labelReference } from '@/lib/bible-translations';
 
 /** What the bar shrinks to: the chapter's name and how much of it has gone by. */
 const SMALL_BAR = 30;
@@ -24,9 +25,10 @@ const FADE = 28;
  * The reader's bar. It draws back as the reader goes on, until only the chapter's
  * name is left with a thin line that fills as the chapter goes by.
  */
-export function ReaderHeader({ title, away, isAway, offset, progress, leading, trailing, insets, sideSpace, covered, onOpenNavigator, onHeight }: {
+export function ReaderHeader({ title, translation, away, isAway, offset, progress, leading, trailing, insets, sideSpace, covered, onOpenNavigator, onHeight }: {
   /** "Psalm 23" */
   title: string;
+  translation: string;
   /** 0 with the bar in place, 1 once it has drawn back. */
   away: SharedValue<number>;
   isAway: boolean;
@@ -78,11 +80,13 @@ export function ReaderHeader({ title, away, isAway, offset, progress, leading, t
           onPress={onOpenNavigator}
           style={styles.title}
           testID="reader-chapter-title"
-          accessibilityLabel={`${title}. Tap to choose another chapter.`}
+          accessibilityLabel={`${title} ${translation}. Tap to choose another chapter.`}
           accessibilityRole="button"
           hitSlop={Reach.close}
         >
-          <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.titleText, { color: colors.text }]}>{title}</Text>
+          {/* The translation has its own line, so the longest names can't cut it off. */}
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={TextCap.control} style={[styles.titleText, { color: colors.text }]}>{title}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.smallTitle, { color: colors.textMuted }]}>{translation}</Text>
         </PressFade>
         </Animated.View>
         <View style={[styles.side, styles.trailing]} testID="reader-header-trailing">{trailing}</View>
@@ -93,7 +97,7 @@ export function ReaderHeader({ title, away, isAway, offset, progress, leading, t
         importantForAccessibility="no-hide-descendants"
         style={[styles.small, { top: insets.top }, small]}
       >
-        <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.display} style={[styles.smallTitle, { color: colors.textMuted }]}>{title}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.display} style={[styles.smallTitle, { color: colors.textMuted }]}>{labelReference(title, translation)}</Text>
         <View style={[styles.track, { backgroundColor: alpha(colors.text, Tint.firm) }]}>
           <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, filled]} />
         </View>

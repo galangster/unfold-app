@@ -1,5 +1,6 @@
 import { fetchVerse, fetchVerseLocal } from '@/lib/bible-api';
 import type { BibleTranslation } from '@/lib/bible-db';
+import type { ShownTranslation } from '@/lib/bible-translations';
 import { unwrapQuotes } from '@/lib/selection-share';
 
 /** A related passage longer than this keeps the reading's own excerpt. */
@@ -12,6 +13,9 @@ const TWO_CHAPTERS = /^(.*?)\s*(\d+)\s*:\s*(\d+)\s*[-–—]\s*(\d+)\s*:\s*(\d+)
 const VERSE_LIST = /^(.*?\d+\s*:)\s*([\d\s,–—-]+)$/;
 
 type Passage = { text: string; verseCount: number };
+
+/** Bible words and the translation they come from. */
+export type ScriptureWords = { text: string; translation: ShownTranslation };
 
 async function localPart(reference: string, translation: BibleTranslation, fromVerse = 1): Promise<string[] | null> {
   const verses = (await fetchVerseLocal(reference, translation))?.passage?.verses;
@@ -59,9 +63,10 @@ export async function scriptureWords(
   reference: string,
   translation: BibleTranslation,
   { localOnly = false, maxVerses = MAX_RELATED_VERSES }: { localOnly?: boolean; maxVerses?: number } = {},
-): Promise<string | null> {
-  const found = await localPassage(reference, translation).catch(() => null)
-    ?? (localOnly ? null : await remotePassage(reference).catch(() => null));
+): Promise<ScriptureWords | null> {
+  const local = await localPassage(reference, translation).catch(() => null);
+  const found = local ?? (localOnly ? null : await remotePassage(reference).catch(() => null));
   if (!found || found.verseCount > maxVerses) return null;
-  return unwrapQuotes(found.text.replace(VERSE_NUMBERS, '').replace(/\s+/g, ' ')) || null;
+  const text = unwrapQuotes(found.text.replace(VERSE_NUMBERS, '').replace(/\s+/g, ' '));
+  return text ? { text, translation: local ? translation : 'WEB' } : null;
 }
