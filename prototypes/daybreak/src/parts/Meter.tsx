@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { SPACE } from '../space';
 import type { Theme } from '../theme';
 import { face, SIZE } from '../type';
 import { Button } from './Button';
@@ -20,7 +21,7 @@ export function Meter({ color, top, theme, onStudio }: { color: string; top: num
     seen.value = { n: 0, ms: 0, worst: 0 };
   });
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top, left: 24, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', top, left: SPACE[6], right: SPACE[2], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <Text style={{ ...face('uiMedium', SIZE.ui.small), color }}>{text}</Text>
       <Button label="Try versions" onPress={onStudio} theme={theme} />
     </View>

@@ -84,7 +84,7 @@ export const REDUCED = 120;
 /** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
 export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, knob: { mass: 1, stiffness: 420, damping: 30 } };
 /** Quiet with the prayer: the sun comes up for as long as it lasts, and rests in the clear above Amen. Milliseconds, and seconds for the sky. */
-export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90, wrap: 160, settled: 400 };
+export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90, wrap: 160, settled: 400, out: 500, over: 200, /** The light follows the breath once this much of the way down is done. */ joins: 0.7 };
 export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000, beat: 620, more: 130, each: 140, sure: 500 };
 /**
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
@@ -93,6 +93,11 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
 export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, slow: 2280, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
 export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
+/** How long the sun takes, in seconds, when something else moved it: a fold, a finger on Amen, or the way home. */
+export const SHIFT = { quick: 0.3, press: 0.5, ease: 0.7, turn: 0.8, settle: 0.9 };
+/** A hold that only a tester would find. */
+export const LONG = 900;
+
 /** Only for the versions being compared: how wide the lens opens, how long a hold takes, and how long a verse takes to light. */
 export const STUDIO = { lens: 260, horizon: 1100, verse: 1300 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */

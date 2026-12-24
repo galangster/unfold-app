@@ -2,7 +2,7 @@
 
 One idea holds it together: **light is the only decoration.** The sun shows where the reader is, a lamp stays where something is done, and a glow answers a finger. Everything else is words and space.
 
-Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, size, space, corner, time or bare control that isn't from here, and says what to use.
+Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, size, space, corner, time or bare control that isn't from here, and says what to use. It reads the code and not the screen: widths, heights, and numbers worked out in a sum are left to the eye.
 
 ## Where values live
 

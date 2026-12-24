@@ -133,7 +133,7 @@ export function Size({ value, min, max, onChange, theme, label, says, ends }: { 
 
 const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  handle: { position: 'absolute', bottom: 10, alignSelf: 'center', width: 36, height: 5, borderRadius: RADIUS.full },
+  handle: { position: 'absolute', bottom: SPACE[2], alignSelf: 'center', width: 36, height: 5, borderRadius: RADIUS.full },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderTopLeftRadius: LIFT.corner, borderTopRightRadius: LIFT.corner, borderCurve: 'continuous' },
   size: { flexDirection: 'row', alignItems: 'center', gap: SPACE[4], height: TOUCH.tool },
   track: { flex: 1, height: TOUCH.tool, justifyContent: 'center' },

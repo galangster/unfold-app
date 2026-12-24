@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { KEEP, OUT, REDUCED } from '../motion';
+import { PAGE } from '../layout';
 import { RADIUS, SPACE } from '../space';
 import { GLOW, SPARK, type Theme } from '../theme';
 import { FACE, face, SIZE } from '../type';
@@ -84,9 +85,9 @@ function Light({ line, start, span, length, run, shown, color }: { line: Line; s
 
 const styles = StyleSheet.create({
   verse: { marginBottom: SPACE[4] },
-  n: { position: 'absolute', left: -34, top: 9, width: 20, textAlign: 'right', fontSize: SIZE.ui.small },
+  n: { position: 'absolute', ...PAGE.beside.number, textAlign: 'right', fontSize: SIZE.ui.small },
   light: { position: 'absolute', transformOrigin: 'left', borderRadius: RADIUS.full },
   head: { position: 'absolute', left: 0, top: 0, width: 8, height: 8, borderRadius: RADIUS.full, backgroundColor: SPARK.point, boxShadow: GLOW.point },
-  lamp: { position: 'absolute', left: -25, width: 11, height: 11, borderRadius: RADIUS.full, boxShadow: GLOW.lamp },
+  lamp: { position: 'absolute', ...PAGE.beside.lamp, width: 11, height: 11, borderRadius: RADIUS.full, boxShadow: GLOW.lamp },
   fire: { flex: 1, borderRadius: RADIUS.full },
 });

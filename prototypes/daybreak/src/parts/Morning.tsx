@@ -6,7 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { FIRST } from '../content';
 import { feel } from '../feel';
 import { PAGE, type Frame } from '../layout';
-import { FADE, FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
+import { FADE, SHIFT, FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import { SPACE } from '../space';
 import type { Theme } from '../theme';
@@ -65,7 +65,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
       })
       .onEnd((e) => {
         if (-e.translationY > f.H * TIME.enough || e.velocityY < -TIME.throw) scheduleOnRN(done);
-        else { sky.toUI({ x: mid, y: low, rise: 0, bloom: 0 }, 0.9); scheduleOnRN(feel.soft); }
+        else { sky.toUI({ x: mid, y: low, rise: 0, bloom: 0 }, SHIFT.settle); scheduleOnRN(feel.soft); }
       })
       .onFinalize(() => { held.value = false; });
   }, [at.x, at.y, f.H, held, low, mid, on, sky]);
