@@ -120,9 +120,11 @@ type Props = {
   dawn?: { front: SharedValue<number>; /** Where the sun is across the screen. On a phone's page it keeps clear of the words, and the sky's own sun behind the page goes with it. */ x: SharedValue<number>; soft: number; /** How far below the light's edge the sun is, as a share of the height. */ ride: number };
   /** The page hides all of it, so there is nothing to draw. */
   covered?: SharedValue<boolean>;
+  /** How much of the sun itself this sky shows, from 0 to 1. A lifted page takes the sun up with its own strip of sky, and there is only one. */
+  sun?: SharedValue<number>;
 };
 
-export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
+export function Sky({ sky, width, height, band, leaf, dawn, covered, sun }: Props) {
   const { drawn, ring } = sky;
   const from = band?.from ?? 0;
   const to = band?.to ?? 1;
@@ -138,7 +140,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, morn: s.morn, veil: s.veil, disc: s.disc, gold: s.gold, sun: [dawn?.x.value ?? s.x, y],
+      hr: s.hr, morn: s.morn, veil: s.veil, disc: s.disc * (sun?.value ?? 1), gold: s.gold, sun: [dawn?.x.value ?? s.x, y],
       // Until the light has come up the page, the strip melts into the night over its full height. It has no edge then.
       fade: [band ? 1 : 0, from * (1 - ramp(to, height * 0.6, dawn?.front.value ?? 0)), to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
@@ -146,7 +148,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
       dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], ends: leaf?.by.value.ends ?? NO_END, ride: dawn?.ride ?? 0, plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
       wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * (1 - g.p) * (1 - ramp(WAVE.spent[0], WAVE.spent[1], g.p)) * Math.min(1, g.p * 8)],
     };
-  }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, dawn, covered]);
+  }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, dawn, covered, sun]);
   const h = band && !foot ? Math.min(height, to) : height;
   const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
   return (

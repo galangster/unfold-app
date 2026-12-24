@@ -39,7 +39,9 @@ play() { # name, device, look, flow, screen to film, seconds at most
     within 120 xcrun simctl shutdown "$id"; return
   fi
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
-  within "${6:-900}" maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
+  # The test driver sometimes never starts, most of all on a simulator's first boot. Then nothing has been walked yet, so it goes once more.
+  walk() { within "$2" maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$3"; }
+  walk "$1" "${6:-900}" "$4" || { [ -z "$(find "shots/$1-log" -type d -name "${4%.yaml}")" ] && echo "$1: the driver did not start, once more" && walk "$1" "${6:-900}" "$4"; } || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
   kill -INT $film
   for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
   kill -9 $film 2>/dev/null; wait $film 2>/dev/null

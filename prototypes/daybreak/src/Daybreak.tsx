@@ -711,6 +711,8 @@ export function Daybreak() {
 
   const topBand = useMemo(() => (duo ? { from: 6, to: MELT, amount: cover } : { from: 84, to: 126, amount: cover }), [cover, duo]);
   // On a phone, paper from edge to edge with the band above it hides the sky, so it rests.
+  /** On a phone the page's strip has the sun, and takes it along when a sheet lifts the page. */
+  const sunStays = useDerivedValue(() => 1 - (1 - flat.value) * cover.value);
   const covered = useDerivedValue(() => {
     // While night gives way to morning the page is thin, and the dawn shows through it.
     if (duo || edge.value > 0 || dayOn.value < 1 || cover.value < 1 || (morning.value > 0 && morning.value < 1)) return false;
@@ -757,7 +759,7 @@ export function Daybreak() {
   return (
     <View style={[styles.fill, { backgroundColor: dark ? night.behind : theme.behind }]}>
       <StatusBar style={dark ? 'light' : 'dark'} hidden={bare} animated />
-      <Sky sky={sky} width={f.W} height={f.H} covered={covered} leaf={leaf} dawn={dawn} />
+      <Sky sky={sky} width={f.W} height={f.H} covered={covered} leaf={leaf} dawn={dawn} sun={f.kind === 'phone' ? sunStays : undefined} />
       <Week ref={week} f={f} theme={theme} still={still} count={DAY.of} today={DAY.number} finished={finished || place === 'fin'} high={high} shift={finShift} shown={weekOn} />
       {f.kind === 'open' ? <Beside told={told} f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} kept={mine} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
       {/* Open, the line of the night has the page of sky to itself, and stays beside the reading until the sun is up. */}
