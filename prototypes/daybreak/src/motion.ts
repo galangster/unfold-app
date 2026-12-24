@@ -47,7 +47,8 @@ export const AMEN = {
   sunAt: 180,
   sun: 1.5,
   dayAt: 480,
-  rest: 0.2,
+  /** The finish keeps a wide light of its own. It settles to an ordinary day on the way to Today. */
+  rest: 0.42,
   /** The day has moved on a little. */
   hour: 0.35,
   settle: 1.7,

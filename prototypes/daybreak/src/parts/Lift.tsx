@@ -39,27 +39,10 @@ export function useLift(height: number, still: boolean, onChange: (open: boolean
   }, [edge, full, held, still, tell]);
 }
 
-/** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
-export function Page({ lift, H, open, children }: { lift: LiftHandle; H: number; open: boolean; children: ReactNode }) {
-  const { edge, full } = lift;
-  const outer = useAnimatedStyle(() => {
-    const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
-    return { transform: [{ translateY: -whole(edge.value) }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
-  });
-  const inner = useAnimatedStyle(() => ({ transform: [{ translateY: whole(edge.value) - whole(LIFT.shift * Math.min(edge.value, full.value)) }] }));
-  return (
-    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
-      <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
-      {open ? <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={lift.close} style={StyleSheet.absoluteFill} /> : null}
-    </Animated.View>
-  );
-}
-
-/** What lies under the page. A hand anywhere on it moves the page's edge. */
-export function Under({ lift, open, theme, height, children, label, wide }: { wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
-  const { edge, full, held, settle } = lift;
+/** A hand on the page or on what lies under it moves the page's edge. */
+function usePull({ edge, full, held, settle }: LiftHandle) {
   const from = useSharedValue(0);
-  const pan = useMemo(() => Gesture.Pan().activeOffsetY([-8, 8]).failOffsetX([-14, 14])
+  return useMemo(() => Gesture.Pan().activeOffsetY([-8, 8]).failOffsetX([-14, 14])
     .onStart(() => { cancelAnimation(edge); held.value = true; from.value = edge.value; })
     .onUpdate((e) => { const to = from.value - e.translationY; edge.value = to > full.value ? full.value + (to - full.value) * LIFT.stretch : Math.max(0, to); })
     .onFinalize((e, ok) => {
@@ -68,13 +51,37 @@ export function Under({ lift, open, theme, height, children, label, wide }: { wi
       const lands = edge.value - e.velocityY * LIFT.throw;
       settle(ok && lands < full.value * 0.55 ? 0 : full.value, -e.velocityY);
     }), [edge, from, full, held, settle]);
+}
+
+/** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
+export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
+  const { edge, full } = lift;
+  const pull = usePull(lift);
+  const grip = useAnimatedStyle(() => ({ opacity: 0.32 * Math.max(0, Math.min(1, edge.value / 60)) }));
+  const outer = useAnimatedStyle(() => {
+    const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
+    return { transform: [{ translateY: -whole(edge.value) }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
+  });
+  const inner = useAnimatedStyle(() => ({ transform: [{ translateY: whole(edge.value) - whole(LIFT.shift * Math.min(edge.value, full.value)) }] }));
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
+      <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink }, grip]} />
+      {open ? <GestureDetector gesture={pull}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={lift.close} style={StyleSheet.absoluteFill} /></GestureDetector> : null}
+    </Animated.View>
+  );
+}
+
+/** What lies under the page. A hand anywhere on it moves the page's edge. */
+export function Under({ lift, open, theme, height, children, label, wide }: { wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
+  const { edge, full } = lift;
+  const pan = usePull(lift);
   const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
   const box = useAnimatedStyle(() => ({ height: Math.max(full.value, edge.value) , transform: [{ translateY: Math.max(0, full.value - edge.value) }] }));
   return (
     <GestureDetector gesture={pan}>
       <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
         {theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
-        <View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink }]} />
         <Animated.View style={[{ height, paddingHorizontal: 26, paddingTop: 34 }, words]}>{children}</Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -120,7 +127,7 @@ export function Size({ value, min, max, onChange, theme }: { value: number; min:
 
 const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  handle: { position: 'absolute', top: 12, alignSelf: 'center', width: 36, height: 5, borderRadius: 3, opacity: 0.32 },
+  handle: { position: 'absolute', bottom: 10, alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
   size: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 56 },
   track: { flex: 1, height: 56, justifyContent: 'center' },
   line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2 },

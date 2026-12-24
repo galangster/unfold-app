@@ -29,9 +29,9 @@ export type Marks = { psalm: number; gap: number; body: number; ask: number; pra
 /** Where the sun rests in a place, in points. On a phone these are one-set.md's shares of the screen. */
 export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: number } {
   'worklet';
-  if (f.kind === 'phone') return { x: f.W * 0.5, y: f.H * (place !== 'day' ? 296 / 852 : 372 / 852) };
-  if (f.kind === 'closed') return { x: f.page.w / 2, y: f.H * (place !== 'day' ? 232 / 678 : 292 / 678) };
-  return { x: f.W * 0.25, y: f.H * (place !== 'day' ? 232 / 669 : 292 / 669) };
+  if (f.kind === 'phone') return { x: f.W * 0.5, y: f.H * (place === 'fin' ? 296 / 852 : place === 'after' ? 262 / 852 : 372 / 852) };
+  if (f.kind === 'closed') return { x: f.page.w / 2, y: f.H * (place === 'fin' ? 214 / 678 : place === 'after' ? 190 / 678 : 292 / 678) };
+  return { x: f.W * 0.25, y: f.H * (place === 'fin' ? 232 / 669 : place === 'after' ? 200 / 669 : 292 / 669) };
 }
 
 /** The sun is where you are in the reading. */

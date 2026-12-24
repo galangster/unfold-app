@@ -8,6 +8,9 @@ import { AMEN, OUT } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import type { Theme } from '../theme';
 
+/** The light around a finished day, wherever the week is drawn. */
+export const LAMP_GLOW = '0 0 6px rgba(255,190,80,.9), 0 0 22px 3px rgba(240,150,40,.45)';
+
 export type BeadsHandle = { arrive: () => void; finish: () => void; hide: () => void };
 type Props = { count: number; today: number; theme: Theme; sky: SkyHandle; still: boolean };
 
@@ -75,7 +78,7 @@ function Bead({ i, state, theme, clock, lit, flash }: { i: number; state: 'done'
   return (
     <Animated.View style={[styles.bead, place]}>
       <View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: theme.mote, transform: [{ scale: 7 / 15 }] }]} />
-      <Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: theme.lamp[1], boxShadow: '0 0 6px rgba(255,190,80,.9), 0 0 22px 3px rgba(240,150,40,.45)' }, light]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: theme.lamp[1], boxShadow: LAMP_GLOW }, light]}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.round, { boxShadow: '0 0 40px 16px rgba(255,205,100,.85)' }, halo]} />
         <LinearGradient colors={theme.lamp} start={{ x: 0.4, y: 0 }} end={{ x: 0.6, y: 1 }} style={[StyleSheet.absoluteFill, styles.round]} />
       </Animated.View>

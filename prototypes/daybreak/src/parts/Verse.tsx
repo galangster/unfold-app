@@ -68,8 +68,8 @@ function Light({ line, start, span, run, shown, color, first, last }: { line: Li
 
 const styles = StyleSheet.create({
   verse: { marginBottom: 15 },
-  n: { position: 'absolute', left: -28, top: 9, width: 20, textAlign: 'right', fontSize: 13 },
+  n: { position: 'absolute', left: -34, top: 9, width: 20, textAlign: 'right', fontSize: 13 },
   light: { position: 'absolute' },
-  mark: { position: 'absolute', left: -14, top: 32 },
+  mark: { position: 'absolute', left: -18, top: 32 },
   ribbon: { width: 4, height: 24, borderRadius: 2 },
 });
