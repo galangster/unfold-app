@@ -503,7 +503,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     });
 
     const texts = renderedTexts(tree);
-    expect(texts).toContain('A 7-day series on A Quiet Strength — right where you are right now.');
+    expect(texts).toContain('A 7-day series on A Quiet Strength, right where you are.');
     expect(texts.join(' ')).not.toContain('patience');
   });
 
@@ -514,7 +514,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     });
 
     const texts = renderedTexts(tree);
-    expect(texts).toContain('A 7-day series on Learning to Trust — right where you are right now.');
+    expect(texts).toContain('A 7-day series on Learning to Trust, right where you are.');
     expect(texts.join(' ')).not.toContain('doubt');
   });
 
@@ -522,7 +522,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
   // first-person rationale on one fetch, the plain descriptor on the next. A
   // relaunch remounts the card, so the body must not follow the reason.
   it('shows the same descriptor after a relaunch, never the first-person rationale', async () => {
-    const descriptor = 'A 7-day series on Learning to Trust — right where you are right now.';
+    const descriptor = 'A 7-day series on Learning to Trust, right where you are.';
     // Synthetic stand-in for a first-person rationale.
     const rationale = 'Since I know nothing about where you are right now, I picked a study on trust that I think can meet you.';
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ...fetchedPick, reason: rationale }) });
@@ -544,7 +544,7 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     const tree = await mountFetched({ ...fetchedPick, theme: 'conviction', themeName: 'Honest Before God', reason: null });
 
     const texts = renderedTexts(tree);
-    expect(texts).toContain('A 7-day series on Honest Before God — right where you are right now.');
+    expect(texts).toContain('A 7-day series on Honest Before God, right where you are.');
     expect(texts.join(' ')).not.toContain('god');
   });
 
@@ -554,12 +554,12 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
   ])('renders without a theme name when the fetched one is %s', async (_label, themeName) => {
     const tree = await mountFetched({ ...fetchedPick, themeName, type: 'theme', reason: null });
 
-    expect(renderedTexts(tree)).toContain('A 7-day series on this theme — right where you are right now.');
+    expect(renderedTexts(tree)).toContain('A 7-day series on this theme, right where you are.');
   });
 
   it.each([
-    ['markdown', '**Trust**\nGod', 'A 7-day series on Trust God — right where you are right now.'],
-    ['html', '<b>Trust</b>', 'A new series — right where you are right now.'],
+    ['markdown', '**Trust**\nGod', 'A 7-day series on Trust God, right where you are.'],
+    ['html', '<b>Trust</b>', 'A new series, right where you are.'],
   ])('keeps the fallback plain when the theme name carries %s', async (_label, themeName, expected) => {
     const tree = await mountFetched({ ...fetchedPick, themeName, reason: null });
 
@@ -578,14 +578,14 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     const tree = await mountFetched({ ...body, reason: null });
 
     const texts = renderedTexts(tree);
-    expect(texts).toContain('A new series — right where you are right now.');
+    expect(texts).toContain('A new series, right where you are.');
     expect(texts.join(' ')).not.toContain('-day series');
   });
 
   it('shows the descriptor for the QA fixture', async () => {
     const tree = await mount();
 
-    expect(renderedTexts(tree)).toContain('A 7-day series on A Quiet Strength — right where you are right now.');
+    expect(renderedTexts(tree)).toContain('A 7-day series on A Quiet Strength, right where you are.');
   });
 
   it('does not POST /api/jobs on render', async () => {

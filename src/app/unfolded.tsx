@@ -71,6 +71,8 @@ function usePictureSize() {
 }
 /** The drawing in the picture that is shared. */
 const SHARED_PICTURE = 260;
+/** A month in the mood chart is a narrow column of light, however few there are. */
+const MOOD_COLUMN = 10;
 const GLOW = { width: 420, height: 300 };
 /** The pages whose own drawing is the reader's days. */
 const DRAWN_PAGES: ReadonlySet<number> = new Set([RECAP_PAGE.days, RECAP_PAGE.streak, RECAP_PAGE.closing]);
@@ -1413,7 +1415,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   moodTrack: {
-    width: '100%',
+    width: MOOD_COLUMN,
     height: '80%',
     backgroundColor: DarkColors.fillSubtle,
     borderRadius: Corner.trackThick,
