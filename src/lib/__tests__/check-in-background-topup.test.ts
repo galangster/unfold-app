@@ -66,6 +66,7 @@ jest.mock('@/lib/premium-state', () => ({
 jest.mock('@/lib/home-devotional-state', () => ({
   getTodayCarryLine: () => '',
   getTodayCompanionNudge: () => null,
+  getTodayReadKey: () => '',
   getCurrentDevotional: () => undefined,
   getDaysReadToday: () => [],
 }));

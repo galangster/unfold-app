@@ -7,6 +7,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
+import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
@@ -476,6 +477,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
 }
 
 export default function TabLayout() {
+  useOneSetOfTabs();
   const { colors } = useTheme();
   const companionName = useUnfoldStore((s) => resolveCompanionDisplayName(s.user?.companionName, s.companionName));
 

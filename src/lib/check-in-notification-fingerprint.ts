@@ -20,6 +20,8 @@ export interface CheckInFingerprintInputs {
   hasCompletedOnboarding: boolean;
   todayCarryLine: string;
   todayCompanionNudge: string;
+  /** The day finished today, or ''. */
+  todayReadKey: string;
   /** ISO instant today's midday act reminder takes from the check-in, or ''. */
   todayMiddayActClaim: string;
   /** ISO instant today's evening act reminder takes from the wind-down, or ''. */
@@ -48,6 +50,7 @@ export function buildCheckInFingerprint(inputs: CheckInFingerprintInputs): strin
     inputs.hasCompletedOnboarding ? '1' : '0',
     inputs.todayCarryLine,
     inputs.todayCompanionNudge,
+    inputs.todayReadKey,
     inputs.todayMiddayActClaim,
     inputs.todayEveningActClaim,
     inputs.notificationPermissionEpoch,

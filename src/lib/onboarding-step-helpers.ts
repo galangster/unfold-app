@@ -29,6 +29,8 @@ type OnboardingSelectionContext = {
   autoTrialActive?: boolean;
   /** The first reading could not be had and the reader chose to go on. */
   wentOnWithoutFirstReading?: boolean;
+  /** The first run asked what the reader hopes for before the first reading. */
+  hopeAlreadyGiven?: boolean;
 };
 
 const TYPES_WITH_SUBJECT_SELECTION = new Set(['book_study', 'character_study']);
@@ -226,6 +228,9 @@ export function getFilteredOnboardingSteps<T extends OnboardingStepLike>(
     if (selectionContext?.wentOnWithoutFirstReading && (step.id === 'readDevotional' || step.id === 'celebration')) {
       return false;
     }
+
+    // The same question, word for word, comes before the first reading.
+    if (selectionContext?.hopeAlreadyGiven && step.id === 'spiritualSeeking') return false;
 
     if (existingUser?.hasCompletedOnboarding && RETURNING_USER_ONLY_SKIPS.has(step.id)) {
       return false;

@@ -162,6 +162,13 @@ describe('onboarding step helpers', () => {
     expect(ids(false)).toEqual(['devotionalSegue', 'readDevotional', 'celebration', 'commitment1']);
   });
 
+  it('asks what the reader hopes for once: the new series question goes when the first run already heard it', () => {
+    const steps = ['aspiration', 'currentSituation', 'spiritualSeeking', 'upcomingEvent'].map((id) => ({ id }));
+    const ids = (hopeAlreadyGiven: boolean) => getFilteredOnboardingSteps(steps, null, { hopeAlreadyGiven }).map((step) => step.id);
+    expect(ids(true)).toEqual(['aspiration', 'currentSituation', 'upcomingEvent']);
+    expect(ids(false)).toContain('spiritualSeeking');
+  });
+
   it('preserves the first-time cinematic flow for brand-new users', () => {
     const filtered = getFilteredOnboardingSteps(allSteps, null);
 

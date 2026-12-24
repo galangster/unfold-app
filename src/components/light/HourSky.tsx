@@ -35,13 +35,13 @@ const pathAcross = (width: number) => Array.from({ length: POINTS + 1 }, (_, ind
 export function HourSky({ minutes, label, valueText, onChange, onCommit }: {
   /** Minutes after midnight. */
   minutes: number;
-  label: string;
+  label?: string;
   /** The hour as words, such as "7:15 AM". */
-  valueText: string;
+  valueText?: string;
   /** The hour under the finger, while it is being carried. */
-  onChange: (minutes: number) => void;
-  /** The hour was let go, or stepped by VoiceOver. Save this one. */
-  onCommit: (minutes: number) => void;
+  onChange?: (minutes: number) => void;
+  /** The hour was let go, or stepped by VoiceOver. Save this one. Without it the sky only shows the hour. */
+  onCommit?: (minutes: number) => void;
 }) {
   const { colors } = useTheme();
   const { light, mode } = useLight();
@@ -61,6 +61,7 @@ export function HourSky({ minutes, label, valueText, onChange, onCommit }: {
   }, [at, held, minutes, reducedMotion, sent]);
 
   const drag = Gesture.Pan()
+    .enabled(onCommit !== undefined)
     .activeOffsetX([-8, 8])
     .failOffsetY([-12, 12])
     .onStart(() => {
@@ -73,13 +74,13 @@ export function HourSky({ minutes, label, valueText, onChange, onCommit }: {
       const next = minutesAcross(share);
       if (next === sent.value) return;
       sent.value = next;
-      runOnJS(onChange)(next);
+      if (onChange) runOnJS(onChange)(next);
     })
     .onFinalize(() => {
       if (!held.value) return;
       held.value = false;
       at.value = reducedMotion ? sent.value : withTiming(sent.value, LightMove.gather);
-      runOnJS(onCommit)(sent.value);
+      if (onCommit) runOnJS(onCommit)(sent.value);
     });
 
   const placed = useAnimatedStyle(() => ({
@@ -92,7 +93,7 @@ export function HourSky({ minutes, label, valueText, onChange, onCommit }: {
   const moon = useAnimatedStyle(() => ({ opacity: interpolate(skyHeight(at.value), [-0.14, 0.04], [1, 0], 'clamp') }));
   const glow = useAnimatedStyle(() => ({ opacity: interpolate(skyHeight(at.value), [-1, 0, 1], [0.45, 0.75, 1]) }));
 
-  const step = (by: number) => onCommit((minutes + by + DAY_MINUTES) % DAY_MINUTES);
+  const step = (by: number) => onCommit?.((minutes + by + DAY_MINUTES) % DAY_MINUTES);
 
   return (
     <GestureDetector gesture={drag}>
@@ -100,7 +101,9 @@ export function HourSky({ minutes, label, valueText, onChange, onCommit }: {
         testID="hour-sky"
         style={styles.sky}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        accessible
+        accessible={onCommit !== undefined}
+        accessibilityElementsHidden={onCommit === undefined}
+        importantForAccessibility={onCommit ? 'auto' : 'no-hide-descendants'}
         accessibilityRole="adjustable"
         accessibilityLabel={label}
         accessibilityValue={{ text: valueText }}

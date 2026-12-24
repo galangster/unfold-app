@@ -33,12 +33,12 @@ describe('the mirror-back fallback keeps the name as typed (APP-35)', () => {
     [
       'a situation and a hope',
       SITUATION_AND_HOPE,
-      "Between where you are and where you're reaching, Anna Lee, God is already at work.",
+      "Between where you are and where you’re reaching, Anna Lee, God is already at work.",
     ],
     [
       'a situation only',
       SITUATION_ONLY,
-      "What you shared took courage, Anna Lee, and it's exactly the right place to begin.",
+      "What you shared took courage, Anna Lee, and it’s exactly the right place to begin.",
     ],
   ])('keeps the name mid-sentence in the service line after %s', (_label, answers, reflection) => {
     expect(buildFallbackMirrorBack({ ...answers, name: NAME }, lineAt(1)).reflection).toBe(reflection);
@@ -46,16 +46,16 @@ describe('the mirror-back fallback keeps the name as typed (APP-35)', () => {
 
   it('keeps the name mid-sentence in the screen line', () => {
     expect(onboardingMirrorBackReflection({ ...SITUATION_AND_HOPE, name: NAME }, lineAt(1))).toBe(
-      "Between where you are and where you're reaching, Anna Lee, God is already at work.",
+      "Between where you are and where you’re reaching, Anna Lee, God is already at work.",
     );
   });
 
   it('reads cleanly without a name', () => {
     expect(buildFallbackMirrorBack(SITUATION_AND_HOPE, lineAt(1)).reflection).toBe(
-      "Between where you are and where you're reaching, God is already at work.",
+      "Between where you are and where you’re reaching, God is already at work.",
     );
     expect(onboardingMirrorBackReflection(SITUATION_AND_HOPE, lineAt(1))).toBe(
-      "Between where you are and where you're reaching, God is already at work.",
+      "Between where you are and where you’re reaching, God is already at work.",
     );
   });
 });

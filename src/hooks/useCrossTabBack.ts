@@ -72,6 +72,8 @@ export function useCrossTabBack() {
     if (!isCrossTab || !returnRoute) return;
 
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      // A covered set of tabs being let go (useOneSetOfTabs) is not the reader going back.
+      if (e.data.action.type === 'RESET') return;
       e.preventDefault();
       router.navigate(returnRoute as any);
     });

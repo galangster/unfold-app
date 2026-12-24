@@ -26,7 +26,6 @@ describe('getNotifyControlState', () => {
   const base = {
     permission: 'unknown' as const,
     hasAskedPermission: false,
-    showNotificationPrompt: false,
     isComplete: false,
     outcome: null,
   };
@@ -42,14 +41,9 @@ describe('getNotifyControlState', () => {
     expect(state).not.toBe('link');
   });
 
-  it('offers the bottom link while the prompt card is hidden and nothing was asked', () => {
-    expect(getNotifyControlState(base)).toBe('link');
+  it('offers to tell the reader once it knows that notifications are off', () => {
+    expect(getNotifyControlState(base)).toBe('none');
     expect(getNotifyControlState({ ...base, permission: 'denied' })).toBe('link');
-  });
-
-  it('shows the prompt card once its timer fires, before any ask', () => {
-    expect(getNotifyControlState({ ...base, showNotificationPrompt: true })).toBe('prompt');
-    expect(getNotifyControlState({ ...base, permission: 'denied', showNotificationPrompt: true })).toBe('prompt');
   });
 
   it('confirms after the reader asked and was granted', () => {
@@ -82,7 +76,7 @@ describe('getNotifyControlState', () => {
 
   it('renders nothing once the devotional is complete', () => {
     expect(getNotifyControlState({ ...base, permission: 'granted', isComplete: true })).toBe('none');
-    expect(getNotifyControlState({ ...base, showNotificationPrompt: true, isComplete: true })).toBe('none');
+    expect(getNotifyControlState({ ...base, permission: 'denied', isComplete: true })).toBe('none');
   });
 
   it('reports a failed registration and keeps the retry path', () => {
@@ -105,11 +99,5 @@ describe('getNotifyControlState', () => {
         outcome: 'registration_unavailable',
       }),
     ).toBe('registration-unavailable');
-  });
-
-  it('shows nothing during the ask itself, while the card is still flagged visible', () => {
-    expect(
-      getNotifyControlState({ ...base, permission: 'denied', hasAskedPermission: true, showNotificationPrompt: true }),
-    ).toBe('none');
   });
 });

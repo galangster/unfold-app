@@ -121,7 +121,8 @@ import {
   resetDailyReminderOwnershipForTesting,
 } from '../notifications';
 import * as reminderContent from '../daily-reminder-content';
-import { DAILY_REMINDER_TODAY_TYPE } from '../push-notification-helpers';
+import { DAILY_REMINDER_PASSAGE_TYPE, DAILY_REMINDER_TODAY_TYPE } from '../push-notification-helpers';
+import { PASSAGE_REMINDERS } from '@/constants/passage-reminders';
 import { NEXT_DAY_BODIES, OVERDUE_TITLES } from '@/constants/reading-reminder-messages';
 import { captureSyncSession, resetSyncSessionFenceForTesting } from '../sync-session-fence';
 import {
@@ -344,6 +345,21 @@ describe('scheduleDailyReminderHorizon', () => {
     for (const { content } of written) {
       expect(content.data).toEqual({ type: DAILY_REMINDER_TODAY_TYPE });
       expect(content.body).not.toBe('Line 5');
+    }
+  });
+
+  it('opens the passage each morning names after the first reading, without Premium', async () => {
+    seed({ lastRead: at(7, 8, 30), pushRegistered: false });
+    Object.assign(mockState.devotionals[0], { totalDays: 5, currentDay: 5, seriesArc: { origin: 'onboarding_first' } });
+    mockPolicy.value = 'denied';
+
+    await scheduleDailyReminderHorizon('8:00 AM', 'denied', captureSyncSession(), beginDailyReminderOperation(), at(7, 8, 35));
+
+    const written = [...mockPending.values()];
+    expect(written.length).toBeGreaterThan(0);
+    for (const { content } of written) {
+      const named = PASSAGE_REMINDERS.find((entry) => entry.title === content.title);
+      expect(content.data).toEqual({ type: DAILY_REMINDER_PASSAGE_TYPE, bookId: named?.bookId, chapter: named?.chapter, verse: named?.verse });
     }
   });
 

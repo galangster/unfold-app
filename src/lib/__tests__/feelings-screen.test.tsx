@@ -4,23 +4,29 @@ import { cssInterop } from 'react-native-css-interop';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import FeelingsScreen from '@/app/feelings';
-import { FEELINGS } from '@/constants/feelings';
+import { addFeeling, FEELINGS, sayFeeling } from '@/constants/feelings';
+import { referenceToRoute } from '@/lib/bible-constants';
 
 const mockClose = jest.fn();
 const mockScrollTo = jest.fn();
 const mockStartNewSeries = jest.fn();
+const mockUseStartNewSeries = jest.fn((..._args: unknown[]) => mockStartNewSeries);
+const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
+let mockWayBack: { kind: string; title: string; href: unknown } | null;
 let mockParams: { feeling?: string | string[] };
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }) }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockClose }));
-jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: () => mockStartNewSeries }));
+jest.mock('@/hooks/useStartNewSeries', () => ({ useStartNewSeries: (...args: unknown[]) => mockUseStartNewSeries(...args) }));
+jest.mock('@/hooks/useWayBack', () => ({ useWayBack: () => mockWayBack }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn(), handleOfferVerifiedExit: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 // The real Button, without the barrel's sheet and gesture imports.
 jest.mock('@/components/ui', () => ({ Button: jest.requireActual('@/components/ui/Button').Button }));
-jest.mock('@/components/icons', () => ({ ArrowClockwiseIcon: () => null, CaretLeftIcon: () => null, XIcon: () => null }));
+jest.mock('@/components/icons', () => ({ ArrowClockwiseIcon: () => null, BookOpenIcon: () => null, CaretLeftIcon: () => null, XIcon: () => null }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }),
 }));
@@ -68,6 +74,7 @@ describe('feelings screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams = {};
+    mockWayBack = null;
   });
 
   it('asks how you are and offers all twelve words as buttons', () => {
@@ -156,6 +163,66 @@ describe('feelings screen', () => {
     pressButton('Anxious');
     pressButton('Start a series on this');
     expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
+    expect(mockUseStartNewSeries.mock.lastCall?.[1]).toBe('anxious');
+  });
+
+  it('leads to the reading that waits before it offers a new series', () => {
+    const href = { pathname: '/(tabs)/(today)/reading', params: { devotionalId: 'd', dayNumber: '4' } };
+    mockWayBack = { kind: 'ready', title: 'Bread for today', href };
+    render(<FeelingsScreen />);
+    pressButton('Weary');
+    expect(screen.queryByRole('button', { name: 'Start a series on this' })).toBeNull();
+    pressButton('Open today’s reading');
+    expect(mockDismissTo).toHaveBeenCalledWith(href);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('lifts the curtain on a day the reader has not seen', () => {
+    const href = { pathname: '/reveal', params: { devotionalId: 'd', dayNumber: '4' } };
+    mockWayBack = { kind: 'ready', title: 'Bread for today', href };
+    render(<FeelingsScreen />);
+    pressButton('Weary');
+    pressButton('Open today’s reading');
+    expect(mockReplace).toHaveBeenCalledWith(href);
+  });
+
+  it('adds a picked word to what the reader has said, and drops an earlier one', () => {
+    expect(addFeeling('', 'I’m feeling weary.')).toBe('I’m feeling weary.');
+    const once = addFeeling('My mother is ill.', 'I’m feeling weary.');
+    expect(once).toBe('My mother is ill.\n\nI’m feeling weary.');
+    expect(addFeeling(once, 'I’m grieving.')).toBe('My mother is ill.\n\nI’m grieving.');
+  });
+
+  it.each(['ahead', 'next-series'])('offers a series when no reading is open yet (%s)', (kind) => {
+    mockWayBack = { kind, title: 'New every morning', href: '/(tabs)/(today)' };
+    render(<FeelingsScreen />);
+    pressButton('Weary');
+    expect(screen.getByRole('button', { name: 'Start a series on this' })).toBeTruthy();
+  });
+
+  it('opens the passage that is showing in the Bible', () => {
+    render(<FeelingsScreen />);
+    pressButton('Weary');
+    pressButton('Another passage, 1 of 3');
+    pressButton('Read it in the Bible');
+    expect(mockDismissTo).toHaveBeenCalledWith({
+      pathname: '/(tabs)/(bible)/reader',
+      params: { bookId: '23', chapter: '40', verse: '29' },
+    });
+  });
+
+  it('knows where every passage stands in the Bible', () => {
+    for (const passage of FEELINGS.flatMap((feeling) => feeling.passages)) {
+      expect(referenceToRoute(passage.reference)).toMatchObject({ verse: passage.verses[0].number });
+    }
+  });
+
+  it('says a feeling as the reader would', () => {
+    expect(FEELINGS.map(sayFeeling)).toEqual([
+      'I’m feeling anxious.', 'I’m feeling weary.', 'I’m feeling alone.', 'I’m feeling grateful.',
+      'I’m feeling afraid.', 'I’m grieving.', 'I’m feeling restless.', 'I’m feeling hopeful.',
+      'I’m feeling angry.', 'I’m feeling uncertain.', 'I’m feeling ashamed.', 'I’m feeling joyful.',
+    ]);
   });
 
   describe('VoiceOver focus', () => {

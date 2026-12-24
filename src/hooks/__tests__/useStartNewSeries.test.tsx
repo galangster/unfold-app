@@ -29,8 +29,8 @@ jest.mock('@/lib/auto-trial-intent', () => ({
 
 const NEW_SERIES_INTAKE = { pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries' } };
 
-function start() {
-  const { result } = renderHook(() => useStartNewSeries(mockGate));
+function start(feeling?: string) {
+  const { result } = renderHook(() => useStartNewSeries(mockGate, feeling));
   act(() => result.current());
 }
 
@@ -63,6 +63,14 @@ describe('useStartNewSeries', () => {
     expect(mockGate).toHaveBeenCalledTimes(1);
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(calls).toEqual(['abandon intent', `replace ${JSON.stringify(NEW_SERIES_INTAKE)}`]);
+  });
+
+  it('carries the word the reader picked into the intake', () => {
+    start('weary');
+    expect(mockReplace).toHaveBeenCalledWith({
+      ...NEW_SERIES_INTAKE,
+      params: { ...NEW_SERIES_INTAKE.params, feeling: 'weary' },
+    });
   });
 
   it('stops when the creation gate declines', () => {

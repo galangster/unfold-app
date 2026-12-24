@@ -47,7 +47,8 @@ export function useReaderBars({ choosing, hasSideRail, fixed }: {
     onHidden(false);
   }, [onHidden]);
 
-  useEffect(() => () => { setTabBarHidden(false); }, [setTabBarHidden]);
+  // Only a bar that this reader put away: it may leave from under another page.
+  useEffect(() => () => { if (tabBarHiddenRef.current) setTabBarHidden(false); }, [setTabBarHidden]);
 
   useEffect(() => {
     held.value = choosing || fixed;

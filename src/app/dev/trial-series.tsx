@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { LogBox } from 'react-native';
 
+import { NO_PICKS } from '@/lib/onboarding-answers';
 import type { OnboardingData } from '@/app/onboarding';
 import { AUTO_TRIAL_INTENT_KEY } from '@/lib/auto-trial-intent';
 import {
@@ -38,6 +39,7 @@ function fictionalOnboardingData(trialDays: AllowedTrialDays): OnboardingData {
     spiritualSeeking: 'Wanting a quieter morning.',
     upcomingEvent: { label: '', date: '' },
     aspiration: '',
+    picks: NO_PICKS,
     growthGoals: [],
     obstacles: [],
     keyPeople: [],

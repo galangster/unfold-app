@@ -2,6 +2,8 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import { canonicalGeneratedDayId } from '../devotional-canonical-days';
+import { referenceToRoute } from '../bible-constants';
+import { skyFigureFor } from '../sky-figures';
 import type { Devotional, DevotionalDay } from '../store';
 
 jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
@@ -17,6 +19,8 @@ const { act } = renderer;
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockNavigate = jest.fn();
+const mockBack = jest.fn();
 const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
@@ -80,7 +84,7 @@ function withActs(over: Partial<Devotional> = {}): Devotional {
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date() }));
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ canGoBack: () => true, push: mockPush, replace: mockReplace, back: jest.fn(), navigate: jest.fn() }),
+  useRouter: () => ({ canGoBack: () => true, push: mockPush, replace: mockReplace, back: jest.fn(), navigate: (...args: unknown[]) => mockNavigate(...args) }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
   useLocalSearchParams: () => mockParams,
@@ -98,7 +102,7 @@ jest.mock('@/lib/store', () => ({
 }));
 
 jest.mock('@/hooks/useCrossTabBack', () => ({
-  useCrossTabBack: () => ({ handleBack: jest.fn() }),
+  useCrossTabBack: () => ({ handleBack: () => mockBack() }),
 }));
 
 jest.mock('@/hooks/useAdaptiveLayout', () => ({
@@ -480,6 +484,52 @@ describe('Book of Seasons tab root', () => {
       expect(tree.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
       act(() => { tree.root.findAll((n) => n.props.label === 'Read again from Day 1')[0].props.onPress(); });
       expect(mockPush.mock.calls.at(-1)?.[0].params.dayNumber).toBe('1');
+    });
+
+    it('names the picture its days drew, and opens the passage it is from', () => {
+      const { name, reference } = skyFigureFor('devo-1');
+      const tree = open();
+      expect(allRenderedText(tree)).toContain(`Your days drew ${name}.`);
+      act(() => { tree.root.findAll((n) => n.props.accessibilityLabel === `Your days drew ${name}. ${reference}`)[0].props.onPress(); });
+      const place = referenceToRoute(reference)!;
+      expect(mockNavigate).toHaveBeenLastCalledWith({
+        pathname: '/(tabs)/(bible)/reader',
+        params: { bookId: String(place.bookId), chapter: String(place.chapter), verse: String(place.verse) },
+      });
+    });
+
+    it.each([['(today)', '../../app/(tabs)/(today)/series-detail'], ['(study)', '../../app/(tabs)/(study)/series-detail'], ['(you)', '../../app/(tabs)/(you)/series-detail']])('opens the reader’s whole sky in %s, and goes back to one that is already open', (tab, file) => {
+      const Screen = jest.requireActual(file).default;
+      mockDevotionals = [finished];
+      const press = (params: { id: string; inSky?: string }) => {
+        mockParams = params;
+        let tree!: ReactTestRenderer;
+        act(() => { tree = renderer.create(React.createElement(Screen)); });
+        act(() => { tree.root.findAll((n) => n.props.accessibilityLabel === 'Your sky')[0].props.onPress(); });
+      };
+      mockPush.mockClear();
+      mockBack.mockClear();
+      press({ id: 'devo-1' });
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname: `/(tabs)/${tab}/your-sky` });
+      press({ id: 'devo-1', inSky: '1' });
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('speaks of one day after a series of one', () => {
+      mockDevotionals = [{ ...finished, totalDays: 1, days: [finished.days[0]] }];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      expect(allRenderedText(tree)).toContain('Your day drew ');
+    });
+
+    it('keeps the picture a surprise while a day is still to be read', () => {
+      mockDevotionals = [{ ...finished, days: [finished.days[0], { ...finished.days[1], isRead: false }] }];
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
+      expect(allRenderedText(tree)).not.toContain('drew');
     });
 
     it('offers a new series, and says nothing about saves when there are none', () => {
