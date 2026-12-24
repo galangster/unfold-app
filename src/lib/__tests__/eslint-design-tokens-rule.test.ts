@@ -92,6 +92,7 @@ describe('unfold/design-tokens', () => {
     ['a named background', "export const s = { background: 'tomato' };"],
     ['a press with no strength', 'export const s = <TouchableOpacity onPress={go} />;'],
     ['a place in the stack', 'export const s = { zIndex: 10 };'],
+    ['a limit on text size behind a name', 'const MOST = 1.35; export const s = <Words maxFontSizeMultiplier={MOST} />;'],
     ['a limit on text size', 'export const s = <Words maxFontSizeMultiplier={1.4} />;'],
     ['a widest width', 'export const s = { maxWidth: 400 };'],
     ['a tap reach', 'export const s = <Row hitSlop={12} />;'],

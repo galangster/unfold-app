@@ -3,9 +3,7 @@ import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react';
 import {
   AccessibilityInfo,
   View,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Linking,
   ScrollView,
   useWindowDimensions,
@@ -35,8 +33,9 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { CheckIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { FontFamily, Tracking } from '@/constants/fonts';
+import { Type, Typography, TextCap } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { Ease, Spring, Narrative, Loop, Move } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
@@ -85,6 +84,8 @@ import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
 import { Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 
 /** The halo behind the action breathes between this and full. */
 const HALO_REST = 0.55;
@@ -286,7 +287,7 @@ function StackCard({
       const scale = (1 - STACK_SCALE_STEP) + STACK_SCALE_STEP * progress;
       const translateY = STACK_OFFSET_Y * (1 - progress);
       return {
-        zIndex: total - 1,
+        zIndex: total - relativePos,
         opacity: 1,
         transform: [
           { translateX: 0 },
@@ -301,7 +302,7 @@ function StackCard({
       const scale = (1 - STACK_SCALE_STEP * 2) + STACK_SCALE_STEP * progress;
       const translateY = STACK_OFFSET_Y * 2 + STACK_OFFSET_Y * -1 * progress;
       return {
-        zIndex: total - 2,
+        zIndex: total - relativePos,
         opacity: 1,
         transform: [
           { translateX: 0 },
@@ -336,8 +337,7 @@ function StackCard({
       <View>
         <Text
           style={{
-            fontFamily: FontFamily.uiSemiBold,
-            fontSize: FontSize.sm,
+            ...Type.line.strong.sm,
             color: colors.text,
           }}
         >
@@ -345,8 +345,7 @@ function StackCard({
         </Text>
         <Text
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.xs,
+            ...Type.line.text.xs,
             color: colors.textMuted,
             marginTop: Spacing['0.5'],
           }}
@@ -356,11 +355,9 @@ function StackCard({
       </View>
       <Text
         style={{
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.sm,
+          ...Type.block.text.sm,
           color: colors.textMuted,
           marginTop: Spacing['2.5'],
-          lineHeight: Leading[20],
         }}
       >
         &ldquo;{review.quote}&rdquo;
@@ -509,9 +506,9 @@ function ScreenProductInAction({
                     textAlign: 'center',
                   },
                 ]}
-                // Tighter than the global 1.8 cap: at AX sizes the headline
+                // Tighter than the app's own limit: at AX sizes the headline
                 // would otherwise eat the page area the phone mockup needs.
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={TextCap.body}
               >
                 {headline}
               </Text>
@@ -520,7 +517,7 @@ function ScreenProductInAction({
               <Text
                 accessibilityLabel={spokenHeadline(PREMIUM_BENEFITS_LINE)}
                 style={[styles.screen1Benefits, { color: colors.textMuted }]}
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={TextCap.body}
               >
                 {PREMIUM_BENEFITS_LINE}
               </Text>
@@ -662,9 +659,7 @@ function ScreenTrialReminder({
             {/* Supporting body text */}
             <Text
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
-                lineHeight: Leading[24],
+                ...Typography.bodyMd,
                 color: colors.textMuted,
                 textAlign: 'center',
                 marginTop: Spacing['4'],
@@ -677,9 +672,7 @@ function ScreenTrialReminder({
             {showPermissionReason && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.sm,
-                  lineHeight: Leading[20],
+                  ...Type.block.text.sm,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['3'],
@@ -794,7 +787,7 @@ function ScreenPricing({
       <View style={styles.screen3Header}>
         <ExpoImage
           source={require('../../../assets/icon-paywall.png')}
-          style={{ width: Size.small, height: Size.small, opacity: 0.9 }}
+          style={{ width: Size.small, height: Size.small, opacity: Veil.dense }}
           contentFit="contain"
           tintColor={colors.accent}
           cachePolicy="memory-disk"
@@ -809,8 +802,7 @@ function ScreenPricing({
         <View style={styles.socialProofCaption}>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs,
               color: colors.textMuted,
             }}
           >
@@ -822,7 +814,7 @@ function ScreenPricing({
       {/* Stacked card carousel */}
       <View style={styles.stackCarouselWrapper}>
         <GestureDetector gesture={swipeGesture}>
-          <TouchableOpacity
+          <PressFade
             accessibilityRole="button"
             accessibilityLabel={spokenReview(activeReviewIndex)}
             accessibilityValue={{ text: `${activeReviewIndex + 1} of ${REVIEWS.length}` }}
@@ -844,7 +836,7 @@ function ScreenPricing({
                 onHeight={handleCardHeight}
               />
             ))}
-          </TouchableOpacity>
+          </PressFade>
         </GestureDetector>
         <StackDots
           current={activeReviewIndex}
@@ -878,8 +870,7 @@ function ScreenPricing({
         >
           <Text
             style={{
-              fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs, fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
               color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
             }}
           >
@@ -889,8 +880,7 @@ function ScreenPricing({
             <>
               <Text
                 style={{
-                  fontFamily: FontFamily.uiSemiBold,
-                  fontSize: FontSize.lg,
+                  ...Type.line.strong.lg,
                   color:
                     selectedPlan === 'monthly' ? colors.accent : colors.text,
                   marginTop: Spacing['1.5'],
@@ -899,8 +889,7 @@ function ScreenPricing({
                 {monthlyPrice}
                 <Text
                   style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.sm,
+                    ...Type.line.text.sm,
                     color: colors.textMuted,
                   }}
                 >
@@ -909,8 +898,7 @@ function ScreenPricing({
               </Text>
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
+                  ...Type.line.text.xs,
                   color: colors.textMuted,
                   marginTop: Spacing['0.5'],
                 }}
@@ -919,7 +907,7 @@ function ScreenPricing({
               </Text>
             </>
           ) : (
-            <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
+            <Spinner color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
           )}
         </PressScale>
 
@@ -970,8 +958,7 @@ function ScreenPricing({
           >
             <Text
               style={{
-                fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
-                fontSize: FontSize.xs,
+                ...Type.line.text.xs, fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.uiMedium,
                 color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
               }}
             >
@@ -982,8 +969,7 @@ function ScreenPricing({
                 {/* Billed amount is the primary price (3.1.2c) */}
                 <Text
                   style={{
-                    fontFamily: FontFamily.uiSemiBold,
-                    fontSize: FontSize.lg,
+                    ...Type.line.strong.lg,
                     color:
                       selectedPlan === 'yearly' ? colors.accent : colors.text,
                     marginTop: Spacing['1.5'],
@@ -992,8 +978,7 @@ function ScreenPricing({
                   {yearlyPrice}
                   <Text
                     style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSize.sm,
+                      ...Type.line.text.sm,
                       color: colors.textMuted,
                     }}
                   >
@@ -1002,8 +987,7 @@ function ScreenPricing({
                 </Text>
                 <Text
                   style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.xs,
+                    ...Type.line.text.xs,
                     color: colors.textMuted,
                     marginTop: Spacing['0.5'],
                   }}
@@ -1012,7 +996,7 @@ function ScreenPricing({
                 </Text>
               </>
             ) : (
-              <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
+              <Spinner color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
             )}
           </PressScale>
         </View>
@@ -1094,12 +1078,11 @@ function GlowingCTA({
         ]}
       >
         {isLoading ? (
-          <ActivityIndicator color={colors.background} size="small" />
+          <Spinner color={colors.background} />
         ) : (
           <Text
             style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: FontSize.base,
+              ...Type.line.strong.base,
               color: disabled ? colors.textMuted : colors.background,
               letterSpacing: Tracking.wide,
             }}
@@ -1172,11 +1155,10 @@ function BottomCTA({
       {entitlementPendingMessage && (
         <View style={styles.pendingBlock} accessibilityLiveRegion="polite">
           <View style={styles.pendingRow}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <Spinner color={colors.accent} />
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.sm,
+                ...Type.line.medium.sm,
                 color: colors.text,
                 marginLeft: Spacing['1.5'],
               }}
@@ -1186,8 +1168,7 @@ function BottomCTA({
           </View>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.sm, lineHeight: Leading[20],
+              ...Type.block.text.sm,
               color: colors.textMuted,
               textAlign: 'center',
             }}
@@ -1201,8 +1182,7 @@ function BottomCTA({
       {purchaseError && (
         <Text
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.sm,
+            ...Type.line.text.sm,
             color: colors.error,
             textAlign: 'center',
             marginBottom: Spacing['2'],
@@ -1220,8 +1200,7 @@ function BottomCTA({
           <CheckIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.small} />
           <Text
             style={{
-              fontFamily: FontFamily.uiMedium,
-              fontSize: FontSize.sm,
+              ...Type.line.medium.sm,
               color: colors.textMuted,
               marginLeft: Spacing['1.5'],
             }}
@@ -1251,10 +1230,9 @@ function BottomCTA({
           payment screen. Wrap freely; cap the multiplier so it stays bounded. */}
       {disclosureText != null && (
         <Text
-          maxFontSizeMultiplier={1.4}
+          maxFontSizeMultiplier={TextCap.control}
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.xs,
+            ...Type.line.text.xs,
             color: colors.textMuted,
             textAlign: 'center',
             marginTop: Spacing['2.5'],
@@ -1703,7 +1681,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             purchase CTA so we never render a non-store-derived price (PRICE-1). */}
         {!offeringsReady && currentPage === totalPages - 1 ? (
           <View style={{ alignItems: 'center', paddingVertical: Spacing['3'], gap: Spacing['2'] }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, color: colors.textMuted }}>
+            <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>
               Loading plans…
             </Text>
             <Button
@@ -1735,20 +1713,20 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
         )}
         {shouldRenderQaChrome() && currentPage === totalPages - 1 && (
           <>
-            <TouchableOpacity
+            <PressFade
               activeOpacity={PressOpacity.none}
               onPress={() => {
                 Touch.tap();
                 onSkip();
               }}
-              hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
+              hitSlop={{ top: Spacing['4'], bottom: Spacing['4'], left: Reach.far, right: Reach.far }}
               accessibilityRole="button"
               accessibilityLabel="Continue without premium for QA"
               style={styles.qaSkipButton}
             >
               <Text style={[styles.qaSkipText, { color: colors.accent }]}>Continue for QA</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressFade>
+            <PressFade
               activeOpacity={PressOpacity.none}
               testID="paywall-qa-simulate-trial"
               onPress={() => {
@@ -1760,13 +1738,13 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
                   },
                 });
               }}
-              hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
+              hitSlop={{ top: Spacing['4'], bottom: Spacing['4'], left: Reach.far, right: Reach.far }}
               accessibilityRole="button"
               accessibilityLabel="Simulate trial purchase"
               style={styles.qaSkipButton}
             >
               <Text style={[styles.qaSkipText, { color: colors.accent }]}>Simulate trial purchase</Text>
-            </TouchableOpacity>
+            </PressFade>
           </>
         )}
         {/* Dignified exit. Ships in EVERY build — this is not QA-gated and must
@@ -1796,63 +1774,57 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             columnGap: Spacing['1.5'],
           }}
         >
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={handleRestore}
-            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
+            hitSlop={{ top: Spacing['4'], bottom: Spacing['4'], left: Reach.far, right: Reach.far }}
             accessibilityRole="button"
             accessibilityLabel="Restore purchases"
           >
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
+                ...Type.line.text.xs,
                 color: colors.textMuted,
               }}
             >
               Restore purchases
             </Text>
-          </TouchableOpacity>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
+          </PressFade>
+          <Text style={{ ...Type.line.text.xs, color: colors.textSubtle }}>
             ·
           </Text>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
-            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
+            hitSlop={{ top: Spacing['4'], bottom: Spacing['4'], left: Reach.far, right: Reach.far }}
             accessibilityRole="link"
             accessibilityLabel="Terms"
           >
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
+                ...Type.line.text.xs,
                 color: colors.textMuted,
               }}
             >
               Terms
             </Text>
-          </TouchableOpacity>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textSubtle }}>
+          </PressFade>
+          <Text style={{ ...Type.line.text.xs, color: colors.textSubtle }}>
             ·
           </Text>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
-            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
+            hitSlop={{ top: Spacing['4'], bottom: Spacing['4'], left: Reach.far, right: Reach.far }}
             accessibilityRole="link"
             accessibilityLabel="Privacy"
           >
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.xs,
+                ...Type.line.text.xs,
                 color: colors.textMuted,
               }}
             >
               Privacy
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         </View>
       </View>
       <ExclusiveOfferSheet
@@ -1898,9 +1870,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['2'],
   },
   screen1Benefits: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
     textAlign: 'center',
     marginTop: Spacing['3'],
   },
@@ -1934,9 +1904,7 @@ const styles = StyleSheet.create({
 
   // ------- Shared Headlines -------
   headline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     letterSpacing: Tracking.snug,
   },
 
@@ -1986,9 +1954,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   screen3Headline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
-    lineHeight: Leading[38],
+    ...Type.block.title.hero,
     letterSpacing: Tracking.snug,
     textAlign: 'center',
     marginTop: Spacing['2'],
@@ -2054,14 +2020,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -10,
     alignSelf: 'center',
-    zIndex: 1,
+    zIndex: Layer.above,
     paddingHorizontal: Spacing['2.5'],
     paddingVertical: Spacing['0.5'],
     borderRadius: Radius.full,
   },
   saveBadgeText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.micro,
+    ...Type.line.strong.micro,
   },
 
   // ------- Bottom CTA -------
@@ -2108,8 +2073,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   qaSkipText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     letterSpacing: Tracking.wide,
   },
   // Quiet text link: no background, no border, no accent. Colour is applied

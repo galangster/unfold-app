@@ -20,13 +20,12 @@ import {
   SpeakerHighIcon,
   SparkleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Layer } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
-import { Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { DismissCircleButton } from '@/components/home/DismissCircleButton';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -37,10 +36,6 @@ import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 
 type IconWeight = 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
-
-const DISPLAY_TEXT_MAX_SCALE = 1.18;
-const BODY_TEXT_MAX_SCALE = 1.28;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 
 // ---------------------------------------------------------------------------
 // Tone mapping per nudge type
@@ -174,8 +169,8 @@ export function PremiumNudgeCard({
           </View>
 
           <View style={styles.headingGroup}>
-            <Text style={[styles.kicker, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{tone.kicker}</Text>
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}>
+            <Text style={[styles.kicker, { color: colors.accent }]} maxFontSizeMultiplier={TextCap.label}>{tone.kicker}</Text>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={TextCap.display}>
               {tone.title}
             </Text>
           </View>
@@ -189,12 +184,12 @@ export function PremiumNudgeCard({
           style={styles.dismissButton}
         />
 
-        <Text style={[styles.message, useCompactLayout && styles.messageCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 4 : 3} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
+        <Text style={[styles.message, useCompactLayout && styles.messageCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 4 : 3} maxFontSizeMultiplier={TextCap.body}>
           {message}
         </Text>
 
         <View style={[styles.footerRow, useCompactLayout && styles.footerRowCompact]}>
-          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          <Text style={[styles.footnote, useCompactLayout && styles.footnoteCompact, { color: colors.textMuted }]} numberOfLines={useCompactLayout ? 3 : 2} maxFontSizeMultiplier={TextCap.label}>
             {tone.footnote}
           </Text>
 
@@ -273,21 +268,17 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[1],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   dismissButton: {
     position: 'absolute',
     top: -9,
     right: -9,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   message: {
     width: '100%',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     marginTop: Spacing['4'],
   },
   messageCompact: {
@@ -307,9 +298,7 @@ const styles = StyleSheet.create({
   },
   footnote: {
     flex: 1,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   footnoteCompact: {
     flex: 0,

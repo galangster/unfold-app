@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { PressFade } from '@/components/ui/PressFade';
 import { ReaderAppearanceControls } from '../ReaderAppearanceControls';
 import { ReaderLibraryRow } from '../ReaderLibraryRow';
@@ -108,7 +108,7 @@ describe('ReaderAppearanceControls', () => {
     expect(systemButton.props.accessibilityState).toEqual({ selected: true });
 
     const resetButton = tree.root.findByProps({ accessibilityLabel: 'Reset reader brightness to system level' });
-    expect(resetButton.type).toBe(TouchableOpacity);
+    expect(resetButton.type).toBe(PressFade);
     expect(resetButton.props.accessibilityRole).toBe('button');
     expect(resetButton.props.accessibilityState).toEqual({ disabled: false });
     expect(StyleSheet.flatten(resetButton.props.style)).toEqual(expect.objectContaining({ minHeight: 44 }));

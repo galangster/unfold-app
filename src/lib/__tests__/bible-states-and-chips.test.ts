@@ -25,7 +25,7 @@ describe('Bible search empty state (#24)', () => {
 
   it('matches the Companion/Notebook quality bar: serif headline + warm body copy', () => {
     expect(source).toContain('<EmptyState');
-    expect(shared).toContain('fontFamily: FontFamily.display');
+    expect(shared).toContain('...Type.block.title');
     expect(shared).toContain('color: colors.textMuted'); // warm body subtext, not grey default
     // Before typing, the field names the page, so only the examples show.
     expect(source).not.toContain("Search the Scriptures");
