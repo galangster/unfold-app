@@ -25,7 +25,12 @@ play() { # name, device, look, flow, screen to film, seconds at most
   [ -n "$id" ] || { echo "no $2"; failed=1; return; }
   within 120 xcrun simctl boot "$id" 2>/dev/null
   within 480 xcrun simctl bootstatus "$id" -b > /dev/null
-  within 60 xcrun simctl ui "$id" appearance "$3"
+  # Just after its first boot a simulator can take minutes to answer.
+  for _ in 1 2 3 4; do
+    within 90 xcrun simctl ui "$id" appearance "$3"
+    [ "$(within 60 xcrun simctl ui "$id" appearance)" = "$3" ] && break
+    sleep 5
+  done
   within 60 xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
   within 180 xcrun simctl install "$id" build/Daybreak.app
   rm -f "$reports"/Daybreak*.ips
