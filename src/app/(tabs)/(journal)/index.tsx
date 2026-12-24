@@ -12,11 +12,10 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   runOnJS,
   useSharedValue,
@@ -36,7 +35,6 @@ import {
   CaretRightIcon,
   FolderSimplePlusIcon,
   TrashIcon,
-  PencilLineIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
@@ -55,9 +53,10 @@ import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { UndoToast } from '@/components/UndoToast';
 import { SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
-import { stripHtml, isHtmlContent } from '@/lib/note-html';
+import { hasMeaningfulNoteContent, isHtmlContent, stripHtml } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
-import { alpha, Sheet } from '@/components/ui';
+import { Sheet } from '@/components/ui';
+import { ActionRow, useChoiceAfterClose } from '@/components/ui/ActionRow';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { prepareJournalFolderDelete } from '@/lib/journal-folder-delete';
 import { undoJournalDeletions, type JournalUndoAction } from '@/lib/journal-undo';
@@ -69,17 +68,25 @@ import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { logger } from '@/lib/logger';
 import {
   buildJournalMonthMarkers,
-  formatJournalDay,
   sortJournalItemsByDateDescending,
   type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { EntryRow } from '@/components/journal/EntryRow';
+import { LookBackCard } from '@/components/journal/LookBackCard';
+import { OpenPage } from '@/components/journal/OpenPage';
+import { WrittenWeek } from '@/components/journal/WrittenWeek';
+import { WayBackRow } from '@/components/WayBackRow';
+import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { useHeldWhileAway } from '@/hooks/useHeldWhileAway';
+import { isFromToday, lastSevenDays, partOfDay, pickLookBack, type WrittenDay } from '@/lib/journal-days';
+import { entryTexts, entryWords } from '@/lib/journal-words';
+import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
 
 type Segment = 'reflections' | 'notebook' | 'saved';
 
@@ -108,6 +115,10 @@ const JOURNAL_SWIPE_RESET_CONFIG = {
   easing: Ease.out,
 };
 const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
+
+const ENTRIES_AT_ONCE = 24;
+/** What the page asks when the day has no question of its own. */
+const OPEN_PROMPT = 'What do you want to keep from today?';
 
 function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
   const { colors } = useTheme();
@@ -150,12 +161,15 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
     <Animated.View
       entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
     >
-      <EmptyState
-        icon={NotepadIcon}
-        title="No notes yet"
-        actionLabel="Write"
-        onAction={onCreateNote}
-        style={mainStyles.empty}
+      <OpenPage
+        when="New note"
+        prompt="What do you want to keep?"
+        onAnswer={onCreateNote}
+        answerLabel="Write a note"
+        words=""
+        alone
+        onWrite={onCreateNote}
+        writeLabel="Write a note"
       />
     </Animated.View>
   );
@@ -396,6 +410,7 @@ function FolderActionsSheet({
   onDelete,
 }: FolderActionsSheetProps) {
   const { colors } = useTheme();
+  const { handleClosed, choose } = useChoiceAfterClose(onClose);
   const renameInputRef = useRef<TextInput>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState(folderName);
@@ -429,7 +444,8 @@ function FolderActionsSheet({
   }, [draftName, onRename]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} bottomPadding={24}>
+    <Sheet visible={visible} onClose={handleClosed} bottomPadding={24}>
+      {(dismiss) => (<>
       {/* Header — folder name (branded, no platform chrome) */}
       <Text
         accessibilityRole="header"
@@ -464,55 +480,14 @@ function FolderActionsSheet({
           />
         </View>
       ) : (
-        <View style={folderSheetStyles.actions}>
-          <FolderActionRow
-            icon={<PencilSimpleIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
-            label="Rename"
-            onPress={handleStartRename}
-          />
-          <FolderActionRow
-            icon={<FolderSimplePlusIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
-            label="Add subfolder"
-            onPress={onAddSubfolder}
-          />
-          <FolderActionRow
-            icon={<TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />}
-            label="Delete folder"
-            destructive
-            onPress={onDelete}
-          />
-        </View>
+        <>
+          <ActionRow Icon={PencilSimpleIcon} title="Rename" onPress={handleStartRename} />
+          <ActionRow Icon={FolderSimplePlusIcon} title="Add subfolder" onPress={choose(dismiss, onAddSubfolder)} />
+          <ActionRow Icon={TrashIcon} title="Delete folder" destructive onPress={onDelete} />
+        </>
       )}
+      </>)}
     </Sheet>
-  );
-}
-
-interface FolderActionRowProps {
-  icon: React.ReactNode;
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-}
-
-function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowProps) {
-  const { colors } = useTheme();
-  return (
-    <PressFade
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={folderSheetStyles.actionRow}
-    >
-      <View style={folderSheetStyles.actionIcon}>{icon}</View>
-      <Text
-        style={[
-          folderSheetStyles.actionLabel,
-          { color: destructive ? colors.error : colors.text },
-        ]}
-      >
-        {label}
-      </Text>
-    </PressFade>
   );
 }
 
@@ -520,22 +495,6 @@ const folderSheetStyles = StyleSheet.create({
   title: {
     ...Type.line.strong.lg,
     marginBottom: Spacing['4'],
-  },
-  actions: {
-    gap: Spacing['1'],
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['3.5'],
-    paddingVertical: Spacing['3.5'],
-  },
-  actionIcon: {
-    width: 24,
-    alignItems: 'center',
-  },
-  actionLabel: {
-    ...Type.line.text.base,
   },
   renameRow: {
     flexDirection: 'row',
@@ -551,7 +510,7 @@ const folderSheetStyles = StyleSheet.create({
 
 export default function JournalHubScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
@@ -565,7 +524,7 @@ export default function JournalHubScreen() {
   const deletedNotesCount = useUnfoldStore((s) => s.deletedNotes.length);
   const deleteNote = useUnfoldStore((s) => s.deleteNote);
 
-  const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
+  const { policy, gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
 
   const folders = useUnfoldStore((s) => s.folders);
   const addFolder = useUnfoldStore((s) => s.addFolder);
@@ -625,17 +584,6 @@ export default function JournalHubScreen() {
 
   const currentDevotional = devotionals.find((d) => d.id === currentDevotionalId);
 
-  // ---- Reflections data (existing logic, unchanged) ----
-  const entriesByDevotional = useMemo(() => {
-    const grouped = new Map<string, typeof journalEntries>();
-    for (const entry of journalEntries) {
-      const existing = grouped.get(entry.devotionalId) ?? [];
-      existing.push(entry);
-      grouped.set(entry.devotionalId, existing);
-    }
-    return grouped;
-  }, [journalEntries]);
-
   const currentDayData = useMemo(() => {
     if (!currentDevotional) return null;
     // For reflections, show the most recently completed day (not the next day).
@@ -651,16 +599,6 @@ export default function JournalHubScreen() {
       ) ?? null
     );
   }, [currentDevotional]);
-
-  const todayQuestion = useMemo(() => {
-    if (!currentDayData) return null;
-    if (!currentDayData.reflectionQuestions?.length) return null;
-    return {
-      question: currentDayData.reflectionQuestions[0],
-      dayNumber: currentDayData.dayNumber,
-      dayTitle: currentDayData.title,
-    };
-  }, [currentDayData]);
 
   const reflectionQuestions = useMemo(() => {
     if (!currentDayData?.reflectionQuestions?.length) return [];
@@ -691,24 +629,9 @@ export default function JournalHubScreen() {
     ).length;
   }, [todayEntry]);
 
-  const isAllReflectionsDone = useMemo(() => {
-    if (!reflectionQuestions.length) return false;
-    return answeredReflectionCount >= reflectionQuestions.length;
-  }, [reflectionQuestions, answeredReflectionCount]);
-
-  // Same day as todayEntry and the questions above: the card meta describes
-  // the entry for the day being reflected on. currentDay has already advanced
-  // to the next day, whose entry never exists yet, so Completed/Continue
-  // could never show.
-  const hasExistingEntry = useMemo(() => {
-    if (!currentDevotional) return false;
-    const reflectionDay = currentDayData?.dayNumber ?? currentDevotional.currentDay;
-    return journalEntries.some(
-      (e) =>
-        e.devotionalId === currentDevotional.id &&
-        e.dayNumber === reflectionDay,
-    );
-  }, [currentDevotional, currentDayData, journalEntries]);
+  // Same day as todayEntry and the questions above. currentDay has already
+  // advanced to the next day, whose entry never exists yet.
+  const todayWords = todayEntry ? entryWords(todayEntry) : '';
 
   const firstUnansweredQuestion = useMemo(() => {
     if (!reflectionQuestions.length) return null;
@@ -802,7 +725,7 @@ export default function JournalHubScreen() {
 
   // ---- Reflections filtered entries ----
   const filteredEntries = useMemo(() => {
-    const sorted = sortJournalItemsByDateDescending(journalEntries, (entry) => entry.updatedAt);
+    const sorted = sortJournalItemsByDateDescending(journalEntries.filter((entry) => entryWords(entry)), (entry) => entry.createdAt);
     if (!searchQuery.trim()) return sorted;
     const query = searchQuery.toLowerCase().trim();
     return sorted.filter((entry) => {
@@ -811,12 +734,10 @@ export default function JournalHubScreen() {
         (d) => d.dayNumber === entry.dayNumber,
       );
       const searchableText = [
-        entry.content,
+        ...entryTexts(entry),
         day?.title,
         devotional?.title,
-        ...(entry.questionResponses?.map(
-          (qr) => `${qr.question} ${qr.response}`,
-        ) ?? []),
+        ...(entry.questionResponses?.map(({ question }) => question) ?? []),
       ]
         .filter(Boolean)
         .join(' ')
@@ -831,9 +752,46 @@ export default function JournalHubScreen() {
   );
 
   const reflectionMonthMarkers = useMemo(
-    () => buildJournalMonthMarkers(filteredEntries, (entry) => entry.updatedAt),
+    () => buildJournalMonthMarkers(filteredEntries, (entry) => entry.createdAt),
     [filteredEntries],
   );
+
+  // A long journal draws its first pages at once and the older ones as the reader nears them.
+  const [entriesShown, setEntriesShown] = useState(ENTRIES_AT_ONCE);
+  const shownEntries = filteredEntries.slice(0, entriesShown);
+
+  const focused = useIsFocused();
+  const now = useCalendarNow();
+  // What the open page is today. An entry written today shows its words. A day
+  // that still asks something asks it. Otherwise the page is a new one: today's
+  // note, or an empty page for one.
+  const openPage = useMemo(() => {
+    if (todayEntry && todayWords && isFromToday(todayEntry, now)) {
+      const answered = reflectionQuestions.findIndex((question) => (
+        todayEntry.questionResponses?.some((qr) => qr.question === question && qr.response.trim())
+      ));
+      // Words that answer a question open on that question.
+      const question = answered >= 0 && !todayEntry.content.trim() ? answered : null;
+      return { kind: 'entry' as const, words: todayWords, question };
+    }
+    if (currentDevotional && (firstUnansweredQuestion || !todayWords)) return { kind: 'day' as const, words: '' };
+    const note = notes.find((written) => isFromToday({ createdAt: written.createdAt, updatedAt: written.createdAt }, now)
+      && hasMeaningfulNoteContent({ title: written.title, html: written.content }));
+    return { kind: 'note' as const, note, words: note ? stripHtml(note.content) || note.title : '' };
+  }, [todayEntry, todayWords, now, reflectionQuestions, currentDevotional, firstUnansweredQuestion, notes]);
+  // A page written on another screen lights up here once the reader is back to see it.
+  const page = useHeldWhileAway(openPage, focused);
+  const openQuestion = page.kind === 'day' ? firstUnansweredQuestion : null;
+  const writtenDays = useHeldWhileAway(
+    useMemo(() => lastSevenDays(journalEntries, notes, now), [journalEntries, notes, now]),
+    focused,
+  );
+  const lookBack = useMemo(() => pickLookBack(journalEntries, now), [journalEntries, now]);
+
+  // Writing that waited for a connection goes out, and what another phone wrote comes in.
+  useEffect(() => {
+    if (focused) void drainSyncOutbox();
+  }, [focused]);
 
   // WR-07: search on the Reflections segment renders filteredEntries in
   // place of the browse sections (mirrors Notebook's search collapse).
@@ -877,7 +835,8 @@ export default function JournalHubScreen() {
   );
 
   const handleCreateNote = useCallback(() => {
-    if (!gate()) return;
+    // While the subscription check has no answer, the page opens. Only a known "no" stops it.
+    if (policy !== 'unknown' && !gate()) return;
     router.push({
       pathname: '/(tabs)/(journal)/note-detail',
       params: {
@@ -885,7 +844,13 @@ export default function JournalHubScreen() {
         ...(activeFolderId ? { folderId: activeFolderId } : {}),
       },
     });
-  }, [router, activeFolderId, gate]);
+  }, [router, activeFolderId, gate, policy]);
+
+  const handleOpenDay = useCallback(({ entryId, noteId }: WrittenDay) => {
+    Touch.tap();
+    if (entryId) router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId } });
+    else if (noteId) router.push({ pathname: '/(tabs)/(journal)/note-detail', params: { noteId } });
+  }, [router]);
 
   const handleNotePress = useCallback(
     (note: Note) => {
@@ -1079,8 +1044,13 @@ export default function JournalHubScreen() {
         setFabVisible(true);
       }
       lastScrollY.current = currentY;
+
+      if (activeSegment !== 'reflections' || entriesShown >= filteredEntries.length) return;
+      const { contentSize, layoutMeasurement } = e.nativeEvent;
+      const screensLeft = (contentSize.height - currentY) / layoutMeasurement.height - 1;
+      if (screensLeft < 2) setEntriesShown(entriesShown + ENTRIES_AT_ONCE);
     },
-    [],
+    [activeSegment, entriesShown, filteredEntries.length],
   );
 
   const reflectionsSwipeX = useSharedValue(0);
@@ -1406,47 +1376,18 @@ export default function JournalHubScreen() {
                       onClear={() => setSearchQuery('')}
                     />
                   ) : (
-                    filteredEntries.map((entry, index) => {
+                    shownEntries.map((entry, index) => {
                       const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
-                      const entryDay = entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber);
-                      const preview = (entry.content || entry.questionResponses?.[0]?.response || '').replace(/<[^>]+>/g, '').trim();
                       return (
                         <View key={entry.id}>
-                        {reflectionMonthMarkers[index] ? (
-                          <JournalMonthHeader marker={reflectionMonthMarkers[index]} />
-                        ) : null}
-                        <PressFade
-                          accessibilityRole="button"
-                          accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
-                          onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
-                        >
-                          <View
-                            style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}
-                          >
-                            <View style={archiveStyles.dateColumn}>
-                              <Text style={[archiveStyles.day, { color: colors.text }]}>
-                                {formatJournalDay(entry.updatedAt)}
-                              </Text>
-                            </View>
-                            <View style={archiveStyles.entryContent}>
-                              <Text
-                                numberOfLines={2}
-                                style={[archiveStyles.entryTitle, { color: colors.text }]}
-                              >
-                                {entryDay?.title ?? entryDevotional?.title ?? `Day ${entry.dayNumber}`}
-                              </Text>
-                            {preview ? (
-                              <Text numberOfLines={2} style={[archiveStyles.entryPreview, { color: colors.textMuted }]}>
-                                {preview}
-                              </Text>
-                            ) : null}
-                              <Text style={[archiveStyles.entryMeta, { color: colors.textMuted }]}>
-                                {`Day ${entry.dayNumber} · ${formatRelativeDate(entry.updatedAt)}`}
-                              </Text>
-                            </View>
-                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                          </View>
-                        </PressFade>
+                          {reflectionMonthMarkers[index] ? <JournalMonthHeader marker={reflectionMonthMarkers[index]} /> : null}
+                          <EntryRow
+                            entry={entry}
+                            dayTitle={entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title}
+                            seriesTitle={entryDevotional?.title}
+                            when={formatRelativeDate(entry.createdAt)}
+                            onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
+                          />
                         </View>
                       );
                     })
@@ -1454,69 +1395,48 @@ export default function JournalHubScreen() {
                 </View>
               )}
 
-              {/* Today's reflection: the day opens free write, and its next question
-                  opens the day's questions. One card, so the reader's own entries
-                  come right after it. */}
-              {/* Today's prompts step aside while search is open, so the entries to search lead. */}
-              {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && currentDevotional && (
-                <Animated.View
-                  entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
-                  style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, Tint.whisper), borderColor: alpha(colors.accent, Tint.wash) }]}
-                >
-                  <PressFade
-                    onPress={handleWriteToday}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      hasExistingEntry
-                        ? "Continue today's reflection"
-                        : "Start today's reflection"
-                    }
-                    accessibilityHint="Opens journal editor for today"
-                  >
-                    <View style={todayCardStyles.row}>
-                      <View style={todayCardStyles.text}>
-                        <Text style={[todayCardStyles.title, { color: colors.text }]} numberOfLines={2}>
-                          {currentDayData?.title
-                            ? currentDayData.title
-                            : `Day ${currentDevotional.currentDay}`}
-                        </Text>
-                        <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
-                          {[
-                            `Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`,
-                            currentDayData?.scriptureReference,
-                          ].filter(Boolean).join(' · ')}
-                        </Text>
-                      </View>
-                      <Text style={[todayCardStyles.action, { color: colors.accent }]}>
-                        {hasExistingEntry ? 'Continue' : 'Write'}
-                      </Text>
-                    </View>
-                  </PressFade>
-
-                  {firstUnansweredQuestion && (
-                    <PressFade
-                      accessibilityRole="button"
-                      accessibilityLabel={`Answer: ${firstUnansweredQuestion.question}`}
-                      accessibilityHint="Opens the questions for this day"
-                      onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
-                    >
-                      <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, Tint.wash) }]}>
-                        <View style={todayCardStyles.text}>
-                          <Text style={[todayCardStyles.questionText, { color: colors.text }]} numberOfLines={2}>
-                            {firstUnansweredQuestion.question}
-                          </Text>
-                          {reflectionQuestions.length > 1 && (
-                            <Text style={[todayCardStyles.meta, { color: colors.textMuted }]}>
-                              {answeredReflectionCount > 0
-                                ? `${answeredReflectionCount} of ${reflectionQuestions.length} questions answered`
-                                : `${reflectionQuestions.length} questions`}
-                            </Text>
-                          )}
-                        </View>
-                        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                      </View>
-                    </PressFade>
-                  )}
+              {/* The open page comes first, then the week, then one older page. All
+                  of it steps aside while search is open, so the entries to search lead. */}
+              {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && (
+                <Animated.View entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}>
+                  <OpenPage
+                    when={partOfDay(now)}
+                    prompt={openQuestion?.question ?? OPEN_PROMPT}
+                    onAnswer={() => {
+                      if (page.kind !== 'day') handleCreateNote();
+                      else if (openQuestion) handleQuestionTap(openQuestion.index);
+                      else handleWriteToday();
+                    }}
+                    answerLabel={openQuestion ? `Answer: ${openQuestion.question}` : `Write: ${OPEN_PROMPT}`}
+                    words={page.words}
+                    alone={filteredEntries.length === 0}
+                    onWrite={() => {
+                      if (page.kind === 'note' && page.note) handleNotePress(page.note);
+                      else if (page.kind === 'entry' && page.question !== null) handleQuestionTap(page.question);
+                      else handleWriteToday();
+                    }}
+                    writeLabel={page.kind === 'note' ? "Open today's note" : todayWords ? "Continue today's reflection" : "Start today's reflection"}
+                    day={currentDevotional && page.kind !== 'note' ? [
+                      `Day ${currentDayData?.dayNumber ?? currentDevotional.currentDay} of ${Math.max(currentDevotional.totalDays, currentDevotional.days.length)}`,
+                      currentDayData?.scriptureReference,
+                    ].filter(Boolean).join(' · ') : undefined}
+                    next={page.kind === 'entry' && firstUnansweredQuestion ? {
+                      question: firstUnansweredQuestion.question,
+                      count: `${answeredReflectionCount} of ${reflectionQuestions.length} questions answered`,
+                      onPress: () => handleQuestionTap(firstUnansweredQuestion.index),
+                    } : null}
+                  />
+                  <WrittenWeek days={writtenDays} onOpen={handleOpenDay} />
+                  <View style={mainStyles.underPage}>
+                    <WayBackRow />
+                    {lookBack ? (
+                      <LookBackCard
+                        page={lookBack}
+                        title={devotionals.find((d) => d.id === lookBack.entry.devotionalId)?.days.find((d) => d.dayNumber === lookBack.entry.dayNumber)?.title}
+                        onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: lookBack.entry.id } })}
+                      />
+                    ) : null}
+                  </View>
                 </Animated.View>
               )}
 
@@ -1527,41 +1447,17 @@ export default function JournalHubScreen() {
                   // While searching nothing sits between the tabs and the list, so the month heading's own space is enough.
                   style={[archiveStyles.archiveSection, showSearch && archiveStyles.archiveUnderSearch]}
                 >
-                  {filteredEntries.map((entry, index) => {
+                  {shownEntries.map((entry, index) => {
                     const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
-                    const entryDay = entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber);
-                    const preview = (entry.content || entry.questionResponses?.[0]?.response || '')
-                      .replace(/<[^>]+>/g, '')
-                      .trim();
-                    const marker = reflectionMonthMarkers[index];
                     return (
                       <View key={entry.id}>
-                        {marker ? <JournalMonthHeader marker={marker} /> : null}
-                        <PressFade
-                          accessibilityRole="button"
-                          accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
+                        {reflectionMonthMarkers[index] ? <JournalMonthHeader marker={reflectionMonthMarkers[index]} /> : null}
+                        <EntryRow
+                          entry={entry}
+                          dayTitle={entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title}
+                          seriesTitle={entryDevotional?.title}
                           onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
-                        >
-                          <View style={[archiveStyles.entryRow, { borderBottomColor: colors.border }]}>
-                            <View style={archiveStyles.dateColumn}>
-                              <Text style={[archiveStyles.day, { color: colors.text }]}>{formatJournalDay(entry.updatedAt)}</Text>
-                            </View>
-                            <View style={archiveStyles.entryContent}>
-                              <Text numberOfLines={2} style={[archiveStyles.entryTitle, { color: colors.text }]}>
-                                {entryDay?.title ?? entryDevotional?.title ?? `Day ${entry.dayNumber}`}
-                              </Text>
-                              {preview ? (
-                                <Text numberOfLines={2} style={[archiveStyles.entryPreview, { color: colors.textMuted }]}>
-                                  {preview}
-                                </Text>
-                              ) : null}
-                              <Text style={[archiveStyles.entryMeta, { color: colors.textMuted }]}>
-                                {`Day ${entry.dayNumber} · ${entryDevotional?.title ?? 'Reflection'}`}
-                              </Text>
-                            </View>
-                            <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                          </View>
-                        </PressFade>
+                        />
                       </View>
                     );
                   })}
@@ -1577,15 +1473,6 @@ export default function JournalHubScreen() {
                     </PressFade>
                   </View>
                 </Animated.View>
-              )}
-              {!isSearchingReflections && filteredEntries.length === 0 && !currentDevotional && (
-                <EmptyState
-                  icon={PencilLineIcon}
-                  title="Nothing written yet"
-                  actionLabel="Go to Today"
-                  onAction={() => router.navigate('/(tabs)/(today)')}
-                  style={mainStyles.empty}
-                />
               )}
               </Animated.View>
           )}
@@ -1653,9 +1540,7 @@ export default function JournalHubScreen() {
                   footer) so "no notes match" never contradicts visible rows. */}
               {filteredNotes.length === 0 && !(searchQuery.trim() && verseNoteMatches.length > 0) && (
                     !searchQuery.trim() && activeFolderId === null && currentParentId === null ? (
-                      <View style={{ paddingHorizontal: Page.gutter }}>
-                        <NotebookEmptyState onCreateNote={handleCreateNote} />
-                      </View>
+                      <NotebookEmptyState onCreateNote={handleCreateNote} />
                     ) : searchQuery.trim() ? (
                       <JournalNoResults
                         message={`No notes match “${searchQuery}”.`}
@@ -1858,21 +1743,11 @@ const mainStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   empty: { paddingVertical: Spacing['8'] },
+  underPage: { paddingHorizontal: Page.gutter, paddingTop: Spacing['6'], gap: Spacing['4'] },
   clearSearch: { marginTop: Spacing['5'] },
   notesListContainer: {
     paddingHorizontal: Page.gutter,
   },
-});
-
-const todayCardStyles = StyleSheet.create({
-  card: { marginHorizontal: Page.gutter, marginTop: Spacing['5'], borderRadius: Corner.cardNested, borderWidth: Stroke.line, overflow: 'hidden' },
-  row: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
-  text: { flex: 1, gap: Spacing['1'] },
-  title: { ...Type.block.title.lg },
-  meta: { ...Typography.cardMeta },
-  action: { ...Type.line.medium.sm },
-  question: { borderTopWidth: Stroke.line },
-  questionText: { ...Type.read.text.sm },
 });
 
 const archiveStyles = StyleSheet.create({
@@ -1906,35 +1781,5 @@ const archiveStyles = StyleSheet.create({
   },
   monthCount: {
     ...Typography.cardMeta,
-  },
-  entryRow: {
-    minHeight: 112,
-    paddingVertical: Spacing['4'],
-    borderBottomWidth: Stroke.hair,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing['3'],
-  },
-  dateColumn: {
-    width: 34,
-    alignItems: 'center',
-  },
-  day: {
-    ...Type.block.title['2xl'],
-  },
-  entryContent: {
-    flex: 1,
-    minWidth: 0,
-  },
-  entryTitle: {
-    ...Type.block.title.lg,
-    marginBottom: Spacing['1'],
-  },
-  entryPreview: {
-    ...Type.block.text.sm,
-    marginBottom: Spacing['1.5'],
-  },
-  entryMeta: {
-    ...Type.read.text.xs,
   },
 });
