@@ -68,6 +68,8 @@ export const AMEN = {
   rest: 0.05,
   /** Points from the middle of the sun to the top of the verse, at least. */
   clear: 104,
+  /** And to the lowest of the lamps. */
+  lamps: 40,
   /** The sky leaves the reading's morning for the hour it really is, by way of the day. */
   settle: 2.4,
   verse: { delay: 120, per: 2 },
@@ -80,7 +82,7 @@ export const AMEN = {
   on: 0.75,
   /** It holds there a moment before its light goes out over everything. */
   sendAt: 1100,
-  kindle: { /** The lamp shows, grows to the sun's own size, and only then does the sun leave. */ seed: 160, meet: 620, leaves: 480, held: 380, down: 900 },
+  kindle: { /** The lamp shows, grows to the sun's own size, and only then does the sun leave. */ seed: 160, meet: 560, leaves: 560, held: 180, down: 1100 },
 };
 
 export const HOME = { leave: 240, sky: 0.9, bloom: 0.06 };
@@ -98,7 +100,7 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
  * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
  * `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
-export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 2700, /** How tall the light's edge is as it comes up the page, as a share of the screen. */ edge: 0.38, down: 900, sun: 1.9, slow: 3000, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 1300, /** Once the promise is lit: its place in the book, then what follows it. */ toldAt: 2500, told: 900, /** The round tools turn with the day's paper. */ toolsAt: 700, dim: 0.18, /** Where the sun is as it brings the light: this far below the light's edge, as a share of the screen. On a phone it comes up behind the words, so it waits until they are dark. */ ride: { phone: 0.1, duo: -0.12 }, /** On a phone the page's sun gives way to the sky's, once it is under the strip at the top. */ seat: [0.8, 0.95] as const };
+export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 2700, /** How tall the light's edge is as it comes up the page, as a share of the screen. */ edge: 0.56, down: 900, sun: 1.9, slow: 3000, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 1300, /** Once the promise is lit: its place in the book, then what follows it. */ toldAt: 2500, told: 900, /** The round tools turn with the day's paper. */ toolsAt: 700, dim: 0.18, /** Where the sun is as it brings the light: this far below the light's edge, as a share of the screen. On a phone it comes up behind the words, so it waits until they are dark. */ ride: { phone: 0.12, duo: -0.12 }, /** The words already read go quiet, down to `hush`, while the sun passes them, and wake in the morning's ink. Shares of the morning. */ hush: 0.28, quiets: [0, 0.16] as const, wakes: [0.6, 0.92] as const, /** On a phone the page's sun gives way to the sky's, once it is under the strip at the top. */ seat: [0.8, 0.95] as const };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
 export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
 /** How long the sun takes, in seconds, when something else moved it: a fold, a finger on Amen, or the way home. */

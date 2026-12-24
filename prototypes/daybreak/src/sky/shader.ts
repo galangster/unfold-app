@@ -40,13 +40,13 @@ float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.
 vec2 at=vec2(sun.x,dawnat.y<R.y/px?max(sun.y,dawnat.x+R.y/px*ride):sun.y);
 vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=at/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
 // the light comes up from the horizon, and first where the sun is: above it the sky is still the hour before
-float ax=(fc.x/px-at.x)/(R.x/px*.3),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);
+float ax=(fc.x/px-at.x)/(R.x/px*.42),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);
 float front=dawnat.x-ahead,dim=1.-smoothstep(front-dawnat.y*.5,front+dawnat.y*.5,fc.y/px);
 float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,min(rise,.18),dim)),nt=night;
 // colors of light, not of paint: mixed bright, then exposed like film
 vec3 dawn=g3(vec3(.26,.48,1.10),vec3(1.75,.86,.80),vec3(3.3,1.50,.80),hz);
 vec3 noon=g3(vec3(.17,.50,1.30),vec3(.70,1.22,2.05),vec3(2.9,2.25,1.65),hz);
-vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.22,.42),hz);
+vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.56,.72),hz);
 // after dusk (2) comes the deep of the night (3)
 float deep=clamp(hr-2.,0.,1.),hd=min(hr,2.),ev=max(hd-1.,0.)*(1.-nt);
 vec3 day=hd<1.?mix(dawn,noon,hd):mix(noon,dusk,hd-1.);
@@ -77,7 +77,7 @@ if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*w
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
 // the page of an open phone: the sky lights up behind the words, with no edge
-if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*smoothstep(-min(96.,dawnat.z*.7)-1.,0.,fc.y/px-dawnat.z);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nw)),smoothstep(.35,.56,nw));c=mix(mix(c,leafd,lx*leaf.w),nc,lx*leaf.z*smoothstep(0.,.35,nw));}
+if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*smoothstep(-min(96.,dawnat.z*.7)-1.,0.,fc.y/px-dawnat.z);float nw=dim;vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nw)),smoothstep(.15,.6,nw));c=mix(mix(c,leafd,lx*leaf.w),nc,lx*leaf.z*smoothstep(0.,.44,nw));}
 c+=(h(fc*3.+fract(T))-.5)*.014;
 return half4(half3(clamp(c,0.,1.)*al),half(al));}
 `;

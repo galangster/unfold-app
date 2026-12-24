@@ -45,40 +45,42 @@ export const PAGE = {
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */
   beside: { number: { left: -34, top: 9, width: 20 }, lamp: { left: -25 } },
   gap: { paddingTop: 150, paddingBottom: 70 },
+  /** How much of the screen the line of the night has, at least. Closed, the page beside the sky has an edge, so none of the next one shows yet. */
+  nightFor: { phone: 0.96, open: 0.96, closed: 1.1 },
   finish: { phone: 52, closed: 28, open: 40 },
   /** The two round tools: how far up, and from one to the next. */
   tools: { foot: 40, apart: 60 },
 } as const;
 
-/** The way the sun goes over the week, per screen: where it starts and ends, its height on Today and on the finish, and how far it falls at each end. In shares of the screen. */
+/** The way the sun goes over the week, per screen: where it starts and ends, its height, and how far it falls at each end. In shares of the screen. */
 const PATH = {
-  phone: { day: 300 / 852, fin: 214 / 852, fall: 96 / 852, side: 46 },
-  closed: { day: 216 / 678, fin: 132 / 678, fall: 74 / 678, side: 44 },
-  open: { day: 232 / 669, fin: 188 / 669, fall: 124 / 669, side: 50 },
+  phone: { top: 300 / 852, fall: 96 / 852, side: 46 },
+  closed: { top: 216 / 678, fall: 74 / 678, side: 44 },
+  open: { top: 232 / 669, fall: 124 / 669, side: 50 },
 };
 
 /** Where a day of the series stands on the sun's way. Halves are between two days. */
-export function spot(f: Frame, day: number, place: 'day' | 'fin'): { x: number; y: number } {
+export function spot(f: Frame, day: number): { x: number; y: number } {
   'worklet';
   const p = PATH[f.kind];
   const w = f.kind === 'open' ? f.W / 2 : f.page.w;
   const t = (day - 1) / (DAY.of - 1);
-  return { x: p.side + (w - p.side * 2) * t, y: f.H * (p[place] + p.fall * 4 * (t - 0.5) * (t - 0.5)) + (place === 'day' ? f.up : 0) };
+  return { x: p.side + (w - p.side * 2) * t, y: f.H * (p.top + p.fall * 4 * (t - 0.5) * (t - 0.5)) + f.up };
 }
 /** From the lowest lamp to the title, and from the top of the sun's way to the greeting, at least. */
 const ROOM = { title: 22, greeting: 34 };
 /** The frame once Today's title is measured: `top` is where the title starts and `under` where the greeting ends. Open, they are on different pages. */
 export function clearOf(f: Frame, top: number, under: number): Frame {
   if (f.kind === 'open' || !top) return f;
-  const least = under + ROOM.greeting - spot(f, (DAY.of + 1) / 2, 'day').y;
-  const up = Math.min(0, Math.max(least, Math.round(top - ROOM.title - spot(f, 1, 'day').y)));
+  const least = under + ROOM.greeting - spot(f, (DAY.of + 1) / 2).y;
+  const up = Math.min(0, Math.max(least, Math.round(top - ROOM.title - spot(f, 1).y)));
   return up === f.up ? f : { ...f, up };
 }
 
 /** Where the sun rests in a place, in points: at today's spot on its way. Once today is finished it has gone into the day's lamp. */
 export function rest(f: Frame, place: 'day' | 'fin' | 'after' | 'done'): { x: number; y: number; disc: number } {
   'worklet';
-  return { ...spot(f, DAY.number, place === 'fin' || place === 'done' ? 'fin' : 'day'), disc: place === 'after' || place === 'done' ? 0 : 1 };
+  return { ...spot(f, DAY.number), disc: place === 'after' || place === 'done' ? 0 : 1 };
 }
 
 /** From the foot of a phone's screen to where the sun rests when the time is up. */

@@ -92,5 +92,5 @@ export function Morning({ f, sky, night, still, on, onRise }: Props) {
 const styles = StyleSheet.create({
   all: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' },
   middle: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingTop: SPACE[10] },
-  from: { ...face('uiMedium', SIZE.ui.label), marginTop: SPACE[4] },
+  from: { ...face('read', SIZE.read.from), marginTop: SPACE[4] },
 });

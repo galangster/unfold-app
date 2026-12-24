@@ -13,7 +13,7 @@ type Props = {
   f: Frame; theme: Theme; still: boolean; count: number; today: number;
   /** Whether today is behind us already. */
   finished: boolean;
-  /** 0 on Today, 1 on the finish, where the path is higher. */
+  /** 0 on Today, 1 on the finish. */
   high: SharedValue<number>;
   /** How far the finish has moved its sun to keep clear of a long verse. */
   shift: number;
@@ -40,8 +40,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);
-  const rise = spot(f, today, 'fin').y - spot(f, today, 'day').y + shift;
-  const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * rise }] }), [rise]);
+  const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * shift }] }), [shift]);
   const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + TODAY * high.value + KINDLED * flash.value }] }));
   const halo = useAnimatedStyle(() => ({ opacity: flash.value }));
   const done = finished ? today : today - 1;
@@ -49,7 +48,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
     <Animated.View pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={`Day ${today} of ${count}. ${done} finished.`} style={[StyleSheet.absoluteFill, all]}>
       {Array.from({ length: (count - 1) * STEP + 1 }, (_, i) => {
         const day = 1 + i / STEP;
-        const at = spot(f, day, 'day');
+        const at = spot(f, day);
         if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.9 : 0.5 }]} />;
         const place = { left: at.x - LAMP / 2, top: at.y - LAMP / 2 };
         if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;

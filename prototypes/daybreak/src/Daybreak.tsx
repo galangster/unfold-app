@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PROMISE, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
 import { AMEN, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
@@ -100,7 +100,6 @@ export function Daybreak() {
   const carried = mine ?? DAY.keep;
   const held = verseOf(carried);
   const own = answer.trim();
-  /** Open, a line they wrote stands large on the page of sky while they pray it. */
   // Today changes its line only at Amen, while it is out of sight.
   const [todays, setTodays] = useState(0);
   const run = useRef(0);
@@ -313,7 +312,7 @@ export function Daybreak() {
   const passed = useRef(false);
   // On the finish the sun stays clear of the verse: a long one, or larger text, sends it higher.
   const [verseTop, setVerseTop] = useState(0);
-  const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y);
+  const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y, verseTop - AMEN.lamps - spot(f, 1).y);
   // The versions are read over a clear sky, with the sun just out of it.
   useEffect(() => { if (studio) sky.to({ x: f.W / 2, y: -SPACE[10], rise: 1, bloom: 0, hr: 0 }, HOME.sky); }, [f.W, sky, studio]);
   /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
@@ -618,13 +617,15 @@ export function Daybreak() {
   const thins = reads ? turn : { ...turn, night: theme, day: theme };
   /** The reading in one theme. The night's copy ends where the promise begins, which only the morning tells. */
   const reading = (t: Theme, dark: boolean) => (dark ? BODY.slice(0, DAWN) : BODY).map((b, i) => {
-    if ('text' in b) return <Told key={i} onLayout={dark || i > DAWN ? undefined : row(`${i}`)} told={i > DAWN ? told : undefined} comes={TOLD.after} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
+    // What was read at night comes back once the light has passed over it.
+    const hushed = dark || fades ? undefined : morning;
+    if ('text' in b) return <Told key={i} onLayout={dark || i > DAWN ? undefined : row(`${i}`)} told={i > DAWN ? told : hushed} comes={i > DAWN ? TOLD.after : NIGHT.wakes} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
     return (
       <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : dark ? undefined : row(`${i}`)}>
         {b.dawn
           ? <Words ref={promise} shown={!dusky} text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={t.ink} {...share} />
-          : <Text onLayout={dark ? undefined : row(`${i}verse`)} style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Text>}
-        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={[styles.from, { color: t.accent }]}>{b.from}</Told>
+          : <Told onLayout={dark ? undefined : row(`${i}verse`)} told={hushed} comes={NIGHT.wakes} spoken={spoken} style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Told>}
+        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : hushed} comes={b.dawn ? TOLD.from : NIGHT.wakes} spoken={spoken} style={[styles.from, { color: t.accent }]}>{b.from}</Told>
       </View>
     );
   });
@@ -726,7 +727,7 @@ export function Daybreak() {
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={todays ? SIZE.read.passage : SIZE.ui.label} role={todays ? 'read' : 'uiMedium'} color={todays ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={todays ? SIZE.read.passage : SIZE.read.from} role="read" color={todays ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} />
               {finished ? <Text maxFontSizeMultiplier={1.4} style={[styles.tomorrow, { color: theme.ink, textAlign: align }]}>{DAY.tomorrow}</Text> : null}</Animated.View></Leaves>
           </View>
@@ -747,7 +748,7 @@ export function Daybreak() {
             <Animated.View style={tailS}>{facing ? <View style={{ height: TAIL }} /> : <LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: TAIL }} />}</Animated.View>
           </View>
 
-          <View nativeID="mark-gap" onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.96, paddingTop: room.night }]}>
+          <View nativeID="mark-gap" onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * PAGE.nightFor[f.kind], paddingTop: room.night }]}>
             {/* Open, it is drawn on the other page, and still read out here, between the psalm and the reading. */}
             {f.kind === 'open' ? <View accessible accessibilityRole="text" accessibilityLabel={DAY.line} style={styles.unseen} /> : <Animated.View style={lineS}><Words ref={line} shown={seen.current.has('line')} text={DAY.line} size={SIZE.title.line[shape]} color={night.ink} within={W - 48} {...share} /></Animated.View>}
           </View>
@@ -879,7 +880,7 @@ const styles = StyleSheet.create({
   stay: { minHeight: TOUCH.least, marginBottom: SPACE[5], alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   left: { ...face('uiMedium', SIZE.ui.button), position: 'absolute', left: 0, right: 0, textAlign: 'center' },
   own: { alignSelf: 'stretch', marginBottom: SPACE[6] },
-  carried: { ...face('uiMedium', SIZE.ui.label), marginTop: SPACE[3], marginBottom: SPACE[10] },
+  carried: { ...face('read', SIZE.read.from), marginTop: SPACE[3], marginBottom: SPACE[10] },
   begin: { alignItems: 'center' },
   start: { alignItems: 'flex-start' },
   series: { ...face('title', SIZE.title.small), marginBottom: SPACE[2] },
@@ -892,7 +893,7 @@ const styles = StyleSheet.create({
   gap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE[6], ...PAGE.gap },
   read: { marginBottom: SPACE[5] },
   inside: { marginVertical: SPACE[10] },
-  from: { ...face('uiMedium', SIZE.ui.label), marginTop: SPACE[3] },
+  from: { ...face('read', SIZE.read.from), marginTop: SPACE[3] },
   tool: { position: 'absolute' },
   head: { position: 'absolute', left: 0, right: 0, top: 0 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },

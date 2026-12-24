@@ -50,9 +50,9 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   }, [fade, soft]);
   const lit = useAnimatedStyle(() => ({ opacity: fade ? Math.max(LEAST, morning.value) : 1, transform: [{ translateY: turns.value }] }), [fade]);
   const litIn = useAnimatedStyle(() => ({ transform: [{ translateY: -turns.value }] }));
-  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1, transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
+  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1 - (1 - NIGHT.hush) * ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
-  const sunS = useAnimatedStyle(() => ({ opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
+  const sunS = useAnimatedStyle(() => (morning.value === 1 ? { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] } : { opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
   return (
     <View>
       {bare ? null : (
@@ -61,7 +61,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
           <Animated.View style={[styles.above, { height: TALL + soft, top: -TALL - soft }, nightS]}>
             {/* One point longer than its place, so no seam shows where the light's edge begins. */}
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
-            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.2, 0.46, 0.6, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
+            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.22, 0.48, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
           {sun && !fade ? <Animated.View style={[styles.sun, { backgroundColor: edge.disc, boxShadow: edge.glow }, sunS]} /> : null}
         </View>
