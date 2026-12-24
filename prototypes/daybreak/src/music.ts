@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { MUSIC } from './motion';
 
 /** Unfold's own piano pieces, under the names the app gives them. */
@@ -16,6 +17,10 @@ export const PIECES = [
 ];
 const BELL = require('../../../assets/audio/success-cues/new-day.wav');
 
+/** Starting can fail, on a phone call for one. Then there is simply no sound. */
+const start = (p: AudioPlayer) => { try { p.play(); return true; } catch { return false; } };
+const mode = (alone: boolean) => setAudioModeAsync(alone ? { playsInSilentMode: false, interruptionMode: 'mixWithOthers' } : { playsInSilentMode: true, interruptionMode: 'doNotMix', shouldPlayInBackground: false }).catch(() => undefined);
+
 export type Music = { on: boolean; title: string; toggle: () => void; next: () => void; fade: () => void; bell: () => void };
 
 /** One piece after another, quietly. It starts only when the reader asks, and once something else stops it, it waits to be asked again. */
@@ -27,6 +32,7 @@ export function useMusic(): Music {
   const bells = useRef<AudioPlayer | null>(null);
   const wanted = useRef(false);
   const begun = useRef(false);
+  const fading = useRef(false);
   const doubt = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ramp = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
@@ -35,67 +41,83 @@ export function useMusic(): Music {
     clearInterval(ramp.current);
     if (!p) return;
     const from = p.volume;
-    const start = Date.now();
+    const since = Date.now();
     ramp.current = setInterval(() => {
-      const k = Math.min(1, (Date.now() - start) / ms);
+      const k = Math.min(1, (Date.now() - since) / ms);
       p.volume = from + (to - from) * k;
       if (k === 1) { clearInterval(ramp.current); then?.(); }
     }, 50);
+  }, []);
+  const off = useCallback(() => {
+    wanted.current = false;
+    fading.current = false;
+    clearInterval(ramp.current);
+    clearTimeout(doubt.current);
+    doubt.current = undefined;
+    setOn(false);
+    player.current?.pause();
   }, []);
   const load = useCallback((n: number) => {
     now.current = n;
     begun.current = false;
     setPiece(n);
-    player.current?.replace(PIECES[n]!.source);
-    if (wanted.current) player.current?.play();
-  }, []);
+    const p = player.current;
+    if (!p) return;
+    // A player replaced while it sounds starts the new piece by itself.
+    if (!wanted.current) off();
+    p.replace(PIECES[n]!.source);
+    if (wanted.current && !start(p)) off();
+  }, [off]);
   const next = useCallback(() => load((now.current + 1) % PIECES.length), [load]);
-  const play = useCallback(() => {
+  const play = useCallback(async () => {
     if (!player.current) {
-      const p = createAudioPlayer(PIECES[now.current]!.source);
+      const p = createAudioPlayer(PIECES[now.current]!.source, { keepAudioSessionActive: true });
       p.volume = 0;
       p.addListener('playbackStatusUpdate', (s) => {
-        if (!wanted.current) return;
+        // The phone may start it again by itself after a call or a lock. It waits to be asked.
+        if (!wanted.current) { if (s.playing && !fading.current) p.pause(); return; }
         if (s.didJustFinish) { next(); return; }
         if (s.playing) { begun.current = true; clearTimeout(doubt.current); doubt.current = undefined; return; }
         // A call, another app, or headphones coming out. A piece still loading looks the same for an instant, so it is asked twice.
         if (!begun.current || doubt.current) return;
         doubt.current = setTimeout(() => {
           doubt.current = undefined;
-          if (!wanted.current || p.playing || p.isBuffering) return;
-          wanted.current = false;
-          clearInterval(ramp.current);
-          setOn(false);
+          if (wanted.current && !p.playing && !p.isBuffering) off();
         }, MUSIC.sure);
       });
       player.current = p;
     }
     wanted.current = true;
     begun.current = false;
+    fading.current = false;
     setOn(true);
-    void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix', shouldPlayInBackground: false }).catch(() => undefined);
-    player.current.play();
+    await mode(false);
+    if (!wanted.current) return;
+    if (!start(player.current)) { off(); return; }
     level(MUSIC.volume, MUSIC.in);
-  }, [level, next]);
+  }, [level, next, off]);
   const quieten = useCallback((ms: number) => {
     if (!wanted.current) return;
     wanted.current = false;
+    fading.current = true;
     setOn(false);
-    level(0, ms, () => player.current?.pause());
+    level(0, ms, () => { fading.current = false; player.current?.pause(); });
   }, [level]);
   /** One soft sound for a reader whose eyes are closed. On its own it keeps to the phone's silent switch. */
-  const bell = useCallback(() => {
-    if (!wanted.current) void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
+  const bell = useCallback(async () => {
+    if (!wanted.current) await mode(true);
     bells.current ??= createAudioPlayer(BELL);
     bells.current.volume = MUSIC.bell;
-    void bells.current.seekTo(0).catch(() => undefined);
-    bells.current.play();
+    await bells.current.seekTo(0).catch(() => undefined);
+    if (bells.current) start(bells.current);
   }, []);
+  // Leaving the app is an answer too. It is quiet when the reader comes back.
+  useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'background' && (wanted.current || fading.current)) off(); }); return () => sub.remove(); }, [off]);
   useEffect(() => () => { clearInterval(ramp.current); clearTimeout(doubt.current); wanted.current = false; player.current?.remove(); bells.current?.remove(); player.current = null; bells.current = null; }, []);
 
   return useMemo(() => ({
-    on, title: PIECES[piece]!.title, next, bell,
-    toggle: () => (wanted.current ? quieten(MUSIC.out) : play()),
+    on, title: PIECES[piece]!.title, next, bell: () => void bell(),
+    toggle: () => (wanted.current ? quieten(MUSIC.out) : void play()),
     fade: () => quieten(MUSIC.away),
   }), [bell, next, on, piece, play, quieten]);
 }

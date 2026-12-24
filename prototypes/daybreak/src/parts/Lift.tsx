@@ -57,7 +57,7 @@ function usePull({ edge, full, held, settle }: LiftHandle) {
 }
 
 /** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
-export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
+export function Page({ lift, H, open, theme, inset, children }: { inset: number; lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
   const { edge, full } = lift;
   const { pan, ended } = usePull(lift);
   const grip = useAnimatedStyle(() => ({ opacity: 0.32 * Math.max(0, Math.min(1, edge.value / 60)) }));
@@ -69,14 +69,14 @@ export function Page({ lift, H, open, theme, children }: { lift: LiftHandle; H: 
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
       <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink }, grip]} />
+      <Animated.View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink, marginRight: inset }, grip]} />
       {open ? <GestureDetector gesture={pan}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { if (Date.now() - ended.value > 120) lift.close(); }} style={StyleSheet.absoluteFill} /></GestureDetector> : null}
     </Animated.View>
   );
 }
 
 /** What lies under the page. A hand anywhere on it moves the page's edge. */
-export function Under({ lift, open, theme, height, children, label, wide }: { wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
+export function Under({ lift, open, theme, height, children, label, wide, veil }: { /** How far the shade reaches past the page's own right edge. None without it. */ veil?: number; wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
   const { edge, full } = lift;
   const { pan } = usePull(lift);
   const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
@@ -84,7 +84,8 @@ export function Under({ lift, open, theme, height, children, label, wide }: { wi
   return (
     <GestureDetector gesture={pan}>
       <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
-        {theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
+        {/* Over open sky there is no paper to show an edge, so what lies under is a shade apart. */}
+        {veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.dark ? 'rgba(18,14,21,.34)' : 'rgba(255,253,248,.46)' }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
         <Animated.View style={[{ height, paddingHorizontal: 26, paddingTop: 34 }, words]}>{children}</Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -131,6 +132,7 @@ export function Size({ value, min, max, onChange, theme, label, says, ends }: { 
 const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   handle: { position: 'absolute', bottom: 10, alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
+  veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderTopLeftRadius: LIFT.corner, borderTopRightRadius: LIFT.corner, borderCurve: 'continuous' },
   size: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 56 },
   track: { flex: 1, height: 56, justifyContent: 'center' },
   line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2 },

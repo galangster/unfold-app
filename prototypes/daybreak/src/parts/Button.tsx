@@ -6,10 +6,10 @@ import { OUT, PRESS } from '../motion';
 import type { Theme } from '../theme';
 import { face } from '../type';
 
-type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; onHold?: (down: boolean) => void };
+type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; pill?: boolean; narrow?: boolean; onHold?: (down: boolean) => void };
 
 /** Presses on a spring, so a quick second touch carries on from where the first left it. On gold, light gathers where the finger is. */
-export function Button({ label, name, hint, onPress, theme, gold, style, disabled, still, onHold }: Props) {
+export function Button({ label, name, hint, onPress, theme, gold, style, disabled, still, pill, narrow, onHold }: Props) {
   const down = useSharedValue(0);
   const glow = useSharedValue(0);
   const at = useSharedValue({ x: 100, y: 27 });
@@ -30,7 +30,7 @@ export function Button({ label, name, hint, onPress, theme, gold, style, disable
           glow.value = withTiming(0, { duration: PRESS.out });
           onHold?.(false);
         }}
-        style={gold ? [styles.gold, { backgroundColor: theme.gold[1], boxShadow: theme.goldEdge }] : styles.quiet}>
+        style={gold ? [styles.gold, { backgroundColor: theme.gold[1], boxShadow: theme.goldEdge }, narrow && { minWidth: 176 }] : [styles.quiet, pill && [styles.pill, { borderColor: theme.ring }]]}>
         {gold ? (
           <View pointerEvents="none" style={styles.face}>
             <LinearGradient colors={theme.gold} style={styles.shine} />
@@ -50,5 +50,6 @@ const styles = StyleSheet.create({
   touch: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,252,238,.5)', boxShadow: '0 0 34px 26px rgba(255,250,230,.6)' },
   goldText: face('uiBold', 17),
   quiet: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 22 },
   quietText: face('uiMedium', 17),
 });

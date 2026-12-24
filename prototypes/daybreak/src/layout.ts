@@ -34,14 +34,14 @@ export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: 
   return { x: f.W * 0.25, y: f.H * (place === 'fin' ? 232 / 669 : place === 'after' ? 200 / 669 : 292 / 669) };
 }
 
-/** From the foot of the screen to the middle of Amen on a phone. */
-export const AMEN_UP = 64 + 27;
+/** From the foot of a phone's screen to where the sun rests when the time is up. */
+const QUIET_UP = 176;
 
-/** Where the sun rises from while the reader stays with the prayer, and where it comes to rest: on a phone, exactly where Amen will be. */
+/** Where the sun rises from while the reader stays with the prayer, and where it comes to rest: on a phone, in the clear between the prayer and Amen. */
 export function quietSun(f: Frame, p: number): { x: number; y: number } {
   'worklet';
   const from = f.H + 30;
-  if (f.kind === 'phone') return { x: f.W / 2, y: from + (f.H - AMEN_UP - from) * p };
+  if (f.kind === 'phone') return { x: f.W / 2, y: from + (f.H - QUIET_UP - from) * p };
   if (f.kind === 'closed') return { x: f.W - f.strip / 2, y: from + (f.H * (248 / 678) - from) * p };
   return { x: f.W * 0.25, y: from + (f.H * (232 / 669) - from) * p };
 }
@@ -54,7 +54,9 @@ export function sunAt(f: Frame, m: Marks, y: number, after = false): { x: number
   if (f.kind !== 'phone') {
     const into = ease(Math.max(0, Math.min(1, y / Math.max(1, m.psalm - 60))));
     const p = Math.max(0, Math.min(1, (y - m.psalm) / Math.max(1, m.prayer - m.psalm)));
-    const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: f.H * mix(248 / 678, 434 / 678, p) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
+    // Closed, it goes down its strip with the reading, and waits below for Amen as it does on a phone.
+    const set = ease(Math.max(0, Math.min(1, (y - m.ask) / Math.max(1, m.prayer - 20 - m.ask))));
+    const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: mix(f.H * mix(248 / 678, 434 / 678, p), f.H + 14, set) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
     return { x: mix(day.x, to.x, into), y: mix(day.y, to.y, into) };
   }
   const sx = f.W / 393;
