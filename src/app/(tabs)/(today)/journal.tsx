@@ -65,6 +65,7 @@ import { buildFreeWritePlaceholder } from '@/lib/journal-freewrite-placeholder';
 import {
   EMPTY_SOAP_RESPONSES,
   SOAP_FIELDS,
+  SOAP_NAMES,
   buildInitialQuestionResponses,
   diffSoapWrites,
   normalizeSoapResponses,
@@ -72,6 +73,7 @@ import {
   resolveJournalCloseAction,
 } from '@/lib/journal-entry-state';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
+import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { dropJournalDraft, hasJournalDrafts, keepJournalDraft, type JournalDraftField } from '@/lib/writing-drafts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import {
@@ -97,25 +99,25 @@ const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; 
   {
     key: 'scripture',
     letter: 'S',
-    label: 'Scripture',
+    label: SOAP_NAMES.scripture,
     placeholder: 'A verse that stood out',
   },
   {
     key: 'observation',
     letter: 'O',
-    label: 'Observation',
+    label: SOAP_NAMES.observation,
     placeholder: 'What does it say?',
   },
   {
     key: 'application',
     letter: 'A',
-    label: 'Application',
+    label: SOAP_NAMES.application,
     placeholder: 'What does it change?',
   },
   {
     key: 'prayer',
     letter: 'P',
-    label: 'Prayer',
+    label: SOAP_NAMES.prayer,
     placeholder: 'Pray it back',
   },
 ];
@@ -212,7 +214,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
   // Words come before the subscription check: until it answers, everything the
   // reader writes is taken. Only a known "no" stops writing.
-  const mayWrite = useCallback(() => premiumPolicy === 'unknown' || gate(), [premiumPolicy, gate]);
+  // "Erase everything" ends the session. A page still open then saves nothing more.
+  const [syncSession] = useState(captureSyncSession);
+  const mayWrite = useCallback(
+    () => isSyncSessionCurrent(syncSession) && (premiumPolicy === 'unknown' || gate()),
+    [syncSession, premiumPolicy, gate],
+  );
   // Subscribe to journalEntries for reactive updates (prayer toggles, etc.)
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
 
@@ -318,6 +325,16 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // rebased onto it as onto an empty entry: the save that follows would
   // otherwise find that entry and drop the draft.
   useEffect(() => useUnfoldStore.subscribe((state, previous) => {
+    const letGo = () => {
+      freewriteAutosaveRef.current?.cancel();
+      soapAutosaveRef.current?.cancel();
+      newPrayerTextRef.current = '';
+    };
+    if (!isSyncSessionCurrent(syncSession)) {
+      savedEntryIdRef.current = null;
+      letGo();
+      return;
+    }
     const followedId = savedEntryIdRef.current;
     const live = state.journalEntries.find((e) => e.devotionalId === devotionalId && e.dayNumber === dayNumber);
     if (!live) {
@@ -327,10 +344,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       const seriesWent = hadSeries(previous) && !hadSeries(state);
       if (!seriesWent && !previous.journalEntries.some((e) => e.id === followedId)) return;
       savedEntryIdRef.current = null;
-      if (hasJournalDrafts(devotionalId, dayNumber)) return;
-      freewriteAutosaveRef.current?.cancel();
-      soapAutosaveRef.current?.cancel();
-      newPrayerTextRef.current = '';
+      if (!hasJournalDrafts(devotionalId, dayNumber)) letGo();
       return;
     }
     if (live.id !== followedId) savedEntryIdRef.current = live.id;
@@ -389,8 +403,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Every keystroke is kept outside the autosave's pause, so a crash in the
   // middle of a sentence cannot take it. A save lets its field go.
   const keepDraft = useCallback((field: JournalDraftField, base: string, text: string) => {
+    if (!isSyncSessionCurrent(syncSession)) return;
     keepJournalDraft({ devotionalId, dayNumber, field, base, text });
-  }, [devotionalId, dayNumber]);
+  }, [devotionalId, dayNumber, syncSession]);
   const dropDraft = useCallback((field: JournalDraftField) => {
     dropJournalDraft({ devotionalId, dayNumber, field });
   }, [devotionalId, dayNumber]);
@@ -704,7 +719,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // prayer can be the first thing written in a day and makes the entry itself.
   const flushPendingPrayerDraft = useCallback(() => {
     const text = newPrayerTextRef.current.trim();
-    if (!text) return;
+    if (!text || !isSyncSessionCurrent(syncSession)) return;
     const entryId = savedEntryIdRef.current ?? ensureEntry();
     if (!entryId) return;
     addPrayerRequest(entryId, text);
@@ -713,7 +728,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     if (!isMountedRef.current) return;
     setNewPrayerText('');
     setShowPrayerInput(false);
-  }, [addPrayerRequest, ensureEntry, dropDraft]);
+  }, [addPrayerRequest, ensureEntry, dropDraft, syncSession]);
   flushPrayerDraftRef.current = flushPendingPrayerDraft;
 
   const handleTogglePrayer = useCallback((prayerId: string) => {
@@ -922,6 +937,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
       if (Array.isArray(parsed) && parsed.length > 0) {
         await incrementRateLimit('go-deeper');
+        if (!isSyncSessionCurrent(syncSession)) return;
         const prompts = parsed.slice(0, 3);
         setDeeperPrompts(prompts);
 

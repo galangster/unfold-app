@@ -140,6 +140,9 @@ jest.mock('@/lib/mmkv-storage', () => {
 import JournalScreen from '../../app/(tabs)/(today)/journal';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { useUnfoldStore } from '@/lib/store';
+import { mmkvStorage } from '@/lib/mmkv-storage';
+import { beginLocalResetSession, endLocalResetSession } from '@/lib/sync-session-fence';
+import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
 
 const RQ = ['RQ0: What stood out to you?', 'RQ1: Where do you need rest?', 'RQ2: Who can you encourage?'];
 const AI = ['AI0: What does it feel like when you slow down?', 'AI1: Where in your day could this land?', 'AI2: What if you believed this?'];
@@ -284,6 +287,38 @@ describe('journal question responses are keyed by question text', () => {
     act(() => { page().props.onChangeText('Before the delete and after'); });
     act(() => tree.unmount());
     expect(useUnfoldStore.getState().journalEntries.map((entry) => entry.content)).toEqual(['Before the delete and after']);
+  });
+
+  it('keeps a SOAP line still unsaved when another phone deletes the series', () => {
+    seed();
+    useUnfoldStore.setState((state) => ({ journalEntries: state.journalEntries.map((entry) => ({ ...entry, journalMode: 'soap' })) }));
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { tree.root.findAll((node: any) => node.type === TextInput)[0].props.onChangeText('A line not saved'); });
+    act(() => useUnfoldStore.setState({ devotionals: [], journalEntries: [] }));
+    act(() => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries.map((entry) => entry.soapResponses?.scripture)).toEqual(['A line not saved']);
+  });
+
+  it.each(['a saved page', 'a new page'])('saves nothing after everything is erased with unsaved words on %s', (kind) => {
+    seed();
+    if (kind === 'a new page') useUnfoldStore.setState({ journalEntries: [] });
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    const page = () => tree.root.findAll((node: any) => node.type === TextInput && node.props.accessibilityLabel === 'Journal entry')[0];
+    act(() => { page().props.onChangeText('Typed and not saved'); });
+    act(() => {
+      const reset = beginLocalResetSession();
+      useUnfoldStore.getState().reset();
+      mmkvStorage.removeItem(WRITING_DRAFTS_KEY);
+      endLocalResetSession(reset);
+    });
+    act(() => { page().props.onChangeText('Typed after the erase'); });
+    act(() => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries).toEqual([]);
+    expect(mmkvStorage.getItem(WRITING_DRAFTS_KEY) ?? null).toBeNull();
   });
 
   it.each(['a saved page', 'a new page'])('leaves nothing behind when the series is deleted here with unsaved words on %s', (kind) => {

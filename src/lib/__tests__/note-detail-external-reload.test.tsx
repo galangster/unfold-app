@@ -8,7 +8,7 @@
  * edit is pending. This drives the REAL NoteDetailScreen (iOS/native path).
  */
 import React from 'react';
-import { Keyboard, TextInput } from 'react-native';
+import { Alert, Keyboard, Share, TextInput } from 'react-native';
 
 // react-test-renderer types are not installed in this app; keep this aligned
 // with the existing component-test pattern.
@@ -160,8 +160,8 @@ jest.mock('@/lib/theme', () => ({
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/notebook/ScriptureRefPill', () => ({ ScriptureRefPill: () => null }));
 jest.mock('@/components/notebook/ScriptureSearchSheet', () => ({ ScriptureSearchSheet: () => null }));
-jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: () => null }));
-jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: () => null }));
+jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: (props: unknown) => { (globalThis as any).__moveSheet = props; return null; } }));
+jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: (props: unknown) => { (globalThis as any).__folderSheet = props; return null; } }));
 jest.mock('@/components/notebook/NoteDetailSaveIndicator', () => ({ NoteDetailSaveIndicator: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
@@ -201,6 +201,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 import NoteDetailScreen from '../../app/(tabs)/(journal)/note-detail';
 import { resolveExternalNoteReload } from '@/lib/note-detail-editor';
 import { AUTOSAVE_DEBOUNCE_MS } from '@/lib/autosave-controller';
+import { shareNote } from '@/lib/share-note';
 import { useUnfoldStore, type Note } from '@/lib/store';
 
 const T0 = '2026-09-01T12:00:00.000Z';
@@ -311,6 +312,65 @@ describe('note-detail: an external version of the open note', () => {
     expect(editorMounts().at(-1)).toBe('<p>one</p><p>from the phone</p>');
     act(() => tree.unmount());
     expect(useUnfoldStore.getState().notes).toHaveLength(1);
+  });
+
+  it('shares what is on the page, line by line, before it is saved', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    (globalThis as any).__getHtml = async () => '<p>one</p><p>and the line just typed</p>';
+    const press = (tree: any, testID: string) => act(async () => {
+      tree.root.findAll((node: any) => node.props.testID === testID && node.props.onPress)[0].props.onPress();
+    });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    type(tree, '<p>one</p>');
+    await press(tree, 'note-more-button');
+    await press(tree, 'note-more-share');
+    expect(share).toHaveBeenLastCalledWith({ title: 'Shared note', message: 'Shared note\n\none\nand the line just typed' });
+    act(() => tree.unmount());
+
+    // A note begun here, with nothing in the store yet.
+    (globalThis as any).__noteParams = {};
+    useUnfoldStore.setState({ notes: [] });
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    await press(tree, 'note-more-button');
+    await press(tree, 'note-more-share');
+    expect(share).toHaveBeenLastCalledWith({ title: 'Note', message: 'one\nand the line just typed' });
+    act(() => tree.unmount());
+    share.mockRestore();
+  });
+
+  it('names the folder a new note is begun in', () => {
+    (globalThis as any).__noteParams = { folderId: 'family' };
+    useUnfoldStore.setState({ notes: [], folders: [{ id: 'family', name: 'Family', sortOrder: 0, createdAt: T0, updatedAt: T0 }] });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    expect(tree.root.findAll((node: any) => node.props.children === 'Family').length).toBeGreaterThan(0);
+    expect((globalThis as any).__moveSheet.currentFolderId).toBe('family');
+    act(() => tree.unmount());
+  });
+
+  it('makes a new folder where the folder sheet was looking, and puts the note in it', async () => {
+    useUnfoldStore.setState({ folders: [{ id: 'family', name: 'Family', sortOrder: 0, createdAt: T0, updatedAt: T0 }] });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => (globalThis as any).__moveSheet.onCreateFolder('family'));
+    const sheet = (globalThis as any).__folderSheet;
+    expect(sheet).toMatchObject({ visible: true, parentFolderId: 'family', parentFolderName: 'Family' });
+    await act(async () => { await sheet.onSubmit('Dad', undefined, sheet.parentFolderId); });
+    const made = useUnfoldStore.getState().folders.find((folder) => folder.name === 'Dad')!;
+    expect(made.parentId).toBe('family');
+    expect(useUnfoldStore.getState().notes[0].folderId).toBe(made.id);
+    act(() => tree.unmount());
+  });
+
+  it('says so when there are no words to share', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await shareNote({ title: '', content: '<p></p><img src="x">' });
+    expect(share).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalled();
+    alert.mockRestore();
+    share.mockRestore();
   });
 
   it('waits for typing the editor has not sent yet, then keeps both', async () => {

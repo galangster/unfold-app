@@ -10,7 +10,7 @@ import { useCallback, useMemo } from 'react';
 import { View, ScrollView, StyleSheet, type AccessibilityActionEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
-import { PlusIcon, CaretRightIcon } from '@/components/icons';
+import { PlusIcon, CaretRightIcon, StarIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
@@ -34,6 +34,8 @@ interface FolderChipsProps {
   onFolderLongPress?: (folder: NoteFolder) => void;
   /** VoiceOver / TalkBack actions dispatch the named operation, not the menu */
   onFolderAction?: (folder: NoteFolder, action: FolderChipAction) => void;
+  /** Shows a chip for the favorite notes, next to All. */
+  favorites?: { active: boolean; onPress: () => void };
   /** Remove left padding when used inline alongside other elements */
   compact?: boolean;
   /** Current parent folder for subfolder navigation (null = top-level) */
@@ -49,6 +51,7 @@ export function FolderChips({
   onCreateFolder,
   onFolderLongPress,
   onFolderAction,
+  favorites,
   compact = false,
   currentParentId = null,
   onDrillInto,
@@ -115,28 +118,28 @@ export function FolderChips({
             <Text style={[styles.breadcrumbText, { color: colors.textMuted }]}>All</Text>
           </PressFade>
           {breadcrumbs.map((crumb, i) => {
-            const isLast = i === breadcrumbs.length - 1;
+            // Inside a folder, its own name leads back from one of its subfolders.
+            const isHere = i === breadcrumbs.length - 1 && activeFolderId === crumb.id;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
                 <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight={IconWeight.small} />
                 <PressFade
                   accessibilityRole="button"
-                  accessibilityState={{ selected: isLast }}
+                  accessibilityState={{ selected: isHere }}
                   onPress={() => {
-                    if (!isLast) {
-                      Touch.tap();
-                      onDrillInto?.(crumb.id);
-                      onSelectFolder(crumb.id);
-                    }
+                    if (isHere) return;
+                    Touch.tap();
+                    onDrillInto?.(crumb.id);
+                    onSelectFolder(crumb.id);
                   }}
-                  activeOpacity={isLast ? PressOpacity.none : PressOpacity.default}
+                  activeOpacity={isHere ? PressOpacity.none : PressOpacity.default}
                   hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                 >
                   <Text
                     style={[
                       styles.breadcrumbText,
-                      { color: isLast ? colors.text : colors.textMuted },
-                      isLast && { fontFamily: FontFamily.uiMedium },
+                      { color: isHere ? colors.text : colors.textMuted },
+                      isHere && { fontFamily: FontFamily.uiMedium },
                     ]}
                   >
                     {crumb.name}
@@ -163,8 +166,20 @@ export function FolderChips({
             folderId={null}
             label="All"
             color={null}
-            isActive={activeFolderId === null}
+            isActive={activeFolderId === null && !favorites?.active}
             onPress={handleFolderPress}
+            colors={colors}
+          />
+        )}
+
+        {!currentParentId && favorites && (
+          <FolderChip
+            folderId={null}
+            label="Favorites"
+            Icon={StarIcon}
+            color={null}
+            isActive={favorites.active}
+            onPress={favorites.onPress}
             colors={colors}
           />
         )}
@@ -229,6 +244,7 @@ interface FolderChipProps {
   folder?: NoteFolder;
   label: string;
   color: string | null;
+  Icon?: typeof StarIcon;
   isActive: boolean;
   hasChildren?: boolean;
   onPress: (folderId: string | null) => void;
@@ -238,7 +254,7 @@ interface FolderChipProps {
   colors: ReturnType<typeof useTheme>['colors'];
 }
 
-function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onPress, onDrillIn, onLongPress, onAction, colors }: FolderChipProps) {
+function FolderChip({ folderId, folder, label, color, Icon, isActive, hasChildren, onPress, onDrillIn, onLongPress, onAction, colors }: FolderChipProps) {
   const handlePress = useCallback(() => {
     Touch.tap();
     if (folderId) {
@@ -321,6 +337,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         }
         style={styles.pillLabelTouchable}
       >
+        {Icon && <Icon size={IconSize.sm} color={colors.accent} weight={isActive ? IconWeight.on : IconWeight.base} />}
         {/* Color dot for folders with a color */}
         {color && (
           <View style={[styles.colorDot, { backgroundColor: color }]} />

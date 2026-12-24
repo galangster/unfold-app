@@ -1,6 +1,7 @@
 /** The journal, prayers, notes and what was saved. */
 import { appendJournalContent } from '@/lib/companion-journal';
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
+import { DAYS_KEPT } from '@/lib/note-merge';
 import { useUnfoldStore } from '@/lib/store';
 import { currentSeries } from './readings';
 import type { ActionHref, ActionOutcome, CompanionActionDefinition } from './types';
@@ -219,7 +220,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
       const name = chosen.title.trim() || chosen.content.trim() || 'Untitled note';
       if (!confirmed) {
         return {
-          state: 'offered', text: 'This one?', title: name, detail: 'You can restore it for 30 days',
+          state: 'offered', text: 'This one?', title: name, detail: `You can restore it for ${DAYS_KEPT} days`,
           options: [{ label: 'Delete it', call: { id: 'note.delete', args: { note: chosen.id, confirmed: true } }, destructive: true }],
           keep: 'Keep it',
         };
@@ -255,7 +256,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     title: 'Find deleted notes',
     example: 'Show recently deleted notes',
     run: () => ({
-      state: 'opened', go: true, text: 'Deleted notes stay here for 30 days.', title: 'Recently deleted',
+      state: 'opened', go: true, text: `Deleted notes stay here for ${DAYS_KEPT} days.`, title: 'Recently deleted',
       open: { label: 'Open', href: { pathname: '/(tabs)/(journal)/recently-deleted' } },
     }),
   },

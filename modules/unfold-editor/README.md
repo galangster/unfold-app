@@ -107,8 +107,8 @@ Minimal, normalized, lossless within the feature set:
 <h3>Heading 3</h3>
 <blockquote>Quoted</blockquote>
 <pre><code>Code block</code></pre>
-<ul><li data-level="1">Bullet</li></ul>
-<ol><li data-level="1">Numbered</li></ol>
+<ul><li data-level="2">Bullet</li></ul>  <!-- 2 is an item that is not indented, 3 one step in -->
+<ol><li data-level="2">Numbered</li></ol>
 <ul data-type="checklist"><li data-checked="false">Todo</li></ul>
 <img src="file://..." width="320" height="180" />
 ```

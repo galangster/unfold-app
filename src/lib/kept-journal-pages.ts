@@ -1,10 +1,8 @@
-import { SOAP_FIELDS } from './journal-entry-state';
+import { SOAP_FIELDS, SOAP_NAMES } from './journal-entry-state';
 import { entryTexts } from './journal-words';
 import { escapeHtml } from './note-html';
-import { parkNote, type DeletedNote } from './note-merge';
+import { DAYS_KEPT, parkNote, type DeletedNote } from './note-merge';
 import type { Devotional, JournalEntry, Note } from './store';
-
-const SOAP_NAMES = { scripture: 'Scripture', observation: 'Observation', application: 'Application', prayer: 'Prayer' } as const;
 
 /** Every line of the text as a paragraph. A blank line stays a blank line. */
 const paragraphs = (text: string | undefined) => (text?.trim() ?? '')
@@ -39,14 +37,23 @@ function pageAsNote(entry: JournalEntry, series: Devotional | undefined): Note {
   };
 }
 
+/** What a delete confirmation adds when the reader wrote in the series. */
+export function keptPagesLine(entries: readonly JournalEntry[], devotionalId: string): string | null {
+  return entries.some((entry) => entry.devotionalId === devotionalId && entryTexts(entry).length > 0)
+    ? `What you wrote in its journal stays in your Notebook, under Recently deleted, for ${DAYS_KEPT} days.`
+    : null;
+}
+
 /** Puts the written pages of a deleted series in Recently Deleted. */
 export function parkJournalPages(
   deletedNotes: DeletedNote[],
   entries: readonly JournalEntry[],
-  series: Devotional | undefined,
+  devotionals: readonly Devotional[],
   deletedAt: string,
 ): DeletedNote[] {
   return entries
     .filter((entry) => entryTexts(entry).length > 0)
-    .reduce((parked, entry) => parkNote(parked, { note: pageAsNote(entry, series), deletedAt }), deletedNotes);
+    .reduce((parked, entry) => parkNote(parked, {
+      note: pageAsNote(entry, devotionals.find(({ id }) => id === entry.devotionalId)), deletedAt,
+    }), deletedNotes);
 }

@@ -68,11 +68,11 @@ const DAY_NAMES: Record<(typeof DAYS)[number], string> = {
   Sun: 'Sunday',
 };
 
-/** What each page is called, what its time is called, what the reminder is for, and what Premium adds. */
-const PAGES: Record<ReminderKind, { title: string; time: string; about: string; premium: string }> = {
-  daily: { title: 'Daily reminder', time: 'Reminder time', about: 'Calls you to the day\u2019s\u00A0reading.', premium: 'Any time you like' },
-  midday: { title: 'Midday check-in', time: 'Check-in time', about: 'How you feel at midday helps shape tomorrow\u2019s\u00A0reading.', premium: 'Different days' },
-  evening: { title: 'Evening wind-down', time: 'Wind-down time', about: 'A few quiet minutes to close the day with scripture and\u00A0prayer.', premium: 'Different days' },
+/** What each page is called, what its time is called, and what the reminder is for. */
+const PAGES: Record<ReminderKind, { title: string; time: string; about: string }> = {
+  daily: { title: 'Daily reminder', time: 'Reminder time', about: 'Calls you to the day\u2019s\u00A0reading.' },
+  midday: { title: 'Midday check-in', time: 'Check-in time', about: 'How you feel at midday helps shape tomorrow\u2019s\u00A0reading.' },
+  evening: { title: 'Evening wind-down', time: 'Wind-down time', about: 'A few quiet minutes to close the day with scripture and\u00A0prayer.' },
 };
 
 /**
@@ -97,7 +97,9 @@ function ReminderPage({ kind }: { kind: ReminderKind }) {
   // churned/never-subscribed users, `granted` for active subscribers. We
   // evaluate the gate AFTER all hooks below so we don't violate Rules of Hooks
   // (the previous version called hooks conditionally behind an early return).
-  const policy = usePremiumAccessPolicy();
+  // Only the check-ins are Premium: the daily reminder is everyone's.
+  const premiumPolicy = usePremiumAccessPolicy();
+  const policy = kind === 'daily' ? 'granted' : premiumPolicy;
 
   const reducedMotion = useReducedMotion();
   const wasRead = useRef(false);
@@ -250,7 +252,7 @@ function ReminderPage({ kind }: { kind: ReminderKind }) {
         <ScreenHeader title={page.title} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
           <Text accessibilityRole="header" style={{ ...Type.line.title.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
-            {page.premium}
+            Different days
           </Text>
           <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, textAlign: 'center', marginBottom: Spacing['6'] }}>
             Comes with Premium.

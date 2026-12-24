@@ -69,6 +69,9 @@ describe('what an action does', () => {
   it('asks before it deletes a series', async () => {
     const asked = await run('series.delete', { series: 'a' });
     expect(asked.state).toBe('offered');
+    expect(asked.text).not.toMatch(/journal/i);
+    now().addJournalEntry({ devotionalId: 'a', dayNumber: 1, content: 'Words from day one.' });
+    expect((await run('series.delete', { series: 'a' })).text).toContain('What you wrote in its journal stays in your Notebook, under Recently deleted, for 30 days.');
     expect(now().devotionals).toHaveLength(1);
   });
 
@@ -133,6 +136,14 @@ describe('what an action does', () => {
     expect(now().middayCheckInTime).not.toBe(before);
     await undo(set);
     expect(now().middayCheckInByDay).toEqual({ mon: before, tue: '15:15' });
+  });
+
+  it('lets a reader without Premium choose when the daily reminder comes', async () => {
+    const asked = await run('reminder.daily', {}, { isPremium: false });
+    expect(asked.options!.map(({ label }) => label)).toEqual(['6:00 AM', '8:00 AM', '12:00 PM', '9:00 PM']);
+    const set = await run('reminder.daily', { time: '6:40 AM' }, { isPremium: false });
+    expect(set).toMatchObject({ state: 'done', detail: 'Every day at 6:40 AM' });
+    expect((await run('reminder.midday', { on: true }, { isPremium: false })).state).not.toBe('done');
   });
 
   it('refuses a name that is God’s', async () => {

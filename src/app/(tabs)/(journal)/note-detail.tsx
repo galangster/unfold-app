@@ -9,9 +9,10 @@ import {
   Platform,
   AccessibilityInfo,
   LayoutChangeEvent,
-  Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PageLight } from '@/components/light/PageLight';
+import { Hush, useStillness } from '@/components/journal/Hush';
 import { PressFade } from '@/components/ui/PressFade';
 import { WritingField } from '@/components/ui/WritingField';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
@@ -71,6 +72,7 @@ import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { NoteDetailSaveIndicator } from '@/components/notebook/NoteDetailSaveIndicator';
 import { CompactEditorToolbar } from '@/components/notebook/CompactEditorToolbar';
 import { isHtmlContent, stripHtml } from '@/lib/note-html';
+import { shareNote } from '@/lib/share-note';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -410,6 +412,8 @@ export default function NoteDetailScreen() {
     });
   }
 
+  const { writing, wrote } = useStillness();
+
   // Menu state
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [headerFrame, setHeaderFrame] = useState<{ x: number; y: number; width: number; height: number }>({ x: 0, y: 0, width: 0, height: Size.field });
@@ -604,13 +608,6 @@ export default function NoteDetailScreen() {
     setTimeout(() => {
       setEditorReady(true);
     }, 120);
-
-    // If new note, auto-focus the editor after it's ready
-    if (shouldAutoFocus && isNewNote) {
-      setTimeout(() => {
-        editor.focus('end');
-      }, 300);
-    }
   }, [editorState.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Manage keyboard padding (tentap only — native UITextView handles its own insets)
@@ -641,6 +638,14 @@ export default function NoteDetailScreen() {
   const handleToolbarLayout = useCallback((event: LayoutChangeEvent) => {
     const nextHeight = Math.ceil(event.nativeEvent.layout.height);
     if (nextHeight > 0) setEditorToolbarHeight(nextHeight);
+  }, []);
+
+  // The editor hides what is behind it, so the page's light ends above it.
+  const [editorTop, setEditorTop] = useState(0);
+  const handleEditorLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y } = event.nativeEvent.layout;
+    // It only ever draws in, so a title that wraps while it is written does not redraw it back and forth.
+    setEditorTop((top) => (top > 0 ? Math.min(top, y) : y));
   }, []);
 
   const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
@@ -803,6 +808,7 @@ export default function NoteDetailScreen() {
   // already typed into an open editor are always persisted.
   const scheduleAutoSave = useCallback((htmlFromEvent?: string) => {
     editedRef.current = true;
+    wrote();
     keepDraft();
     pendingAutoSaveHtmlRef.current = htmlFromEvent;
     autoSaveAllowEmptyRef.current = false;
@@ -815,7 +821,7 @@ export default function NoteDetailScreen() {
       title: latestTitleRef.current,
       html: htmlFromEvent ?? latestHtmlRef.current,
     })) autoSaveControllerRef.current?.flush();
-  }, [keepDraft]);
+  }, [keepDraft, wrote]);
 
   // Every change is mirrored in latestHtmlRef, so that stands in when the
   // editor cannot answer: leaving the page must never hang or lose the text.
@@ -1150,25 +1156,11 @@ export default function NoteDetailScreen() {
 
   const handleShare = useCallback(async () => {
     Touch.tap();
-    const id = await ensureNoteSaved();
-    const currentNote = notes.find((n) => n.id === id);
     setShowMoreMenu(false);
-    if (!currentNote) return;
-
-    const plainContent = isHtmlContent(currentNote.content)
-      ? stripHtml(currentNote.content)
-      : currentNote.content;
-    const shareTitle = currentNote.title.trim() || 'Note';
-    const shareMessage = currentNote.title.trim()
-      ? `${currentNote.title}\n\n${plainContent}`
-      : plainContent;
-
-    try {
-      await Share.share({ title: shareTitle, message: shareMessage });
-    } catch {
-      // User cancelled or share failed — no action needed
-    }
-  }, [ensureNoteSaved, notes]);
+    // What is on the page now, which the saved note may not have yet.
+    const content = await getCurrentEditorHtml();
+    await shareNote({ title: latestTitleRef.current, content });
+  }, [getCurrentEditorHtml]);
 
   const handleDelete = useCallback(() => {
     if (!noteId) {
@@ -1217,15 +1209,19 @@ export default function NoteDetailScreen() {
     [ensureNoteSaved, moveNoteToFolder],
   );
 
-  const handleCreateFolderFromSheet = useCallback(() => {
+  // Where the new folder goes: the one the folder sheet was looking into.
+  const [newFolderParent, setNewFolderParent] = useState<{ id: string; name: string } | null>(null);
+  const handleCreateFolderFromSheet = useCallback((parentId: string | null) => {
     if (!gate()) return;
+    const parent = folders.find((folder) => folder.id === parentId);
+    setNewFolderParent(parent ? { id: parent.id, name: parent.name } : null);
     setShowCreateFolderSheet(true);
-  }, [gate]);
+  }, [folders, gate]);
 
   const handleCreateFolderSubmit = useCallback(
-    async (name: string, color?: string) => {
+    async (name: string, color?: string, parentId?: string) => {
       if (!gate()) return;
-      const folderId = addFolder(name, color);
+      const folderId = addFolder(name, color, parentId);
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
       Touch.success();
@@ -1432,10 +1428,11 @@ export default function NoteDetailScreen() {
   );
   const currentFolder = useMemo(
     () => {
-      const fId = liveNote?.folderId ?? existingNote?.folderId;
+      // A note begun inside a folder says so before its first save.
+      const fId = liveNote ? liveNote.folderId : params.folderId;
       return fId ? folders.find((f) => f.id === fId) : undefined;
     },
-    [liveNote?.folderId, existingNote?.folderId, folders],
+    [liveNote, params.folderId, folders],
   );
   const isFavorite = liveNote?.isFavorite ?? existingNote?.isFavorite ?? false;
 
@@ -1464,6 +1461,7 @@ export default function NoteDetailScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {editorTop > 0 && <PageLight rises strength={isKeyboardUp ? 0.45 : 1} reach={headerFrame.y + headerFrame.height + editorTop} />}
       <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* ── Header ── */}
         <View
@@ -1555,6 +1553,7 @@ export default function NoteDetailScreen() {
 
         <View style={[readableFrameStyle, styles.editorColumn]}>
         {/* ── Metadata row ── */}
+        <Hush quiet={writing}>
         <View style={styles.metadataRow}>
           <Text style={[styles.metadataText, { color: colors.textMuted }]}>
             {currentDate}
@@ -1597,6 +1596,7 @@ export default function NoteDetailScreen() {
             iconColor={colors.textMuted}
           />
         </View>
+        </Hush>
 
         {/* ── Scripture references (keyboard down only, non-native — native uses chip strip) ── */}
         {!isKeyboardUp && !IS_NATIVE_EDITOR && liveScriptureRefs.length > 0 && (
@@ -1606,18 +1606,7 @@ export default function NoteDetailScreen() {
             style={styles.scriptureSection}
           >
             {liveScriptureRefs.map((ref, idx) => (
-              <View
-                key={`${ref.reference}-${idx}`}
-                style={[
-                  styles.scriptureCard,
-                  {
-                    backgroundColor: alpha(colors.accent, Tint.whisper),
-                    borderColor: alpha(colors.accent, Tint.line),
-                  },
-                ]}
-              >
-                <ScriptureRefPill reference={ref} size="regular" />
-              </View>
+              <ScriptureRefPill key={`${ref.reference}-${idx}`} reference={ref} size="regular" />
             ))}
           </Animated.View>
         )}
@@ -1659,7 +1648,7 @@ export default function NoteDetailScreen() {
         />
 
         {/* ── Editor body ── */}
-        <View style={[styles.editorContainer, { backgroundColor: colors.background }]}>
+        <View onLayout={handleEditorLayout} style={[styles.editorContainer, { backgroundColor: colors.background }]}>
           {IS_NATIVE_EDITOR ? (
             <>
             <UnfoldEditor
@@ -1977,7 +1966,7 @@ export default function NoteDetailScreen() {
         visible={showMoveFolderSheet}
         onClose={() => setShowMoveFolderSheet(false)}
         folders={folders}
-        currentFolderId={liveNote?.folderId ?? existingNote?.folderId}
+        currentFolderId={currentFolder?.id}
         onSelect={handleMoveFolderSelect}
         onCreateFolder={handleCreateFolderFromSheet}
       />
@@ -1986,6 +1975,8 @@ export default function NoteDetailScreen() {
         visible={showCreateFolderSheet}
         onClose={() => setShowCreateFolderSheet(false)}
         onSubmit={handleCreateFolderSubmit}
+        parentFolderId={newFolderParent?.id}
+        parentFolderName={newFolderParent?.name}
       />
 
       <ExclusiveOfferSheet
@@ -2139,12 +2130,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2'],
     marginBottom: Spacing['1'],
     gap: Spacing['2'],
-  },
-  scriptureCard: {
-    paddingHorizontal: Spacing['3.5'],
-    paddingVertical: Spacing['2.5'],
-    borderRadius: Corner.row,
-    borderWidth: Stroke.hair,
   },
   titleInput: {
     ...Typography.displayLg,

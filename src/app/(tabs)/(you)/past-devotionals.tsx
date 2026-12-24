@@ -8,16 +8,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list';
 import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SquaresFourIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { ActionSheet, type SheetAction } from '@/components/ui/ActionSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { BookOpenIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, FilePdfIcon, MagnifyingGlassIcon, TrashIcon, UploadSimpleIcon } from '@/components/icons';
+import { BookOpenIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, FilePdfIcon, MagnifyingGlassIcon, SquaresFourIcon, TrashIcon, UploadSimpleIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { LightPass } from '@/components/light/LightPass';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
 import { useTheme } from '@/lib/theme';
-import { entryWords } from '@/lib/journal-words';
+import { keptPagesLine } from '@/lib/kept-journal-pages';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -240,11 +239,10 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     finally { exporting.current = false; setExportingId(null); }
   }, [colors.accent, premiumPolicy, router]);
   const deleteBook = useCallback((book: Devotional) => {
-    const hasPages = useUnfoldStore.getState().journalEntries.some((entry) => entry.devotionalId === book.id && entryWords(entry));
     const message = [
       book.id === currentDevotionalId ? 'This is your current series on Today.' : null,
       'Its readings, check-ins, highlights, and bookmarks will be removed. This cannot be undone.',
-      hasPages ? 'What you wrote in its journal stays in your Notebook, under Recently deleted, for 30 days.' : null,
+      keptPagesLine(useUnfoldStore.getState().journalEntries, book.id),
     ].filter(Boolean).join(' ');
     Alert.alert('Delete this series?', message, [
       { text: 'Cancel', style: 'cancel' },

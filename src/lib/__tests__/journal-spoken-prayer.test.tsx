@@ -148,6 +148,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 
 import JournalScreen from '../../app/(tabs)/(today)/journal';
 import { useUnfoldStore } from '@/lib/store';
+import { beginLocalResetSession, endLocalResetSession } from '@/lib/sync-session-fence';
 
 
 const pressable = (tree: any, label: string) =>
@@ -217,5 +218,17 @@ describe('a prayer that is spoken', () => {
     await act(async () => tree.unmount());
     expect(useUnfoldStore.getState().journalEntries).toEqual([]);
     expect(useUnfoldStore.getState().deletedNotes.map(({ note }) => note.content.includes('For Sam'))).toEqual([true]);
+  });
+
+  it('is not added after everything is erased', async () => {
+    const tree = await speakPrayer();
+    await press(tree, 'Cancel voice input');
+    act(() => {
+      const reset = beginLocalResetSession();
+      useUnfoldStore.getState().reset();
+      endLocalResetSession(reset);
+    });
+    await act(async () => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries).toEqual([]);
   });
 });

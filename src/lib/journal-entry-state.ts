@@ -52,6 +52,7 @@ export function normalizeJournalMode(value: unknown): Exclude<JournalMode, 'guid
 }
 
 export const SOAP_FIELDS = ['scripture', 'observation', 'application', 'prayer'] as const;
+export const SOAP_NAMES = { scripture: 'Scripture', observation: 'Observation', application: 'Application', prayer: 'Prayer' } as const;
 
 /**
  * Fields whose local value differs from the persisted value — INCLUDING

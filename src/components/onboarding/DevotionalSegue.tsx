@@ -1,24 +1,17 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { Unveil } from '@/components/light/Unveil';
+import { NamedReading } from './Tour';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  type SharedValue,
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  withRepeat,
-  Easing,
-  cancelAnimation,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Leading, Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
-import { Loop, beat, Duration, Ease, Move } from '@/constants/animations';
+import { beat } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
 import {
   captureSyncSession,
@@ -48,6 +41,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
+import { smartQuotes } from '@/lib/smart-quotes';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -79,14 +73,14 @@ type GenerationIssue = {
 
 /* ── Constants ─────────────────────────────────────────────────────── */
 
-const OPENING_LINE =
-  'While you were sharing your story, we were already writing something for you.';
+const OPENING_LINE = 'We’re writing your first devotional.';
+const READY_LINE = 'Your first devotional is ready.';
 
 const STATUS_LINES = [
-  'Reading your story...',
-  'Choosing scripture for where you are...',
-  'Shaping the voice to match yours...',
-  'Weaving in what you\u2019re reaching for...',
+  'Reading your story…',
+  'Choosing scripture for where you are…',
+  'Shaping the voice to match yours…',
+  'Weaving in what you’re reaching for…',
 ];
 
 /** Duration each status line is visible (ms). */
@@ -96,8 +90,8 @@ const STATUS_FADE_MS = 300;
 /** Total cycle per status line: fade-in + hold + fade-out */
 const STATUS_CYCLE_MS = STATUS_FADE_MS + STATUS_HOLD_MS + STATUS_FADE_MS;
 
-/** Delay before first status line appears (after typewriter). */
-const STATUS_START_DELAY_MS = 2800;
+/** Delay before the first status line appears, so the reading taking shape is seen first. */
+const STATUS_START_DELAY_MS = beat(6);
 
 /**
  * Once the lines above have played, the wait keeps words on screen until the
@@ -111,21 +105,8 @@ const WAIT_LEAVE_DELAY_MS = 20_000;
 /** Room for both wait lines from the start, so the heading above never moves. */
 const WAIT_MIN_HEIGHT = Leading[22] * 3 + Spacing['2'];
 
-/** Minimum theatrical duration before allowing the ready reveal. */
-const MIN_THEATRICAL_MS =
-  STATUS_START_DELAY_MS + STATUS_LINES.length * STATUS_CYCLE_MS;
-
-/** Duration of the typewriter effect (ms). */
-const TYPEWRITER_DURATION_MS = 2200;
-
-/** Orbital animation: number of dots. */
-const ORBIT_DOT_COUNT = 4;
-/** Orbital radius (px). */
-const ORBIT_RADIUS = 28;
-/** Dot size (px). */
-const DOT_SIZE = 5;
-/** Full orbital rotation period (ms). */
-const ORBIT_PERIOD_MS = Loop.orbit;
+/** A reading that is already here waits this long, so the page can be read before it turns. */
+const MIN_SHOWN_MS = beat(12);
 
 const POLL_INTERVAL_MS = 3000;
 // The onboarding sample can take a few minutes when the backend retries an LLM
@@ -142,190 +123,25 @@ function isExistingOnboardingSampleError(error: unknown): boolean {
   );
 }
 
-/* ── Orbital Dot ───────────────────────────────────────────────────── */
-
-function OrbitalDot({
-  index,
-  rotation,
-  accent,
-}: {
-  index: number;
-  rotation: SharedValue<number>;
-  accent: string;
-}) {
-  const baseAngle = (index / ORBIT_DOT_COUNT) * 2 * Math.PI;
-  // Stagger opacity so dots feel organic
-  const opacityBase = 0.5 + (index / ORBIT_DOT_COUNT) * 0.5;
-
-  const style = useAnimatedStyle(() => {
-    const angle = rotation.value + baseAngle;
-    const x = Math.cos(angle) * ORBIT_RADIUS;
-    const y = Math.sin(angle) * ORBIT_RADIUS;
-    return {
-      transform: [{ translateX: x }, { translateY: y }],
-      opacity: opacityBase,
-    };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          width: DOT_SIZE,
-          height: DOT_SIZE,
-          borderRadius: DOT_SIZE / 2,
-          backgroundColor: accent,
-        },
-        style,
-      ]}
-    />
-  );
-}
-
-/* ── Orbital Loader ────────────────────────────────────────────────── */
-
-function OrbitalLoader({
-  accent,
-  isSettled,
-}: {
-  accent: string;
-  isSettled: boolean;
-}) {
-  const rotation = useSharedValue(0);
-
-  useEffect(() => {
-    if (isSettled) {
-      // Let current rotation finish gracefully, then stop
-      cancelAnimation(rotation);
-      return;
-    }
-    rotation.value = 0;
-    rotation.value = withRepeat(
-      withTiming(2 * Math.PI, {
-        duration: ORBIT_PERIOD_MS,
-        easing: Easing.linear,
-      }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(rotation);
-  }, [isSettled, rotation]);
-
-  const containerOpacity = useSharedValue(1);
-  useEffect(() => {
-    if (isSettled) {
-      containerOpacity.value = withTiming(0, Move.settle);
-    }
-  }, [isSettled, containerOpacity]);
-
-  const containerStyle = useAnimatedStyle(() => ({
-    opacity: containerOpacity.value,
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        {
-          width: ORBIT_RADIUS * 2 + DOT_SIZE,
-          height: ORBIT_RADIUS * 2 + DOT_SIZE,
-          alignItems: 'center',
-          justifyContent: 'center',
-          alignSelf: 'flex-start',
-        },
-        containerStyle,
-      ]}
-    >
-      {Array.from({ length: ORBIT_DOT_COUNT }).map((_, i) => (
-        <OrbitalDot key={i} index={i} rotation={rotation} accent={accent} />
-      ))}
-    </Animated.View>
-  );
-}
-
-/* ── Typewriter Text ───────────────────────────────────────────────── */
-
-function TypewriterText({
-  text,
-  colors,
-  onComplete,
-}: {
-  text: string;
-  colors: ColorTheme;
-  onComplete?: () => void;
-}) {
-  const [visibleCount, setVisibleCount] = useState(0);
-  const chars = text.split('');
-  const intervalMs = TYPEWRITER_DURATION_MS / chars.length;
-
-  useEffect(() => {
-    let i = 0;
-    const timer = setInterval(() => {
-      i += 1;
-      setVisibleCount(i);
-      if (i >= chars.length) {
-        clearInterval(timer);
-        onComplete?.();
-      }
-    }, intervalMs);
-    return () => clearInterval(timer);
-    // Only run once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <Text
-      style={{
-        ...Type.block.title.headline,
-        color: colors.text,
-        letterSpacing: Tracking.snug,
-      }}
-    >
-      {chars.slice(0, visibleCount).join('')}
-      {visibleCount < chars.length && (
-        <Text style={{ opacity: 0 }}>
-          {chars.slice(visibleCount).join('')}
-        </Text>
-      )}
-    </Text>
-  );
-}
-
 /* ── Cycling Status Line ───────────────────────────────────────────── */
 
-function CyclingStatusLines({
-  colors,
-  startDelay,
-  onAllComplete,
-}: {
-  colors: ColorTheme;
-  startDelay: number;
-  onAllComplete: () => void;
-}) {
+function CyclingStatusLines({ colors }: { colors: ColorTheme }) {
   const reducedMotion = useReducedMotion();
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [visible, setVisible] = useState(false);
-  const completedRef = useRef(false);
 
   useEffect(() => {
     // Delay before the first line appears
     const initialTimer = setTimeout(() => {
       setCurrentIndex(0);
       setVisible(true);
-    }, startDelay);
+    }, STATUS_START_DELAY_MS);
 
     return () => clearTimeout(initialTimer);
-  }, [startDelay]);
+  }, []);
 
   useEffect(() => {
-    if (currentIndex < 0) return;
-    if (currentIndex >= STATUS_LINES.length) {
-      if (!completedRef.current) {
-        completedRef.current = true;
-        onAllComplete();
-      }
-      return;
-    }
+    if (currentIndex < 0 || currentIndex >= STATUS_LINES.length) return;
 
     // Fade in is handled by Reanimated entering
     // After hold period, fade out
@@ -343,7 +159,7 @@ function CyclingStatusLines({
       clearTimeout(holdTimer);
       clearTimeout(advanceTimer);
     };
-  }, [currentIndex, onAllComplete]);
+  }, [currentIndex]);
 
   if (currentIndex >= STATUS_LINES.length) return <WaitLines colors={colors} />;
   if (currentIndex < 0) {
@@ -416,7 +232,8 @@ export function DevotionalSegue({
 
   /* ── State ── */
   const [isReady, setIsReady] = useState(false);
-  const [theatricalDone, setTheatricalDone] = useState(false);
+  const [seenLongEnough, setSeenLongEnough] = useState(false);
+  const [reading, setReading] = useState<OnboardingGenerationResult['devotionalDay'] | null>(null);
   const [showReadyReveal, setShowReadyReveal] = useState(false);
   const [activeJobId, setActiveJobId] = useState<string | null>(jobId);
   const [activeDevotionalId, setActiveDevotionalId] = useState<string | null>(devotionalId ?? null);
@@ -488,6 +305,7 @@ export function DevotionalSegue({
 
     if (!readyCalledRef.current) {
       readyCalledRef.current = true;
+      setReading(normalizedResult.devotionalDay);
       onDevotionalReady(normalizedResult);
       setIsReady(true);
     }
@@ -641,6 +459,7 @@ export function DevotionalSegue({
           case 'ready':
             if (normalizedResult && !readyCalledRef.current) {
               readyCalledRef.current = true;
+              setReading(normalizedResult.devotionalDay);
               onDevotionalReady(normalizedResult);
               setIsReady(true);
             }
@@ -761,37 +580,18 @@ export function DevotionalSegue({
     }
   }, [activeJobId, generationIssue, isRetrying, startFallbackSubmission, submitFallback]);
 
-  /* ── Theatrical completion ── */
-  const handleTheatricalComplete = useCallback(() => {
-    setTheatricalDone(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setSeenLongEnough(true), MIN_SHOWN_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   /* ── Show ready reveal when both conditions met ── */
   useEffect(() => {
-    if (isReady && theatricalDone && !showReadyReveal) {
+    if (isReady && seenLongEnough && !showReadyReveal) {
+      AccessibilityInfo.announceForAccessibility(READY_LINE);
       setShowReadyReveal(true);
     }
-  }, [isReady, theatricalDone, showReadyReveal]);
-
-  /* ── Phase 1 opening line fade-out / Phase 2 fade-in ── */
-  const phase1Opacity = useSharedValue(1);
-  useEffect(() => {
-    if (showReadyReveal) {
-      phase1Opacity.value = withTiming(0, {
-        duration: Duration.slow,
-        easing: Ease.out,
-      });
-    } else {
-      phase1Opacity.value = withTiming(1, {
-        duration: Duration.normal,
-        easing: Ease.out,
-      });
-    }
-  }, [showReadyReveal, phase1Opacity]);
-
-  const phase1Style = useAnimatedStyle(() => ({
-    opacity: phase1Opacity.value,
-  }));
+  }, [isReady, seenLongEnough, showReadyReveal]);
 
   return (
     <View style={styles.flex1}>
@@ -806,7 +606,6 @@ export function DevotionalSegue({
       {/* Top spacer — smaller so content sits in upper-middle */}
       <View style={{ flex: 0.6 }} />
 
-      {/* Phase 1: Theatrical reveal — heading above orbital */}
       {generationIssue && (
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
@@ -844,44 +643,30 @@ export function DevotionalSegue({
       )}
 
       {!generationIssue && !showReadyReveal && (
-        <Animated.View style={phase1Style}>
-          <TypewriterText text={OPENING_LINE} colors={colors} />
-
-          <View style={{ marginTop: Spacing['8'] }}>
-            <OrbitalLoader accent={colors.accent} isSettled={false} />
+        <View>
+          <Text accessibilityRole="header" style={[styles.quiet, { color: colors.textMuted }]}>{OPENING_LINE}</Text>
+          <View style={styles.reading}>
+            <NamedReading name={name.trim()} grows />
           </View>
-
-          <CyclingStatusLines
-            colors={colors}
-            startDelay={STATUS_START_DELAY_MS}
-            onAllComplete={handleTheatricalComplete}
-          />
-        </Animated.View>
+          <CyclingStatusLines colors={colors} />
+        </View>
       )}
 
-      {/* Phase 2: Ready reveal — larger heading, upper-middle */}
+      {/* The reading is here, and its own name stands where the reader's did */}
       {showReadyReveal && !generationIssue && (
-        <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(1))}>
-          <Text
-            style={{
-              ...Type.block.title.headline,
-              color: colors.text,
-              letterSpacing: Tracking.snug,
-            }}
-          >
-            Your first devotional is ready.
-          </Text>
-
-          <Text
-            style={{
-              ...Typography.bodyMd,
-              color: colors.textMuted,
-              marginTop: Spacing['4'],
-            }}
-          >
-            Written for you, from everything you just shared.
-          </Text>
-        </Animated.View>
+        <View>
+          {/* The sky is behind these words, so they take the full color. */}
+          <Text accessibilityRole={reading?.title ? undefined : 'header'} style={[styles.quiet, { color: colors.text }]}>{READY_LINE}</Text>
+          {reading?.title ? (
+            <View style={styles.reading}>
+              {reading.scriptureReference ? <Text style={[styles.reference, { color: colors.accent }]}>{reading.scriptureReference}</Text> : null}
+              <Unveil text={smartQuotes(reading.title)} style={[styles.title, { color: colors.text }]} />
+            </View>
+          ) : null}
+          <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(3))}>
+            <Text style={[styles.quiet, { color: colors.text }]}>Written for you, from everything you just shared.</Text>
+          </Animated.View>
+        </View>
       )}
 
       {/* Bottom spacer — larger to push content upward */}
@@ -914,7 +699,7 @@ export function DevotionalSegue({
         </Animated.View>
       )}
 
-      {/* CTA Button — only in Phase 2 */}
+      {/* The way into it */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
           entering={reducedMotion ? undefined : Arrive.soft(beat(3))}
@@ -939,4 +724,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
+  title: { ...Type.block.title.headline, letterSpacing: Tracking.snug },
+  quiet: { ...Typography.bodyMd },
+  reading: { marginTop: Spacing['6'], marginBottom: Spacing['6'] },
+  reference: { ...Type.line.text.footnote, marginBottom: Spacing['2'] },
 });

@@ -34,7 +34,7 @@ src/components/home/TodayCompletionRive.tsx",
     },
     {
       "files": "src/components/ui/**",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Text","Animated.Text","TextInput","TouchableOpacity","Pressable","ActivityIndicator","Switch","Modal","BlurView"]}]}",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Text","Animated.Text","TextInput","TouchableOpacity","Pressable","Switch","Modal","BlurView"]}]}",
       "skips": "list 1",
     },
     {
@@ -130,11 +130,6 @@ src/components/home/TodayCompletionRive.tsx",
     {
       "files": "src/components/motion/BreathPrayerGuide.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/app/how-it-works.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
       "skips": "list 1",
     },
     {

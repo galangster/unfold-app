@@ -3,14 +3,14 @@ import { Linter } from 'eslint';
 const RULE = 'unfold/design-tokens';
 const rule = jest.requireActual('../../../eslint-rules/design-tokens');
 
-function reports(code: string, options: object[] = []) {
+function reports(code: string) {
   return new Linter()
     .verify(code, [
       {
         files: ['**/*.js'],
         languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
         plugins: { unfold: { rules: { 'design-tokens': rule } } },
-        rules: { [RULE]: ['error', ...options] as never },
+        rules: { [RULE]: 'error' },
       },
     ], 'example.js')
     .map((message) => (message.fatal ? `FATAL ${message.message}` : message.ruleId));
@@ -127,10 +127,8 @@ describe('unfold/design-tokens', () => {
     ).toEqual([]);
   });
 
-  it('leaves out the checks a file has not met yet, and only those', () => {
-    const code = 'export const s = { zIndex: 10, padding: 13 };';
-    expect(reports(code)).toEqual([RULE, RULE]);
-    expect(reports(code, [{ skip: ['layer'] }])).toEqual([RULE]);
+  it('takes no options, so a file cannot leave out part of it', () => {
+    expect(rule.meta.schema).toEqual([]);
   });
 
   it('pins the exempt files', () => {

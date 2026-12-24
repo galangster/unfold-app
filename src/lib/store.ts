@@ -35,7 +35,7 @@ import {
 } from './writing-drafts';
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
 import { parkJournalPages } from './kept-journal-pages';
-import { asOwnNote, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
+import { asOwnNote, DAYS_KEPT, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
 import { restoreWritingSyncBase } from './writing-sync-base';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
@@ -909,7 +909,7 @@ interface UnfoldState {
 
   // Notebook
   notes: Note[];
-  /** Recently Deleted retention (WR-15): soft-kept locally for 30 days. */
+  /** Recently Deleted retention (WR-15): soft-kept locally for DAYS_KEPT days. */
   deletedNotes: DeletedNote[];
   addNote: (note: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateNote: (
@@ -1286,7 +1286,7 @@ function finishQueuedNoteDeletes(state: Pick<UnfoldState, 'notes' | 'deletedNote
   return true;
 }
 
-/** WR-15: keeps a note recoverable for 30 days. A blank one has nothing to recover. */
+/** WR-15: keeps a note recoverable for DAYS_KEPT days. A blank one has nothing to recover. */
 function withDeletedNote(deletedNotes: DeletedNote[], note: Note, deletedAt: string): DeletedNote[] {
   return hasMeaningfulNoteContent({ title: note.title, html: note.content })
     ? parkNote(deletedNotes, { note, deletedAt })
@@ -1338,7 +1338,7 @@ function recoverWritingDrafts(
   // Another device deleted the series in the middle of a sentence.
   for (const id of new Set(ofDeletedSeries.map((draft) => draft.devotionalId))) {
     const now = new Date().toISOString();
-    state.deletedNotes = parkJournalPages(state.deletedNotes, withJournalDrafts([], id, ofDeletedSeries, now), undefined, now);
+    state.deletedNotes = parkJournalPages(state.deletedNotes, withJournalDrafts([], id, ofDeletedSeries, now), [], now);
   }
   for (const draft of Object.values(drafts.notes)) {
     const note = state.notes.find((item) => item.id === draft.id);
@@ -1599,7 +1599,7 @@ export const useUnfoldStore = create<UnfoldState>()(
               state.currentDevotionalId === devotionalId ? null : state.currentDevotionalId,
             // Clean up all associated data
             journalEntries: state.journalEntries.filter((j) => j.devotionalId !== devotionalId),
-            deletedNotes: parkJournalPages(state.deletedNotes, pages, devotional, now),
+            deletedNotes: parkJournalPages(state.deletedNotes, pages, state.devotionals, now),
             checkIns: state.checkIns.filter((c) => c.devotionalId !== devotionalId),
             highlights: state.highlights.filter((h) => h.devotionalId !== devotionalId),
             bookmarks: state.bookmarks.filter((b) => b.devotionalId !== devotionalId),
@@ -2871,9 +2871,9 @@ export const useUnfoldStore = create<UnfoldState>()(
             state.nudgeShownThisSession = false;
             state.streakJustReset = false;
 
-            // WR-15: purge Recently Deleted entries older than 30 days.
+            // WR-15: purge Recently Deleted entries past their days.
             if (Array.isArray(state.deletedNotes) && state.deletedNotes.length > 0) {
-              const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+              const cutoff = Date.now() - DAYS_KEPT * 24 * 60 * 60 * 1000;
               const kept = state.deletedNotes.filter(
                 (d) => new Date(d.deletedAt).getTime() > cutoff,
               );

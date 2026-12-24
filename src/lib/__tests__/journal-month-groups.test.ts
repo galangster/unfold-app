@@ -1,7 +1,7 @@
 import {
   buildJournalMonthMarkers,
   formatJournalDay,
-  formatJournalEntryCount,
+  formatJournalCount,
   sortJournalItemsByDateDescending,
 } from '../journal-month-groups';
 
@@ -22,8 +22,10 @@ describe('journal month groups', () => {
   });
 
   it('uses singular copy and formats the archive day without changing the date', () => {
-    expect(formatJournalEntryCount(1)).toBe('1 entry');
-    expect(formatJournalEntryCount(3)).toBe('3 entries');
+    expect(formatJournalCount(1)).toBe('1 entry');
+    expect(formatJournalCount(3)).toBe('3 entries');
+    expect(formatJournalCount(1, 'note')).toBe('1 note');
+    expect(formatJournalCount(2, 'note')).toBe('2 notes');
     expect(formatJournalDay('2026-09-03T12:00:00')).toBe('03');
   });
 

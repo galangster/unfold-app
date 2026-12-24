@@ -155,8 +155,7 @@ module.exports = {
   meta: {
     type: "problem",
     docs: { description: "Require design tokens for style values" },
-    // Checks a file has not met yet: { skip: ["layer"] }. eslint.config.js says why.
-    schema: [{ type: "object", properties: { skip: { type: "array", items: { enum: Object.keys(TOKENS) } } }, additionalProperties: false }],
+    schema: [],
     messages: {
       token: "{{value}} is typed in by hand. Use {{token}}.",
       className: "className has no effect here: the app has no Tailwind theme. Use style with the design tokens.",
@@ -165,9 +164,8 @@ module.exports = {
   create(context) {
     const icons = new Set();
     const reported = new Set();
-    const skip = new Set(context.options[0]?.skip);
     const report = (kind, label, node) => {
-      if (skip.has(kind) || reported.has(node)) return;
+      if (reported.has(node)) return;
       reported.add(node);
       context.report({ node, messageId: "token", data: { value: label, token: TOKENS[kind] } });
     };
