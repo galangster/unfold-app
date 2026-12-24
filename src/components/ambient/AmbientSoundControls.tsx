@@ -14,7 +14,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Slider from '@react-native-community/slider';
+import { Slider } from '@/components/ui/Slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   cancelAnimation,
@@ -233,9 +233,6 @@ function AmbientVolumeControl() {
             setDraft(next);
             setAmbientVolume(next);
           }}
-          minimumTrackTintColor={colors.accent}
-          maximumTrackTintColor={colors.borderStrong}
-          thumbTintColor={colors.accent}
           style={styles.slider}
         />
       </View>
@@ -762,7 +759,7 @@ const styles = StyleSheet.create({
   volumePercentReserve: { color: 'transparent' },
   volumePercentValue: { position: 'absolute', right: 0 },
   volumeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
-  slider: { height: Size.touch, flex: 1, marginVertical: Spacing[1] },
+  slider: { flex: 1, marginVertical: Spacing[1] },
   timerRow: {
     flexDirection: 'row',
     alignItems: 'center',

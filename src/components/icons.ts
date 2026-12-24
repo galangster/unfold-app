@@ -51,6 +51,7 @@ export { DotsSixVerticalIcon } from 'phosphor-react-native/src/icons/DotsSixVert
 export { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 export { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
 export { EqualsIcon } from 'phosphor-react-native/src/icons/Equals';
+export { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 export { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
 export { FeatherIcon } from 'phosphor-react-native/src/icons/Feather';
 export { FingerprintIcon } from 'phosphor-react-native/src/icons/Fingerprint';
@@ -140,3 +141,4 @@ export { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
 export { SkipBackIcon } from 'phosphor-react-native/src/icons/SkipBack';
 export { SkipForwardIcon } from 'phosphor-react-native/src/icons/SkipForward';
+export { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
