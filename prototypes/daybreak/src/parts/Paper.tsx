@@ -18,7 +18,7 @@ export const LEAST = 0.02;
 /** Taller than any page of a reading. */
 const TALL = 6000;
 /** The words turn a little below the middle of the light's edge, where both inks read as well as each other. Over the open sky, whose dawn is brighter than its edge, they turn above it. */
-const TURNS = { page: 0.03, sky: -0.3 };
+const TURNS = { page: 0.03, sky: -0.44 };
 
 /** The line a point on the page falls in goes to one side of it whole, never cut through. `by` is how much of a line past the point still goes with what is above. */
 function whole(rows: Rows, at: number, by: number) {
