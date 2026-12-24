@@ -44,10 +44,16 @@ it('has a line kit that can be drawn with on its own', () => {
 });
 
 const FLOATS: Record<string, number> = { float: 1, float2: 2, float3: 3, float4: 4 };
+const effects = new Map<LandName, ReturnType<CanvasKit['RuntimeEffect']['Make']>>();
+/** Made once: it is the slow part. */
+function effectOf(name: LandName) {
+  if (!effects.has(name)) effects.set(name, kit.RuntimeEffect.Make(landSource(name), (error) => { throw new Error(error); }));
+  return effects.get(name)!;
+}
 /** What one land looks like on one page, `told` of the way through its story. */
 function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE) {
   const { width, horizon, deep, clear } = space(page);
-  const effect = kit.RuntimeEffect.Make(landSource(name), (error) => { throw new Error(error); })!;
+  const effect = effectOf(name);
   const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
   const given: Record<string, readonly number[]> = {
     u_size: [width, horizon + deep], u_horizon: [horizon], u_deep: [deep], u_sun: [width / 2, horizon - 60], u_t: [7.5], u_px: [1 / at],
@@ -70,7 +76,6 @@ function draw(name: LandName, page: { width: number; height: number }, told: num
   const pixels = canvas.readPixels(0, 0, { width: wide, height: tall, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })!;
   paint.delete();
   surface.delete();
-  effect.delete();
   return { pixels, wide, tall };
 }
 

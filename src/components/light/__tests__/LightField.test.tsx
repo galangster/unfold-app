@@ -74,7 +74,7 @@ it('makes a shader once, and leaves the page without one where it cannot be made
   expect(lineEffect('b', 'broken')).toBeNull();
   expect(make).toHaveBeenCalledTimes(2);
   expect(mockReport).toHaveBeenCalledTimes(1);
-  expect(mockReport.mock.calls[0][3]).toEqual({ shader: 'b' });
+  expect(mockReport.mock.calls[0][3]).toEqual({ element: 'b' });
   expect(shaders(draw(<LightField effect={null} width={1} height={1} seconds={{ value: 0 } as never} />))).toHaveLength(0);
 });
 

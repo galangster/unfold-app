@@ -71,6 +71,13 @@ export function SkyFinish({
   // VoiceOver can't read a page that has not come up yet, so it opens on the end of the scene.
   // Once there it stays there, also when the screen reader or Reduce Motion is turned off.
   if (screenReader && !skipped && !settled) setSkipped(true);
+  // Reduce Motion can also be turned on, or found out about, once the page is open.
+  if (reducedMotion && !(skipped && ready && spoken && settled)) {
+    setSkipped(true);
+    setReady(true);
+    setSpoken(true);
+    setSettled(true);
+  }
   const leaving = useRef(false);
   const run = (action: () => void) => {
     if (leaving.current) return;
@@ -97,8 +104,8 @@ export function SkyFinish({
   }, [cover, reducedMotion]);
 
   useEffect(() => {
-    if (skipped) here.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
-  }, [here, skipped]);
+    if (skipped) here.value = reducedMotion ? 1 : withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
+  }, [here, reducedMotion, skipped]);
 
   const skip = () => { if (!settled) setSkipped(true); };
 

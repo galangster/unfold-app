@@ -27,7 +27,9 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (start: unknown) => {
       const held = useRef({ value: start }).current;
       const order = useRef(mockStart ? mockAsked++ : -1).current;
-      return mockStart && order < 2 ? { value: mockStart[order] } : held;
+      const set = mockStart?.[order];
+      // What a test sets stays, whatever the scene starts.
+      return set === undefined ? held : { get value() { return set; }, set value(_) {} };
     },
     withTiming: jest.fn((to: unknown) => to),
   };
@@ -74,16 +76,27 @@ it('a tap brings the end up in place without playing the scene, and leaves the l
   expect(withTiming.mock.calls[0][1].duration).toBeLessThan(1000);
 });
 
-it.each([400, 1500, 3000, 5200, 8000])('never grows brighter than its start and its end after a tap at %i ms', (at) => {
-  const scene = (extra: object) => uniforms(draw(<DayLand name="lake" width={393} height={358} {...extra} />));
-  const end = scene({ still: true });
-  const part = (skip: number) => { mockStart = [at, skip]; mockAsked = 0; const got = scene({}); mockStart = null; return got; };
-  const start = part(0);
-  for (const skip of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) for (const light of ['u_lit', 'u_sky', 'u_told']) {
-    expect(part(skip)[light]).toBeLessThanOrEqual(Math.max(start[light], end[light]) + 1e-6);
+it.each([400, 1500, 3000, 5200])('after a tap at %i ms the picture stops, and its end fades in over it', (at) => {
+  const end = uniforms(draw(<DayLand name="lake" width={393} height={358} still />));
+  const tapped = (skip: number) => {
+    mockStart = [at, skip]; mockAsked = 0;
+    const tree = draw(<DayLand name="lake" width={393} height={358} hurried />);
+    const [from, to] = all(tree, 'Fill');
+    const shaders = all(tree, 'Shader').map((shader) => shader.props.uniforms.value);
+    const got = { shares: [from.props.opacity.value, to.props.opacity.value], blend: to.props.blendMode, from: shaders[0], to: shaders[1] };
+    mockStart = null;
+    return got;
+  };
+  const first = tapped(0);
+  for (const skip of [0, 0.25, 0.5, 0.75, 1]) {
+    const got = tapped(skip);
+    expect(got.shares).toEqual([1 - skip, skip]);
+    expect(got.blend).toBe('plus');
+    // Only the lines' own clock goes on.
+    expect({ ...got.from, u_t: 0 }).toEqual({ ...first.from, u_t: 0 });
+    for (const light of ['u_lit', 'u_sky', 'u_told']) expect(got.to[light]).toBeCloseTo(end[light], 6);
+    expect(got.to.u_sun).toEqual(end.u_sun);
   }
-  for (const value of ['u_lit', 'u_sky', 'u_told']) expect(part(1)[value]).toBeCloseTo(end[value], 5);
-  expect(part(1).u_sun).toEqual(end.u_sun);
 });
 
 it('lets the lines rest in Low Power Mode or out of sight, while the sun still comes up', () => {

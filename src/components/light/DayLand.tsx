@@ -122,17 +122,8 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
   }, [hurried, skip, still, time]);
 
   const rest = sunRest(horizon, above);
-  const strength = useDerivedValue(() => {
-    const from = lightAt(now.value);
-    const land = between(from.land, AFTERGLOW.land, skip.value) * (quiet ? REMEMBERED : 1);
-    if (quiet) return { land, sky: 0 };
-    // While the sun is still on its way up its rings and rays go out, and come back round the place it rests.
-    const sky = now.value < Daybreak.climbs
-      ? from.sky * (1 - share(skip.value, 0, 0.5)) + AFTERGLOW.sky * share(skip.value, 0.5, 1)
-      : between(from.sky, AFTERGLOW.sky, skip.value);
-    return { land, sky };
-  });
-  const lands = useDerivedValue(() => strength.value.land);
+  const kept = quiet ? REMEMBERED : 1;
+  const lands = useDerivedValue(() => between(lightAt(now.value).land, AFTERGLOW.land, skip.value) * kept);
   // On paper the sun is as gold as the lines, so there they are drawn deeper.
   const lightColor = useMemo(() => {
     const [from, deeper] = [light, colors.accent].map((color) => Array.from(Skia.Color(color)));
@@ -150,18 +141,23 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     u_light: lightColor,
     u_page: pageColor,
   }), [width, tall, horizon, deep, clear, door, lightColor, pageColor]);
+  /** The picture as it is now. A tap to the end stops it here. */
   const uniforms = useDerivedValue(() => {
     const told = share(now.value, TOLD[0], TOLD[1]);
+    const from = lightAt(now.value);
     return {
       ...fixed,
       // The light stays where the sun came to rest.
-      u_sun: [width / 2, between(lightHeight(risen(now.value), horizon, rest), rest, skip.value)],
+      u_sun: [width / 2, lightHeight(risen(now.value), horizon, rest)],
       u_t: seconds.value,
-      u_lit: strength.value.land,
-      u_sky: strength.value.sky,
-      u_told: between(told * told * (3 - 2 * told), 1, skip.value),
+      u_lit: from.land * kept,
+      u_sky: quiet ? 0 : from.sky,
+      u_told: told * told * (3 - 2 * told),
     };
   });
+  /** And as it ends: after a tap one fades into the other, so nothing in between is played. */
+  const ended = useDerivedValue(() => ({ ...fixed, u_sun: [width / 2, lightHeight(1, horizon, rest)], u_t: seconds.value, u_lit: AFTERGLOW.land * kept, u_sky: quiet ? 0 : AFTERGLOW.sky, u_told: 1 }));
+  const leaving = useDerivedValue(() => 1 - skip.value);
   const lit = useMemo<Lit>(() => ({ now, skip, land: lands, light, line: isDark ? light : colors.accent, page: colors.background }), [now, skip, lands, light, isDark, colors.accent, colors.background]);
 
   if (!effect) return null;
@@ -171,7 +167,8 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
   return (
     <View testID="day-land" pointerEvents="none" style={[styles.land, page]}>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Fill><Shader source={effect} uniforms={uniforms} /></Fill>
+        <Fill opacity={leaving}><Shader source={effect} uniforms={uniforms} /></Fill>
+        {hurried && !still ? <Fill opacity={skip} blendMode="plus"><Shader source={effect} uniforms={ended} /></Fill> : null}
       </Canvas>
       {stone ? (
         <Canvas style={StyleSheet.absoluteFill}>

@@ -138,6 +138,19 @@ it('is over from the start under Reduce Motion', () => {
   expect(primary).toHaveBeenCalledTimes(1);
 });
 
+it('can be left at once when Reduce Motion is turned on, and does not play again when it is turned off', () => {
+  const screen = day();
+  expect(scene().hurried).toBe(false);
+  mockReduced = true;
+  screen.rerender(finish());
+  expect(scene()).toMatchObject({ hurried: true, settled: true });
+  fireEvent.press(screen.getByText('Return to Today'));
+  expect(primary).toHaveBeenCalledTimes(1);
+  mockReduced = false;
+  screen.rerender(finish());
+  expect(scene()).toMatchObject({ hurried: true, settled: true });
+});
+
 it('has nothing left to skip once it is over', () => {
   const screen = day();
   arrive();
