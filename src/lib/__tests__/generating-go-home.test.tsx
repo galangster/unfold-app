@@ -29,11 +29,6 @@ jest.mock('../logger', () => ({
   logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-const mockRevealBackdrop = jest.fn((_props: { variant: string }) => null);
-jest.mock('@/components/reveal/RevealBackdrop', () => ({
-  RevealBackdrop: (props: { variant: string }) => mockRevealBackdrop(props),
-}));
-
 jest.mock('../mmkv-storage', () => {
   const store = new Map<string, string>();
   return {
@@ -167,6 +162,7 @@ import { StyleSheet, Text } from 'react-native';
 import { LightColors } from '@/constants/colors';
 
 import GeneratingScreen from '@/app/generating';
+import { SeriesReady } from '@/components/generating/SeriesReady';
 import {
   INFLIGHT_GENERATION_JOB_KEY,
   readInflightGenerationJob,
@@ -1111,14 +1107,14 @@ describe('H10 generating auto-trial handoff', () => {
     const labels = tree.root.findAll((node) => joined(node.props?.children) === 'Your 3-day series');
     expect(labels.length).toBeGreaterThan(0);
     expect(tree.root.findAll((node) => joined(node.props?.children) === 'Your 7-day series')).toHaveLength(0);
-    expect(mockRevealBackdrop).toHaveBeenLastCalledWith({ variant: 'prism' });
+    expect(tree.root.findAll((node) => joined(node.props?.children) === 'Day 1: Day 1').length).toBeGreaterThan(0);
   });
 });
 
 describe('a series the sync pull landed before /generating resumed its job', () => {
   // A cold relaunch after the job finished: the app-start pull put the series
   // and day 1 in the store before this screen resumed the record.
-  async function renderPullFirstCompletion(): Promise<Tree> {
+  async function renderPullFirstCompletion(earlier: Devotional[] = []): Promise<Tree> {
     const createdAt = '2026-09-04T08:05:00.000Z';
     const day = {
       id: 'devo-1:1',
@@ -1142,7 +1138,7 @@ describe('a series the sync pull landed before /generating resumed its job', () 
         seriesStartDate: createdAt,
         userContext: { name: '', aboutMe: '', currentSituation: '', emotionalState: '' },
         generationMode: 'progressive',
-      } as Devotional],
+      } as Devotional, ...earlier],
       currentDevotionalId: null,
     });
     writeInflightGenerationJob({ jobId: 'job-1', devotionalId: 'devo-1', submittedAt: Date.now() - 30_000 });
@@ -1156,6 +1152,29 @@ describe('a series the sync pull landed before /generating resumed its job', () 
     expect(useUnfoldStore.getState().generationSession.status).toBe('complete');
     return tree;
   }
+
+  const earlierSeries = (readDays: number): Devotional => ({
+    id: 'devo-0',
+    title: 'An earlier series',
+    totalDays: 2,
+    currentDay: 2,
+    days: [1, 2].map((dayNumber) => ({ dayNumber, title: `Day ${dayNumber}`, isRead: dayNumber <= readDays })),
+    createdAt: '2026-08-01T08:05:00.000Z',
+    archivedAt: '2026-08-04T08:05:00.000Z',
+  } as unknown as Devotional);
+  const ready = (tree: Tree) => tree.root.findByType(SeriesReady).props;
+
+  it('says the length of the series that landed, not the one last asked for', async () => {
+    useUnfoldStore.setState({ user: { ...user, devotionalLength: 14 } as unknown as UserProfile });
+    const { totalDays, firstDay } = ready(await renderPullFirstCompletion());
+
+    expect(totalDays).toBe(3);
+    expect(firstDay.title).toBe('Trust before understanding');
+  });
+
+  it.each([[0, true], [1, true], [2, false]])('explains the stars until every day of a series was read: %i of 2', async (readDays, explains) => {
+    expect(ready(await renderPullFirstCompletion([earlierSeries(readDays)])).newToTheSky).toBe(explains);
+  });
 
   it('makes the landed series current', async () => {
     await renderPullFirstCompletion();
@@ -1463,14 +1482,14 @@ describe('honest wait line on /generating', () => {
       const tree = await renderAccepted(30);
 
       expect(notificationPromises(tree)).toEqual([`${THIRTY_DAYS} ${LEAVE_NOTE}`]);
-      expect(textNodes(tree, 'We\u2019ll keep writing your first devotional.')).toHaveLength(1);
+      expect(textNodes(tree, 'We\u2019ll keep writing while you\u2019re away.')).toHaveLength(1);
     });
 
     it('a 7-day series keeps its one promise beside the exit', async () => {
       const tree = await renderAccepted(7);
 
       expect(notificationPromises(tree)).toEqual([
-        'We\u2019ll keep writing your first devotional.\nWe\u2019ll notify you when it\u2019s ready.',
+        'We\u2019ll keep writing while you\u2019re away.\nWe\u2019ll notify you when it\u2019s ready.',
       ]);
       expect(textNodes(tree, TWO_MINUTES)).toHaveLength(1);
     });

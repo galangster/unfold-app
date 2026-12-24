@@ -1422,7 +1422,6 @@ export default function HomeScreen() {
   const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
   useEffect(() => {
     setTodayReadingAvailable(Boolean(currentDevotional && activeCurrentDayData));
-    return () => setTodayReadingAvailable(false);
   }, [activeCurrentDayData, currentDevotional, setTodayReadingAvailable]);
   const isCurrentDevotionalComplete = currentDevotional ? totalDays > 0 && daysCompleted === totalDays : false;
   const currentDayData = !isCurrentDevotionalComplete && hasReadToday && activeCurrentDayData && !activeCurrentDayData.isRead

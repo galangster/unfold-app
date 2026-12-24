@@ -357,12 +357,13 @@ describe('G7 onboarding reminderTime render', () => {
     resetNotificationAskBaseline();
   });
 
+  const tap = async (tree: Awaited<ReturnType<typeof renderOnboarding>>['tree'], label: string) => {
+    await act(async () => findByLabel(tree, label)[0].props.onPress());
+  };
+
   it('asks once then replaces /generating when there is no intent', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
-    await act(async () => {
-      morning.props.onPress();
-    });
+    await tap(tree, 'Create my series');
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
@@ -375,9 +376,7 @@ describe('G7 onboarding reminderTime render', () => {
     seedDraft();
     mockMmkvStore.set(AUTO_TRIAL_INTENT_KEY, JSON.stringify(purchasedIntent()));
     const { tree, unmount } = await renderOnboarding();
-    await act(async () => {
-      findByLabel(tree, 'Morning, 8:00 AM')[0].props.onPress();
-    });
+    await tap(tree, 'Create my series');
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
@@ -386,17 +385,42 @@ describe('G7 onboarding reminderTime render', () => {
     await unmount();
   });
 
-  it('navigates once when the reminder option is tapped twice', async () => {
+  it('only chooses the hour when one is tapped, and saves the last one', async () => {
+    mockStoreState.setUser.mockClear();
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
+    await tap(tree, 'Midday, 12:00 PM');
+    await tap(tree, 'Evening, 6:00 PM');
+    await settleReminderCommit();
+    expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await tap(tree, 'Create my series');
+    await settleReminderCommit();
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '6:00 PM' }));
+    await unmount();
+  });
+
+  it('navigates once when "Create my series" is tapped twice', async () => {
+    const { tree, unmount } = await renderOnboarding();
+    const create = findByLabel(tree, 'Create my series')[0];
     await act(async () => {
-      morning.props.onPress();
-      morning.props.onPress();
+      create.props.onPress();
+      create.props.onPress();
     });
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
+  it('goes on when the permission ask fails', async () => {
+    mockRequestPermissionsAsync.mockReset().mockRejectedValue(new Error('no dialog'));
+    const { tree, unmount } = await renderOnboarding();
+    await tap(tree, 'Create my series');
+    await settleReminderCommit();
+
+    expect(mockReplace).toHaveBeenCalledWith('/generating');
     await unmount();
   });
 });
@@ -538,7 +562,7 @@ describe('going on without Premium', () => {
   });
 });
 
-const HOPE_QUESTION = 'When you imagine your faith 6 months from now, what\'s\u00A0different?';
+const HOPE_QUESTION = 'When you imagine your faith 6 months from now, what’s\u00A0different?';
 
 describe('what the reader tapped', () => {
   it('saves a tapped hope with the profile', async () => {
@@ -567,7 +591,7 @@ describe('what the reader tapped', () => {
     mockOnboardingSearchParams = { startAt: 'spiritualSeeking' };
     const { tree, unmount } = await renderOnboarding();
     await act(async () => findByLabel(tree, 'Consistent rhythm')[0].props.onPress());
-    for (const label of ['Continue', 'Skip for now', 'Continue', 'Continue', 'Morning, 8:00 AM']) {
+    for (const label of ['Continue', 'Skip for now', 'Continue', 'Continue', 'Create my series']) {
       await act(async () => findByLabel(tree, label)[0].props.onPress());
       await settleReminderCommit();
     }

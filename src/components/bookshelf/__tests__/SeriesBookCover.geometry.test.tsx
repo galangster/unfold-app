@@ -1,6 +1,7 @@
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 import { getSeriesCover } from "@/lib/series-cover";
+import { figureOutline, skyFigureFor } from "@/lib/sky-figures";
 import { Platform } from "react-native";
 import { bookShadow, SeriesBookCover } from "../SeriesBookCover";
 
@@ -12,6 +13,9 @@ jest.mock("react-native-svg", () => ({
   __esModule: true,
   default: "Svg",
   Circle: "Circle",
+  Defs: "Defs",
+  LinearGradient: "SvgLinearGradient",
+  Stop: "Stop",
   G: "G",
   Path: "Path",
   Rect: "Rect",
@@ -206,4 +210,20 @@ it("prints the title at its fitted size whatever the reader's text size", () => 
   });
   const title = tree.root.findAll((node) => typeof node.props.children === "string" && node.props.children.startsWith("Strength"))[0];
   expect(title.props.allowFontScaling).toBe(false);
+});
+
+it.each([[200, 280], [96, 140]])("stamps the picture its days drew only once every day is read, on a %i point cover", (width, height) => {
+  const picture = (read?: number) => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <SeriesBookCover devotional={{ id: "s1", title: "Rest", createdAt: "2026-12-21T00:00:00.000Z" }} width={width} height={height} read={read} />,
+      );
+    });
+    return tree.root.findAll((node) => (node.type as unknown) === "Svg" && node.props.testID === "series-cover-picture");
+  };
+  expect(picture()).toHaveLength(0);
+  expect(picture(6 / 7)).toHaveLength(0);
+  const [stamped] = picture(1);
+  expect(stamped.findAll((node) => (node.type as unknown) === "Path")[0].props.d).toBe(figureOutline(skyFigureFor("s1")));
 });

@@ -276,7 +276,11 @@ A streak is a ring of days around the sun (`StreakSky`). On the streak page the 
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
-- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours.
+- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
+- The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
+- A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
+- A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
+- `Your sky` keeps every picture in one place, under the one being drawn. It counts the pictures and never shows or names one that is still to come.
 
 ## Motion
 
