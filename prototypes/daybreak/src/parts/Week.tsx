@@ -8,7 +8,7 @@ import { AMEN, FADE, OUT, REDUCED } from '../motion';
 import { RADIUS } from '../space';
 import { GLOW, type Theme } from '../theme';
 
-export type WeekHandle = { /** Today's lamp is lit where the sun stands. */ kindle: () => void; finish: () => void; clear: () => void };
+export type WeekHandle = { /** Today's lamp is lit where the sun stands. */ kindle: () => void; finish: () => void };
 type Props = {
   f: Frame; theme: Theme; still: boolean; count: number; today: number;
   /** Whether today is behind us already. */
@@ -34,7 +34,6 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
       if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle * 0.3, easing: OUT }), withTiming(0, { duration: AMEN.kindle, easing: OUT }));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
-    clear: () => { lit.value = 0; flash.value = 0; },
   }), [flash, lit, still]);
   const rise = spot(f, today, 'fin').y - spot(f, today, 'day').y + shift;
   const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * rise }] }), [rise]);

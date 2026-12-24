@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { scheduleOnRN } from 'react-native-worklets';
 import { FIRST } from '../content';
 import { feel } from '../feel';
-import { PAGE, type Frame } from '../layout';
+import { firstSun, PAGE, type Frame } from '../layout';
 import { FADE, SHIFT, FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import { SPACE } from '../space';
@@ -24,8 +24,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
   const risen = useRef(false);
   const W = f.page.w;
   const shape = f.kind === 'phone' ? 'phone' : 'duo';
-  const mid = f.page.x + W / 2;
-  const low = f.H * TIME.low;
+  const { x: mid, y: low } = firstSun(f);
   useEffect(() => {
     if (!on) return;
     risen.current = false;

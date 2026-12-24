@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { clearOf, firstMarks, PAGE, quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
 import { AMEN, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
@@ -63,6 +63,10 @@ export function Daybreak() {
   const [hero, setHero] = useState({ top: 0, under: 0 });
   const f = useMemo(() => clearOf(frame, hero.top, hero.under), [frame, hero]);
   const duo = f.kind !== 'phone';
+  const shape = duo ? 'duo' : 'phone';
+  const room = PAGE[shape];
+  /** How far under the top the psalm comes to rest. */
+  const band = duo ? -30 : 26;
   const sky = useSky({ x: rest(f, 'day').x, y: f.H * 1.09, rise: 0, night: theme.dark ? 1 : 0 }, still);
 
   // ---- the sheet: one number, the page's lower edge
@@ -94,6 +98,7 @@ export function Daybreak() {
   const onKeep = useCallback((n: number, on: boolean) => setKept((k) => (on ? [...k, n] : k.filter((v) => v !== n))), []);
   const mine = kept[kept.length - 1];
   const carried = mine ?? DAY.keep;
+  const held = verseOf(carried);
   const own = answer.trim();
   // Today changes its line only at Amen, while it is out of sight.
   const [todays, setTodays] = useState(0);
@@ -137,7 +142,7 @@ export function Daybreak() {
 
   // ---- night falls after the psalm, and the reading ends in the morning
   const night = nightOf(theme);
-  const headAt = HEAD[duo ? 'duo' : 'phone'];
+  const headAt = HEAD[shape];
   /** Whether the reading is under the stars, the page's own change from night to morning, and how unhurried the sun still is. */
   const dusk = useSharedValue(false);
   const morning = useSharedValue(1);
@@ -214,7 +219,8 @@ export function Daybreak() {
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
   const pinned = useSharedValue({ body: false, i: 0, off: 0 });
   const pinAt = (body: boolean, i: number) => { 'worklet'; return body ? marks.value.body : marks.value.psalm + (spots.value[i] ?? 0); };
-  useAnimatedReaction(() => pinAt(pinned.value.body, pinned.value.i), (now, was) => {
+  // Read here as well, because a reaction does not follow what another function reads.
+  useAnimatedReaction(() => { const m = marks.value; const s = spots.value; return m && s ? pinAt(pinned.value.body, pinned.value.i) : 0; }, (now, was) => {
     if (was === null || edge.value <= 1 || Math.abs(now - was) < 0.5) return;
     // From where the page was when the sheet opened, so many small changes never add up to a drift.
     scrollTo(scroller, 0, now + pinned.value.off, false);
@@ -239,12 +245,15 @@ export function Daybreak() {
     if (on) { tools.value = withTiming(1, { duration: TOOLS.back }); return; }
     tools.value = reading ? withSequence(withTiming(0, { duration: TOOLS.away }), withDelay(TOOLS.pause, withTiming(1, { duration: TOOLS.back }))) : withTiming(0, { duration: TOOLS.away });
   }, [duo, f.H]);
-  const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * Math.max(0, 1 - edge.value / 80); return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
+  /** Gone as soon as the page lifts for a sheet. */
+  const flat = useDerivedValue(() => Math.max(0, 1 - edge.value / 80));
+  const atPrayer = useDerivedValue(() => ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value), [f.H]);
+  const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * flat.value; return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
   // Music is at hand while reading, and again at the prayer, level with Amen.
   const musicS = useAnimatedStyle(() => {
-    const there = ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value) * (1 - hush.value);
+    const there = atPrayer.value * (1 - hush.value);
     const near = Math.max(tools.value, there);
-    const o = near * (1 - amen.value) * dayOn.value * Math.max(0, 1 - edge.value / 80);
+    const o = near * (1 - amen.value) * dayOn.value * flat.value;
     return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: (still ? 0 : (1 - near) * 12) - (duo ? 0 : 23 * there) }] };
   });
 
@@ -266,7 +275,7 @@ export function Daybreak() {
     onScroll: (e) => { y.value = e.contentOffset.y; },
     onBeginDrag: (e) => { cancelAnimation(glide); glide.value = -1; from.value = e.contentOffset.y; },
     onMomentumEnd: (e) => {
-      const page = marks.value.psalm - (duo ? -30 : 26);
+      const page = marks.value.psalm - band;
       if (from.value < page * 0.6 && Math.abs(e.contentOffset.y - page) < 2) scheduleOnRN(feel.land);
       from.value = 1e6;
     },
@@ -320,7 +329,7 @@ export function Daybreak() {
     setKept([]);
     open(true);
   }, [open, stop, studio, y]);
-  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: hour.sky, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
+  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ ...firstSun(f), hr: hour.sky, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
   const wake = () => {
     setPlace('day');
     placeUI.value = 'day';
@@ -334,7 +343,7 @@ export function Daybreak() {
     dayOn.value = withTiming(0, { duration: still ? REDUCED : HOME.leave });
     placeUI.value = 'first';
     setPlace('first');
-    sky.to({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: hour.sky, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
+    sky.to({ ...firstSun(f), hr: hour.sky, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
     after(still ? REDUCED : HOME.leave, () => { title.current?.hide(); passage.current?.hide(); setDim(true); setMorn(true); });
   };
 
@@ -350,7 +359,6 @@ export function Daybreak() {
     };
     scheduleOnUI(start, still);
   };
-  const band = duo ? -30 : 26;
   const begin = () => go(() => { 'worklet'; return marks.value.psalm - band; }, READ.begin, feel.land);
   const skip = () => go(() => { 'worklet'; return marks.value.gap - 40; }, READ.skip);
   const pray = () => { Keyboard.dismiss(); go(() => { 'worklet'; return marks.value.prayer; }, READ.pray); };
@@ -380,8 +388,7 @@ export function Daybreak() {
   /** Back to an ordinary prayer. `sun` puts the light back where the reading has it. */
   const leaveQuiet = useCallback((sun: boolean) => {
     if (stayRef.current === 'no') return;
-    stayRef.current = 'no';
-    setStaying('no');
+    becomes('no');
     setShown(false);
     away.value = withTiming(0, { duration: still ? REDUCED : QUIET.show });
     if (sun) { sky.to({ bloom: 0 }, SHIFT.turn); scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(y.value), SHIFT.settle); }); }
@@ -389,8 +396,6 @@ export function Daybreak() {
   useEffect(() => { hush.value = withTiming(bare ? 1 : 0, { duration: still ? REDUCED : bare ? QUIET.hush : staying === 'up' ? QUIET.amen : QUIET.show, easing: IN_OUT }); }, [bare, hush, staying, still]);
   useEffect(() => { if (!shown || spoken || sheet || staying !== 'on') return; let t: ReturnType<typeof setTimeout>; const hide = () => { if (holds.current) t = setTimeout(hide, QUIET.shown); else setShown(false); }; t = setTimeout(hide, QUIET.shown); return () => clearTimeout(t); }, [sheet, shown, spoken, staying]);
   // Read from the clock, so a phone put to sleep comes back to the right time.
-  const place0 = useRef(f);
-  place0.current = f;
   useEffect(() => {
     if (staying !== 'on') return;
     const began = Date.now();
@@ -400,13 +405,12 @@ export function Daybreak() {
       const gone = Date.now() - began;
       const p = Math.min(1, gone / length);
       // It goes down before it comes up.
-      if (gone > QUIET.down * 1000 * QUIET.joins && !holds.current) sky.to({ ...quietSun(place0.current, p), bloom: QUIET.bloom * p }, QUIET.follow);
+      if (gone > QUIET.down * 1000 * QUIET.joins && !holds.current) sky.to({ ...quietSun(finNow.current.f, p), bloom: QUIET.bloom * p }, QUIET.follow);
       const more = length - gone;
       setLeft(more < 59000 ? 0 : Math.ceil(more / 60000));
       if (p < 1) return;
       clearInterval(tick);
-      stayRef.current = 'up';
-      setStaying('up');
+      becomes('up');
       feel.sunrise(1.1);
       AccessibilityInfo.announceForAccessibility(QUIET_WORDS.passed(minutes));
       music.bell();
@@ -477,7 +481,7 @@ export function Daybreak() {
       after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); sky.to(finSun(), AMEN.on); });
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
       backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: FADE.long, easing: OUT }));
-      AccessibilityInfo.announceForAccessibility(`${DAY.done} ${SHORT[carried - 1]}`);
+      AccessibilityInfo.announceForAccessibility(`${DAY.done} ${held.text}`);
     });
   };
   const finishNow = () => {
@@ -519,22 +523,24 @@ export function Daybreak() {
   };
 
   // ---- what moves with the scroll
-  const lifted = useDerivedValue(() => (f.kind === 'open' ? ramp(0.22, 0.58, sky.drawn.value.lift) : 1), [f.kind]);
-  const liftedLeft = useDerivedValue(() => (f.kind === 'open' ? ramp(0.4, 0.7, sky.drawn.value.lift) * ramp(0.55, 0.95, sky.drawn.value.rise) : 0), [f.kind]);
+  const drawn = sky.drawn;
+  const lifted = useDerivedValue(() => (f.kind === 'open' ? ramp(0.22, 0.58, drawn.value.lift) : 1), [f.kind]);
+  const liftedLeft = useDerivedValue(() => (f.kind === 'open' ? ramp(0.4, 0.7, drawn.value.lift) * ramp(0.55, 0.95, drawn.value.rise) : 0), [f.kind]);
   // The week is there on Today and on the finish, and steps away for the reading.
   const high = useDerivedValue<number>(() => (finOn.value > 0 ? 1 : 0));
   const weekOn = useDerivedValue(() => Math.max(extras[0].value * (1 - ramp(0.04, 0.3, y.value / f.H)) * dayOn.value, finOn.value) * (f.kind === 'open' ? liftedLeft.value : 1), [f.H, f.kind]);
   const dayS = useAnimatedStyle(() => ({ opacity: dayOn.value * lifted.value }));
   const finS = useAnimatedStyle(() => ({ opacity: finOn.value * lifted.value }));
-  const fade = FOOT[duo ? 'duo' : 'phone'];
-  const foot = useAnimatedStyle(() => {
-    // The fade rides the page's lower edge as it lifts, so no line of words is cut through.
-    const up = edge.value - LIFT.shift * Math.min(edge.value, full.value);
-    const low = y.value + f.H - 10 - up;
+  const fade = FOOT[shape];
+  // The fade rides the page's lower edge as it lifts, so no line of words is cut through.
+  const risen = useDerivedValue(() => edge.value - LIFT.shift * Math.min(edge.value, full.value));
+  const footOn = useSharedValue(0);
+  useAnimatedReaction(() => {
+    const low = y.value + f.H - 10 - risen.value;
     const m = marks.value;
-    const inside = (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
-    return { opacity: withTiming(inside ? 1 : 0, { duration: FADE.short }), transform: [{ translateY: (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - up + (fade.solid - 30) * Math.min(1, edge.value / 60) }] };
-  });
+    return (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
+  }, (inside, was) => { if (inside !== was) footOn.value = withTiming(inside ? 1 : 0, { duration: FADE.short }); }, [f.H]);
+  const foot = useAnimatedStyle(() => ({ opacity: footOn.value, transform: [{ translateY: (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - risen.value + (fade.solid - 30) * Math.min(1, edge.value / 60) }] }));
   // Words are gone before the page thins into the sky above it.
   const head = useAnimatedStyle(() => {
     const t = y.value + headAt;
@@ -553,18 +559,23 @@ export function Daybreak() {
   const [meter, setMeter] = useState(false);
 
   const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 106, to: 158, amount: cover }), [cover, duo]);
-  const amenS = useAnimatedStyle(() => ({ opacity: (1 - amen.value) * (1 - hush.value) * Math.max(0, 1 - edge.value / 80), transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
+  // On a phone, paper from edge to edge with the band above it hides the sky, so it rests.
+  const covered = useDerivedValue(() => {
+    if (duo || edge.value > 0 || dayOn.value < 1 || cover.value < 1) return false;
+    const m = marks.value;
+    const over = (top: number, foot: number) => y.value >= top - topBand.from && y.value + f.H <= foot - TAIL;
+    return over(m.psalm + room.psalm, m.gap) || over(m.body + BODY_TOP, m.ask);
+  }, [duo, f.H, room.psalm, topBand.from]);
+  const amenS = useAnimatedStyle(() => ({ opacity: (1 - amen.value) * (1 - hush.value) * flat.value, transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
   // On a short screen the prayer rises a little more than its page, clear of the edge below it.
   const clearS = useAnimatedStyle(() => ({ transform: [{ translateY: duo ? -0.17 * edge.value : 0 }] }));
-  const stayS = useAnimatedStyle(() => ({ opacity: ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value) * (1 - amen.value) * (1 - away.value) * Math.max(0, 1 - edge.value / 80) }));
+  const stayS = useAnimatedStyle(() => ({ opacity: atPrayer.value * (1 - amen.value) * (1 - away.value) * flat.value }));
   const ownS = useAnimatedStyle(() => ({ opacity: ownOn.value, transform: [{ translateY: still ? 0 : (1 - ownOn.value) * OWN.rise }] }));
   const fromS = useAnimatedStyle(() => ({ opacity: fromOn.value }));
   const backS = useAnimatedStyle(() => ({ opacity: backOn.value }));
   const weekday = useAnimatedStyle(() => ({ opacity: extras[0].value, transform: [{ translateY: still ? 0 : (1 - extras[0].value) * 10 }] }));
   const beginS = useAnimatedStyle(() => ({ opacity: extras[1].value, transform: [{ translateY: still ? 0 : (1 - extras[1].value) * 10 }] }));
 
-  const shape = duo ? 'duo' : 'phone';
-  const room = PAGE[shape];
   const dark = theme.dark || dusky || place === 'first' || (dim && !still);
   const near = dusky ? night : theme;
   const pad = room.verse;
@@ -587,9 +598,9 @@ export function Daybreak() {
   return (
     <View style={[styles.fill, { backgroundColor: dark ? night.behind : theme.behind }]}>
       <StatusBar style={dark ? 'light' : 'dark'} hidden={bare} animated />
-      <Sky sky={sky} width={f.W} height={f.H} />
+      <Sky sky={sky} width={f.W} height={f.H} covered={covered} />
       <Week ref={week} f={f} theme={theme} still={still} count={DAY.of} today={DAY.number} finished={finished || place === 'fin'} high={high} shift={finShift} shown={weekOn} />
-      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} finished={finished} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
+      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W + bleed }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
         {which === 'text'
@@ -679,8 +690,8 @@ export function Daybreak() {
           <View onLayout={(e) => setVerseTop(f.kind === 'open' ? 0 : Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} style={f.kind === 'open' ? { flexGrow: 1 } : { flexShrink: 1, flexBasis: f.H * (f.kind === 'phone' ? 466 / 852 : 0.47) - f.top - 12 }} />
           {/* Open, the verse is already large on the page of sky. */}
           {f.kind === 'open' ? null : <>
-          <Words ref={carry} key={carried} shown={place === 'fin'} text={SHORT[carried - 1]!} size={Math.round(heroSize(SHORT[carried - 1]!) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
-          <Animated.Text style={[styles.carried, { color: theme.ink }, fromS]}>{`${DAY.passage}:${carried}`}</Animated.Text>
+          <Words ref={carry} key={carried} shown={place === 'fin'} text={held.text} size={Math.round(heroSize(held.text) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
+          <Animated.Text style={[styles.carried, { color: theme.ink }, fromS]}>{held.from}</Animated.Text>
           </>}
           <Words ref={done} text={DAY.done} size={SIZE.ui.button} role="ui" shown={place === 'fin'} color={theme.ink} {...share} />
           <View style={f.kind === 'open' ? { height: 40 } : { flexGrow: 1, minHeight: 16 }} />
@@ -693,7 +704,8 @@ export function Daybreak() {
 
 /** Today's lines step aside at their own pace as the page comes up. */
 function Leaves({ y, by, children }: { y: SharedValue<number>; by: readonly [number, number]; children: React.ReactNode }) {
-  const s = useAnimatedStyle(() => ({ opacity: y.value < 2 ? 1 : Math.max(0, 1 - y.value / by[0]), transform: [{ translateY: y.value < 2 ? 0 : -y.value * by[1] }] }));
+  const p = useDerivedValue(() => (y.value < 2 ? 0 : Math.min(y.value, by[0])));
+  const s = useAnimatedStyle(() => ({ opacity: 1 - p.value / by[0], transform: [{ translateY: -p.value * by[1] }] }));
   return <Animated.View style={s}>{children}</Animated.View>;
 }
 
@@ -703,11 +715,11 @@ function Clip({ x, w, h, children }: { x: number; w: number; h: number; children
 }
 
 /** Open Duo: the page of sky beside the words. It holds the name of the series, then the verse you are on. */
-function Beside({ f, on, y, marks, verse, place, finished, carried, stay, away, theme, sky, still }: { away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; finished: boolean; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
+function Beside({ f, on, y, marks, verse, place, carried, stay, away, theme, sky, still }: { away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
   // While the reader answers, prays and finishes, the verse they kept waits beside them.
   const [late, setLate] = useState(false);
   useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
-  const now = useMemo(() => (late ? { at: -1, text: SHORT[carried - 1]!, from: `${DAY.passage}:${carried}` } : [...BESIDE].reverse().find((b) => verse >= b.at) ?? BESIDE[0]!), [carried, late, verse]);
+  const now = useMemo(() => (late ? { at: -1, ...verseOf(carried) } : [...BESIDE].reverse().find((b) => verse >= b.at) ?? BESIDE[0]!), [carried, late, verse]);
   const [held, setHeld] = useState(now);
   const turn = useSharedValue(1);
   useEffect(() => {
@@ -743,6 +755,8 @@ const STEP = { below: 2, above: 3 };
 const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 160 + TOOLS.room, solid: 84 } };
 /** How long a page takes to thin into the sky at its end. */
 const TAIL = 190;
+/** A verse as it is carried out of the reading: its short form, and where it is from. */
+const verseOf = (n: number) => ({ text: SHORT[n - 1]!, from: `${DAY.passage}:${n}` });
 /** The page thins at the top this far down the screen, and has gone this long before the page's own end. */
 const HEAD = { duo: 34, phone: 142, over: 130 };
 /** The paper coming in above the reading. */

@@ -38,7 +38,7 @@ export const OPEN = {
 export const FIRST_LIGHT = { low: 1.04, reach: 0.05, bloom: 0.2, breath: 2600, wordsAt: 500, moreAt: 2300, per: 2.4, leave: 420, pull: 0.42, share: 0.42, rise: 0.3, follow: 0.16, enough: 0.18, throw: 700, back: 1.6, gone: 1000 };
 
 /** Light reaches the words: the nearest to the sun first. `per` is ms for each point of distance. */
-export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26, /** Longer than any line takes. */ long: 1e4 };
+export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26 };
 
 /** Today steps out of the way before the page and the sun come through: gone after so many points, moving at this share of the scroll. */
 export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.22], button: [150, 0.12] } as const;

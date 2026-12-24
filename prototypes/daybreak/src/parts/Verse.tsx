@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -11,19 +11,20 @@ import { FACE, face, SIZE } from '../type';
 import { scripture } from './Scripture';
 
 type Line = { x: number; y: number; w: number; h: number };
-export const lineOf = (size: number) => Math.round(size * 1.5 * 2) / 2;
+/** A short last line still takes a moment. */
+const span = (l: Line) => { 'worklet'; return Math.max(KEEP.least / KEEP.msPerPoint, l.w); };
 
 /** A verse. A touch keeps it: light runs along the words at about the speed they are read, and the verse's number becomes a lamp, like a day that is done. */
 export const Verse = memo(function Verse({ n, text, here, theme, still, size, onKeep }: { size: number; n: number; onKeep: (n: number, kept: boolean) => void; text: string; here: boolean; theme: Theme; still: boolean }) {
-  const LINE = lineOf(size);
+  const type = face('read', size);
+  const LINE = type.lineHeight!;
   const [lines, setLines] = useState<Line[]>([]);
   const [kept, setKept] = useState(false);
   /** How much of the verse the light has run along, so it still covers all of it when the lines change. */
   const run = useSharedValue(0);
   const shown = useSharedValue(0);
   const mark = useSharedValue(0);
-  const box = useRef({ w: 0, h: 0 });
-  const length = lines.reduce((a, l) => a + Math.max(KEEP.least / KEEP.msPerPoint, l.w), 0);
+  const length = lines.reduce((a, l) => a + span(l), 0);
 
   const toggle = () => {
     if (kept) {
@@ -50,7 +51,6 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
     const gone = run.value * length;
     let left = gone;
     let i = 0;
-    const span = (l: Line) => Math.max(KEEP.least / KEEP.msPerPoint, l.w);
     while (i < lines.length - 1 && left > span(lines[i]!)) { left -= span(lines[i]!); i++; }
     const l = lines[i];
     if (!l || still) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
@@ -61,13 +61,13 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
     <Pressable onPress={toggle} accessibilityRole="button" accessibilityState={{ selected: kept }} accessibilityLabel={`Verse ${n}. ${text}`} accessibilityHint={kept ? 'Removes it from what you kept' : 'Keeps this verse'} style={styles.verse}>
       {lines.map((l, i) => {
         const start = from;
-        const w = Math.max(KEEP.least / KEEP.msPerPoint, l.w);
+        const w = span(l);
         from += w;
         return <Light key={i} line={l} start={start} span={w} length={length} run={run} shown={shown} color={theme.kept} />;
       })}
       <Animated.Text maxFontSizeMultiplier={1.6} style={[styles.n, { color: here ? theme.accent : theme.soft, fontFamily: FACE[here ? 'uiBold' : 'uiMedium'].family }, number]}>{n}</Animated.Text>
-      <Text style={{ ...face('read', size), lineHeight: LINE, color: theme.ink }}
-        onLayout={(e) => { box.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; if (process.env.EXPO_OS === 'web') { const c = Math.round(box.current.h / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: box.current.w * (i === c - 1 ? 0.7 : 1), h: LINE }))); } }}
+      <Text style={[type, { color: theme.ink }]}
+        onLayout={process.env.EXPO_OS !== 'web' ? undefined : (e) => { const { width, height } = e.nativeEvent.layout; const c = Math.round(height / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: width * (i === c - 1 ? 0.7 : 1), h: LINE }))); }}
         onTextLayout={(e) => setLines(e.nativeEvent.lines.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height })))}>
         {scripture(text, size)}
       </Text>

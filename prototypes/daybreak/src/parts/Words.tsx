@@ -68,7 +68,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
         if (laid.current.filter(Boolean).length === words.length) go();
         else want.current = go;
       },
-      leave: () => { gone.value = withTiming(WORDS.long, { duration: still ? 1 : WORDS.long, easing: Easing.linear }); },
+      leave: () => { const end = words.length * WORDS.leaveEach + WORDS.leaveMs; gone.value = withTiming(end, { duration: still ? 1 : end, easing: Easing.linear }); },
       finish: () => { want.current = null; gone.value = 0; clock.value = 1e6; },
       hide: () => { gone.value = 0; clock.value = -1; },
     };

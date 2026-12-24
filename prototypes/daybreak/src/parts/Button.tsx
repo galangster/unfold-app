@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useEffect } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { OUT, PRESS } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
@@ -9,10 +9,12 @@ import { RADIUS, SPACE, TOUCH } from '../space';
 import { GLOW, SPARK, type Theme } from '../theme';
 import { face, SIZE } from '../type';
 
-type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; pill?: boolean; narrow?: boolean; onHold?: (down: boolean) => void; /** Gold catches the sun: the sky, and the button's middle across the screen. */ sky?: SkyHandle; mid?: number; /** Whether it has come into view. */ here?: boolean };
+const DOTS = PixelRatio.get();
+
+type Props = { label: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; still?: boolean; pill?: boolean; narrow?: boolean; onHold?: (down: boolean) => void; /** Gold catches the sun: the sky, and the button's middle across the screen. */ sky?: SkyHandle; mid?: number; /** Whether it has come into view. */ here?: boolean };
 
 /** Presses on a spring, so a quick second touch carries on from where the first left it. On gold, light gathers where the finger is and leaves as a ring, and a glint keeps to the side the sun is on. */
-export function Button({ label, name, hint, onPress, theme, gold, style, disabled, still, pill, narrow, onHold, sky, mid = 0, here = true }: Props) {
+export function Button({ label, name, onPress, theme, gold, style, still, pill, narrow, onHold, sky, mid = 0, here = true }: Props) {
   const down = useSharedValue(0);
   const glow = useSharedValue(0);
   const at = useSharedValue({ x: 100, y: 27 });
@@ -24,11 +26,14 @@ export function Button({ label, name, hint, onPress, theme, gold, style, disable
   useEffect(() => { if (gold && here && !still) breath.value = withDelay(PRESS.breath, withSequence(withTiming(1, { duration: PRESS.breath }), withTiming(0, { duration: PRESS.breath * 1.6 }))); }, [breath, gold, here, still]);
   const leaving = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.9, transform: [{ scaleX: 1 + 0.16 * ring.value }, { scaleY: 1 + 0.5 * ring.value }] }));
   const warm = useAnimatedStyle(() => ({ opacity: Math.max(breath.value * 0.8, glow.value) }));
-  const glint = useAnimatedStyle(() => ({ transform: [{ translateX: sky ? Math.max(-76, Math.min(76, (sky.drawn.value.x - mid) * 0.5)) : 0 }] }));
+  // To the nearest dot, so a sun that has all but stopped moves nothing.
+  const drawn = gold ? sky?.drawn : undefined;
+  const slide = useDerivedValue(() => (drawn ? Math.round(Math.max(-76, Math.min(76, (drawn.value.x - mid) * 0.5)) * DOTS) / DOTS : 0), [drawn, mid]);
+  const glint = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
   return (
     <Animated.View style={[s, style]}>
       {gold ? <><Animated.View pointerEvents="none" style={[styles.halo, { boxShadow: GLOW.button(theme) }, warm]} /><Animated.View pointerEvents="none" style={[styles.halo, styles.ring, { borderColor: theme.lamp[0] }, leaving]} /></> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityHint={hint} disabled={disabled} onPress={onPress} hitSlop={4}
+      <Pressable accessibilityRole="button" accessibilityLabel={name ?? label} onPress={onPress} hitSlop={4}
         onPressIn={(e) => {
           at.value = { x: e.nativeEvent.locationX ?? 100, y: e.nativeEvent.locationY ?? 27 };
           down.value = withSpring(1, PRESS.spring);

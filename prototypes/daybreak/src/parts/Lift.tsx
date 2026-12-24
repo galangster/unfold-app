@@ -81,10 +81,12 @@ export function Under({ lift, open, theme, height, children, label, wide, veil, 
   const { edge, full } = lift;
   const { pan } = usePull(lift);
   const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
-  const box = useAnimatedStyle(() => ({ height: Math.max(full.value, edge.value) , transform: [{ translateY: Math.max(0, full.value - edge.value) }] }));
+  // Apart, so its height is only set again while it stretches.
+  const tall = useAnimatedStyle(() => ({ height: Math.max(full.value, edge.value) }));
+  const box = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, full.value - edge.value) }] }));
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
+      <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, tall, box]}>
         {/* Over open sky there is no paper to show an edge, so what lies under is a shade apart. */}
         {night ? <LinearGradient pointerEvents="none" colors={[theme.paper0, theme.paper]} locations={[0, 0.14]} style={[StyleSheet.absoluteFill, { right: -(veil ?? 0) }]} />
           : veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.veil }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={UNDER} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}

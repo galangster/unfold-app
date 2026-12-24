@@ -57,7 +57,8 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
     const t = quiet.value ? 40 : now.t + dt;
     const skipped = moving ? 0 : now.skipped + dt;
     const draw = moving || (!quiet.value && skipped > 0.048);
-    store.value = { ...now, s, v, t, skipped: draw ? 0 : skipped };
+    // Nothing follows the store, only `drawn`, so it is kept without telling anyone. Telling them would wake every style that holds the sky, on every frame.
+    store.modify((n) => { n.s = s; n.v = v; n.t = t; n.skipped = draw ? 0 : skipped; return n; }, false);
     if (draw) drawn.value = { ...s, t };
   });
 
@@ -93,9 +94,11 @@ type Props = {
   height: number;
   /** Draw only this much from the top, fading out between the two heights. It covers what scrolls under the sun. */
   band?: { from: number; to: number; amount: SharedValue<number> };
+  /** The page hides all of it, so there is nothing to draw. */
+  covered?: SharedValue<boolean>;
 };
 
-export function Sky({ sky, width, height, band }: Props) {
+export function Sky({ sky, width, height, band, covered }: Props) {
   const drawn = sky.drawn;
   const from = band?.from ?? 0;
   const to = band?.to ?? 1;
@@ -103,7 +106,7 @@ export function Sky({ sky, width, height, band }: Props) {
   const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
-    if (amount && amount.value === 0) return null;
+    if ((amount && amount.value === 0) || covered?.value) return null;
     const s = drawn.value;
     // While the phone unfolds the sun is held lower and the day is held back, so the hands raise it.
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
@@ -111,7 +114,7 @@ export function Sky({ sky, width, height, band }: Props) {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
       hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
     };
-  }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band]);
+  }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, covered]);
   const h = band ? Math.min(height, to) : height;
   const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
   return (

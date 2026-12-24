@@ -2,7 +2,7 @@ import { useWindowDimensions } from 'react-native';
 import { useMemo } from 'react';
 import { DAY } from './content';
 import { useInsets } from './insets';
-import { NIGHT, ramp } from './motion';
+import { FIRST_LIGHT, NIGHT, ramp } from './motion';
 
 /** Where the page of words sits. It stays one page through a fold, so the reader's place and words are never rebuilt. */
 export type Frame = {
@@ -79,6 +79,9 @@ export function rest(f: Frame, place: 'day' | 'fin' | 'after' | 'done'): { x: nu
 
 /** From the foot of a phone's screen to where the sun rests when the time is up. */
 const QUIET_UP = 176;
+
+/** Where the sun waits on the first morning, just under the edge. */
+export const firstSun = (f: Frame) => ({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low });
 
 /** Where the sun rises from while the reader stays with the prayer, and where it comes to rest: on a phone, in the clear between the prayer and Amen. */
 export function quietSun(f: Frame, p: number): { x: number; y: number } {
