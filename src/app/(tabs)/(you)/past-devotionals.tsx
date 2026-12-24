@@ -8,11 +8,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list';
 import Animated, { interpolate, runOnJS, runOnUI, scrollTo, useAnimatedRef, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SquaresFourIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { ActionSheet, type SheetAction } from '@/components/ui/ActionSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { BookOpenIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, FilePdfIcon, MagnifyingGlassIcon, TrashIcon, UploadSimpleIcon } from '@/components/icons';
+import { BookOpenIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, FilePdfIcon, MagnifyingGlassIcon, SquaresFourIcon, TrashIcon, UploadSimpleIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { LightPass } from '@/components/light/LightPass';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';

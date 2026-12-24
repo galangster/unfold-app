@@ -97,7 +97,7 @@ const DESIGN_TOKEN_EXEMPT = [
  */
 const OWN_PARTS = [
   // The shared components are made of them.
-  { files: ["src/components/ui/**"], allow: ["Text", "Animated.Text", "TextInput", "TouchableOpacity", "Pressable", "ActivityIndicator", "Switch", "Modal", "BlurView"] },
+  { files: ["src/components/ui/**"], allow: ["Text", "Animated.Text", "TextInput", "TouchableOpacity", "Pressable", "Switch", "Modal", "BlurView"] },
   // Covers the whole screen, so there is no sheet to frame.
   {
     files: [

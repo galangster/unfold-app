@@ -28,7 +28,7 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx": "Modal",
   "src/components/onboarding/ShockStat.tsx": "Animated.Text",
   "src/components/reading/StudyMethodSheet.tsx": "Modal",
-  "src/components/ui/**": "Text, Animated.Text, TextInput, TouchableOpacity, Pressable, ActivityIndicator, Switch, Modal, BlurView",
+  "src/components/ui/**": "Text, Animated.Text, TextInput, TouchableOpacity, Pressable, Switch, Modal, BlurView",
   "src/components/voice-check-in/VoiceCheckInSheet.tsx": "Modal",
 }
 `;
