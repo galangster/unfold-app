@@ -7,7 +7,7 @@ import { FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Shadow } from '@/constants/shadows';
 import { Layer, Measure, Reach, Spacing } from '@/constants/spacing';
-import { LINE_HEIGHTS, Typography } from '@/constants/typography';
+import { LINE_HEIGHTS, TextCap, Typography } from '@/constants/typography';
 
 jest.mock('react-native-reanimated', () => ({
   Easing: new Proxy({}, { get: () => () => (value: number) => value }),
@@ -84,7 +84,7 @@ describe('DESIGN.md tells the truth about the tokens', () => {
   });
 
   it('lists the layers, widths and reach', () => {
-    for (const [name, scale] of Object.entries({ Layer, Measure, Reach })) {
+    for (const [name, scale] of Object.entries({ Layer, Measure, Reach, TextCap })) {
       const steps = Object.entries(scale).map(([step, value]) => `${step} ${value}`).join(', ');
       expect(doc).toContain(`(\`${name}\`): ${steps}.`);
     }

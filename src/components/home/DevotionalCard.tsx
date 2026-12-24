@@ -51,7 +51,7 @@ import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
 import { skyFigureFor } from '@/lib/sky-figures';
 import { publishSkyFrame, skyHeight } from '@/lib/today-sky-frame';
-import { Type, Typography } from '@/constants/typography';
+import { TextCap, Type, Typography } from '@/constants/typography';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
 import { PressScale } from '@/components/ui/PressScale';
 import { shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
@@ -90,8 +90,6 @@ interface Props {
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
 const REVEAL_EASE = Ease.out;
-const DISPLAY_TEXT_MAX_SCALE = 1.18;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 
 const HERO_TEXT_CAP = { maxWidth: `${HERO_GROUND.textMaxWidthPct}%` } as const;
 
@@ -137,6 +135,7 @@ const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: s
   return (
     <Animated.View style={containerStyle}>
       <Animated.Text
+        maxFontSizeMultiplier={TextCap.app}
         style={[{ ...Type.line.title['5xl'], letterSpacing: Tracking.display }, textColorStyle]}
       >
         {char}
@@ -462,9 +461,9 @@ function RevealReadyState({
           text={titleWithPeriod(smartQuotes(state.dayData.title))}
           style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text }]}
           numberOfLines={3}
-          maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.display}
         />
-        <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+        <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
           {dayUnderTitle(state.dayLabel, framing)}
         </Text>
         <View style={styles.heroActions}>
@@ -617,7 +616,7 @@ function PremiumPausedState({
         <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-          maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.label}
         >
           {state.seriesTitle} · Paused
         </Text>
@@ -672,7 +671,7 @@ function JourneyCompleteStateFallback({
         <Text accessibilityRole="header" style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
         <Text
           style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-          maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.label}
         >
           {seriesTitle}
         </Text>
@@ -868,13 +867,13 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
                 style={[styles.heroCarried, { color: colors.text }]}
                 containerStyle={styles.heroCarriedLane}
                 numberOfLines={5}
-                maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
+                maxFontSizeMultiplier={TextCap.display}
               />
             ) : null}
             {isTomorrowLocked ? (
               <View style={styles.heroTomorrow} accessible accessibilityLabel={`Tomorrow. ${dayData.title}`}>
-                <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Tomorrow</Text>
-                <Text style={[styles.heroTomorrowTitle, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}>
+                <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>Tomorrow</Text>
+                <Text style={[styles.heroTomorrowTitle, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={TextCap.display}>
                   {titleWithPeriod(smartQuotes(dayData.title))}
                 </Text>
               </View>
@@ -886,9 +885,9 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
               text={titleWithPeriod(smartQuotes(dayData.title))}
               style={[...sizes, { color: colors.text }]}
               numberOfLines={3}
-              maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
+              maxFontSizeMultiplier={TextCap.display}
             />
-            <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+            <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
               {dayUnderTitle(state.dayLabel, framing)}
             </Text>
           </>

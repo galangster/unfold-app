@@ -191,6 +191,7 @@ The rules for type:
 - `cardMeta` sits below the card title.
 - `FontSize.micro` (11) is for badges, counts and labels inside a drawing. Anything a reader reads as words is 12 or larger.
 - `onboardingHeadline` is the one scale for each onboarding question.
+- Text grows with the reader's own text size, up to `TextCap.app`. `AppText`, `WritingField` and `Input` do this by themselves. Where the space is tighter, `maxFontSizeMultiplier` takes another step (`TextCap`): fixed 1, label 1.14, display 1.18, body 1.28, control 1.35, app 1.8. A page that reflows sets 0, which is no limit: the Bible and a saved journal entry do.
 
 ## Spacing
 
@@ -333,7 +334,7 @@ Source: `src/components/ui`.
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
-| `PressFade` | A touchable that only fades, for full-width rows, tabs and the number grids: a wide row that shrinks pulls away from its edges |
+| `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
@@ -343,7 +344,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.

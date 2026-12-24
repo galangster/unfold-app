@@ -16,7 +16,7 @@ import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 export type SideRailTab = {
   key: string;
@@ -149,7 +149,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               {showMenu
                 ? <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
                 : <ListIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
-              <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.fixed} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
             </PressScale>
           </Animated.View>
         ) : (
@@ -173,7 +173,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   {tab.renderIcon()}
                   <Text
                     numberOfLines={1}
-                    maxFontSizeMultiplier={1}
+                    maxFontSizeMultiplier={TextCap.fixed}
                     style={[styles.tabLabel, { color: tab.selected ? colors.accent : colors.textMuted }]}
                   >
                     {tab.label}

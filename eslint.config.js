@@ -323,7 +323,7 @@ module.exports = defineConfig([
     rules: {
       "unfold/type-presets": "off",
       "unfold/shared-parts": "off",
-      "unfold/design-tokens": ["error", { skip: ["hair", "layer", "measure", "reach", "strength"] }],
+      "unfold/design-tokens": ["error", { skip: ["hair", "layer", "measure", "reach", "strength", "cap"] }],
     },
   },
   {

@@ -464,7 +464,7 @@ Save both the screenshot and accessibility tree. A matching label can still sit 
 | Narrow layout, 320 points | Layout helper tests; native device when supported | Selector reflow, long labels, counts, and horizontal overflow |
 | Tablet and Android | Their supported native configurations | Complete before claiming verification on those platforms |
 
-The app currently caps system text scaling at 1.8 in `src/app/_layout.tsx`.
+The shared text and field components cap system text scaling at 1.8 (`TextCap.app`).
 Some reading and preference controls have existing local limits.
 Record those limits in the receipt. Do not lower them to conceal a layout failure.
 Test changing system text size while the screen stays mounted.
