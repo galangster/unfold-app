@@ -65,10 +65,10 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `textMuted` | text at alpha 0.6 | text at alpha 0.68 | Readable meta at 12 to 15 px. 6.56 to 1 dark, 5.94 to 1 light |
 | `textSubtle` | text at alpha 0.4 | text at alpha 0.55 | Icons only. Never words. 3.46 to 1 dark, 3.88 to 1 light |
 | `textHint` | text at alpha 0.25 | text at alpha 0.40 | Non-text chrome. 2.04 to 1 dark, 2.52 to 1 light |
-| `inputBackground` | text at alpha 0.05 | text at alpha 0.06 | Input fill |
-| `inputBackgroundFocused` | text at alpha 0.08 | text at alpha 0.09 | Input fill with focus |
-| `buttonBackground` | text at alpha 0.08 | text at alpha 0.10 | Button fill |
-| `buttonBackgroundPressed` | text at alpha 0.14 | text at alpha 0.14 | Button fill on press |
+| `inputBackground` | text at alpha 0.05 | `rgba(96, 72, 28, 0.08)` | Input fill |
+| `inputBackgroundFocused` | text at alpha 0.08 | `rgba(96, 72, 28, 0.12)` | Input fill with focus |
+| `buttonBackground` | text at alpha 0.08 | `rgba(96, 72, 28, 0.13)` | Button fill |
+| `buttonBackgroundPressed` | text at alpha 0.14 | `rgba(96, 72, 28, 0.18)` | Button fill on press |
 | `border` | text at alpha 0.08 | text at alpha 0.10 | Border |
 | `borderFocused` | text at alpha 0.18 | text at alpha 0.18 | Border with focus |
 | `borderStrong` | text at alpha 0.28 | text at alpha 0.25 | Strong border |
@@ -272,7 +272,7 @@ Today is one scene, not a stack of cards: the day's light waits under a horizon 
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
-- Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`).
+- Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
 
 ## Motion
@@ -325,7 +325,7 @@ Source: `src/components/ui`.
 | `Input` | Boxed text fields and search bars |
 | `WritingField` | Writing that is the page: the journal, a note, an answer, a message. No box of its own; it owns the ink, placeholder, caret and keyboard |
 | `Toggle` | A setting that is on or off |
-| `Spinner` | Something short is on its way. Small and in the accent |
+| `Spinner` | Something short is on its way: `EmberDots`, small and in the accent |
 | `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |

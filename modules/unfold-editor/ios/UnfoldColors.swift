@@ -44,7 +44,7 @@ enum UnfoldColors {
 
   static let inputBackground = dynamic(
     dark: hex(0xF5_F0_EB).withAlphaComponent(0.05),
-    light: hex(0x1C_17_10).withAlphaComponent(0.06))
+    light: hex(0x60_48_1C).withAlphaComponent(0.08))
 
   static let border = dynamic(
     dark: hex(0xF5_F0_EB).withAlphaComponent(0.08),
