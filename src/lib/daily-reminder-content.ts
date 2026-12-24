@@ -12,11 +12,12 @@ import {
   PAUSED_SERIES_BODIES,
   PAUSED_TITLES,
 } from '@/constants/reading-reminder-messages';
-import { getReadingDayLabel } from './devotional-day-access';
+import { getDaysLeftUnread } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import type { PremiumAccessPolicy } from './premium-access-policy';
 import type { Devotional, DevotionalDay } from './store';
-import { copyVariationAt, drawCopy, type CopyVariation } from './variation-bag';
+import { copyVariationAt, dayIndexFor, drawCopy, type CopyVariation } from './variation-bag';
+import { deriveLockLine } from './widget-lock-line';
 
 export interface DailyReminderContentInput {
   currentDevotional: Devotional | null | undefined;
@@ -197,6 +198,30 @@ function firstDayContent(variation: CopyVariation, series: string): DailyReminde
 }
 
 /**
+ * Six days without a read, first missed day first, then round again. The reading
+ * speaks for itself on two of them; the plain lines between keep one sentence
+ * from coming round more than three times in the 14-day horizon.
+ */
+const RETURN_TURNS = ['verse', 'plain', 'line', 'plain', 'plain', 'plain'] as const;
+
+/**
+ * What the reading says to a reader who has not opened it for `daysLeft`
+ * days, or null on a day that belongs to the plain lines. The day it opened
+ * already led with the quotable line, so the first missed day turns to the
+ * passage. Only words that sit on the card of an unread day: the questions
+ * and the act are written to the reader's own life, and stay off a lock screen.
+ */
+function readingInItsOwnWords(day: DevotionalDay, daysLeft: number): DailyReminderContent | null {
+  const turn = RETURN_TURNS[(daysLeft - 1) % RETURN_TURNS.length];
+  const verse = deriveLockLine(day.scriptureText ?? '');
+  if (turn === 'verse' && verse && day.scriptureReference) {
+    return { title: day.title, body: `${verse} (${day.scriptureReference})` };
+  }
+  if (turn === 'line' && day.quotableLine) return { title: day.title, body: truncateBody(day.quotableLine) };
+  return null;
+}
+
+/**
  * Copy for the reminder that fires at `now`. Each pre-rolled occurrence
  * passes its own fire date, so it draws that day's lines from the bag.
  */
@@ -223,9 +248,11 @@ export function getDailyReminderContent({
   // may still have a readable day in their local store; the misleading case is
   // a missing next day, not already-generated content.
   if (currentDay) {
-    const isOverdue = getReadingDayLabel(currentDevotional, currentDay, now) === 'Overdue';
+    const daysLeft = getDaysLeftUnread(currentDevotional, currentDay, now);
 
-    if (isOverdue) {
+    if (daysLeft > 0) {
+      const ownWords = readingInItsOwnWords(currentDay, daysLeft);
+      if (ownWords) return ownWords;
       // An overdue Day 1 was never read, so there is nothing to return to.
       if (currentDay.dayNumber <= 1) return firstDayContent(variation, currentDevotional.title);
       return {
@@ -289,11 +316,13 @@ export function buildDailyReminderFingerprint({
   readToday = false,
 }: DailyReminderFingerprintInput): string {
   const currentDay = getCurrentReminderDay(currentDevotional);
+  const latestRead = Math.max(0, ...(currentDevotional?.days ?? []).map((day) => (
+    day.isRead && Date.parse(day.readAt ?? '')) || 0));
 
   // JSON.stringify prevents collisions from content containing separators.
   // Keep this aligned with getDailyReminderContent().
   return JSON.stringify([
-    'reading-calendar-v1',
+    'reading-calendar-v2',
     dailyReminderEnabled ? 'enabled' : 'disabled',
     reminderTime ?? '',
     premiumPolicy,
@@ -303,12 +332,15 @@ export function buildDailyReminderFingerprint({
     currentDevotional?.title ?? '',
     currentDevotional?.currentDay ?? '',
     currentDevotional?.seriesStartDate ?? '',
+    // A read on another device decides whether the current day is late.
+    latestRead ? dayIndexFor(new Date(latestRead)) : '',
     currentDevotional ? getServerOwnedSeriesTotalDays(currentDevotional) : '',
     currentDay?.dayNumber ?? '',
     currentDay ? 'day' : currentDevotional ? 'pending' : 'empty',
     currentDay?.title ?? '',
     currentDay?.quotableLine ?? '',
     currentDay?.scriptureReference ?? '',
+    currentDay ? deriveLockLine(currentDay.scriptureText ?? '') : '',
     currentDay?.isRead ? '1' : '0',
     currentDay?.generatedAt ?? '',
   ]);

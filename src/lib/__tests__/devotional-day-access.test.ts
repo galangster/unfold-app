@@ -2,6 +2,7 @@ import {
   canOpenDevotionalDay,
   countReadsBefore,
   getCalendarDayNumber,
+  getDaysLeftUnread,
   getReadingDayLabel,
   getDayMenuPresentation,
   getLatestReadDayNumberToday,
@@ -71,6 +72,28 @@ describe('devotional day access', () => {
     const series = devotional({ currentDay: 5, seriesStartDate: new Date(2026, 4, 6, 12).toISOString(), days: [next] });
     expect(getReadingDayLabel(series, next, now)).toBe('Today');
     expect(getReadingDayLabel(series, next, new Date(2026, 4, 11, 0, 1))).toBe('Overdue');
+  });
+
+  it('takes a reader who came back yesterday as on time today, however far behind the series calendar', () => {
+    // Day 5 was due on May 6, but Day 4 was read on May 9.
+    const previous = day({ dayNumber: 4, isRead: true, readAt: yesterdayIso });
+    const next = day({ dayNumber: 5 });
+    const series = devotional({ currentDay: 5, seriesStartDate: new Date(2026, 4, 2, 12).toISOString(), days: [previous, next] });
+    expect(getDaysLeftUnread(series, next, now)).toBe(0);
+    expect(getReadingDayLabel(series, next, now)).toBe('Today');
+    // Left unread, it is late from the next day on.
+    expect(getDaysLeftUnread(series, next, new Date(2026, 4, 11, 0, 1))).toBe(1);
+    expect(getReadingDayLabel(series, next, new Date(2026, 4, 11, 0, 1))).toBe('Overdue');
+    expect(getDaysLeftUnread(series, next, new Date(2026, 4, 17, 8))).toBe(7);
+  });
+
+  it('counts the days from the series date when nothing has been read, and skips a broken read time', () => {
+    const next = day({ dayNumber: 5 });
+    const broken = day({ dayNumber: 4, isRead: true, readAt: 'invalid-date' });
+    const series = devotional({ currentDay: 5, seriesStartDate: new Date(2026, 4, 2, 12).toISOString(), days: [broken, next] });
+    expect(getDaysLeftUnread(series, next, now)).toBe(4);
+    expect(getDaysLeftUnread(series, { ...next, isRead: true }, now)).toBe(0);
+    expect(getDaysLeftUnread({ ...series, seriesStartDate: undefined }, next, now)).toBe(0);
   });
 
   it('keeps a pre-generated future reading locked after today is complete', () => {

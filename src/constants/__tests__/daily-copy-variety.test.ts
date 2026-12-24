@@ -612,6 +612,9 @@ describe('reading reminder', () => {
     idle: { input: { currentDevotional: null, premiumPolicy: 'granted' as const }, bodies: IDLE_BODIES },
   };
 
+  /** What an unread day on the device says for itself, on a rhythm of its own (daily-reminder-content.test.ts). */
+  const ownWords = ['Synthetic scripture text. (Psalm 23:1)', unreadDay.quotableLine];
+
   const fireDates = (count: number) => Array.from({ length: count }, (_, offset) => new Date(2026, 4, 10 + offset, 8));
 
   it.each(Object.entries(states))('gives the %s state its own title and body on each fire date', (_state, { input }) => {
@@ -630,17 +633,26 @@ describe('reading reminder', () => {
 
   it.each(Object.entries(states))('in the %s state, draws from its own pool and never repeats a body inside the bag’s minimum gap', (_state, { input, bodies }) => {
     const drawn = fireDates(400).map((now) => getDailyReminderContent({ ...input, now, seed: 'install-a' }).body);
-    for (const body of drawn) expect(bodies).toContain(body);
+    for (const body of drawn) expect([...bodies, ...ownWords]).toContain(body);
+    for (const own of ownWords) {
+      const turns = drawn.flatMap((body, i) => (body === own ? [i] : []));
+      for (let i = 1; i < turns.length; i += 1) expect(turns[i] - turns[i - 1]).toBeGreaterThanOrEqual(6);
+    }
     // A lap boundary holds a quarter of the pool apart; a lap holds all of it.
-    expectNoRepeatWithin(drawn, minimumGapFor(bodies.length));
+    const plain = drawn.map((body, i) => (ownWords.includes(body) ? `own words ${i}` : body));
+    expectNoRepeatWithin(plain, minimumGapFor(bodies.length));
   });
 
   it('gives an unread Day 1 its own titles, overdue or not yet on the device', () => {
     for (const { input } of [states.firstDayOverdue, states.firstDayPending]) {
       for (const now of fireDates(30)) {
         const content = getDailyReminderContent({ ...input, now, seed: 'install-a' });
-        expect(FIRST_DAY_TITLES).toContain(content.title);
-        expect(content.body).toContain('Psalm Walk');
+        if (ownWords.includes(content.body)) {
+          expect(content.title).toBe('Title 6');
+        } else {
+          expect(FIRST_DAY_TITLES).toContain(content.title);
+          expect(content.body).toContain('Psalm Walk');
+        }
       }
     }
   });

@@ -69,12 +69,55 @@ describe('daily reminder content', () => {
     expect(overdue.body).toContain('When God Calls You Home');
   });
 
+  it('calls a reader back with the passage first, then the reading’s line, and plain lines between', () => {
+    const series = devotional({ currentDay: 6, days: [day()], seriesStartDate: new Date(2026, 4, 9, 12).toISOString() });
+    const missed = (days: number) => getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now: new Date(2026, 4, 14 + days, 9), seed });
+    expect(missed(0).body).toBe(day().quotableLine);
+    expect(missed(1)).toEqual({ title: day().title, body: 'And he arose and came to his father. (Luke 15:20)' });
+    expect(missed(3)).toEqual({ title: day().title, body: day().quotableLine });
+    expect(missed(7)).toEqual(missed(1));
+    for (const plain of [2, 4, 5, 6]) expect(OVERDUE_TITLES).toContain(missed(plain).title);
+  });
+
+  it('says a plain line where the reading has no passage or no line of its own', () => {
+    const series = devotional({
+      currentDay: 6,
+      days: [day({ scriptureText: '', quotableLine: '' })],
+      seriesStartDate: new Date(2026, 4, 9, 12).toISOString(),
+    });
+    for (const at of [new Date(2026, 4, 15, 9), new Date(2026, 4, 17, 9)]) {
+      const content = getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now: at, seed });
+      expect(OVERDUE_TITLES).toContain(content.title);
+    }
+  });
+
+  it('greets a reader who came back with today’s reading, not as someone still behind', () => {
+    // Day 6 was due on May 6. The reader missed some days, then read Day 5 yesterday.
+    const series = devotional({
+      currentDay: 6,
+      days: [day({ id: 'day-5', dayNumber: 5, isRead: true, readAt: new Date(2026, 4, 13, 20).toISOString() }), day()],
+      seriesStartDate: new Date(2026, 4, 1, 12).toISOString(),
+    });
+    expect(getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now, seed })).toEqual({ title: day().title, body: day().quotableLine });
+  });
+
   it('refreshes notification copy when a calendar anchor arrives from sync', () => {
     const series = devotional({ currentDay: 6, days: [day()] });
     const first = buildDailyReminderFingerprint({ currentDevotional: series, premiumPolicy: 'granted', reminderTime: '08:00' });
     const synced = buildDailyReminderFingerprint({ currentDevotional: { ...series, seriesStartDate: now.toISOString() }, premiumPolicy: 'granted', reminderTime: '08:00' });
     expect(synced).not.toBe(first);
-    expect(JSON.parse(first)[0]).toBe('reading-calendar-v1');
+    expect(JSON.parse(first)[0]).toBe('reading-calendar-v2');
+  });
+
+  it('refreshes notification copy when a read from another device puts the reader back on time', () => {
+    const seriesStartDate = new Date(2026, 4, 1, 12).toISOString();
+    const dayFive = (readAt: Date) => day({ id: 'day-5', dayNumber: 5, isRead: true, readAt: readAt.toISOString() });
+    const fingerprint = (readAt: Date) => buildDailyReminderFingerprint({
+      currentDevotional: devotional({ currentDay: 6, days: [dayFive(readAt), day()], seriesStartDate }),
+      premiumPolicy: 'granted',
+      reminderTime: '08:00',
+    });
+    expect(fingerprint(new Date(2026, 4, 13, 20))).not.toBe(fingerprint(new Date(2026, 4, 6, 20)));
   });
 
   it('uses a non-generative Bible/Premium message for churned users whose next day is missing', () => {
@@ -99,7 +142,7 @@ describe('daily reminder content', () => {
   });
 
   it('gives an unread Day 1 its own lines, overdue on the device or not there yet', () => {
-    const overdue = devotional({ currentDay: 1, days: [day({ id: 'day-1', dayNumber: 1 })], seriesStartDate: new Date(2026, 4, 9, 12).toISOString() });
+    const overdue = devotional({ currentDay: 1, days: [day({ id: 'day-1', dayNumber: 1 })], seriesStartDate: new Date(2026, 4, 12, 12).toISOString() });
     const pending = devotional({ currentDay: 1, days: [] });
     for (const currentDevotional of [overdue, pending]) {
       const content = getDailyReminderContent({ currentDevotional, premiumPolicy: 'granted', now, seed });
