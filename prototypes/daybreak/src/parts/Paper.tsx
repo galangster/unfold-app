@@ -7,14 +7,14 @@ import type { Theme } from '../theme';
 
 /**
  * The page of a reading that begins at night and ends in the morning. `morning` is 0 to 1, and all of its paper and ink turn together:
- * night paper thins until the page is the dawn sky itself, and the day's paper comes in from that light.
+ * night paper goes while the sky is still dark, the page is the dawn sky itself, and the day's paper comes in from that light.
  */
 export type Turn = { night: Theme; day: Theme; morning: SharedValue<number> };
 
 /** How much of each paper there is. Every piece uses the same two, so they turn as one. */
 function useLayers(morning: SharedValue<number>) {
-  const night = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.5, morning.value) }));
-  const day = useAnimatedStyle(() => ({ opacity: ramp(0.4, 1, morning.value) }));
+  const night = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.14, morning.value) }));
+  const day = useAnimatedStyle(() => ({ opacity: ramp(0.2, 1, morning.value) }));
   return { night, day };
 }
 
@@ -42,6 +42,6 @@ export function Paper({ night, day, morning, style, children }: Turn & { style?:
 
 export function Ink({ night, day, morning, tone = 'ink', hidden, spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until the morning. */ hidden?: boolean; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
   // The ink turns while the page is sky, quickly, so the two are close for only a moment.
-  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.36, 0.44], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
+  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.11, 0.18], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
   return <Animated.Text {...rest} style={[style, s]} />;
 }

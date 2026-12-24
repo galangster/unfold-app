@@ -115,12 +115,15 @@ export function Daybreak() {
     setKept((k) => (on ? [...k, n] : k.filter((v) => v !== n)));
   }, []);
   const spark = useRef<SparkHandle>(null);
+  /** Whether the reading is under the stars. */
+  const dusk = useSharedValue(false);
   const onFly = useCallback((from: { x: number; y: number }) => {
-    if (stayRef.current !== 'no') return;
+    // They have read on, and the verse or the sun has gone from view.
+    if (stayRef.current !== 'no' || dusk.value || from.y < f.top || from.y > f.H) return;
     spark.current?.fly(from);
     after(KEEP.fly - KEEP.early, () => sky.to({ bloom: KEEP.sun }, SHIFT.quick));
     after(KEEP.fly + KEEP.sunFor, () => sky.to({ bloom: 0 }, SHIFT.settle));
-  }, [after, sky]);
+  }, [after, dusk, f.H, f.top, sky]);
   useEffect(() => stop, [stop]);
 
   const title = useRef<WordsHandle>(null);
@@ -155,8 +158,7 @@ export function Daybreak() {
   // ---- night falls after the psalm, and the reading ends in the morning
   const night = nightOf(theme);
   const headAt = HEAD[shape];
-  /** Whether the reading is under the stars, the page's own change from night to morning, and how unhurried the sun still is. */
-  const dusk = useSharedValue(false);
+  /** The page's own change from night to morning, and how unhurried the sun still is. */
   const morning = useSharedValue(1);
   const slow = useSharedValue(0);
   const [dusky, setDusky] = useState(false);
@@ -564,7 +566,7 @@ export function Daybreak() {
   });
   // The line belongs to the night, and goes with it when the reader turns back.
   const lineS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, ramp(marks.value.gap - f.H * 0.6, marks.value.gap - f.H * 0.34, y.value)) }), [f.H, spoken]);
-  const lineLeft = useAnimatedStyle(() => ({ opacity: lifted.value * dayOn.value * ramp(marks.value.gap - f.H * 0.6, marks.value.gap - f.H * 0.34, y.value) * (y.value > marks.value.gap ? 1 - ramp(0, 0.3, morning.value) : 1) }), [f.H]);
+  const lineLeft = useAnimatedStyle(() => ({ opacity: lifted.value * dayOn.value * ramp(marks.value.gap - f.H * 0.6, marks.value.gap - f.H * 0.34, y.value) * (y.value > marks.value.gap ? 1 - ramp(0, 0.08, morning.value) : 1) }), [f.H]);
   // What is left of a page is gone by the time its solid part has left the screen, so no strip of it stays on the sky.
   const tailS = useAnimatedStyle(() => ({ opacity: 1 - ramp(marks.value.gap - TAIL - f.H * 0.14, marks.value.gap - TAIL, y.value) }), [f.H]);
   const endS = useAnimatedStyle(() => ({ opacity: 1 - ramp(marks.value.ask - TAIL - f.H * 0.14, marks.value.ask - TAIL, y.value) }), [f.H]);
@@ -679,6 +681,7 @@ export function Daybreak() {
           </View>
 
           <View nativeID="mark-prayer" onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: room.prayer }]}>
+            {ownLeft ? <View accessible accessibilityRole="text" accessibilityLabel={own} style={styles.unseen} /> : null}
             {own && !ownLeft ? <Animated.View style={[styles.own, ownS]}><Text numberOfLines={OWN.lines} style={{ ...face('read', SIZE.read.passage, LEADING.passage), color: theme.ink, textAlign: 'center' }}>{own}</Text></Animated.View> : null}
             <Animated.View style={clearS}><Words ref={prayer} text={DAY.prayer} size={askSize} color={theme.ink} within={W - 48} style={{ marginBottom: room.prayerGap }} {...share} /></Animated.View>
             <View style={styles.stay}>
@@ -699,7 +702,7 @@ export function Daybreak() {
       </Animated.View>
 
       {morn ? <Morning f={f} sky={sky} at={at} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
-      {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); setStudio(true); } : undefined} theme={theme} /> : null}
+      {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); seen.current.clear(); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
       <Animated.View style={[styles.tool, { right: duo ? beside(f) : SPACE[6], bottom: PAGE.tools.foot }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={near}><Bars on={music.on} still={still} color={near.ink} /></Glass></Animated.View>
       <Spark ref={spark} sky={sky} />
@@ -759,7 +762,7 @@ function Beside({ f, on, y, marks, verse, place, own, carried, stay, away, theme
       <Animated.View style={[styles.low, { bottom: SPACE[12] }, week]}>
         <Text style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.book}</Text>
       </Animated.View>
-      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at >= 0 || !held.text} importantForAccessibility={held.at < 0 && held.text ? 'auto' : 'no-hide-descendants'}>
+      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
         <Words key={held.text + held.at} shown text={held.text} size={held.at < 0 ? heroSize(held.text) : SIZE.title.verseLong} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
         <Text style={[styles.from, { color: theme.accent }]}>{held.from}</Text>
       </Animated.View>
