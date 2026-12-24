@@ -1,0 +1,72 @@
+name: Daybreak on iPhone
+
+# Builds the app and plays it in the simulator, with films and screenshots to look at.
+# It runs only when the walk through the app or this file changes.
+on:
+  push:
+    branches: [daybreak-prototype]
+    paths:
+      - 'prototypes/daybreak/simulator/**'
+      - '.github/workflows/daybreak-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daybreak-ios
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: prototypes/daybreak
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: prototypes/daybreak/package-lock.json
+      - id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: prototypes/daybreak/build/Daybreak.app
+          key: daybreak-app-${{ hashFiles('prototypes/daybreak/src/**', 'prototypes/daybreak/modules/**', 'prototypes/daybreak/assets/**', 'prototypes/daybreak/App.tsx', 'prototypes/daybreak/index.ts', 'prototypes/daybreak/app.json', 'prototypes/daybreak/babel.config.js', 'prototypes/daybreak/package-lock.json') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npm ci
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          xcodebuild -workspace ios/Daybreak.xcworkspace -scheme Daybreak -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/derived ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep -E 'error:|FAILED' build.log | head -40; tail -40 build.log; exit 1; }
+          cp -R build/derived/Build/Products/Release-iphonesimulator/Daybreak.app build/Daybreak.app
+      - name: Get Maestro
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Play
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
+        run: bash simulator/play.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: daybreak-ios
+          path: |
+            prototypes/daybreak/shots/
+            prototypes/daybreak/build.log
+          retention-days: 7
