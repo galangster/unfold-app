@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PROMISE, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { clearOf, firstMarks, firstSun, PAGE, LOW, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
 import { AMEN, ASK, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
@@ -818,7 +818,7 @@ export function Daybreak() {
           <Words ref={carry} key={carried} shown={place === 'fin'} text={held.text} size={Math.round(heroSize(held.text) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
           <Animated.Text style={[styles.carried, { color: theme.accent }, fromS]}>{held.from}</Animated.Text>
           </>}
-          <Words ref={done} text={DAY.done} size={SIZE.title.small} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
+          <Words ref={done} text={DAY.done} size={SIZE.title[f.kind !== 'open' && f.H < LOW ? 'small' : 'heading']} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
           <View style={f.kind === 'open' ? { height: 40 } : { flexGrow: 1, minHeight: 16 }} />
           <Animated.View style={backS}><Button pill label={DAY.back} onPress={home} theme={theme} /></Animated.View>
         </Pressable>

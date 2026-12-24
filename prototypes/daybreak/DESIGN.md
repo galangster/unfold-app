@@ -49,6 +49,7 @@ It is never drawn twice, and it is never swapped for another without being seen 
 3. It stays gold through the reading, the question and the prayer.
 4. At Amen it goes into today's lamp at its own size, and the lamp draws in around it.
 5. Today's lamp stays the largest light in the week, with some of the sun still about it.
+6. Then a little of its light goes on along the path, and warms tomorrow's rim. The day ends looking forward, and the way back comes only after that.
 
 ## The sunrise
 
