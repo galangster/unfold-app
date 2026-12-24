@@ -388,6 +388,47 @@ describe('one day written on two phones', () => {
     expect(a.actions.notes.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
   });
 
+  it('keeps unsent words when a note is deleted before they were sent, then restored', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.updateNote(id, { content: '<p>Shared.</p><p>Apples from A.</p>' });
+    pass(1_000);
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    b.actions.restoreNote(b.actions.deletedNotes[0].note.id);
+    pass(1_000);
+    b.actions.updateNote(b.actions.notes[0].id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = phone.actions.notes.map((note) => note.content).join();
+      expect(words).toContain('Apples from A.');
+      expect(words).toContain('Bread from B.');
+    }
+  });
+
+  it('keeps parked words that were never sent when the note is restored on both phones', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more, unsent.</p>' });
+    pass(1_000);
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await a.sync();
+    for (const { note } of b.actions.deletedNotes) b.actions.restoreNote(note.id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = [...phone.actions.notes, ...phone.actions.deletedNotes.map(({ note }) => note)].map((note) => note.content).join();
+      expect(words).toContain('Shared, and more, unsent.');
+    }
+  });
+
   it('sends writing as soon as the connection is back', async () => {
     const a = new Phone('a');
     a.write(() => 'Written offline.');

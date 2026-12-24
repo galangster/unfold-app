@@ -1,3 +1,4 @@
+import type { AgreedRow } from './writing-sync-base';
 import { stripHtml } from './note-html';
 import type { Note } from './store';
 import { holdsWholeWords } from './text-merge';
@@ -71,7 +72,8 @@ export function mergeNoteThreeWay(base: Note | null, local: Note, remote: Note):
   };
 }
 
-type DeletedNote = { note: Note; deletedAt: string };
+/** `agreed` is the row the server held when the note was deleted, so that a restore can merge with it. */
+export type DeletedNote = { note: Note; deletedAt: string; agreed?: AgreedRow | null };
 
 const sameWords = (left: Note, right: Note) => left.title === right.title && left.content === right.content;
 
@@ -80,13 +82,15 @@ export function asOwnNote(note: Note): Note {
   return { ...note, id: `${note.id}_${Date.parse(note.updatedAt) || 0}` };
 }
 
+const asOwnDeletedNote = ({ note, deletedAt }: DeletedNote): DeletedNote => ({ note: asOwnNote(note), deletedAt });
+
 /** Puts a note in Recently Deleted. An older copy of it with other words stays there too. */
-export function parkNote(deletedNotes: readonly DeletedNote[], note: Note, deletedAt: string): DeletedNote[] {
+export function parkNote(deletedNotes: readonly DeletedNote[], parked: DeletedNote): DeletedNote[] {
   return [
-    { note, deletedAt },
+    parked,
     ...deletedNotes
-      .filter((entry) => entry.note.id !== note.id || !sameWords(entry.note, note))
-      .map((entry) => (entry.note.id === note.id ? { ...entry, note: asOwnNote(entry.note) } : entry)),
+      .filter((entry) => entry.note.id !== parked.note.id || !sameWords(entry.note, parked.note))
+      .map((entry) => (entry.note.id === parked.note.id ? asOwnDeletedNote(entry) : entry)),
   ];
 }
 
@@ -95,6 +99,6 @@ export function unparkNotes(deletedNotes: readonly DeletedNote[], ids: ReadonlyS
   return deletedNotes.flatMap((entry) => {
     if (!ids.has(entry.note.id)) return [entry];
     const live = notes.find((note) => note.id === entry.note.id);
-    return !live || sameWords(live, entry.note) ? [] : [{ ...entry, note: asOwnNote(entry.note) }];
+    return !live || sameWords(live, entry.note) ? [] : [asOwnDeletedNote(entry)];
   });
 }

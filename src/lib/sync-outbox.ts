@@ -111,17 +111,13 @@ export function replaceSyncOutbox(changes: SyncPushChange[]): void {
   writeOutbox(changes);
 }
 
-/** `keepBases`: the record stays, and its next change still has to merge with other devices' writing. */
-export function removeSyncChangesForRecords(
-  records: Array<{ table: SyncTable; id: string }>,
-  { keepBases = false } = {},
-): void {
+export function removeSyncChangesForRecords(records: Array<{ table: SyncTable; id: string }>): void {
   if (records.length === 0) return;
   const keys = new Set(records.map((record) => `${record.table}:${record.id}`));
   const current = readOutbox();
   const remaining = current.filter((change) => !keys.has(`${change.table}:${change.id}`));
   if (remaining.length !== current.length) writeOutbox(remaining);
-  if (!keepBases) forgetWritingSyncBases(records);
+  forgetWritingSyncBases(records);
 }
 
 /**

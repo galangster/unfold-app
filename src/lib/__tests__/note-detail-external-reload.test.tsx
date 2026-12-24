@@ -359,6 +359,20 @@ describe('note-detail: an external version of the open note', () => {
     act(() => tree.unmount());
   });
 
+  it('stores the verses it finds with the first edit, not when a note is opened', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => {
+      editorNode(tree).props.onScriptureRefs({ nativeEvent: { refs: [{ rawText: 'John 3:16', start: 0, end: 9 }] } });
+    });
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 200); });
+    expect(useUnfoldStore.getState().notes[0]).toBe(NOTE);
+    type(tree, '<p>John 3:16 and more</p>');
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 200); });
+    expect(useUnfoldStore.getState().notes[0].scriptureRefs).toMatchObject([{ chapter: 3, verse: 16 }]);
+    act(() => tree.unmount());
+  });
+
   it('saves a note the reader emptied, and leaves when the editor cannot answer', async () => {
     (globalThis as any).__getHtml = async () => { throw new Error('Synthetic bridge failure'); };
     let tree: any;

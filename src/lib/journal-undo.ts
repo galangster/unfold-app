@@ -1,11 +1,12 @@
 import {
+  agreedNoteRow,
   buildPersonalDataSyncChange,
   noteFolderSyncData,
   noteSyncData,
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
-import { unparkNotes } from '@/lib/note-merge';
-import { readWritingSyncBase, setWritingSyncBase } from '@/lib/writing-sync-base';
+import { unparkNotes, type DeletedNote } from '@/lib/note-merge';
+import { setWritingSyncBase } from '@/lib/writing-sync-base';
 import type { Note, NoteFolder } from '@/lib/store';
 import type { JournalFolderUndoAction } from '@/lib/journal-folder-delete';
 import type { SyncTable } from '@/lib/sync-types';
@@ -133,6 +134,7 @@ export function applyUndoActionsWithSync(
   state: { notes: Note[]; folders: NoteFolder[] },
   actions: JournalUndoAction[],
   now = new Date().toISOString(),
+  deletedNotes: readonly DeletedNote[] = [],
 ): { notes: Note[]; folders: NoteFolder[] } {
   // A note dated ahead of this phone's clock was deleted just past its own
   // clock. The restore goes past that delete, or a sync would take it back.
@@ -147,15 +149,14 @@ export function applyUndoActionsWithSync(
   );
   const records = restoredUndoSyncRecords(restored, actions);
   if (records.length > 0) {
-    removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })), { keepBases: true });
     // Another device may have written in a note meanwhile. The restore merges
-    // with that from the note as it was here before the deletion.
-    for (const { table, id } of records) {
-      if (table !== 'notes' || readWritingSyncBase('notes', id)) continue;
-      const before = state.notes.find((note) => note.id === id)
-        ?? actions.flatMap((action) => (action.type === 'note' ? [action.note] : [])).find((note) => note.id === id);
-      if (before) setWritingSyncBase('notes', id, { data: noteSyncData(before), clock: before.updatedAt });
-    }
+    // with that from the row the server is known to hold.
+    const agreed = records.filter(({ table }) => table === 'notes').map(({ id }) => {
+      const live = state.notes.find((note) => note.id === id);
+      return { id, row: live ? agreedNoteRow(live) : deletedNotes.find(({ note }) => note.id === id)?.agreed ?? null };
+    });
+    removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })));
+    for (const { id, row } of agreed) setWritingSyncBase('notes', id, row);
     enqueueSyncChanges(
       records.map((record) =>
         buildPersonalDataSyncChange(record.table, record.id, record.data, clientUpdatedAt, false),
@@ -165,22 +166,21 @@ export function applyUndoActionsWithSync(
   return restored;
 }
 
-type RecentlyDeletedNote = { note: Note; deletedAt: string };
-
 /**
  * The hub's Undo: restores the deleted notes/folders and clears the restored
  * notes from Recently Deleted — deleteNote parks a copy there (WR-15), and a
  * copy left behind let "Restore" insert the same id a second time.
  */
 export function undoJournalDeletions(
-  state: { notes: Note[]; folders: NoteFolder[]; deletedNotes: RecentlyDeletedNote[] },
+  state: { notes: Note[]; folders: NoteFolder[]; deletedNotes: DeletedNote[] },
   actions: JournalUndoAction[],
   clientUpdatedAt = new Date().toISOString(),
-): { notes: Note[]; folders: NoteFolder[]; deletedNotes: RecentlyDeletedNote[] } {
+): { notes: Note[]; folders: NoteFolder[]; deletedNotes: DeletedNote[] } {
   const restored = applyUndoActionsWithSync(
     { notes: state.notes, folders: state.folders },
     actions,
     clientUpdatedAt,
+    state.deletedNotes,
   );
   const { noteIds } = restoredUndoIds(actions);
   return {

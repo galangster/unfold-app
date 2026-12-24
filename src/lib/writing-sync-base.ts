@@ -23,6 +23,8 @@ const MAX_HOLD_MS = 24 * 60 * 60 * 1000;
  */
 export type LookAtOtherDevices = 'seen' | 'refused' | 'unreached';
 
+export type AgreedRow = { data: Record<string, unknown>; clock: string | null };
+
 export type WritingSyncBase = {
   /** The row both sides last agreed on, or null when there was none. */
   data: Record<string, unknown> | null;
@@ -66,7 +68,7 @@ export function readWritingSyncBase(table: SyncTable, id: string): WritingSyncBa
 export function setWritingSyncBase(
   table: SyncTable,
   id: string,
-  row: { data: Record<string, unknown>; clock: string | null } | null,
+  row: AgreedRow | null,
 ): void {
   const bases = readBases();
   const key = baseKey(table, id);

@@ -34,7 +34,7 @@ import {
   dropSeriesDrafts, readWritingDrafts, settleWritingDrafts, type JournalDraft, type WritingDrafts,
 } from './writing-drafts';
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
-import { asOwnNote, mergeNoteThreeWay, parkNote } from './note-merge';
+import { asOwnNote, mergeNoteThreeWay, parkNote, type DeletedNote } from './note-merge';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
@@ -63,6 +63,7 @@ import { isSeriesComplete } from './book-of-seasons';
 import { isProgressiveSeriesCandidate, isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { bookmarkIdentityEquals, type BookmarkIdentity, type BookmarkKind } from './bookmark-identity';
 import {
+  agreedNoteRow,
   bibleHighlightSyncData,
   bibleReadingPositionSyncData,
   bookmarkSyncData,
@@ -900,7 +901,7 @@ interface UnfoldState {
   // Notebook
   notes: Note[];
   /** Recently Deleted retention (WR-15): soft-kept locally for 30 days. */
-  deletedNotes: { note: Note; deletedAt: string }[];
+  deletedNotes: DeletedNote[];
   addNote: (note: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateNote: (
     id: string,
@@ -1049,7 +1050,7 @@ const initialState = {
   ritualSessions: {} as RitualSessions,
   // Notebook
   notes: [] as Note[],
-  deletedNotes: [] as { note: Note; deletedAt: string }[],
+  deletedNotes: [] as DeletedNote[],
   folders: [] as NoteFolder[],
   // Bible Reader
   bibleHighlights: [] as BibleHighlight[],
@@ -2511,13 +2512,15 @@ export const useUnfoldStore = create<UnfoldState>()(
         set((state) => {
           const existing = state.notes.find((n) => n.id === id);
           const now = new Date().toISOString();
+          // Read before the deletion takes the place of an unsent change.
+          const agreed = existing && agreedNoteRow(existing);
           if (existing) enqueuePersonalDataSyncChange('notes', id, {}, writingClock(existing.updatedAt, now), true);
           return {
             notes: state.notes.filter((n) => n.id !== id),
             // WR-15: keep the note recoverable locally for 30 days.
             // A blank one has nothing to recover.
             deletedNotes: existing && hasMeaningfulNoteContent({ title: existing.title, html: existing.content })
-              ? parkNote(state.deletedNotes, existing, now)
+              ? parkNote(state.deletedNotes, { note: existing, deletedAt: now, agreed })
               : state.deletedNotes,
           };
         }),
@@ -2537,6 +2540,7 @@ export const useUnfoldStore = create<UnfoldState>()(
             { notes: state.notes, folders: state.folders },
             [{ type: 'note', note }],
             new Date().toISOString(),
+            [entry],
           );
           return {
             notes: restored.notes,
