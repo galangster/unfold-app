@@ -25,7 +25,7 @@ import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
 import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page, Measure } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 import { Tint } from '@/constants/tint';
@@ -338,7 +338,7 @@ export const voiceSheetStyles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   title: { ...Typography.sheetTitle, textAlign: 'center' },
-  body: { ...Type.read.text.sm, textAlign: 'center', maxWidth: 310 },
+  body: { ...Type.read.text.sm, textAlign: 'center', maxWidth: Measure.note },
   kicker: { ...Type.line.strong.xs },
   recordingStatusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['1'] },
   liveDot: { width: 7, height: 7, borderRadius: Radius.full },
@@ -369,7 +369,7 @@ export const voiceSheetStyles = StyleSheet.create({
   reviewWaveform: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', gap: Spacing['0.5'] },
   playbackTime: { ...Type.line.text.xs, fontVariant: ['tabular-nums'] },
   transcriptBlock: { width: '100%', gap: Spacing['2'] },
-  disclosure: { ...Type.read.text.xs, textAlign: 'center', maxWidth: 320 },
+  disclosure: { ...Type.read.text.xs, textAlign: 'center', maxWidth: Measure.note },
   fieldLabel: { ...Type.line.strong.xs },
   reviewActions: { width: '100%', flexDirection: 'row', gap: Spacing['2'] },
   secondaryButton: {

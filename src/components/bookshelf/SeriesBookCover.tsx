@@ -12,7 +12,7 @@ import { Glow } from '@/constants/shadows';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { Devotional } from "@/lib/store";
 import { BOOK_SHADING } from '@/constants/palettes';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
 export interface SeriesBookCoverProps {
   devotional: Pick<
@@ -526,7 +526,7 @@ export function SeriesBookCover({
           source={require("../../../assets/bookshelf/cloth-neutral-v1.png")}
           resizeMode="repeat"
           onLoad={onTextureLoad}
-          style={[StyleSheet.absoluteFill, { opacity: 0.19 }]}
+          style={[StyleSheet.absoluteFill, { opacity: Tint.line }]}
         />
         <LinearGradient
           colors={BOOK_SHADING.cloth}
@@ -546,9 +546,9 @@ export function SeriesBookCover({
               position: "absolute",
               top: frontHeight * y,
               width: spineWidth * 0.76,
-              height: Math.max(0.5, width * 0.004),
+              height: Math.max(Stroke.fine, width * 0.004),
               backgroundColor: cover.gold,
-              opacity: 0.64,
+              opacity: Veil.muted,
             }} />
           ))}
         </View>

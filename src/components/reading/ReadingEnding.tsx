@@ -8,7 +8,7 @@ import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { ACCENT_THEMES } from '@/constants/colors';
 import { FontFamily } from '@/constants/fonts';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Stroke } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   restLine: { marginTop: Spacing['3'] },
   prayer: { paddingTop: Spacing['20'], paddingHorizontal: Spacing['6'], alignItems: 'center' },
   light: { position: 'absolute', top: -Spacing['16'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },
-  heading: { alignSelf: 'stretch', height: 1 },
+  heading: { alignSelf: 'stretch', height: Stroke.line },
   own: { textAlign: 'center', marginBottom: Spacing['6'] },
   centered: { textAlign: 'center' },
 });

@@ -13,7 +13,7 @@ import { BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Page, Measure } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -103,7 +103,7 @@ import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -1333,7 +1333,7 @@ export default function GeneratingScreen() {
           {/* Rotating contemplative message -- swapped for reconnecting msg when
               auto-retrying, or for the soft "still writing" line once the job
               outlives the long-running threshold (never an error). */}
-          <View style={{ minHeight: 28, width: '100%', maxWidth: 420, justifyContent: 'center', marginBottom: Spacing['3'] }}>
+          <View style={{ minHeight: 28, width: '100%', maxWidth: Measure.panel, justifyContent: 'center', marginBottom: Spacing['3'] }}>
             {isReconnecting ? (
               <AnimatedText
                 key="reconnecting"
@@ -1387,7 +1387,7 @@ export default function GeneratingScreen() {
           {currentSeriesTitle ? (
             <Animated.View
               entering={entering(Arrive.linger())}
-              style={{ width: '100%', maxWidth: 420, alignItems: 'center', marginBottom: Spacing['3'] }}
+              style={{ width: '100%', maxWidth: Measure.panel, alignItems: 'center', marginBottom: Spacing['3'] }}
             >
               <Text
                 accessibilityRole="header"
@@ -1517,7 +1517,7 @@ export default function GeneratingScreen() {
               style={{
                 marginTop: Spacing['10'],
                 width: '100%',
-                maxWidth: 420,
+                maxWidth: Measure.panel,
                 alignItems: 'flex-start',
               }}
             >
@@ -1579,7 +1579,7 @@ export default function GeneratingScreen() {
                 {/* Divider */}
                 <View
                   style={{
-                    height: 1,
+                    height: Stroke.line,
                     backgroundColor: colors.border,
                     marginBottom: Spacing['4'],
                   }}
@@ -1593,7 +1593,7 @@ export default function GeneratingScreen() {
                       ...Type.read.text.subhead,
                       color: colors.text,
                       marginBottom: index < SAMPLE_PREVIEW.paragraphs.length - 1 ? Spacing['3'] : Spacing['5'],
-                      opacity: 0.9,
+                      opacity: Veil.dense,
                     }}
                   >
                     {paragraph}
@@ -1669,7 +1669,7 @@ const genStyles = StyleSheet.create({
   },
   waitingActions: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: Measure.panel,
     alignItems: 'center',
     marginTop: Spacing['6'],
   },
@@ -1681,7 +1681,7 @@ const genStyles = StyleSheet.create({
   waitLine: {
     ...Type.read.text.sm,
     textAlign: 'center',
-    maxWidth: 420,
+    maxWidth: Measure.panel,
     marginBottom: Spacing['3'],
   },
   notificationPrompt: {

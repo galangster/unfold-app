@@ -17,7 +17,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import type { NoteFolder } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -110,7 +110,7 @@ export function FolderChips({
               onDrillInto?.(null);
               onSelectFolder(null);
             }}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
           >
             <Text style={[styles.breadcrumbText, { color: colors.textMuted }]}>All</Text>
           </PressFade>
@@ -130,7 +130,7 @@ export function FolderChips({
                     }
                   }}
                   activeOpacity={isLast ? PressOpacity.none : PressOpacity.default}
-                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                 >
                   <Text
                     style={[
@@ -197,7 +197,7 @@ export function FolderChips({
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Create new folder"
-            hitSlop={{ left: 4, right: 4 }}
+            hitSlop={{ left: Spacing['1'], right: Spacing['1'] }}
           >
             <View
               style={[
@@ -343,7 +343,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
       {hasChildren && folderId && onDrillIn && (
         <PressScale
           onPress={() => onDrillIn(folderId)}
-          hitSlop={{ top: 14, bottom: 14, left: 10, right: 14 }}
+          hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.base, right: Spacing['3.5'] }}
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
           accessibilityLabel={`Open ${label} subfolders`}

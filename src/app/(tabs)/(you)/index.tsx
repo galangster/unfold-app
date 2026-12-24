@@ -31,7 +31,7 @@ import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
@@ -157,7 +157,7 @@ export default function YouScreen() {
               alignItems: 'center',
             }}
           >
-            <View style={{ position: 'absolute', zIndex: 1, top: Spacing['2'], left: Spacing['3'] }}>
+            <View style={{ position: 'absolute', zIndex: Layer.above, top: Spacing['2'], left: Spacing['3'] }}>
               <GesturePressFade
                 onPress={leaveYou}
                 accessibilityRole="button"

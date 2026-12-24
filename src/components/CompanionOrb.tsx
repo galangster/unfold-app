@@ -13,6 +13,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
 import { Move } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
+import { Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
 export type { CompanionExpression };
@@ -94,7 +95,7 @@ export function CompanionOrb({
       {onPress ? (
         <PressFade
           onPress={handlePress}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={Reach.far}
           accessibilityRole="button"
           accessibilityLabel="Companion"
           style={{ width: size, height: size }}

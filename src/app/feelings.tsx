@@ -12,7 +12,7 @@ import { Button } from '@/components/ui';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
 import { FontFamily, Tracking } from '@/constants/fonts';
-import { Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
 import { InText, Type, Typography } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     width: '100%',
-    maxWidth: 600,
+    maxWidth: Measure.page,
     alignSelf: 'center',
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['6'],

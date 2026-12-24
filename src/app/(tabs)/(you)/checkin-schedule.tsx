@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Spacing, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, Stroke, Page, Size, Reach } from '@/constants/spacing';
 import { Delay, stagger } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
@@ -346,7 +346,7 @@ export default function CheckInScheduleScreen() {
                         accessibilityLabel={`${DAY_NAMES[day]}, ${formatReminderTime(dayTime)}`}
                         accessibilityHint="Opens the time picker"
                         accessibilityState={{ expanded: activePicker === day }}
-                        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                        hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
                         style={{
                           flex: 1,
                           alignItems: 'flex-end',

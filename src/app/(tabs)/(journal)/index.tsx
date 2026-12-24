@@ -41,7 +41,7 @@ import {
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -333,7 +333,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         activeOpacity={PressOpacity.none}
-        hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+        hitSlop={Spacing['0.5']}
         accessibilityRole="button"
         accessibilityLabel="Create new note"
         style={fabStyles.touchable}
@@ -356,7 +356,7 @@ const fabStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...Glow.action,
-    zIndex: 100,
+    zIndex: Layer.float,
   },
   touchable: {
     width: Size.field,
@@ -1331,7 +1331,7 @@ export default function JournalHubScreen() {
               {hasContent && !showSearch && (
                 <PressScale
                   onPress={() => setShowSearch(true)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={PressOpacity.default}
                   style={mainStyles.headerAction}
                   accessibilityRole="button"

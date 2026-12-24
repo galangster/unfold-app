@@ -21,7 +21,7 @@ import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
@@ -102,7 +102,7 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
       accessibilityRole="button"
       accessibilityLabel={card.dismissAccessibilityLabel ?? `Dismiss ${card.title}`}
       accessibilityHint={card.dismissAccessibilityHint ?? 'Hides this optional Today card without deleting its content'}
-      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      hitSlop={Reach.base}
       style={styles.dismissButton}
     >
       <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} />
@@ -430,7 +430,7 @@ export function TodayCardStack({
             : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
           borderColor: alpha(colors.text, GLASS.borderAlpha[glassMode]),
           shadowColor: colors.accent,
-          zIndex: model.totalCount + 1,
+          zIndex: model.totalCount + Layer.above,
         },
         reducedMotion ? null : topCardAnimatedStyle,
       ]}
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     right: Spacing['2'],
     top: Spacing['2'],
     width: Size.small,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   moreCountLabel: {
     ...Typography.caption,

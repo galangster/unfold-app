@@ -25,7 +25,7 @@ import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { exportDevotionalToPDF, isPDFExportSupported } from '@/lib/pdf-export';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { addAppBreadcrumb } from '@/lib/sentry';
-import { PressOpacity, Spacing, IconSize, Size, Page } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconSize, Size, Page, Measure, Stroke } from '@/constants/spacing';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -256,7 +256,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const optionsButton = showOptions ? <PressFade onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></PressFade> : null;
   return <View style={{ flex: 1, backgroundColor: background }}>
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, Spacing[2]) + (sideRail ? 0 : Spacing['14']) }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: Measure.page, alignSelf: 'center' }}>
         <ScreenHeader
           title="Your library"
           onBack={handleBack}
@@ -323,7 +323,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           </View>
           <View pointerEvents="none" style={{ height: 24, marginTop: -Spacing['3.5'], marginHorizontal: shelfBleed }}>
             <LinearGradient colors={room.shelfGlow} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
-            <View style={{ height: 1, backgroundColor: room.shelfEdge }} />
+            <View style={{ height: Stroke.line, backgroundColor: room.shelfEdge }} />
           </View>
           <View style={styles.caption}>
             {books.length > 1 && <View style={styles.pagination}>

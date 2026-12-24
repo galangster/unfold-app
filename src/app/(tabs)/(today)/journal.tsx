@@ -40,7 +40,7 @@ import {
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Delay, Spring, stagger, Move } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
@@ -966,7 +966,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           <View style={jStyles.headerRow}>
             <PressScale
               onPress={handleSkip}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={Reach.base}
               activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel="Close journal"
@@ -991,7 +991,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             {content.trim() || soapCompletedCount > 0 ? (
               <PressScale
                 onPress={handleDone}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 activeOpacity={PressOpacity.default}
                 accessibilityRole="button"
                 accessibilityLabel="Done"
@@ -1272,7 +1272,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 >
                   <PressFade
                     onPress={() => handleTogglePrayer(prayer.id)}
-                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                    hitSlop={Spacing['1']}
                     accessibilityRole="checkbox"
                     accessibilityLabel={prayer.text}
                     accessibilityState={{ checked: prayer.isAnswered }}

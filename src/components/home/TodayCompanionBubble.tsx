@@ -11,7 +11,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -101,7 +101,7 @@ export function TodayCompanionBubble({
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handleDismiss}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+      hitSlop={Reach.far}
       accessibilityRole="button"
       accessibilityLabel={dismissAccessibilityLabel ?? 'Dismiss Companion card'}
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     top: -4,
     right: -4,
     width: Size.small,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   orbWrap: {
     marginTop: Spacing['2'],

@@ -318,7 +318,17 @@ module.exports = defineConfig([
   })),
   {
     files: DESIGN_SYSTEM_PENDING,
-    rules: { "unfold/type-presets": "off", "unfold/shared-parts": "off" },
+    ignores: DESIGN_TOKEN_EXEMPT,
+    rules: {
+      "unfold/type-presets": "off",
+      "unfold/shared-parts": "off",
+      "unfold/design-tokens": ["error", { skip: ["hair", "layer", "measure", "reach", "strength"] }],
+    },
+  },
+  {
+    // The halo's strength is part of the drawing.
+    files: ["src/lib/companion-avatar-model.ts"],
+    rules: { "unfold/design-tokens": ["error", { skip: ["strength"] }] },
   },
   {
     // `fontSize` here is the reader's saved text setting, not a style.

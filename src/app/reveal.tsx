@@ -47,7 +47,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
 import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
-import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
 // Gesture thresholds
@@ -569,7 +569,7 @@ export default function RevealScreen() {
               hidden from touch or screen-reader navigation. */}
           <PressFade
             onPress={activateReveal}
-            hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['4'], right: Spacing['4'] }}
             style={styles.revealButton}
             accessibilityRole="button"
             accessibilityLabel="Reveal today's reading"

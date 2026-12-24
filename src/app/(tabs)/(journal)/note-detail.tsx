@@ -53,7 +53,7 @@ import {
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -1341,7 +1341,7 @@ export default function NoteDetailScreen() {
                   onPress={handleUndo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canUndo}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={!IS_NATIVE_EDITOR && !editorState.canUndo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Undo note edit"
@@ -1358,7 +1358,7 @@ export default function NoteDetailScreen() {
                   onPress={handleRedo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canRedo}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   activeOpacity={!IS_NATIVE_EDITOR && !editorState.canRedo ? PressOpacity.none : PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Redo note edit"
@@ -1374,7 +1374,7 @@ export default function NoteDetailScreen() {
                 <PressFade
                   onPress={handleMinimize}
                   style={styles.headerButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  hitSlop={Reach.base}
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
@@ -1403,7 +1403,7 @@ export default function NoteDetailScreen() {
                 setDeleteConfirm(false);
               }}
               style={styles.headerButton}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={Reach.base}
               activeOpacity={PressOpacity.default}
               testID="note-more-button"
               accessibilityRole="button"
@@ -1946,7 +1946,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.menu,
     borderWidth: Stroke.line,
     paddingVertical: Spacing['1.5'],
-    zIndex: 1,
+    zIndex: Layer.above,
   },
   menuItem: {
     flexDirection: 'row',
@@ -1965,7 +1965,7 @@ const styles = StyleSheet.create({
   },
   menuOverlay: {
     ...StyleSheet.absoluteFill,
-    zIndex: 200,
+    zIndex: Layer.toast,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
@@ -2014,7 +2014,7 @@ const styles = StyleSheet.create({
   },
   titleDivider: {
     width: 40,
-    height: 1.5,
+    height: Stroke.strong,
     borderRadius: Radius.full,
     marginHorizontal: Page.gutter,
     marginBottom: Spacing['1'],

@@ -8,7 +8,7 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -9,
     right: -9,
-    zIndex: 4,
+    zIndex: Layer.lifted,
   },
   resumeTitleRow: {
     flexDirection: 'row',

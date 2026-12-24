@@ -6,7 +6,7 @@ import { useAutoHide } from '@/hooks/useAutoHide';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
-import { Spacing, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { Type } from '@/constants/typography';
@@ -58,7 +58,7 @@ export function UndoToast({
       </Text>
       <PressFade
         onPress={onUndo}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={Reach.close}
         accessibilityRole="button"
         accessibilityLabel="Undo"
       >
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     bottom: 100,
     left: 24,
     right: 24,
-    zIndex: 200,
+    zIndex: Layer.toast,
   },
   inline: {
     marginHorizontal: Spacing['4'],

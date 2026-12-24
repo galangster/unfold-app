@@ -32,7 +32,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Layer, Reach } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -47,7 +47,7 @@ import { selectedAccentSurface } from '@/constants/contrast';
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -548,7 +548,7 @@ export function BookChapterNavigator({
               accessibilityRole="button"
               onPress={handleBack}
               accessibilityLabel="Back"
-              hitSlop={8}
+              hitSlop={Reach.close}
               style={styles.backButton}
             >
               <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
@@ -560,7 +560,7 @@ export function BookChapterNavigator({
           onPress={onClose}
           accessibilityLabel="Close navigator"
           style={[styles.closeButton, { backgroundColor: colors.inputBackgroundFocused }]}
-          hitSlop={8}
+          hitSlop={Reach.close}
         >
           <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.small} />
         </PressScale>
@@ -587,7 +587,7 @@ export function BookChapterNavigator({
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFill,
-    zIndex: 100,
+    zIndex: Layer.float,
   },
 
   // Header
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.hair,
   },
   searchRef: { ...Type.line.medium.footnote, marginBottom: Spacing[1] },
-  searchSnippet: { ...Type.block.text.sm, opacity: 0.85 },
+  searchSnippet: { ...Type.block.text.sm, opacity: Veil.strong },
   searchLoadingRow: { paddingVertical: Spacing['4'], alignItems: 'center' },
 
   // Content area

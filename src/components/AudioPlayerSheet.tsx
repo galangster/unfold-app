@@ -35,7 +35,7 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Reach } from '@/constants/spacing';
 import { Ease, Duration, Spring } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -299,7 +299,7 @@ export function AudioPlayerSheet() {
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={handleCycleSpeed}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Reach.close }}
             style={[
               styles.speedPill,
               { backgroundColor: alpha(colors.text, Tint.soft) },

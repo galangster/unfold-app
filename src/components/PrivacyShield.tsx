@@ -4,6 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 
 import { useTheme } from '@/lib/theme';
 import { Type } from '@/constants/typography';
+import { Layer } from '@/constants/spacing';
 
 export function shouldShowPrivacyShield(status: AppStateStatus): boolean {
   return status !== 'active';
@@ -38,7 +39,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10000,
+    zIndex: Layer.shield,
     // Stacking order above every other surface, not depth.
     // eslint-disable-next-line unfold/design-tokens
     elevation: 10000,

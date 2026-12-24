@@ -43,7 +43,7 @@ import { format } from 'date-fns';
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page, Layer, Measure, Reach } from '@/constants/spacing';
 import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
@@ -58,9 +58,9 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
 import { Glow } from '@/constants/shadows';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tint, Veil } from '@/constants/tint';
 
-const CLOSE_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
+const CLOSE_HIT_SLOP = Reach.far;
 
 // ─── Animated Counter ─────────────────────────────────────────
 interface CountUpProps {
@@ -522,27 +522,27 @@ function ArchetypeCard({ data }: { data: RecapData }) {
       </View>
 
       <Reveal delay={0}>
-        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: 1 }]}>You are</Text>
+        <Text style={[s.label, { color: DarkColors.textMuted, zIndex: Layer.above }]}>You are</Text>
       </Reveal>
 
       {/* The big archetype name — this is THE moment */}
-      <Animated.View style={[nameRevealStyle, { zIndex: 1 }]}>
+      <Animated.View style={[nameRevealStyle, { zIndex: Layer.above }]}>
         <Text style={s.archetypeName}>{data.archetypeName}</Text>
       </Animated.View>
 
       <Reveal delay={beat(4)}>
-        <View style={[s.archetypeDivider, { zIndex: 1 }]} />
+        <View style={[s.archetypeDivider, { zIndex: Layer.above }]} />
       </Reveal>
 
       <Reveal delay={beat(5)}>
-        <Text style={[s.archetypeDesc, { zIndex: 1 }]}>
+        <Text style={[s.archetypeDesc, { zIndex: Layer.above }]}>
           {data.archetypeDescription}
         </Text>
       </Reveal>
 
       {data.transformationNarrative && (
         <Reveal delay={beat(7)}>
-          <View style={[s.narrativePill, { zIndex: 1 }]}>
+          <View style={[s.narrativePill, { zIndex: Layer.above }]}>
             <Text style={s.narrativeText}>
               {data.transformationNarrative}
             </Text>
@@ -1319,7 +1319,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   hookLine: {
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
     marginVertical: Spacing['6'],
     alignSelf: 'center',
@@ -1394,7 +1394,7 @@ const s = StyleSheet.create({
     marginTop: Spacing['0.5'],
   },
   statDivider: {
-    width: 1,
+    width: Stroke.line,
     height: 28,
     backgroundColor: DarkColors.fillSubtle,
   },
@@ -1413,7 +1413,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing['5'],
     paddingHorizontal: Spacing['4'],
-    maxWidth: 300,
+    maxWidth: Measure.note,
   },
 
   // ─── Archetype Card (3) ───
@@ -1435,9 +1435,9 @@ const s = StyleSheet.create({
   },
   archetypeDivider: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
-    opacity: 0.4,
+    opacity: Tint.bold,
     marginVertical: Spacing['4'],
   },
   archetypeDesc: {
@@ -1445,7 +1445,7 @@ const s = StyleSheet.create({
     color: DarkColors.textMuted,
     textAlign: 'center',
     paddingHorizontal: Spacing['4'],
-    maxWidth: 320,
+    maxWidth: Measure.note,
   },
   narrativePill: {
     marginTop: Spacing['7'],
@@ -1604,17 +1604,17 @@ const s = StyleSheet.create({
   },
   closingLine: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
     marginVertical: Spacing['5'],
-    opacity: 0.4,
+    opacity: Tint.bold,
   },
   closingMessage: {
     ...Type.read.text.body,
     color: DarkColors.textMuted,
     textAlign: 'center',
     marginBottom: Spacing[9],
-    maxWidth: 300,
+    maxWidth: Measure.note,
   },
 
   // ─── Off-screen share card (captured as image) ───
@@ -1645,9 +1645,9 @@ const s = StyleSheet.create({
   },
   shareCardDivider: {
     width: 40,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: DarkColors.accent,
-    opacity: 0.5,
+    opacity: Veil.half,
     marginVertical: Spacing['4'],
   },
   shareCardName: {

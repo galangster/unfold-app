@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
 import { Corner } from '@/constants/radius';
-import { Spacing, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke, Reach } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 
 interface RecoveryButtonProps {
@@ -39,7 +39,7 @@ export function RecoveryButton({
       disabled={disabled}
       onPress={onPress}
       testID={testID}
-      hitSlop={8}
+      hitSlop={Reach.close}
       style={({ pressed }) => [
         styles.button,
         subtle

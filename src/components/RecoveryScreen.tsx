@@ -24,7 +24,7 @@ import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { RecoveryButton } from '@/components/RecoveryButton';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Measure } from '@/constants/spacing';
 
 
 export interface RecoveryScreenProps {
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: Measure.note,
     alignItems: 'center',
   },
   logo: {

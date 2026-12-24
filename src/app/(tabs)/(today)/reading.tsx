@@ -38,7 +38,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations';
@@ -3574,7 +3574,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-    zIndex: 200,
+    zIndex: Layer.toast,
   },
   bookmarkToastText: {
     ...Type.line.text.sm,

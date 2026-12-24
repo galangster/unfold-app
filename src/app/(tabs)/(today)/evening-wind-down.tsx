@@ -26,7 +26,7 @@ import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -39,6 +39,7 @@ import { getDeviceTimezone } from '@/lib/device-timezone';
 import { generateExamen } from '@/lib/examen-service';
 import { fetchVerse } from '@/lib/bible-api';
 import { getEveningCelebrationMessage } from '@/constants/check-in-messages';
+import { Tint, Veil } from '@/constants/tint';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { EveningCelebration } from '@/components/EveningCelebration';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -148,7 +149,7 @@ function MovementCard({
         style={{
           ...Type.read.text.body,
           color: textColor,
-          opacity: 0.9,
+          opacity: Veil.dense,
         }}
       >
         {movement.prayer}
@@ -508,7 +509,7 @@ export default function EveningWindDownScreen() {
                       setReflectAnyway(true);
                     }}
                     style={{ marginTop: Spacing['2'], paddingVertical: Spacing['3'], paddingHorizontal: Spacing['5'] }}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    hitSlop={Reach.far}
                     accessibilityRole="button"
                     accessibilityLabel="Just the evening"
                     accessibilityHint="Continues without opening the reading"
@@ -569,10 +570,10 @@ export default function EveningWindDownScreen() {
                   entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}
                   style={{
                     width: 24,
-                    height: 1,
+                    height: Stroke.line,
                     backgroundColor: colors.accent,
                     marginBottom: Spacing['8'],
-                    opacity: 0.4,
+                    opacity: Tint.bold,
                     borderRadius: Radius.full,
                   }}
                 />
@@ -635,10 +636,10 @@ export default function EveningWindDownScreen() {
                 {/* Section divider */}
                 <View
                   style={{
-                    height: 1,
+                    height: Stroke.line,
                     backgroundColor: colors.border,
                     marginVertical: Spacing['7'],
-                    opacity: 0.5,
+                    opacity: Veil.half,
                   }}
                 />
 
@@ -662,7 +663,7 @@ export default function EveningWindDownScreen() {
                       ...Type.read.text.xl, fontFamily: readingFont.body,
                       color: colors.text,
                       marginBottom: Spacing['6'],
-                      opacity: 0.9,
+                      opacity: Veil.dense,
                     }}
                   >
                     {scriptureText}

@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Layer } from '@/constants/spacing';
 
 interface SparkleBurstProps {
   trigger: boolean;
@@ -213,7 +213,7 @@ export function SparkleBurst({
           left: '50%',
           width: 0,
           height: 0,
-          zIndex: 100,
+          zIndex: Layer.float,
           pointerEvents: 'none',
         },
         style,

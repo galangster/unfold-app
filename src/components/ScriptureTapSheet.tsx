@@ -9,7 +9,7 @@ import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRigh
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -271,7 +271,7 @@ export function ScriptureTapSheet({
                 <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleCopy}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={Reach.close}
                   style={[s.iconBtn, { backgroundColor: copied ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel="Copy verse text"
@@ -289,7 +289,7 @@ export function ScriptureTapSheet({
                 <PressScale
                   activeOpacity={PressOpacity.default}
                   onPress={handleBookmark}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={Reach.close}
                   style={[s.saveBtn, { backgroundColor: alreadyBookmarked ? alpha(colors.accent, Tint.fill) : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel={alreadyBookmarked ? `Remove ${reference} from saved` : `Save ${reference}`}
@@ -310,7 +310,7 @@ export function ScriptureTapSheet({
               <PressScale
                 activeOpacity={PressOpacity.default}
                 onPress={dismiss}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={s.iconBtn}
                 accessibilityLabel="Close scripture view"
                 accessibilityRole="button"

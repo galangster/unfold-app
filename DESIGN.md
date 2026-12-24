@@ -200,6 +200,12 @@ Scale: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64,
 Icons (`IconSize`): xs 12, sm 14, md 16, lg 18, xl 20, 2xl 24, 3xl 28, 4xl 32, 5xl 40, 6xl 48, 7xl 64.
 Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything else, none 1.
 
+Stacking, widths and reach are named too, so two screens never disagree about them:
+
+- Stacking (`Layer`): base 0, above 1, over 2, lifted 5, bar 10, onBar 11, rail 20, tabs 40, menu 50, float 100, toast 200, cover 1000, shield 10000.
+- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600.
+- How far past its edges a small control answers (`Reach`): tight 6, close 8, base 10, far 12.
+
 ## Names by job
 
 Screens ask for a value by what it is for. The size scales below and above only feed these.
@@ -209,6 +215,8 @@ Screens ask for a value by what it is for. The size scales below and above only 
 | Corners | `Corner.card`, `Corner.button`, `Corner.field`, `Corner.sheet` … (`constants/radius`) |
 | A color laid over the page | `alpha(color, Tint.soft)`; `Veil` for how much a surface hides (`constants/tint`) |
 | Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
+| What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
+| A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
 | Vibration | `Touch.tap()`, `Touch.success()` … (`lib/haptics`) |
 | Coming and going | `Arrive.soft()`, `Leave.quick()` … (`lib/arrive`) |
 | Timed moves, screen changes | `Move`, `ScreenChange` (`constants/animations`) |
@@ -333,7 +341,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes and press fades. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.
@@ -345,4 +353,4 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 - No warning color.
 - No ordered shade ramp for a color. The text tiers are alpha steps of one base color.
-- No token for a maximum width.
+- No token for the width or height of a picture or a drawing. Those are facts about that one thing.

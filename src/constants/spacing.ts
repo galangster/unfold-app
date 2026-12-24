@@ -93,6 +93,59 @@ export const Size = {
   action: 56,
 } as const;
 
+/** The widest a thing grows, on a tablet or an open folding phone. A phone is narrower than most of these. */
+export const Measure = {
+  /** One line of a title inside a floating pill. */
+  pill: 160,
+  /** A title or a line that should break early. */
+  caption: 280,
+  /** A short centered paragraph: an empty state, a note under a picture. */
+  note: 320,
+  /** The main button. */
+  action: 360,
+  /** A block of controls. */
+  panel: 420,
+  card: 480,
+  /** A dialog, or a search bar across the page. */
+  dialog: 520,
+  /** The player dock, which holds a row of controls and a title. */
+  dock: 528,
+  /** A page of rows or words. */
+  page: 600,
+} as const;
+
+/** `hitSlop`: how far past its edges a small control still answers. With its own size it makes `Size.touch`. */
+export const Reach = {
+  /** Controls side by side, which must not answer for each other. */
+  tight: Spacing['1.5'],
+  close: Spacing['2'],
+  base: Spacing['2.5'],
+  far: Spacing['3'],
+} as const;
+
+/** What sits over what (`zIndex`), from the page up. */
+export const Layer = {
+  base: 0,
+  /** Over its neighbors, inside one card or row. */
+  above: 1,
+  over: 2,
+  /** A mark or a button on a floating card. */
+  lifted: 5,
+  /** A bar the page scrolls beneath, and what sits on it. */
+  bar: 10,
+  onBar: 11,
+  rail: 20,
+  tabs: 40,
+  menu: 50,
+  /** Players, pills and bursts that float over the page. */
+  float: 100,
+  toast: 200,
+  /** Covers the whole app. */
+  cover: 1000,
+  /** Hides the app from the app switcher. Nothing goes over it. */
+  shield: 10000,
+} as const;
+
 /** The frame every screen shares. */
 export const Page = {
   /** Space between content and the sides of the screen. */

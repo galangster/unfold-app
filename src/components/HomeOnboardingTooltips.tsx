@@ -25,7 +25,7 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Layer, Reach } from '@/constants/spacing';
 import {
   foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
@@ -572,7 +572,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
-                hitSlop={{ top: 10, bottom: 10, left: 8 }}
+                hitSlop={{ top: Reach.base, bottom: Reach.base, left: Reach.close }}
                 style={styles.skipButton}
               >
                 <Text
@@ -590,7 +590,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
               haptic={false}
               label={isLastStep ? 'Got it' : 'Next'}
               onPress={handleNext}
-              hitSlop={8}
+              hitSlop={Reach.close}
             />
           </View>
         </View>
@@ -621,7 +621,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    zIndex: 1000,
+    zIndex: Layer.cover,
   },
   tooltipCard: {
     position: 'absolute',

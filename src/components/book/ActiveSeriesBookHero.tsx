@@ -11,7 +11,7 @@ import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { projectBook } from '@/lib/series-book-geometry';
 import { FontFamily, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing, PressOpacity, Measure } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import type { ColorTheme } from '@/constants/colors';
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   invitation: {
     ...Type.read.text.sm,
-    maxWidth: 280,
+    maxWidth: Measure.caption,
     marginBottom: Spacing['2'],
   },
   continue: {

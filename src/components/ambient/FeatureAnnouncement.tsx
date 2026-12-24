@@ -27,7 +27,7 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page, Layer, Measure } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
@@ -338,7 +338,7 @@ export function FeatureAnnouncement({
           <AmbientText
             ref={headingRef}
             accessibilityRole="header"
-            style={[styles.heading, { color: colors.text, maxWidth: 280 * Math.min(fontScale, 2) }]}
+            style={[styles.heading, { color: colors.text, maxWidth: Measure.caption * Math.min(fontScale, 2) }]}
           >
             {page.title}
           </AmbientText>
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   handle: { paddingBottom: Spacing[5] },
   close: {
     position: 'absolute',
-    zIndex: 1,
+    zIndex: Layer.above,
     right: 12,
     top: 16,
     minWidth: Size.touch,

@@ -42,7 +42,7 @@ export function GlassSurface({
     top: 0,
     left: 0,
     right: 0,
-    height: 1,
+    height: Stroke.line,
     backgroundColor: alpha(Fixed.white, GLASS.highlightAlpha[mode]),
   }), [mode, radius, colors.text, colors.backgroundElevated]);
 

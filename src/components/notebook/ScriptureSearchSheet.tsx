@@ -50,7 +50,7 @@ import {
 import { Tracking } from '@/constants/fonts';
 import { Delay } from '@/constants/animations';
 import { Corner } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Page, Size, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
@@ -295,7 +295,7 @@ export function ScriptureSearchSheet({
             onPress={dismissSheet}
             accessibilityRole="button"
             accessibilityLabel="Close scripture search"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={Reach.close}
             style={sheetStyles.closeButton}
           >
             <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />

@@ -28,7 +28,7 @@ import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
 
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Measure } from '@/constants/spacing';
 import { Duration, PRESS_SCALE, Ease, Delay, beat, Move } from '@/constants/animations';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
@@ -1367,8 +1367,8 @@ const styles = StyleSheet.create({
   openHeroContent: {
     width: '100%',
     // Wide enough that the main button ends where the card below it does on any phone.
-    maxWidth: 480,
-    zIndex: 2,
+    maxWidth: Measure.card,
+    zIndex: Layer.over,
     position: 'relative',
   },
   heroSeriesMeta: {
@@ -1620,7 +1620,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing['7'],
     paddingHorizontal: 0,
     alignItems: 'flex-start',
-    zIndex: 2,
+    zIndex: Layer.over,
   },
   preparingHero: {
     alignItems: 'center',
@@ -1639,7 +1639,7 @@ const styles = StyleSheet.create({
     ...Type.read.text.subhead,
     textAlign: 'center',
     marginBottom: Spacing['4'],
-    maxWidth: 310,
+    maxWidth: Measure.note,
   },
 
   // Journey complete

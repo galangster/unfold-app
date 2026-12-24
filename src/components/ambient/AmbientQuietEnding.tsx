@@ -29,7 +29,7 @@ import {
   ambientStatusText,
   useAmbientSoundActions,
 } from './AmbientSoundControls';
-import { IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
@@ -236,5 +236,5 @@ const styles = StyleSheet.create({
   },
   label: { ...Type.block.text.sm, textAlign: 'center' },
   finish: { minHeight: Size.large, justifyContent: 'center', marginTop: Spacing[5] },
-  primary: { width: '100%', maxWidth: 360 },
+  primary: { width: '100%', maxWidth: Measure.action },
 });

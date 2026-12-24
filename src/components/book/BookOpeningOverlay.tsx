@@ -18,6 +18,7 @@ import {
 } from '@/lib/book-opening';
 import { PAGE_CURL_SHADER } from './page-curl-shader';
 import { Ease, Delay, Duration } from '@/constants/animations';
+import { Layer } from '@/constants/spacing';
 import { SERIES_BOOK_PAPER_FRACTION } from '@/lib/series-book-geometry';
 
 const effect = Skia.RuntimeEffect.Make(PAGE_CURL_SHADER);
@@ -154,5 +155,5 @@ export function BookOpeningOverlay() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { zIndex: 1000 },
+  overlay: { zIndex: Layer.cover },
 });

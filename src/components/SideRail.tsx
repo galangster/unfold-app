@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { PressScale } from '@/components/ui/PressScale';
 import { Corner } from '@/constants/radius';
-import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
+import { PressOpacity, Spacing, Size, Stroke, Layer } from '@/constants/spacing';
 import { useSideRail } from '@/hooks/useSideRail';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useTheme } from '@/lib/theme';
@@ -86,6 +86,6 @@ export const sideRailGroupStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  tools: { position: 'absolute', zIndex: 20, gap: Spacing['2'] },
+  tools: { position: 'absolute', zIndex: Layer.rail, gap: Spacing['2'] },
   button: { minHeight: Size.touch, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
 });

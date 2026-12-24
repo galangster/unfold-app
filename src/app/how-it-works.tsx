@@ -29,10 +29,11 @@ import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { DarkColors, createThemedColors } from '@/constants/colors';
+import { Tint, Veil } from '@/constants/tint';
 import { AlwaysDarkTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { useUnfoldStore, ACCENT_THEMES } from '@/lib/store';
@@ -313,7 +314,7 @@ function OpenBook({ accent }: { accent: string }) {
         {/* Left cover */}
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
-          backgroundColor: accent, opacity: 0.2,
+          backgroundColor: accent, opacity: Tint.lineStrong,
           borderTopLeftRadius: Corner.trackThick, borderBottomLeftRadius: Corner.trackThick,
           borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'right center',
@@ -326,10 +327,10 @@ function OpenBook({ accent }: { accent: string }) {
             {/* Text lines */}
             <Animated.View style={linesOpacity}>
               <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '90%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '70%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '80%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '50%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '90%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '70%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '80%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '50%', borderRadius: Radius.full }} />
               </View>
             </Animated.View>
           </Animated.View>
@@ -338,13 +339,13 @@ function OpenBook({ accent }: { accent: string }) {
         {/* Spine */}
         <View style={{
           width: SPINE_W, height: COVER_H,
-          backgroundColor: accent, opacity: 0.4,
+          backgroundColor: accent, opacity: Tint.bold,
         }} />
 
         {/* Right cover */}
         <Animated.View style={[{
           width: COVER_W, height: COVER_H,
-          backgroundColor: accent, opacity: 0.2,
+          backgroundColor: accent, opacity: Tint.lineStrong,
           borderTopRightRadius: Corner.trackThick, borderBottomRightRadius: Corner.trackThick,
           borderWidth: Stroke.strong, borderColor: accent,
           transformOrigin: 'left center',
@@ -356,10 +357,10 @@ function OpenBook({ accent }: { accent: string }) {
           }, pagesOpacity]}>
             <Animated.View style={linesOpacity}>
               <View style={{ marginTop: Spacing[2], marginHorizontal: Spacing[1], gap: Spacing['1.5'] }}>
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '85%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '95%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '60%', borderRadius: Radius.full }} />
-                <View style={{ height: 1.5, backgroundColor: accent, opacity: 0.6, width: '75%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '85%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '95%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '60%', borderRadius: Radius.full }} />
+                <View style={{ height: Stroke.strong, backgroundColor: accent, opacity: Veil.muted, width: '75%', borderRadius: Radius.full }} />
               </View>
             </Animated.View>
           </Animated.View>
@@ -513,7 +514,7 @@ function NetworkEdge({ accent, x1, y1, x2, y2, delay }: { accent: string; x1: nu
       left: x1,
       top: y1 - 0.5,
       width: length,
-      height: 1,
+      height: Stroke.line,
       backgroundColor: accent,
       transformOrigin: 'left center',
       transform: [{ rotate: `${angle}deg` }],
@@ -672,7 +673,7 @@ function InfinityIcon({ accent }: { accent: string }) {
     const gx = INFINITY_POINTS[floor].x * (1 - frac) + INFINITY_POINTS[ceil].x * frac;
     const gy = INFINITY_POINTS[floor].y * (1 - frac) + INFINITY_POINTS[ceil].y * frac;
     return {
-      opacity: 0.25,
+      opacity: Tint.edge,
       transform: [
         { translateX: 90 + gx - 16 },
         { translateY: 90 + gy - 16 },
@@ -909,7 +910,7 @@ function HowItWorksPages() {
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleSwipeRight}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={Reach.base}
               style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
               accessibilityLabel="Go back"
               accessibilityRole="button"

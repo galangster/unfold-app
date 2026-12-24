@@ -18,7 +18,7 @@ import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
@@ -240,7 +240,7 @@ export function SupportSection() {
             testID="copy-support-id"
             accessibilityLabel="Copy Support ID"
             accessibilityHint="Copies the identifier used to find your subscription account."
-            hitSlop={6}
+            hitSlop={Reach.tight}
             style={{ marginLeft: Spacing['3'] }}
           />
           {supportIdCopied && (

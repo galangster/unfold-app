@@ -42,7 +42,7 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
@@ -2126,7 +2126,7 @@ function OnboardingFlow() {
             <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}>
               <ExpoImage
                 source={require('../../assets/icon-paywall.png')}
-                style={{ width: 42, height: 42, opacity: 0.92, marginBottom: Spacing['6'] }}
+                style={{ width: 42, height: 42, opacity: Veil.dense, marginBottom: Spacing['6'] }}
                 contentFit="contain"
                 tintColor={colors.accent}
                 cachePolicy="memory-disk"
@@ -3052,7 +3052,7 @@ function OnboardingFlow() {
                         onPress={() => removePerson(person.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${label}`}
-                        hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
+                        hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Spacing['4'], right: Spacing['4'] }}
                       >
                         <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </PressScale>
@@ -3631,9 +3631,9 @@ function OnboardingFlow() {
               <View
                 style={{
                   width: 48,
-                  height: 1.5,
+                  height: Stroke.strong,
                   backgroundColor: colors.accent,
-                  opacity: 0.5,
+                  opacity: Veil.half,
                   marginTop: Spacing['1.5'],
                   borderRadius: Radius.full,
                 }}
@@ -3844,8 +3844,8 @@ function OnboardingFlow() {
         <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} edges={['top', 'left', 'right']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginBottom: Spacing['4'] }}>
             <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted }} />
-            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.6 }} />
-            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: 0.3 }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: Veil.muted }} />
+            <View style={{ width: 6, height: 6, borderRadius: Radius.full, backgroundColor: colors.textMuted, opacity: Tint.ring }} />
           </View>
           <Text style={{
             ...Type.line.text.subhead,
@@ -3901,7 +3901,7 @@ function OnboardingFlow() {
 
       {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
       {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
-        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }} pointerEvents="none">
+        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: Layer.above }} pointerEvents="none">
           <LinearGradient
             colors={['transparent', alpha(colors.accent, Tint.firm), alpha(colors.accent, Tint.edge)]}
             style={{ height: 350 }}
@@ -3909,7 +3909,7 @@ function OnboardingFlow() {
         </Animated.View>
       )}
       {/* Above the gradient, which would dim the button at the foot of the page. */}
-      <SafeAreaView style={{ flex: 1, zIndex: 2 }} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field }}>
             {currentStepId === 'purchaseConfirmation' ? (
@@ -3918,7 +3918,7 @@ function OnboardingFlow() {
             ) : currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={handleBack}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
@@ -3928,7 +3928,7 @@ function OnboardingFlow() {
             ) : existingUser?.hasCompletedOnboarding ? (
               <PressScale activeOpacity={PressOpacity.none}
                 onPress={guardedBack}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={Reach.base}
                 style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
@@ -4170,7 +4170,7 @@ function OnboardingFlow() {
               backgroundColor: alpha(DarkColors.accent, Tint.ring),
               alignItems: 'center',
               justifyContent: 'center',
-              zIndex: 999,
+              zIndex: Layer.cover,
             }}
           >
             <Text style={{ ...Type.line.text.sm, color: colors.accent }}>⚙</Text>
@@ -4188,7 +4188,7 @@ function OnboardingFlow() {
                 borderRadius: Corner.cardNested,
                 borderWidth: Stroke.line,
                 borderColor: alpha(DarkColors.accent, Tint.line),
-                zIndex: 999,
+                zIndex: Layer.cover,
                 overflow: 'hidden',
               }}
             >

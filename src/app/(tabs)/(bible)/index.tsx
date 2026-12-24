@@ -51,7 +51,7 @@ import {
   type BibleHubView,
 } from '@/lib/bible-hub-view-preference';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Page, Size, Measure, Reach } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -477,7 +477,7 @@ export default function BibleHomeScreen() {
                   onPress={() => setSelectedBook(null)}
                   accessibilityLabel="Close"
                   accessibilityRole="button"
-                  hitSlop={8}
+                  hitSlop={Reach.close}
                   style={styles.closeButton}
                 >
                   <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.cardPanel,
     padding: Spacing['5'],
     width: '100%',
-    maxWidth: 520,
+    maxWidth: Measure.dialog,
     maxHeight: '70%',
     // Shadow comes from elevated('lg', isDark) at the call site — 'lg' is
     // the strongest positive-offset tier, matching this modal's original

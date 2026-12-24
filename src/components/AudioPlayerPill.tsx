@@ -38,7 +38,7 @@ import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -58,7 +58,6 @@ const SWIPE_DISMISS_THRESHOLD = 80;
 const DOT_SIZE = 8;
 const ICON_SIZE = 16;
 const ICON_HIT_SIZE = 36;
-const MAX_TITLE_WIDTH = 160;
 
 // ---------------------------------------------------------------------------
 // Component
@@ -237,7 +236,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
                 styles.title,
                 {
                   color: isCompleted ? colors.textMuted : colors.text,
-                  maxWidth: MAX_TITLE_WIDTH,
+                  maxWidth: Measure.pill,
                 },
               ]}
             >
@@ -250,7 +249,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={handleToggle}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={Reach.close}
               style={styles.iconTouchable}
               accessible={false}
             >
@@ -275,7 +274,7 @@ const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
     alignItems: 'center',
-    zIndex: 100,
+    zIndex: Layer.float,
   },
   pill: {
     flexDirection: 'row',

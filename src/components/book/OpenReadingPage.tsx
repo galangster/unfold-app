@@ -9,13 +9,14 @@ import { PressFade } from '@/components/ui/PressFade';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke, Measure } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
+import { Veil } from '@/constants/tint';
 import { Button } from '@/components/ui/Button';
 import { ArrowRightIcon } from '@/components/icons';
 
@@ -191,8 +192,8 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 7,
-    width: 1,
-    opacity: 0.65,
+    width: Stroke.line,
+    opacity: Veil.muted,
   },
   engraving: {
     height: 70,
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   },
   invitation: {
     ...Type.read.text.sm,
-    maxWidth: 280,
+    maxWidth: Measure.caption,
   },
   meta: {
     ...Typography.cardMeta,

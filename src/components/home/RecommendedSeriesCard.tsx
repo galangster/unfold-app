@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Layer } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     minHeight: 214,
   },
   contentColumn: {
-    zIndex: 2,
+    zIndex: Layer.over,
   },
   loadingTitle: {
     width: '100%',

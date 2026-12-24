@@ -43,7 +43,7 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { Spacing, IconSize, Size } from '@/constants/spacing';
+import { Spacing, IconSize, Size, Measure } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
@@ -91,7 +91,7 @@ function EnabledAmbientSoundOverlay() {
   const adaptiveLayout = useAdaptiveLayout();
   // The dock centers in the safe area. A paired window centers it in the
   // trailing pane instead, so its controls never sit on the fold.
-  const dock = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing[4], maxWidth: 528 });
+  const dock = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing[4], maxWidth: Measure.dock });
   const pathname = usePathname();
   const router = useRouter();
   const { colors } = useTheme();

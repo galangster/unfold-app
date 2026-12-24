@@ -16,7 +16,7 @@ import { SunIcon, SparkleIcon } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Layer } from '@/constants/spacing';
 import { Hold, Duration, Ease, Narrative, Spring, beat, Delay, Move } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -223,7 +223,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           bottom: 0,
           justifyContent: 'center',
           alignItems: 'center',
-          zIndex: 100,
+          zIndex: Layer.float,
           pointerEvents: 'none',
         },
         containerStyle,

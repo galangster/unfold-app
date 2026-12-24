@@ -49,7 +49,7 @@ import {
   XIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { Move } from '@/constants/animations';
@@ -258,7 +258,7 @@ export function MoveFolderSheet({
                     setSheetParentId(parentFolder?.id ?? null);
                     Touch.tap();
                   }}
-                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                   style={styles.backButton}
                   accessibilityRole="button"
                   accessibilityLabel="Go back to parent folder"
@@ -522,7 +522,7 @@ function DraggableFolderRow({
       { translateY: dragOffsetY.value },
       { scale: rowScale.value },
     ],
-    zIndex: rowScale.value > 1 ? 10 : 0,
+    zIndex: rowScale.value > 1 ? Layer.bar : Layer.base,
   }));
 
   return (
@@ -573,7 +573,7 @@ function DraggableFolderRow({
           <GestureDetector gesture={dragGesture}>
             <Animated.View
               style={styles.dragHandle}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={Reach.close}
             >
               <DotsSixVerticalIcon
                 size={IconSize.md}
@@ -610,7 +610,7 @@ function DraggableFolderRow({
         {hasChildren && onDrillIn && (
           <PressScale
             onPress={onDrillIn}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Reach.close }}
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`View subfolders of ${folder.name}`}
@@ -625,7 +625,7 @@ function DraggableFolderRow({
         {showDeleteButton && onDelete && (
           <PressScale
             onPress={onDelete}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={Reach.close}
             activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${folder.name}`}

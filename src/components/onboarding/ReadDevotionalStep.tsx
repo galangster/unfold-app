@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, Page } from '@/constants/spacing';
+import { Spacing, Page, Measure } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { useUnfoldStore } from '@/lib/store';
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   recoveryText: {
     ...Typography.bodyMd,
-    maxWidth: 320,
+    maxWidth: Measure.note,
     textAlign: 'center',
   },
   retryButton: { marginTop: Spacing[4], minWidth: 180 },

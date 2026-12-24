@@ -40,7 +40,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Move } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle, resolveAdaptiveLayout } from '@/lib/adaptive-layout';
@@ -567,7 +567,7 @@ function NotSavedButton({
     <PressFade
       onPress={onPress}
       style={primary ? [styles.doneButton, { backgroundColor: colors.accent }] : styles.skipButton}
-      hitSlop={{ top: 8, bottom: 8 }}
+      hitSlop={{ top: Reach.close, bottom: Reach.close }}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -938,7 +938,7 @@ export function CheckInSheet({
                   <PressScale activeOpacity={PressOpacity.default}
                     onPress={handleBack}
                     style={styles.backButton}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    hitSlop={Reach.close}
                     accessibilityRole="button"
                     accessibilityLabel="Back"
                   >
@@ -957,7 +957,7 @@ export function CheckInSheet({
               <PressScale activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 style={styles.closeButton}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                hitSlop={Reach.close}
                 accessibilityRole="button"
                 accessibilityLabel="Close check-in"
               >

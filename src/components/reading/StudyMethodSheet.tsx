@@ -31,7 +31,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Page, Stroke, Layer, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Corner, Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
@@ -415,7 +415,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
                 ]}
                 onPress={handleClose}
                 activeOpacity={PressOpacity.default}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                hitSlop={Reach.far}
                 accessibilityRole="button"
                 accessibilityLabel="Close study method"
               >
@@ -539,7 +539,7 @@ const smStyles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10,
+    zIndex: Layer.bar,
   },
   scrollContent: {
     paddingHorizontal: Spacing['7'],

@@ -13,7 +13,7 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page, Measure } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
@@ -179,5 +179,5 @@ const styles = StyleSheet.create({
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: Stroke.strong },
   swatch: { flex: 1, borderRadius: Corner.cardLead, overflow: 'hidden' },
   footer: { flexShrink: 0, paddingHorizontal: Page.gutter, paddingTop: Spacing[3], paddingBottom: Spacing[3], alignItems: 'center' },
-  share: { width: '100%', maxWidth: 400 },
+  share: { width: '100%', maxWidth: Measure.panel },
 });
