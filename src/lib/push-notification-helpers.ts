@@ -101,6 +101,9 @@ export function buildNotificationPreferenceRequestBody({
 /** A daily reminder for a day the device does not hold yet. It opens Today. */
 export const DAILY_REMINDER_TODAY_TYPE = 'daily_reminder';
 
+/** A daily reminder that names a Bible passage. It opens the passage. */
+export const DAILY_REMINDER_PASSAGE_TYPE = 'daily_reminder_passage';
+
 export function buildDevotionalReadyNotificationData(
   devotional: Pick<Devotional, 'id' | 'title' | 'totalDays' | 'days'>,
   dayNumber: number,
@@ -237,6 +240,12 @@ export type EveningWindDownNotificationRoute = {
   pathname: '/(tabs)/(today)/evening-wind-down';
 };
 
+/** The short passage a reminder named. */
+export type PassageNotificationRoute = {
+  pathname: '/(tabs)/(bible)/reader';
+  params: { bookId: string; chapter: string; verse: string };
+};
+
 export type GeneratingNotificationRoute = {
   pathname: '/generating';
   params: {
@@ -251,6 +260,7 @@ export type NotificationNavigationRoute =
   | TodayNotificationRoute
   | EveningWindDownNotificationRoute
   | GeneratingNotificationRoute
+  | PassageNotificationRoute
   | { pathname: '/life-update' };
 
 export function buildRevealNotificationRoute(
@@ -352,6 +362,14 @@ export function buildNotificationNavigationRoute(
   // day once it arrives.
   if (data?.type === DAILY_REMINDER_TODAY_TYPE) {
     return { pathname: '/(tabs)/(today)' };
+  }
+
+  if (data?.type === DAILY_REMINDER_PASSAGE_TYPE) {
+    if (data.bookId == null || data.chapter == null || data.verse == null) return { pathname: '/(tabs)/(today)' };
+    return {
+      pathname: '/(tabs)/(bible)/reader',
+      params: { bookId: String(data.bookId), chapter: String(data.chapter), verse: String(data.verse) },
+    };
   }
 
   // The act reminder opens the day it came from, scrolled to the act.

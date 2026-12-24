@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { firstReadingLabel } from '@/lib/bookshelf';
+import { firstReadingLabel, seriesReadShare } from '@/lib/bookshelf';
 import { Spacing, Size, Page } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
@@ -102,6 +102,7 @@ export function BookOfSeasonsView({
           <ActiveSeriesBookHero
             page={today}
             book={devotional}
+            read={seriesReadShare(devotional)}
             colors={colors}
             isDark={isDark}
             onContinue={(openingId) => onOpenDay(today.dayNumber, openingId)}

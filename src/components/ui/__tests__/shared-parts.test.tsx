@@ -1,13 +1,16 @@
 import React from 'react';
 import { StyleSheet, Switch, Text, TextInput, unstable_TextAncestorContext } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
+import LibrarySlider from '@react-native-community/slider';
 
 import { DarkColors, Fixed } from '@/constants/colors';
+import { Size } from '@/constants/spacing';
 import { TextCap } from '@/constants/typography';
 import { EmberDots } from '@/components/light/EmberDots';
 import { AnimatedText } from '../AnimatedText';
 import { AppText } from '../AppText';
 import { Input } from '../Input';
+import { Slider } from '../Slider';
 import { Spinner } from '../Spinner';
 import { TapAway } from '../TapAway';
 import { Toggle } from '../Toggle';
@@ -32,6 +35,15 @@ describe('shared parts bring the theme with them', () => {
     expect(dots(<Spinner size="large" />).size).toBeGreaterThan(dots(<Spinner />).size);
     const room = render(<Spinner accessibilityLabel="Searching" />).findAllByProps({ accessibilityRole: 'progressbar' })[0];
     expect(room.props).toMatchObject({ accessible: true, accessibilityLabel: 'Searching' });
+  });
+
+  it('Slider has the accent and room for a thumb', () => {
+    const slide = jest.fn();
+    const props = render(<Slider accessibilityLabel="Volume" value={0.4} onValueChange={slide} />).findByType(LibrarySlider).props;
+    expect(props).toMatchObject({ accessibilityRole: 'adjustable', accessibilityLabel: 'Volume', value: 0.4, minimumTrackTintColor: DarkColors.accent, thumbTintColor: DarkColors.accent });
+    expect(StyleSheet.flatten(props.style).height).toBe(Size.touch);
+    props.onValueChange(0.5);
+    expect(slide).toHaveBeenCalledWith(0.5);
   });
 
   it('Toggle has the accent, a white thumb and a name', () => {

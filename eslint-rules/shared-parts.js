@@ -39,6 +39,11 @@ const PARTS = {
   },
   "expo-blur": { BlurView: "GlassSurface" },
 };
+/** Whole libraries that one file wraps for the rest of the app. Their types are free to use. */
+const WRAPPED = [
+  { library: /^(phosphor-react-native|lucide-react-native|@expo\/vector-icons)(\/|$)/, home: "components/icons.ts", part: "an icon" },
+  { library: /^@react-native-community\/slider(\/|$)/, home: "components/ui/Slider.tsx", part: "Slider" },
+];
 const ANIMATED_FROM = new Set(["react-native-reanimated", "react-native"]);
 /** `Animated.Text` is a part of its own; `Animated.View` is not. */
 const ANIMATED = { Text: "AnimatedText" };
@@ -48,7 +53,7 @@ module.exports = {
     type: "problem",
     docs: { description: "Require the shared components where one exists" },
     schema: [{ type: "object", properties: { allow: { type: "array", items: { type: "string" } } }, additionalProperties: false }],
-    messages: { part: "{{name}} is the library's own. Use {{part}}, from components/ui." },
+    messages: { part: "{{name}} is the library's own. Use {{part}}, from components/ui.", wrapped: "{{library}} is used in one place only. Use {{part}} from @/{{home}}." },
   },
   create(context) {
     const { sourceCode } = context;
@@ -65,13 +70,24 @@ module.exports = {
       return [];
     };
     const animated = new Set(["Animated"]);
+    /** An import or re-export of a wrapped library, anywhere but in the file that wraps it. */
+    const checkWrapped = (node, kind) => {
+      const library = node.source.value;
+      const wrapped = WRAPPED.find((entry) => entry.library.test(library));
+      if (!wrapped || context.filename.replaceAll("\\", "/").endsWith(`src/${wrapped.home}`)) return;
+      if (node[kind] === "type" || (node.specifiers?.length && node.specifiers.every((s) => s[kind] === "type"))) return;
+      context.report({ node, messageId: "wrapped", data: { library, part: wrapped.part, home: wrapped.home.replace(/\.tsx?$/, "") } });
+    };
     return {
+      ExportAllDeclaration: (node) => checkWrapped(node, "exportKind"),
       "ExportNamedDeclaration[source]"(node) {
+        checkWrapped(node, "exportKind");
         const parts = PARTS[node.source.value];
         if (!parts || node.exportKind === "type") return;
         for (const { local, exportKind } of node.specifiers) if (exportKind !== "type" && Object.hasOwn(parts, local.name) && !allow.has(local.name)) report(node, local.name, parts[local.name]);
       },
       ImportDeclaration(node) {
+        checkWrapped(node, "importKind");
         if (ANIMATED_FROM.has(node.source.value)) {
           for (const s of node.specifiers) {
             if (s.imported?.name === "Animated" || (s.type === "ImportDefaultSpecifier" && node.source.value === "react-native-reanimated")) animated.add(s.local.name);

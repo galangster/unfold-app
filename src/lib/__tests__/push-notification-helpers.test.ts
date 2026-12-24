@@ -183,6 +183,15 @@ describe('push notification helpers', () => {
       expect(buildNotificationNavigationRoute({ type: 'lapse_reentry' })).toEqual({ pathname: '/(tabs)/(today)' });
     });
 
+    it('opens the passage a reminder names, or Today when part of it is missing', () => {
+      const passage = { type: 'daily_reminder_passage', bookId: 19, chapter: 23, verse: 1 };
+      expect(buildNotificationNavigationRoute(passage)).toEqual({
+        pathname: '/(tabs)/(bible)/reader',
+        params: { bookId: '19', chapter: '23', verse: '1' },
+      });
+      expect(buildNotificationNavigationRoute({ ...passage, verse: undefined })).toEqual({ pathname: '/(tabs)/(today)' });
+    });
+
     it('routes a daily reminder for a day the device does not hold yet to Today', () => {
       expect(buildNotificationNavigationRoute({ type: 'daily_reminder' })).toEqual({ pathname: '/(tabs)/(today)' });
     });

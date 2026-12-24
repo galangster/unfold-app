@@ -616,7 +616,8 @@ export default function JournalHubScreen() {
   const anySheetOpen = showCreateFolderSheet || showMoveFolderSheet || folderForActions !== null;
   useEffect(() => {
     setTabBarHidden(anySheetOpen, 'instant');
-    return () => setTabBarHidden(false, 'instant');
+    // Only a bar put away here: the Journal may leave from under another page.
+    if (anySheetOpen) return () => setTabBarHidden(false, 'instant');
   }, [anySheetOpen, setTabBarHidden]);
 
   const lastScrollY = useRef(0);

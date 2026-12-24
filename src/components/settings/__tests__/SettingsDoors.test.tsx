@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppState } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
@@ -13,16 +14,22 @@ jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn() }));
 jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: jest.requireActual('react-native').TouchableOpacity }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: new Proxy({}, { get: () => '#888888' }) }) }));
-jest.mock('@/lib/store', () => ({ useUnfoldStore: (pick: (state: unknown) => unknown) => pick(mockState) }));
-jest.mock('@/lib/notifications', () => ({ areNotificationsEnabled: () => Promise.resolve(mockAllowed) }));
+jest.mock('@/lib/store', () => ({ ACCENT_THEMES: jest.requireActual('@/constants/colors').ACCENT_THEMES, useUnfoldStore: (pick: (state: unknown) => unknown) => pick(mockState) }));
+jest.mock('@/lib/notification-ask', () => ({ readNotificationPermissionState: () => Promise.resolve(mockAllowed ? 'granted' : 'denied') }));
+jest.mock('@/lib/ui-state', () => ({ useUIState: (pick: (state: unknown) => unknown) => pick({ notificationPermissionEpoch: 0 }) }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
+
+jest.mock('@/components/appearance/ThemePages', () => ({ THEME_PAGES: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] }));
 
 import { SettingsDoors, remindersSummary } from '../SettingsDoors';
 
 const show = async () => { render(<SettingsDoors />); await act(async () => {}); };
 
 describe('SettingsDoors', () => {
+  const heardByPhone = jest.spyOn(AppState, 'addEventListener');
   beforeEach(() => {
+    heardByPhone.mockClear();
+    heardByPhone.mockReturnValue({ remove: jest.fn() } as never);
     mockPush.mockClear();
     mockPolicy = 'granted';
     mockAllowed = true;
@@ -41,9 +48,16 @@ describe('SettingsDoors', () => {
 
   it('does not count reminders that cannot arrive', async () => {
     mockAllowed = false;
-    mockPolicy = 'denied';
     await show();
     expect(screen.getByText('Off')).toBeTruthy();
+  });
+
+  it('reads the phone again when the reader comes back from Settings', async () => {
+    mockAllowed = false;
+    await show();
+    mockAllowed = true;
+    await act(async () => { heardByPhone.mock.calls.forEach(([, heard]) => heard('active')); });
+    expect(screen.getByText('Daily, midday')).toBeTruthy();
   });
 
   it.each([
@@ -51,11 +65,43 @@ describe('SettingsDoors', () => {
     ['Companion', { section: 'companion' }],
     ['Reminders', { section: 'reminders' }],
     ['Look and sound', { section: 'appearance' }],
-    ['Premium, help, data', { section: 'premium' }],
+    ['Premium', { section: 'premium' }],
+    ['Support', { section: 'support' }],
+    ['Your data', { section: 'data' }],
   ])('opens Settings at %s', async (label, params) => {
     await show();
     fireEvent.press(screen.getByLabelText(label));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params });
+  });
+
+  it('shows the look the app has, not a Premium accent that has ended', async () => {
+    (mockState.user as Record<string, unknown>).accentTheme = 'ocean';
+    await show();
+    expect(screen.getByText('Dark · Ocean')).toBeTruthy();
+    screen.unmount();
+    mockPolicy = 'denied';
+    await show();
+    expect(screen.getByText('Dark · Gold')).toBeTruthy();
+  });
+
+  it('reads out what is chosen as the value of its row', async () => {
+    await show();
+    expect(screen.getByLabelText('Look and sound').props.accessibilityValue).toEqual({ text: 'Dark · Gold' });
+  });
+
+  it('does not offer Gifts to a member whose access is still being checked', async () => {
+    mockPolicy = 'unknown';
+    await show();
+    expect(screen.getByLabelText('Premium')).toBeTruthy();
+    expect(screen.queryByLabelText('Gifts')).toBeNull();
+  });
+
+  it('calls the Premium door Gifts for a reader without Premium', async () => {
+    mockPolicy = 'denied';
+    await show();
+    expect(screen.queryByLabelText('Premium')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Gifts'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'premium' } });
   });
 
   it('names one reminder with a capital', () => {

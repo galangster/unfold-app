@@ -756,7 +756,7 @@ describe('reader next step after a finished day', () => {
     });
 
     const [link] = returnLinks(tree!.root);
-    expect(textOf(link)).toBe('Return to Study');
+    expect(textOf(link)).toBe('Return to Devotional');
     act(() => {
       (link.props.onPress as () => void)();
     });

@@ -5,6 +5,8 @@ import {
   StyleSheet,
   Alert,
   useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
@@ -16,19 +18,15 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  withSequence,
   withRepeat,
   Easing,
   runOnJS,
   cancelAnimation,
   interpolate,
-  useReducedMotion,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   XIcon,
-  SunIcon,
-  FireIcon,
   BookOpenIcon,
   HeartIcon,
   PencilLineIcon,
@@ -36,7 +34,7 @@ import {
 } from '@/components/icons';
 import { CARD_ACCENTS, CARD_BACKGROUNDS } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
-import { AlwaysDarkTheme } from '@/lib/theme';
+import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { format } from 'date-fns';
@@ -47,20 +45,35 @@ import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page, Layer, Measu
 import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { logger } from '@/lib/logger';
 import { computeRecapData, recapPages, RECAP_PAGE, type RecapData } from '@/lib/recap-stats';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { recapClosingMessage, recapLongRhythmDays } from '@/lib/series-length-copy';
-import { SparkleBurst } from '@/components/SparkleBurst';
+import { Breathing } from '@/components/light/Breathing';
+import { DaysOfLight, FarDays } from '@/components/light/DaysOfLight';
+import { LightPool } from '@/components/light/LightPool';
+import { StreakSky } from '@/components/light/StreakSky';
+import { useLightSeen } from '@/components/light/useLightSeen';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { PressScale } from '@/components/ui/PressScale';
-import { Glow } from '@/constants/shadows';
 import { Touch } from '@/lib/haptics';
-import { Tint, Veil } from '@/constants/tint';
+import { Glowing, LightMove } from '@/constants/light';
+import { Tint } from '@/constants/tint';
 
 const CLOSE_HIT_SLOP = Reach.far;
+/** The drawing at the top of a page: smaller on a short phone, so the page still turns by itself. */
+const PICTURE = { most: 240, share: 0.29 };
+function usePictureSize() {
+  return Math.min(PICTURE.most, useWindowDimensions().height * PICTURE.share);
+}
+/** The drawing in the picture that is shared. */
+const SHARED_PICTURE = 260;
+const GLOW = { width: 420, height: 300 };
+/** The pages whose own drawing is the reader's days. */
+const DRAWN_PAGES: ReadonlySet<number> = new Set([RECAP_PAGE.days, RECAP_PAGE.streak, RECAP_PAGE.closing]);
 
 // ─── Animated Counter ─────────────────────────────────────────
 interface CountUpProps {
@@ -84,7 +97,7 @@ function CountUp({
   decimals = 0,
   onComplete,
 }: CountUpProps) {
-  const reducedMotion = useReducedMotion();
+  const { reducedMotion } = useAccessibleAnimation();
   const [display, setDisplay] = useState(reducedMotion ? to : 0);
   const hasCompleted = useRef(false);
 
@@ -147,147 +160,51 @@ const CARD_DURATIONS = [
   0,     // 7 Closing: stays until user dismisses (has share button)
 ];
 
-// ─── Instagram Stories Progress Bar ───────────────────────────
+// ─── The reader's days, behind every page ─────────────────────
+/** One slow turn of the sky (ms). */
+const SKY_TURN = Loop.orbit * 60;
+/** It opens around the words, not behind them, and stays quieter than they are. */
+const AROUND_WORDS = 0.28;
 
-// ─── Floating Ember Particles ─────────────────────────────────
-const FloatingEmber = React.memo(function FloatingEmber({ index, color }: { index: number; color: string }) {
-  const reducedMotion = useReducedMotion();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  // Rise progress runs 0 to -1; the live window height scales it, so an open,
-  // close, or resize moves the embers without a restart.
-  const translateY = useSharedValue(0);
-  const translateX = useSharedValue(0);
-  const opacity = useSharedValue(0);
-
-  const size = 1.5 + (index % 4) * 1.2;
-  const startX = (index * 47 + 13) % windowWidth;
-  const startY = windowHeight * 0.4 + ((index * 73) % (windowHeight * 0.5));
-  const riseDistance = windowHeight * 0.6;
-  const driftDuration = Loop.orbit + (index % 5) * Narrative.sweep;
-  const riseDuration = Narrative.trace + (index % 4) * Narrative.sweep;
+function SkyBehind({ days, shown }: { days: number; shown: boolean }) {
+  const { height } = useWindowDimensions();
+  const seen = useLightSeen();
+  const { reducedMotion } = useAccessibleAnimation();
+  const turn = useSharedValue(0);
+  const there = useSharedValue(shown ? AROUND_WORDS : 0);
+  const moves = seen && shown && !reducedMotion;
 
   useEffect(() => {
-    if (reducedMotion) return;
-    opacity.value = withDelay(
-      index * Delay.md,
-      withRepeat(
-        withSequence(
-          withTiming(0.3 + (index % 4) * 0.12, { duration: Loop.breath, easing: Ease.loop }),
-          withTiming(0, { duration: riseDuration * 0.3, easing: Ease.loop }),
-        ),
-        -1,
-      ),
-    );
-    translateY.value = withDelay(
-      index * Delay.md,
-      withRepeat(
-        withTiming(-1, { duration: riseDuration, easing: Easing.linear }),
-        -1,
-      ),
-    );
-    translateX.value = withDelay(
-      index * Delay.md,
-      withRepeat(
-        withSequence(
-          withTiming(15, { duration: driftDuration, easing: Ease.loop }),
-          withTiming(-15, { duration: driftDuration, easing: Ease.loop }),
-        ),
-        -1,
-        true,
-      ),
-    );
-
-    return () => {
-      cancelAnimation(opacity);
-      cancelAnimation(translateY);
-      cancelAnimation(translateX);
-    };
-  }, []);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [
-      { translateX: startX + translateX.value },
-      { translateY: startY + translateY.value * riseDistance },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-          shadowColor: color,
-          ...Glow.spark,
-          shadowRadius: size * 2.5,
-        },
-        animStyle,
-      ]}
-    />
-  );
-});
-
-// ─── Pulsing Ring (for archetype card) ────────────────────────
-function PulsingRing({ delay, size, color }: { delay: number; size: number; color: string }) {
-  const reducedMotion = useReducedMotion();
-  const scale = useSharedValue(0.6);
-  const opacity = useSharedValue(0);
+    there.value = withTiming(shown ? AROUND_WORDS : 0, Move.settle);
+  }, [shown, there]);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    scale.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: Loop.float, easing: Ease.loop }),
-          withTiming(0.6, { duration: Loop.float, easing: Ease.loop }),
-        ),
-        -1,
-        true,
-      ),
-    );
-    opacity.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(0.4, { duration: Loop.float, easing: Ease.loop }),
-          withTiming(0.08, { duration: Loop.float, easing: Ease.loop }),
-        ),
-        -1,
-        true,
-      ),
-    );
+    if (!moves) return;
+    // Goes on from where it rested.
+    turn.value = withRepeat(withTiming(turn.value + 1, { duration: SKY_TURN, easing: Easing.linear }), -1);
+    return () => cancelAnimation(turn);
+  }, [moves, turn]);
 
-    return () => {
-      cancelAnimation(scale);
-      cancelAnimation(opacity);
-    };
-  }, []);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
+  const style = useAnimatedStyle(() => ({ opacity: there.value, transform: [{ rotate: `${(turn.value % 1) * 360}deg` }] }));
   return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          borderWidth: Stroke.line,
-          borderColor: color,
-        },
-        animStyle,
-      ]}
-    />
+    <View style={[StyleSheet.absoluteFill, s.skyBehind]} pointerEvents="none">
+      <Animated.View style={style}>
+        <FarDays days={days} size={height * 1.15} room={height * 0.38} />
+      </Animated.View>
+    </View>
   );
+}
+
+/** A bar that grows to its length when its page opens. */
+function Grown({ up = false, style }: { up?: boolean; style: StyleProp<ViewStyle> }) {
+  const { reducedMotion } = useAccessibleAnimation();
+  const at = useSharedValue(reducedMotion ? 1 : 0);
+  useEffect(() => {
+    at.value = reducedMotion ? 1 : withDelay(beat(5), withTiming(1, LightMove.travel));
+    return () => cancelAnimation(at);
+  }, [at, reducedMotion]);
+  const grown = useAnimatedStyle(() => ({ transform: up ? [{ scaleY: at.value }] : [{ scaleX: at.value }] }));
+  return <Animated.View style={[style, up ? s.fromBelow : s.fromLeft, grown]} />;
 }
 
 // ─── Animated Reveal (fade + slide up) ───────────────────────
@@ -295,15 +212,20 @@ function Reveal({
   delay,
   children,
   from = 20,
+  wide = false,
 }: {
   delay: number;
   children: React.ReactNode;
   from?: number;
+  /** Takes the page's width, for a chart that is measured by it. */
+  wide?: boolean;
 }) {
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(from);
+  const { reducedMotion } = useAccessibleAnimation();
+  const opacity = useSharedValue(reducedMotion ? 1 : 0);
+  const translateY = useSharedValue(reducedMotion ? 0 : from);
 
   useEffect(() => {
+    if (reducedMotion) return;
     opacity.value = withDelay(delay, withTiming(1, { duration: Narrative.reveal, easing: Ease.out }));
     translateY.value = withDelay(delay, withTiming(0, { duration: Narrative.reveal, easing: Ease.out }));
   }, []);
@@ -313,7 +235,7 @@ function Reveal({
     transform: [{ translateY: translateY.value }],
   }));
 
-  return <Animated.View style={animStyle}>{children}</Animated.View>;
+  return <Animated.View style={[wide && s.wide, animStyle]}>{children}</Animated.View>;
 }
 
 // ScaleReveal is just Reveal with a smaller offset — use Reveal directly
@@ -321,8 +243,9 @@ const ScaleReveal = Reveal;
 
 // ─── Card Content Wrapper ──────────────────────────────────
 function CardContent({ children, visible }: { children: React.ReactNode; visible: boolean }) {
+  const { reducedMotion } = useAccessibleAnimation();
   const opacity = useSharedValue(0);
-  const scale = useSharedValue(0.94);
+  const scale = useSharedValue(reducedMotion ? 1 : 0.94);
 
   useEffect(() => {
     if (visible) {
@@ -355,14 +278,18 @@ function formatDate(isoDate: string): string {
 //  CARD 1: THE HOOK — Cinematic Reveal
 // ═══════════════════════════════════════════════════════════════
 function HookCard({ data, userName }: { data: RecapData; userName: string }) {
-  const titleScale = useSharedValue(0.85);
-  const titleOpacity = useSharedValue(0);
-  const lineWidth = useSharedValue(0);
-  const nameOpacity = useSharedValue(0);
-  const dateOpacity = useSharedValue(0);
-  const teaserOpacity = useSharedValue(0);
+  const { colors } = useTheme();
+  const { reducedMotion } = useAccessibleAnimation();
+  const start = reducedMotion ? 1 : 0;
+  const titleScale = useSharedValue(reducedMotion ? 1 : 0.85);
+  const titleOpacity = useSharedValue(start);
+  const lineWidth = useSharedValue(start * 60);
+  const nameOpacity = useSharedValue(start);
+  const dateOpacity = useSharedValue(start);
+  const teaserOpacity = useSharedValue(start);
 
   useEffect(() => {
+    if (reducedMotion) return;
     // Dramatic scale-in for title
     titleOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.sweep, easing: Ease.out }));
     titleScale.value = withDelay(beat(2), withTiming(1, { duration: Narrative.sweep, easing: Ease.out }));
@@ -401,11 +328,11 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
       </Animated.View>
 
       {/* Expanding gold line */}
-      <Animated.View style={[s.hookLine, lineStyle]} />
+      <Animated.View style={[s.hookLine, { backgroundColor: colors.accent }, lineStyle]} />
 
       {/* User name */}
       <Animated.View style={nameStyle}>
-        <Text style={s.hookName}>{userName}</Text>
+        <Text style={[s.hookName, { color: colors.accent }]}>{userName}</Text>
       </Animated.View>
 
       {/* Start date */}
@@ -433,16 +360,12 @@ function HookCard({ data, userName }: { data: RecapData; userName: string }) {
 //  CARD 2: DAYS WITH GOD — The Big Number
 // ═══════════════════════════════════════════════════════════════
 function DaysCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[1];
+  const picture = usePictureSize();
+  const accent = useTheme().colors.accent;
 
   return (
     <View style={s.fullCard}>
-      <Reveal delay={0}>
-        <SunIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
-      </Reveal>
-      <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Days</Text>
-      </Reveal>
+      <DaysOfLight days={data.totalDaysRead} size={picture} />
 
       <ScaleReveal delay={beat(1)}>
         <CountUp
@@ -467,7 +390,7 @@ function DaysCard({ data }: { data: RecapData }) {
               {data.totalSeries}
             </Text>
             <Text style={s.statLabel}>
-              {data.totalSeries === 1 ? 'series' : 'series'}
+              series
             </Text>
           </View>
           <View style={s.statDivider} />
@@ -495,11 +418,13 @@ function DaysCard({ data }: { data: RecapData }) {
 //  CARD 3: THE ARCHETYPE — Identity Reveal (Crown Jewel)
 // ═══════════════════════════════════════════════════════════════
 function ArchetypeCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[2];
-  const revealScale = useSharedValue(0.3);
-  const revealOpacity = useSharedValue(0);
+  const { colors } = useTheme();
+  const { reducedMotion } = useAccessibleAnimation();
+  const revealScale = useSharedValue(reducedMotion ? 1 : 0.3);
+  const revealOpacity = useSharedValue(reducedMotion ? 1 : 0);
 
   useEffect(() => {
+    if (reducedMotion) return;
     revealOpacity.value = withDelay(beat(2), withTiming(1, { duration: Narrative.linger, easing: Ease.out }));
     revealScale.value = withDelay(
       beat(2),
@@ -514,24 +439,23 @@ function ArchetypeCard({ data }: { data: RecapData }) {
 
   return (
     <View style={s.fullCard}>
-      {/* Concentric pulsing rings — behind content */}
-      <View style={s.ringsContainer} pointerEvents="none">
-        <PulsingRing delay={0} size={200} color={accent} />
-        <PulsingRing delay={beat(2)} size={280} color={accent} />
-        <PulsingRing delay={beat(4)} size={360} color={accent} />
-      </View>
-
       <Reveal delay={0}>
         <Text style={[s.label, { color: DarkColors.textMuted, zIndex: Layer.above }]}>You are</Text>
       </Reveal>
 
       {/* The big archetype name — this is THE moment */}
-      <Animated.View style={[nameRevealStyle, { zIndex: Layer.above }]}>
-        <Text style={s.archetypeName}>{data.archetypeName}</Text>
+      <Animated.View style={nameRevealStyle}>
+        {/* The light is brightest behind the name, and has fallen off under the small words. */}
+        <View style={s.glowBehind} pointerEvents="none">
+          <Breathing>
+            <LightPool width={GLOW.width} height={GLOW.height} color={colors.accent} strength={Glowing.passage.dark} />
+          </Breathing>
+        </View>
+        <Text style={[s.archetypeName, { color: colors.accent }]}>{data.archetypeName}</Text>
       </Animated.View>
 
       <Reveal delay={beat(4)}>
-        <View style={[s.archetypeDivider, { zIndex: Layer.above }]} />
+        <View style={[s.archetypeDivider, { backgroundColor: colors.accent }, { zIndex: Layer.above }]} />
       </Reveal>
 
       <Reveal delay={beat(5)}>
@@ -542,7 +466,7 @@ function ArchetypeCard({ data }: { data: RecapData }) {
 
       {data.transformationNarrative && (
         <Reveal delay={beat(7)}>
-          <View style={[s.narrativePill, { zIndex: Layer.above }]}>
+          <View style={[s.narrativePill, { backgroundColor: alpha(colors.accent, Tint.soft), borderColor: alpha(colors.accent, Tint.wash), zIndex: Layer.above }]}>
             <Text style={s.narrativeText}>
               {data.transformationNarrative}
             </Text>
@@ -557,7 +481,7 @@ function ArchetypeCard({ data }: { data: RecapData }) {
 //  CARD 4: SCRIPTURE MAP — Discovery
 // ═══════════════════════════════════════════════════════════════
 function ScriptureCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[3];
+  const accent = CARD_ACCENTS.scripture;
   const topBooks = data.bookBreakdown.slice(0, 5);
 
   return (
@@ -595,7 +519,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
       )}
 
       {topBooks.length > 1 && (
-        <Reveal delay={beat(5)}>
+        <Reveal wide delay={beat(5)}>
           <View style={s.barChart}>
             {topBooks.map((b, i) => {
               const maxCount = topBooks[0].count;
@@ -604,7 +528,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
                 <View key={b.book} style={s.barRow}>
                   <Text style={s.barLabel} numberOfLines={1}>{b.book}</Text>
                   <View style={s.barTrack}>
-                    <View
+                    <Grown
                       style={[
                         s.barFill,
                         {
@@ -630,7 +554,7 @@ function ScriptureCard({ data }: { data: RecapData }) {
 //  CARD 5: HEART CHECK — The Mood Journey
 // ═══════════════════════════════════════════════════════════════
 function HeartCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[4];
+  const accent = CARD_ACCENTS.heart;
   const getArcNarrative = (): string | null => {
     if (data.moodByMonth.length < 2) return null;
     const first = data.moodByMonth[0];
@@ -671,12 +595,13 @@ function HeartCard({ data }: { data: RecapData }) {
       </Reveal>
 
       {data.moodByMonth.length > 1 && (
-        <Reveal delay={beat(4)}>
+        <Reveal wide delay={beat(4)}>
           <View style={s.moodBars}>
             {data.moodByMonth.slice(-6).map((m, i) => (
               <View key={`${m.month}-${i}`} style={s.moodCol}>
                 <View style={s.moodTrack}>
-                  <View
+                  <Grown
+                    up
                     style={[
                       s.moodFill,
                       {
@@ -706,7 +631,7 @@ function HeartCard({ data }: { data: RecapData }) {
 //  CARD 6: JOURNAL DEPTH
 // ═══════════════════════════════════════════════════════════════
 function JournalCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[5];
+  const accent = CARD_ACCENTS.journal;
   const pages = Math.round(data.totalWordsWritten / 500);
 
   return (
@@ -771,19 +696,14 @@ function JournalCard({ data }: { data: RecapData }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  CARD 7: STREAK — The Fire
+//  CARD 7: STREAK — The Ring
 // ═══════════════════════════════════════════════════════════════
 function StreakCard({ data }: { data: RecapData }) {
-  const accent = CARD_ACCENTS[6];
+  const accent = useTheme().colors.accent;
 
   return (
     <View style={s.fullCard}>
-      <Reveal delay={0}>
-        <FireIcon size={IconSize['2xl']} color={accent} weight={IconWeight.base} />
-      </Reveal>
-      <Reveal delay={Delay.md}>
-        <Text style={[s.label, { color: accent }]}>Your streak</Text>
-      </Reveal>
+      <StreakSky days={data.longestStreak} />
 
       <ScaleReveal delay={beat(1)}>
         <CountUp
@@ -796,18 +716,15 @@ function StreakCard({ data }: { data: RecapData }) {
 
       <Reveal delay={beat(3)}>
         <Text style={s.heroUnit}>
-          days in a row
+          days in a row, your longest
         </Text>
       </Reveal>
 
       {data.currentStreak > 0 && (
         <Reveal delay={beat(4)}>
-          <View style={[s.streakBadge, { backgroundColor: alpha(accent, Tint.firm) }]}>
-            <FireIcon size={IconSize.sm} color={accent} weight={IconWeight.on} />
-            <Text style={[s.streakBadgeText, { color: accent }]}>
-              {data.currentStreak} days now
-            </Text>
-          </View>
+          <Text style={[s.streakNow, { color: accent }]}>
+            {data.currentStreak} {data.currentStreak === 1 ? 'day' : 'days'} now
+          </Text>
         </Reveal>
       )}
 
@@ -824,13 +741,12 @@ function StreakCard({ data }: { data: RecapData }) {
 //  CARD 8: THE CLOSING — Keep Unfolding
 // ═══════════════════════════════════════════════════════════════
 function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; userName: string; longRhythmDays: number }) {
-  const reducedMotion = useReducedMotion();
-  const [showBurst, setShowBurst] = useState(false);
+  const picture = usePictureSize();
+  const { colors } = useTheme();
   const [isSharing, setIsSharing] = useState(false);
   const shareCardRef = useRef<View>(null);
 
   useEffect(() => {
-    setShowBurst(true);
     Touch.success();
   }, []);
 
@@ -873,31 +789,24 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
     } finally {
       setIsSharing(false);
     }
-  }, [isSharing, data]);
+  }, [isSharing]);
 
   const closingMessage = recapClosingMessage(data.totalDaysRead, longRhythmDays);
 
   return (
     <View style={s.closingContainer}>
-      {showBurst && !reducedMotion && (
-        <SparkleBurst
-          trigger={showBurst}
-          particleCount={32}
-          palette={[DarkColors.accent, DarkColors.text, DarkColors.text]}
-          style={s.finaleBurst}
-        />
-      )}
+      <DaysOfLight days={data.totalDaysRead} size={picture} />
 
       <Reveal delay={beat(2)} from={30}>
         <Text style={s.closingTitle}>Keep{'\n'}Unfolding</Text>
       </Reveal>
 
       <Reveal delay={beat(3)}>
-        <Text style={s.closingName}>{userName}</Text>
+        <Text style={[s.closingName, { color: colors.accent }]}>{userName}</Text>
       </Reveal>
 
       <Reveal delay={beat(4)}>
-        <View style={s.closingLine} />
+        <View style={[s.closingLine, { backgroundColor: colors.accent }]} />
       </Reveal>
 
       <Reveal delay={beat(5)}>
@@ -925,38 +834,33 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
             locations={[0, 0.35, 0.7, 1]}
             style={StyleSheet.absoluteFill}
           />
-          <Text style={s.shareCardLabel}>My Unfold journey</Text>
-          <Text style={s.shareCardTitle}>Your story</Text>
-          <View style={s.shareCardDivider} />
-          <Text style={s.shareCardName}>{userName}</Text>
+          <DaysOfLight days={data.totalDaysRead} size={SHARED_PICTURE} still />
+          <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardTitle} numberOfLines={2}>{userName}</Text>
+          {data.archetypeName ? <Text maxFontSizeMultiplier={TextCap.fixed} style={[s.shareCardArchetype, { color: colors.accent }]}>{data.archetypeName}</Text> : null}
 
           <View style={s.shareCardStats}>
             <View style={s.shareCardStat}>
-              <Text style={s.shareCardStatNum}>{data.totalDaysRead}</Text>
-              <Text style={s.shareCardStatLabel}>
+              <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatNum}>{data.totalDaysRead}</Text>
+              <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatLabel}>
                 {data.totalDaysRead === 1 ? 'day' : 'days'}
               </Text>
             </View>
             {data.longestStreak > 0 && (
               <View style={s.shareCardStat}>
-                <Text style={s.shareCardStatNum}>{data.longestStreak}</Text>
-                <Text style={s.shareCardStatLabel}>streak</Text>
+                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatNum}>{data.longestStreak}</Text>
+                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatLabel}>streak</Text>
               </View>
             )}
             {data.uniqueScriptures > 0 && (
               <View style={s.shareCardStat}>
-                <Text style={s.shareCardStatNum}>{data.uniqueScriptures}</Text>
-                <Text style={s.shareCardStatLabel}>passages</Text>
+                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatNum}>{data.uniqueScriptures}</Text>
+                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatLabel}>passages</Text>
               </View>
             )}
           </View>
 
-          {data.archetypeName && (
-            <Text style={s.shareCardArchetype}>{data.archetypeName}</Text>
-          )}
-
           <View style={s.shareCardFooter}>
-            <Text style={s.shareCardFooterText}>unfold</Text>
+            <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardFooterText}>unfold</Text>
           </View>
         </View>
       </View>
@@ -1013,7 +917,7 @@ function Recap() {
   // Pages turn on their own only for a reader who can see them turn: a screen
   // reader would lose its place, and Reduce Motion asks for stillness.
   const screenReaderOn = useScreenReaderEnabled();
-  const reducedMotion = useReducedMotion();
+  const { reducedMotion } = useAccessibleAnimation();
   const turnsItself = !screenReaderOn && !reducedMotion;
 
   // Navigation
@@ -1136,20 +1040,12 @@ function Recap() {
     }
   };
 
-  // Ember particles — more on archetype/closing
-  const emberCount = page === RECAP_PAGE.archetype || page === RECAP_PAGE.closing ? 18 : 10;
-  const embers = useMemo(
-    () => Array.from({ length: emberCount }, (_, i) => i),
-    [emberCount],
-  );
-
   const swipeAnimStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value * 0.3 }],
   }));
 
   const bg = CARD_BACKGROUNDS[page] ?? CARD_BACKGROUNDS[0];
   const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? CARD_DURATIONS[0] : 0;
-  const emberColor = useMemo(() => CARD_ACCENTS[page] ?? DarkColors.accent, [page]);
   const cardSurface = (
   <Animated.View
     style={[s.cardArea, swipeAnimStyle]}
@@ -1175,18 +1071,8 @@ function Recap() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Floating embers */}
-      {!isClosing && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          {embers.map((i) => (
-            <FloatingEmber
-              key={i}
-              index={i}
-              color={emberColor}
-            />
-          ))}
-        </View>
-      )}
+      {/* The pages that draw the days themselves don't need them behind the words too. */}
+      {isClosing ? null : <SkyBehind days={data.totalDaysRead} shown={!DRAWN_PAGES.has(page)} />}
 
       <View style={[s.safeArea, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
         {/* Top: Stories-style progress + close */}
@@ -1291,6 +1177,11 @@ const s = StyleSheet.create({
     color: DarkColors.textMuted,
   },
 
+  skyBehind: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  wide: { width: '100%', maxWidth: Measure.card, alignSelf: 'center' },
+  fromLeft: { transformOrigin: 'left' },
+  fromBelow: { transformOrigin: 'bottom' },
+
   // ─── Card area ───
   cardArea: {
     flex: 1,
@@ -1320,14 +1211,12 @@ const s = StyleSheet.create({
   },
   hookLine: {
     height: Stroke.line,
-    backgroundColor: DarkColors.accent,
     marginVertical: Spacing['6'],
     alignSelf: 'center',
   },
   hookName: {
     ...Type.line.title['2xl'],
     letterSpacing: Tracking.snug,
-    color: DarkColors.accent,
     textAlign: 'center',
     marginBottom: Spacing['2'],
   },
@@ -1417,26 +1306,21 @@ const s = StyleSheet.create({
   },
 
   // ─── Archetype Card (3) ───
-  ringsContainer: {
+  glowBehind: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   archetypeName: {
     ...Type.line.title['6xl'],
-    color: DarkColors.accent,
     letterSpacing: Tracking.display,
     textAlign: 'center',
     marginTop: Spacing['2'],
     marginBottom: Spacing['3'],
-    textShadowColor: alpha(DarkColors.accent, Tint.bold),
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 40,
   },
   archetypeDivider: {
     width: 40,
     height: Stroke.line,
-    backgroundColor: DarkColors.accent,
     opacity: Tint.bold,
     marginVertical: Spacing['4'],
   },
@@ -1449,12 +1333,10 @@ const s = StyleSheet.create({
   },
   narrativePill: {
     marginTop: Spacing['7'],
-    backgroundColor: alpha(DarkColors.accent, Tint.soft),
     paddingHorizontal: Spacing['5'],
     paddingVertical: Spacing['3'],
     borderRadius: Corner.chip,
     borderWidth: Stroke.line,
-    borderColor: alpha(DarkColors.accent, Tint.wash),
   },
   narrativeText: {
     ...Type.read.text.footnote,
@@ -1565,18 +1447,7 @@ const s = StyleSheet.create({
   },
 
   // ─── Streak Card (7) ───
-  streakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['2'],
-    borderRadius: Corner.chip,
-    marginTop: Spacing['2'],
-  },
-  streakBadgeText: {
-    ...Type.line.medium.footnote,
-  },
+  streakNow: { ...Type.line.medium.subhead, textAlign: 'center' },
 
   // ─── Closing Card (8) ───
   closingContainer: {
@@ -1584,9 +1455,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Page.gutter,
-  },
-  finaleBurst: {
-    top: '40%',
   },
   closingTitle: {
     ...Type.block.title['5xl'],
@@ -1598,14 +1466,12 @@ const s = StyleSheet.create({
   },
   closingName: {
     ...Type.line.title.xl,
-    color: DarkColors.accent,
     marginBottom: Spacing['1'],
     textAlign: 'center',
   },
   closingLine: {
     width: 40,
     height: Stroke.line,
-    backgroundColor: DarkColors.accent,
     marginVertical: Spacing['5'],
     opacity: Tint.bold,
   },
@@ -1632,34 +1498,16 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     paddingHorizontal: Spacing['8'],
   },
-  shareCardLabel: {
-    ...Type.line.text.footnote,
-    color: DarkColors.textMuted,
-    marginBottom: Spacing['3'],
-  },
   shareCardTitle: {
-    ...Type.line.title['6xl'],
+    ...Type.block.title['4xl'],
     color: DarkColors.text,
-    letterSpacing: Tracking.display,
     textAlign: 'center',
-  },
-  shareCardDivider: {
-    width: 40,
-    height: Stroke.line,
-    backgroundColor: DarkColors.accent,
-    opacity: Veil.half,
-    marginVertical: Spacing['4'],
-  },
-  shareCardName: {
-    ...Type.line.title.xl,
-    color: DarkColors.accent,
-    textAlign: 'center',
-    marginBottom: Spacing['6'],
+    marginTop: Spacing['6'],
   },
   shareCardStats: {
     flexDirection: 'row',
     gap: Spacing[7],
-    marginBottom: Spacing['6'],
+    marginTop: Spacing['6'],
   },
   shareCardStat: {
     alignItems: 'center',

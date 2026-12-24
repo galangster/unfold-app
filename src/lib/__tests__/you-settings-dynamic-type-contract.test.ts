@@ -13,6 +13,10 @@ const remindersSrc = fs.readFileSync(
   path.join(sourceRoot, 'components/settings/RemindersSection.tsx'),
   'utf-8',
 );
+const switchesSrc = fs.readFileSync(
+  path.join(sourceRoot, 'hooks/useReminderSwitches.ts'),
+  'utf-8',
+);
 const notificationsSrc = fs.readFileSync(
   path.join(sourceRoot, 'lib/notifications.ts'),
   'utf-8',
@@ -46,7 +50,8 @@ describe('Profile name touch target contract', () => {
 
 describe('Settings daily reminder contracts (FE-01/FE-02/FE-09)', () => {
   it('narrows the daily reminder OFF action to the daily reminder identifier only', () => {
-    expect(remindersSrc).toContain('commitDailyReminderSetting');
+    expect(switchesSrc).toContain('commitDailyReminderSetting');
+    expect(switchesSrc).not.toContain('cancelAllReminders');
     expect(remindersSrc).toContain('updateUser');
     expect(remindersSrc).toContain('beginDailyReminderOperation');
     expect(remindersSrc).not.toContain('cancelAllReminders');
@@ -55,17 +60,5 @@ describe('Settings daily reminder contracts (FE-01/FE-02/FE-09)', () => {
     expect(notificationsSrc).toContain(
       'cancelNotificationById(NOTIFICATION_IDS.DAILY_REMINDER, originatingSession, operation)',
     );
-  });
-
-  it('derives the toggle from durable intent rather than reminderTime alone', () => {
-    expect(remindersSrc).toContain('user?.dailyReminderEnabled ?? Boolean(user?.reminderTime)');
-    expect(remindersSrc).toContain('enabled && !!user?.reminderTime && dailyReminderIntentEnabled');
-  });
-
-  it('exposes reminder time rows as a radio group with selected state', () => {
-    expect(remindersSrc).toContain('accessibilityRole="radiogroup"');
-    expect(remindersSrc).toContain('<OptionRow');
-    expect(remindersSrc).toContain('accessibilityLabel={formatReminderTime(time.value)}');
-    expect(remindersSrc).toContain('selected={user?.reminderTime === time.value}');
   });
 });

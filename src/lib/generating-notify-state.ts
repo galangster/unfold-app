@@ -22,7 +22,6 @@ export type NotifyRequestOutcome =
 /** Which notification block the generating screen renders. */
 export type NotifyControlState =
   | 'none'
-  | 'prompt'
   | 'pending'
   | 'denied'
   | 'registration-failed'
@@ -52,18 +51,15 @@ export function resolveNotifyRequestOutcome({
 export function getNotifyControlState({
   permission,
   hasAskedPermission,
-  showNotificationPrompt,
   isComplete,
   outcome,
 }: {
   permission: NotificationPermission;
   hasAskedPermission: boolean;
-  showNotificationPrompt: boolean;
   isComplete: boolean;
   outcome: NotifyRequestOutcome | null;
 }): NotifyControlState {
   if (isComplete) return 'none';
-  if (showNotificationPrompt && permission !== 'granted' && !hasAskedPermission) return 'prompt';
   if (outcome === 'pending') return 'pending';
   if (outcome === 'denied') return 'denied';
   if (outcome === 'registration_failed') return 'registration-failed';
@@ -73,8 +69,8 @@ export function getNotifyControlState({
   // in flight, so it renders nothing after an ask and the gentle note before.
   if (outcome === 'confirmed') return 'confirmed';
   if (permission === 'granted') return hasAskedPermission ? 'none' : 'granted-note';
-  if (!showNotificationPrompt) return 'link';
-  return 'none';
+  // The offer waits until the permission is known, so it never flashes past a reader who has it.
+  return permission === 'unknown' ? 'none' : 'link';
 }
 
 /**
@@ -104,7 +100,7 @@ export const NOTIFY_NOTE_COPY: Record<Extract<NotifyControlState, 'pending' | 'd
 export const WAIT_LINE_NOTIFY_PROMISE_COPY =
   'You’ll get a notification. You can leave.';
 
-const KEEP_WRITING_COPY = 'We\u2019ll keep writing your first devotional.';
+const KEEP_WRITING_COPY = 'We\u2019ll keep writing while you\u2019re away.';
 
 /** Copy below the accepted-job exit. */
 export function resolveAcceptedGenerationExitCopy(placement: NotifyPromisePlacement): string {

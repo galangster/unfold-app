@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, UIManager, type LayoutChangeEvent } from 'react-native';
 import { Spacing } from '@/constants/spacing';
 
-const SETTINGS_SECTIONS = ['companion', 'reminders', 'appearance', 'premium', 'support'] as const;
+const SETTINGS_SECTIONS = ['companion', 'reminders', 'appearance', 'premium', 'support', 'data'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export function settingsSectionScrollOffset(sectionY: number, contentOffset = 0): number {

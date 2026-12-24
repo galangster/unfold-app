@@ -48,18 +48,18 @@ export function buildFallbackMirrorBack(data: MirrorBackAnswers, pick: LinePick 
   let reflection: string;
   if (hasEmotional && hasSeeking) {
     reflection = pick([
-      `${nameClause}something real brought you here — a weight you've been carrying, and a hope you haven't let go of.`,
-      `Between where you are and where you're reaching, ${nameClause}God is already at work.`,
+      `${nameClause}something real brought you here — a weight you’ve been carrying, and a hope you haven’t let go of.`,
+      `Between where you are and where you’re reaching, ${nameClause}God is already at work.`,
     ]);
   } else if (hasEmotional) {
     reflection = pick([
       `${nameClause}you named something that matters. That kind of honesty is where God meets us.`,
-      `What you shared took courage, ${nameClause}and it's exactly the right place to begin.`,
+      `What you shared took courage, ${nameClause}and it’s exactly the right place to begin.`,
     ]);
   } else {
     reflection = pick([
-      `${nameClause}something drew you here today. Whatever the reason — you're in the right place.`,
-      `You showed up${data.name ? `, ${data.name}` : ''}. That's the beginning of everything.`,
+      `${nameClause}something drew you here today. Whatever the reason — you’re in the right place.`,
+      `You showed up${data.name ? `, ${data.name}` : ''}. That’s the beginning of everything.`,
     ]);
   }
 
@@ -82,19 +82,19 @@ export function onboardingMirrorBackReflection(data: MirrorBackAnswers, pick: Li
 
   if (hasEmotional && hasSeeking) {
     return asSentence(pick([
-      `${nameClause}something real brought you here\u00A0\u2014 a weight you've been carrying, and a hope you haven't let go\u00A0of.`,
-      `Between where you are and where you're reaching, ${nameClause}God is already at\u00A0work.`,
+      `${nameClause}something real brought you here\u00A0\u2014 a weight you’ve been carrying, and a hope you haven’t let go\u00A0of.`,
+      `Between where you are and where you’re reaching, ${nameClause}God is already at\u00A0work.`,
       `${nameClause}you named what many people never pause long enough to say out\u00A0loud.`,
     ]), data.name);
   }
   if (hasEmotional) {
     return asSentence(pick([
       `${nameClause}you named something that matters. That kind of honesty is where God meets\u00A0us.`,
-      `What you shared took courage${data.name ? `, ${data.name}` : ''}. It's exactly the right place to\u00A0begin.`,
+      `What you shared took courage${data.name ? `, ${data.name}` : ''}. It’s exactly the right place to\u00A0begin.`,
     ]), data.name);
   }
   return asSentence(pick([
-    `${nameClause}something drew you here today. Whatever the reason\u00A0\u2014 you're in the right\u00A0place.`,
-    `You showed up${data.name ? `, ${data.name}` : ''}. That's the beginning of\u00A0everything.`,
+    `${nameClause}something drew you here today. Whatever the reason\u00A0\u2014 you’re in the right\u00A0place.`,
+    `You showed up${data.name ? `, ${data.name}` : ''}. That’s the beginning of\u00A0everything.`,
   ]), data.name);
 }

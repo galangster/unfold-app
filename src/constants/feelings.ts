@@ -231,6 +231,25 @@ export function getFeeling(id: string | null | undefined): Feeling | undefined {
   return FEELINGS.find((feeling) => feeling.id === id);
 }
 
+/** The feeling as the reader would say it, to begin a new series from. */
+export function sayFeeling({ id, word }: Feeling): string {
+  return id === 'grieving' ? 'I’m grieving.' : `I’m feeling ${word.toLowerCase()}.`;
+}
+
+/** A line that only says a word from the list, so the reader has written nothing of their own yet. */
+export function isPickedWord(text: string): boolean {
+  return FEELINGS.some((feeling) => sayFeeling(feeling) === text.trim());
+}
+
+/**
+ * A picked word joins what the reader has told Unfold about their life; only
+ * their own writing replaces that. One picked for an earlier series goes.
+ */
+export function addFeeling(saved: string, said: string): string {
+  const kept = saved.split('\n').filter((line) => !isPickedWord(line)).join('\n').trim();
+  return kept ? `${kept}\n\n${said}` : said;
+}
+
 /** Excerpts can end on a closing quote whose opening sits in an earlier verse. */
 export function trimUnmatchedQuotes(text: string): string {
   const opens = (text.match(/“/g) ?? []).length;
