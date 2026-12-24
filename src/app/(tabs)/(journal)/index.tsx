@@ -45,7 +45,7 @@ import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer,
 import { elevated, Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
+import { flushUnfoldStorePersist, useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { useUIState } from '@/lib/ui-state';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
@@ -1059,6 +1059,7 @@ export default function JournalHubScreen() {
     // Also clears the restored notes from Recently Deleted (deleteNote parks
     // a copy there), so a later Restore cannot duplicate them.
     useUnfoldStore.setState((state) => undoJournalDeletions(state, undoActions, clientUpdatedAt));
+    flushUnfoldStorePersist();
     setUndoActions([]);
     Touch.success();
   }, [undoActions]);

@@ -321,7 +321,7 @@ describe('exact push acknowledgement waits', () => {
 });
 
 describe('push conflict → server version', () => {
-  it('applies the server version returned with the conflict and clears the entry', async () => {
+  it('keeps both texts when the server refuses a note for a newer one, and sends them again', async () => {
     const id = addNote('<p>DEVICE A VERSION</p>');
     const serverData = serverNoteRow(id, '<p>DEVICE B VERSION (newer)</p>', at(30_000));
     mockPushResponse(() => [
@@ -330,10 +330,13 @@ describe('push conflict → server version', () => {
 
     await drainSyncOutbox();
 
-    expect(peekSyncOutbox()).toHaveLength(0);
-    const note = useUnfoldStore.getState().notes.find((n) => n.id === id)!;
-    expect(note.content).toBe('<p>DEVICE B VERSION (newer)</p>');
-    expect(note.updatedAt).toBe(at(30_000));
+    const { notes } = useUnfoldStore.getState();
+    const note = notes.find((n) => n.id === id)!;
+    expect(note.content).toBe('<p>DEVICE A VERSION</p>');
+    expect(note.updatedAt > at(30_000)).toBe(true);
+    const otherCopy = notes.find((n) => n.id !== id)!;
+    expect(otherCopy.content).toBe('<p>DEVICE B VERSION (newer)</p>');
+    expect(peekSyncOutbox().map((change) => change.id).sort()).toEqual([id, otherCopy.id].sort());
   });
 
   it('keeps a newer local change that was enqueued while the push was in flight', async () => {

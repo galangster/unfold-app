@@ -8,7 +8,7 @@
  * persist themselves, at the end of their AppState handler.
  */
 import React from 'react';
-import { AppState, TextInput } from 'react-native';
+import { AppState, Text, TextInput } from 'react-native';
 
 // react-test-renderer types are not installed in this app; keep this aligned
 // with the existing component-test pattern.
@@ -111,9 +111,11 @@ jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () =
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/hooks/useCreationGate', () => ({
-  useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn() }),
+  useCreationGate: () => ({ gate: () => mockGate(), showExclusiveOffer: false, dismissOffer: jest.fn() }),
 }));
-jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'granted' }));
+jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
+let mockPolicy = 'granted';
+const mockGate = jest.fn(() => true);
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn(() => jest.fn()) }));
 jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 jest.mock('@/lib/sync-ids', () => ({
@@ -177,6 +179,8 @@ describe('backgrounding the journal while typing', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mmkv.clear();
+    mockPolicy = 'granted';
+    mockGate.mockClear();
     useUnfoldStore.getState().reset();
     useUnfoldStore.setState({ devotionals: [DEVOTIONAL], currentDevotionalId: 'dev-1' });
     act(() => { jest.advanceTimersByTime(STORE_PERSIST_DEBOUNCE_MS + 10); }); // settle the seeding writes
@@ -222,5 +226,64 @@ describe('backgrounding the journal while typing', () => {
     expect(persistedBlob()).toBe(before);
     expect(useUnfoldStore.getState().journalEntries).toHaveLength(0); // no empty entry created
     act(() => tree.unmount());
+  });
+
+  const field = (tree: any, label: string) => tree.root.findAll(
+    (node: any) => node.type === TextInput && node.props.accessibilityLabel === label,
+  )[0];
+  const day = () => useUnfoldStore.getState().journalEntries[0];
+
+  it('keeps the sentence being typed when the app is killed before any save', async () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { field(tree, 'Journal entry').props.onChangeText(TYPED); });
+    expect(day()).toBeUndefined();
+
+    // Killed here: nothing flushed. The next launch reads the disk.
+    await act(async () => { await useUnfoldStore.persist.rehydrate(); });
+
+    expect(day()?.content).toBe(TYPED);
+    act(() => tree.unmount());
+  });
+
+  it('takes the words while the subscription check has not answered', () => {
+    mockPolicy = 'unknown';
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { field(tree, 'Journal entry').props.onChangeText(TYPED); });
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(mockGate).not.toHaveBeenCalled();
+    expect(day()?.content).toBe(TYPED);
+    act(() => tree.unmount());
+  });
+
+  it('asks first once the subscription is known to be over', () => {
+    mockPolicy = 'denied';
+    mockGate.mockReturnValueOnce(false);
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { field(tree, 'Journal entry').props.onChangeText(TYPED); });
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(day()).toBeUndefined();
+    act(() => tree.unmount());
+  });
+
+  it('leaves a half-typed prayer in its field when the app is only put away, and adds it on the way out', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => {
+      let node = tree.root.findAll((item: any) => item.type === Text && item.props.children === 'Add a prayer')[0];
+      while (!node.props.onPress) node = node.parent;
+      node.props.onPress();
+    });
+    act(() => { field(tree, 'New prayer request').props.onChangeText('For a syn'); });
+    act(() => { for (const listener of appStateListeners()) listener('inactive'); });
+    expect(day()).toBeUndefined();
+    expect(field(tree, 'New prayer request').props.value).toBe('For a syn');
+
+    act(() => { field(tree, 'New prayer request').props.onChangeText('For a synthetic friend'); });
+    act(() => tree.unmount());
+    // The prayer was the first thing written that day, so it began the entry.
+    expect(day()?.prayerRequests).toMatchObject([{ text: 'For a synthetic friend' }]);
   });
 });

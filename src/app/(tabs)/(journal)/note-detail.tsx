@@ -100,6 +100,8 @@ import {
   persistNoteSnapshot,
   resolveExternalNoteReload,
 } from '@/lib/note-detail-editor';
+import { mergeNoteThreeWay } from '@/lib/note-merge';
+import { dropNoteDraft, keepNoteDraft } from '@/lib/writing-drafts';
 import { buildNoteDraftDockPreview, useNoteDraftDock } from '@/lib/note-draft-dock';
 import {
   createAutosaveController,
@@ -251,6 +253,11 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
  */
 const IS_NATIVE_EDITOR = Platform.OS === 'ios';
 
+/** How long leaving the page waits for the editor before it saves the mirrored text. */
+const EDITOR_ANSWER_MS = 600;
+/** Longer than the native editor holds its text back while someone types. */
+const EDITOR_QUIET_MS = 700;
+
 const DEFAULT_SELECTION_STATE: UnfoldEditorSelectionState = {
   bold: false,
   italic: false,
@@ -314,7 +321,7 @@ export default function NoteDetailScreen() {
   const clusterFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const readableFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
 
-  const { isPremium, gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
+  const { policy, isPremium, gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
 
   // Store selectors
   const user = useUnfoldStore((s) => s.user);
@@ -341,10 +348,16 @@ export default function NoteDetailScreen() {
   const moveNoteToFolder = useUnfoldStore((s) => s.moveNoteToFolder);
   const setDraftDock = useNoteDraftDock((s) => s.setDraft);
 
-  // Find existing note
+  // Track the live note ID (may be set after first auto-save for new notes)
+  const [noteId, setNoteId] = useState<string | undefined>(params.noteId);
+  // Known at once, where the state waits for a render: two saves in between
+  // would make two notes of one.
+  const noteIdRef = useRef(params.noteId);
+
+  // The note as saved. One begun here has a row from its first save on.
   const existingNote = useMemo(
-    () => (params.noteId ? notes.find((n) => n.id === params.noteId) : undefined),
-    [notes, params.noteId],
+    () => (noteId ? notes.find((n) => n.id === noteId) : undefined),
+    [notes, noteId],
   );
 
   const noteFolder = useMemo(
@@ -352,8 +365,8 @@ export default function NoteDetailScreen() {
     [existingNote?.folderId, folders],
   );
 
-  // Track the live note ID (may be set after first auto-save for new notes)
-  const [noteId, setNoteId] = useState<string | undefined>(params.noteId);
+  // Whether this editor changed anything. Opening a note to read it saves nothing.
+  const editedRef = useRef(false);
   const category: NoteCategory = existingNote?.category ?? 'general';
 
   // Initial folder pre-assignment for NEW notes — inherited from the
@@ -369,7 +382,9 @@ export default function NoteDetailScreen() {
   // `startEditing=true` means "focus on open" (new-note flow, dock restore).
   const titleInputRef = useRef<TextInput>(null);
   const isNewNote = !params.noteId;
-  const shouldAutoFocus = isPremium && (isNewNote || params.startEditing === 'true');
+  // Words come before the subscription check. Only a known "no" stops writing.
+  const mayWrite = policy === 'granted' || policy === 'unknown';
+  const shouldAutoFocus = mayWrite && (isNewNote || params.startEditing === 'true');
 
   // Title state
   const [title, setTitle] = useState(existingNote?.title ?? '');
@@ -420,7 +435,9 @@ export default function NoteDetailScreen() {
       ? existingNote.content
       : legacyMarkdownToHtml(existingNote.content)
     : '<p></p>';
-  const nativeInitialContent = normalizeNativeInitialHtml(initialContent);
+  // Text from another device, put in after the editor opened.
+  const [replacedContent, setReplacedContent] = useState<string | null>(null);
+  const nativeInitialContent = normalizeNativeInitialHtml(replacedContent ?? initialContent);
 
   /* ───── Native editor state (iOS) ───── */
 
@@ -431,9 +448,36 @@ export default function NoteDetailScreen() {
   // The native editor applies initialHtml once per mount, so reloading an
   // external version of the note is a remount (see the effect below).
   const [nativeEditorInstance, setNativeEditorInstance] = useState(0);
+  // Puts text in the editor that did not come from typing.
+  const showHtmlRef = useRef<(html: string) => void>(() => {});
   const loadedUpdatedAtRef = useRef(existingNote?.updatedAt);
+  // The saved text this editor started from. When the store holds something
+  // else, another device wrote it, and the next save merges with it.
+  const agreedRef = useRef<Pick<Note, 'title' | 'content' | 'scriptureRefs'>>({
+    title: existingNote?.title ?? '', content: existingNote?.content ?? '', scriptureRefs: existingNote?.scriptureRefs ?? [],
+  });
+  // The native editor sends its text a moment after typing, but its selection
+  // at once. That moment is not idle: text put in then would replace the typing.
+  const lastSelectionAtRef = useRef(0);
+  const isLeavingRef = useRef(false);
+  const [reloadChecks, setReloadChecks] = useState(0);
   const isMinimizingRef = useRef(false);
   const appliedStartEditingKeyRef = useRef<string | null>(null);
+
+  // Every keystroke is kept outside the autosave's pause, so a crash in the
+  // middle of a sentence cannot take it. A save lets it go.
+  const keepDraft = useCallback(() => {
+    const id = noteIdRef.current;
+    if (!id) return;
+    keepNoteDraft({
+      id,
+      title: latestTitleRef.current,
+      content: latestHtmlRef.current,
+      baseTitle: agreedRef.current.title,
+      base: agreedRef.current.content,
+      typedAt: new Date().toISOString(),
+    });
+  }, []);
 
   /* ───── TipTap editor bridge (Android / inert on iOS) ───── */
 
@@ -444,7 +488,7 @@ export default function NoteDetailScreen() {
   const editor = useEditorBridge({
     avoidIosKeyboard: false,
     autofocus: false,
-    editable: isPremium,
+    editable: mayWrite,
     initialContent,
     theme: {
       webview: { backgroundColor: colors.background },
@@ -470,6 +514,7 @@ export default function NoteDetailScreen() {
           .getHTML()
           .then((html) => {
             latestHtmlRef.current = html;
+            keepDraft();
           })
           .catch(() => undefined);
       }
@@ -496,7 +541,7 @@ export default function NoteDetailScreen() {
       isMinimizingRef.current = false;
       const startEditingKey = `${params.noteId ?? 'new'}:${params.startEditing ?? ''}`;
       if (
-        isPremium &&
+        mayWrite &&
         params.startEditing === 'true' &&
         !isNewNote &&
         appliedStartEditingKeyRef.current !== startEditingKey
@@ -513,7 +558,7 @@ export default function NoteDetailScreen() {
         setTimeout(() => {
           IS_NATIVE_EDITOR ? editorRef.current?.focus() : editor.focus('end');
         }, 100);
-      } else if (isPremium && isNewNote && appliedStartEditingKeyRef.current !== startEditingKey) {
+      } else if (mayWrite && isNewNote && appliedStartEditingKeyRef.current !== startEditingKey) {
         appliedStartEditingKeyRef.current = startEditingKey;
         // A new note focuses its title. The TextInput's own autoFocus does not
         // survive the navigation push — the screen mounts mid-transition and
@@ -523,7 +568,7 @@ export default function NoteDetailScreen() {
           titleInputRef.current?.focus();
         }, 100);
       }
-    }, [isPremium, params.noteId, params.startEditing, isNewNote, editor]),
+    }, [mayWrite, params.noteId, params.startEditing, isNewNote, editor]),
   );
 
   // Overlay covers the WebView until CSS is painted (not needed on native)
@@ -626,12 +671,20 @@ export default function NoteDetailScreen() {
   // (back/minimize/delete) cancel first, so this is a no-op for them.
   useEffect(() => {
     return () => {
+      isLeavingRef.current = true;
       autoSaveControllerRef.current?.flush();
       if (savedResetRef.current) clearTimeout(savedResetRef.current);
       if (deleteTimeoutRef.current) clearTimeout(deleteTimeoutRef.current);
     };
   }, []);
 
+
+  showHtmlRef.current = (html) => {
+    if (IS_NATIVE_EDITOR) {
+      setReplacedContent(html);
+      setNativeEditorInstance((instance) => instance + 1);
+    } else editor.setContent(html);
+  };
 
   // A version of this note from another device can land while it is open
   // (a push conflict resolved to the server's row, or a pull). The editor
@@ -641,6 +694,11 @@ export default function NoteDetailScreen() {
   // updatedAt too, but then the store already matches the editor.
   useEffect(() => {
     if (!existingNote || existingNote.updatedAt === loadedUpdatedAtRef.current) return;
+    const quietFor = Date.now() - lastSelectionAtRef.current;
+    if (quietFor < EDITOR_QUIET_MS && existingNote.content !== agreedRef.current.content) {
+      const timer = setTimeout(() => setReloadChecks((checks) => checks + 1), EDITOR_QUIET_MS - quietFor);
+      return () => clearTimeout(timer);
+    }
     loadedUpdatedAtRef.current = existingNote.updatedAt;
     const reload = resolveExternalNoteReload({
       storeTitle: existingNote.title,
@@ -649,21 +707,19 @@ export default function NoteDetailScreen() {
       editorHtml: latestHtmlRef.current,
       hasPendingEdit: autoSaveControllerRef.current?.hasPending() ?? false,
     });
-    if (!reload) return;
+    if (autoSaveControllerRef.current?.hasPending()) return;
+    agreedRef.current = existingNote;
     setScriptureRefs(existingNote.scriptureRefs);
+    if (!reload) return;
     if (reload.title !== undefined) {
       latestTitleRef.current = reload.title;
       setTitle(reload.title);
     }
     if (reload.html !== undefined) {
       latestHtmlRef.current = reload.html;
-      if (IS_NATIVE_EDITOR) {
-        setNativeEditorInstance((instance) => instance + 1);
-      } else {
-        editor.setContent(reload.html);
-      }
+      showHtmlRef.current(reload.html);
     }
-  }, [existingNote, initialContent, editor]);
+  }, [existingNote, initialContent, editor, reloadChecks]);
 
 
   /* ───── Scripture insertion via pending prop ───── */
@@ -746,17 +802,38 @@ export default function NoteDetailScreen() {
   // churned account each keystroke also tried to raise a paywall. Words
   // already typed into an open editor are always persisted.
   const scheduleAutoSave = useCallback((htmlFromEvent?: string) => {
+    editedRef.current = true;
+    keepDraft();
     pendingAutoSaveHtmlRef.current = htmlFromEvent;
     autoSaveAllowEmptyRef.current = false;
     if (savedResetRef.current) clearTimeout(savedResetRef.current);
     setPendingSave(true);
     autoSaveControllerRef.current?.schedule();
-  }, []);
+    // The first words make the note at once. Until it exists there is nothing
+    // to keep a draft against.
+    if (!noteIdRef.current && hasMeaningfulNoteContent({
+      title: latestTitleRef.current,
+      html: htmlFromEvent ?? latestHtmlRef.current,
+    })) autoSaveControllerRef.current?.flush();
+  }, [keepDraft]);
 
+  // Every change is mirrored in latestHtmlRef, so that stands in when the
+  // editor cannot answer: leaving the page must never hang or lose the text.
   const getCurrentEditorHtml = useCallback(async () => {
-    return IS_NATIVE_EDITOR
-      ? ((await editorRef.current?.getHtml()) ?? latestHtmlRef.current)
-      : await editor.getHTML();
+    const before = latestHtmlRef.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const html = await Promise.race([
+        IS_NATIVE_EDITOR ? editorRef.current?.getHtml() : editor.getHTML(),
+        new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), EDITOR_ANSWER_MS); }),
+      ]);
+      // Text that came in while the editor answered is newer than its answer.
+      return latestHtmlRef.current === before ? html ?? before : latestHtmlRef.current;
+    } catch {
+      return latestHtmlRef.current;
+    } finally {
+      clearTimeout(timer);
+    }
   }, [editor]);
 
   const persistCurrentSnapshot = useCallback(({
@@ -770,29 +847,68 @@ export default function NoteDetailScreen() {
     allowEmpty?: boolean;
     newNoteLog?: string;
   }): string | undefined => {
-    if (!allowEmpty && !hasMeaningfulNoteContent({ title, html })) {
+    // A saved note can be cleared. Only a new one with nothing in it is not kept.
+    if (!allowEmpty && !noteIdRef.current && !hasMeaningfulNoteContent({ title, html })) {
       return undefined;
     }
 
+    // A save writes the whole note. What another device wrote since this editor
+    // last agreed with the store is taken in first, or kept as a note of its
+    // own when both rewrote the text.
+    const stored = useUnfoldStore.getState().notes.find((note) => note.id === noteIdRef.current);
+    const agreed = agreedRef.current;
+    if (noteIdRef.current && !stored) {
+      dropNoteDraft(noteIdRef.current);
+      // Another device deleted it while it was open here. It stays deleted,
+      // unless there are words written since: those go in a note of their own.
+      const isUnchanged = title === agreed.title && html === agreed.content;
+      if (isUnchanged || !hasMeaningfulNoteContent({ title, html })) return undefined;
+      noteIdRef.current = undefined;
+    }
+    let toSave = { title, html, category, scriptureRefs };
+    if (stored && (
+      stored.title !== agreed.title || stored.content !== agreed.content || stored.scriptureRefs !== agreed.scriptureRefs
+    )) {
+      const { title: agreedTitle, content: agreedContent, scriptureRefs: agreedRefs } = agreed;
+      const base: Note = { ...stored, title: agreedTitle, content: agreedContent, scriptureRefs: agreedRefs };
+      const typed: Note = { ...base, title, content: html, scriptureRefs, updatedAt: new Date().toISOString() };
+      const { note, otherCopy } = mergeNoteThreeWay(base, typed, stored);
+      if (otherCopy) {
+        const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...copy } = otherCopy;
+        addNote(copy);
+      }
+      toSave = { title: note.title, html: note.content, category: note.category, scriptureRefs: note.scriptureRefs };
+      latestTitleRef.current = note.title;
+      setTitle(note.title);
+      setScriptureRefs(note.scriptureRefs);
+      if (note.content !== html) {
+        latestHtmlRef.current = note.content;
+        showHtmlRef.current(note.content);
+      }
+    }
+
     const id = persistNoteSnapshot({
-      noteId,
+      noteId: noteIdRef.current,
       input: {
-        title,
-        html,
-        category,
-        scriptureRefs,
+        ...toSave,
         devotionalId: params.devotionalId,
         dayNumber: params.dayNumber,
         bookId: params.bookId,
         chapter: params.chapter,
         folderId: initialFolderIdRef.current,
       },
-      allowEmpty,
+      allowEmpty: allowEmpty || Boolean(noteIdRef.current),
       addNote,
       updateNote,
     });
+    if (id) {
+      dropNoteDraft(id);
+      const saved = useUnfoldStore.getState().notes.find((note) => note.id === id);
+      if (saved) agreedRef.current = saved;
+    }
 
-    if (id && !noteId) {
+    if (id && !noteIdRef.current) {
+      noteIdRef.current = id;
       setNoteId(id);
       if (newNoteLog) {
         logger.log(newNoteLog, id);
@@ -800,9 +916,21 @@ export default function NoteDetailScreen() {
     }
 
     return id;
-  }, [noteId, updateNote, category, scriptureRefs, addNote, params]);
+  }, [updateNote, category, scriptureRefs, addNote, params]);
 
   const persistScheduledAutoSave = useCallback(async () => {
+    // A merge puts new text in the editor. While someone types there, the
+    // editor may hold letters it has not sent, so the merge waits for a pause.
+    // Their words are on disk as a draft meanwhile. Leaving does not wait.
+    const stored = useUnfoldStore.getState().notes.find((note) => note.id === noteIdRef.current);
+    if (
+      stored && stored.content !== agreedRef.current.content
+      && Date.now() - lastSelectionAtRef.current < EDITOR_QUIET_MS
+      && !autoSaveReadFromRefsRef.current && !isLeavingRef.current
+    ) {
+      autoSaveControllerRef.current?.schedule();
+      return;
+    }
     const htmlFromEvent = pendingAutoSaveHtmlRef.current;
     pendingAutoSaveHtmlRef.current = undefined;
     const allowEmpty = autoSaveAllowEmptyRef.current;
@@ -820,7 +948,7 @@ export default function NoteDetailScreen() {
       : htmlFromEvent ?? latestHtmlRef.current;
     const titleVal = latestTitleRef.current;
 
-    if (!allowEmpty && !hasMeaningfulNoteContent({ title: titleVal, html })) {
+    if (!allowEmpty && !noteIdRef.current && !hasMeaningfulNoteContent({ title: titleVal, html })) {
       setPendingSave(false);
       return;
     }
@@ -911,26 +1039,32 @@ export default function NoteDetailScreen() {
   const exitToJournal = useGuardedBack();
 
   const handleBack = useCallback(async () => {
-    // Cancel the pending debounce first: the explicit snapshot below is
-    // fresher, and a stale-closure flush firing from unmount cleanup could
-    // otherwise double-create a brand-new note.
+    const html = await getCurrentEditorHtml();
+    const titleVal = latestTitleRef.current;
+    // What is saved below is the freshest there is, so the waiting autosave is
+    // not needed.
     autoSaveControllerRef.current?.cancel();
     setPendingSave(false);
     pendingAutoSaveHtmlRef.current = undefined;
 
-    // Save unconditionally. Empty new notes fall through persistCurrentSnapshot
-    // unsaved, so backing out of an untouched new note leaves no ghost note.
-    const html = await getCurrentEditorHtml();
-    const titleVal = latestTitleRef.current;
-
-    persistCurrentSnapshot({
-      title: titleVal,
-      html,
-      newNoteLog: '[NoteDetail] Saved new note on back:',
-    });
+    const id = noteIdRef.current;
+    // Reading a note must not save it. The editor's own text decides too, in
+    // case it never told us about a change.
+    const changed = editedRef.current || stripHtml(html) !== stripHtml(latestHtmlRef.current);
+    if (changed && id && isNewNote && !hasMeaningfulNoteContent({ title: titleVal, html })) {
+      // A note begun here and then emptied was never wanted.
+      dropNoteDraft(id);
+      deleteNote(id);
+    } else if (changed) {
+      persistCurrentSnapshot({
+        title: titleVal,
+        html,
+        newNoteLog: '[NoteDetail] Saved new note on back:',
+      });
+    }
 
     exitToJournal();
-  }, [exitToJournal, getCurrentEditorHtml, persistCurrentSnapshot]);
+  }, [exitToJournal, getCurrentEditorHtml, persistCurrentSnapshot, deleteNote, isNewNote]);
 
   const handleMinimize = useCallback(async () => {
     if (!gate() || isMinimizingRef.current) return;
@@ -986,7 +1120,7 @@ export default function NoteDetailScreen() {
    * If the note hasn't been saved yet (new/empty), creates it immediately.
    */
   const ensureNoteSaved = useCallback(async (): Promise<string> => {
-    if (noteId) return noteId;
+    if (noteIdRef.current) return noteIdRef.current;
     const html = await getCurrentEditorHtml();
     const titleVal = latestTitleRef.current;
     const id = persistCurrentSnapshot({
@@ -999,7 +1133,7 @@ export default function NoteDetailScreen() {
       throw new Error('Expected note to be persisted before menu action');
     }
     return id;
-  }, [noteId, getCurrentEditorHtml, persistCurrentSnapshot]);
+  }, [getCurrentEditorHtml, persistCurrentSnapshot]);
 
   const handleToggleFavorite = useCallback(async () => {
     Touch.tap();
@@ -1058,10 +1192,11 @@ export default function NoteDetailScreen() {
 
     Touch.warning();
     // Cancel any pending autosave BEFORE deleting — the unmount flush would
-    // otherwise resurrect the note via updateNote's resurrect-on-missing path.
+    // otherwise write the note again as a new one.
     autoSaveControllerRef.current?.cancel();
     pendingAutoSaveHtmlRef.current = undefined;
     deleteNote(noteId);
+    dropNoteDraft(noteId);
     setShowMoreMenu(false);
     exitToJournal();
   }, [noteId, deleteConfirm, deleteNote, exitToJournal]);
@@ -1179,7 +1314,9 @@ export default function NoteDetailScreen() {
       const updated = [...scriptureRefs, ...newRefs];
       setScriptureRefs(updated);
 
-      if (noteId) {
+      // Opening a note reports its references too. Reading must not change it;
+      // the first save after an edit stores them.
+      if (noteId && editedRef.current) {
         updateNote(noteId, { scriptureRefs: updated });
       }
     },
@@ -1308,7 +1445,8 @@ export default function NoteDetailScreen() {
 
   /* ───── Render: Note not found ───── */
 
-  if (params.noteId && !existingNote && !isNewNote) {
+  // Text written here stays in front of the reader when another device deletes the note.
+  if (params.noteId && !existingNote && !isNewNote && !editedRef.current) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
         <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
@@ -1491,8 +1629,8 @@ export default function NoteDetailScreen() {
           value={title}
           onChangeText={handleTitleChange}
           placeholder="Title"
-          editable={isPremium}
-          autoFocus={isNewNote && isPremium}
+          editable={mayWrite}
+          autoFocus={isNewNote && mayWrite}
           style={[
             styles.titleInput,
             { color: colors.text, fontFamily: titleFontFamily },
@@ -1504,7 +1642,7 @@ export default function NoteDetailScreen() {
           blurOnSubmit={false}
           maxLength={200}
           accessibilityLabel="Note title"
-          accessibilityHint={isPremium ? 'Edits the note title' : 'Shows the note title'}
+          accessibilityHint={mayWrite ? 'Edits the note title' : 'Shows the note title'}
           accessibilityValue={{ text: title }}
         />
 
@@ -1542,6 +1680,7 @@ export default function NoteDetailScreen() {
                 // short-circuiting here avoids ~60 React re-renders per second
                 // during fast typing (root cause of the visible micro-jump).
                 const next = e.nativeEvent;
+                lastSelectionAtRef.current = Date.now();
                 setSelectionState(prev =>
                   shouldReuseSelectionFormattingState(prev, next)
                     ? prev
@@ -1549,14 +1688,15 @@ export default function NoteDetailScreen() {
                 );
               }}
               placeholder={'Write'}
-              editable={isPremium}
-              autoFocus={shouldAutoFocus && !isNewNote}
+              editable={mayWrite}
+              // Only on opening: text from another device must not take the keyboard.
+              autoFocus={shouldAutoFocus && !isNewNote && nativeEditorInstance === 0}
               keyboardAppearance={isDark ? 'dark' : 'light'}
               colorScheme={isDark ? 'dark' : 'light'}
               keyboardToolbarHeight={nativeEditorToolbarInset}
               bottomOverlayInset={nativeEditorBottomOverlayInset}
               accessibilityLabel="Note body"
-              accessibilityHint={isPremium ? 'Edits the note body' : 'Shows the note body'}
+              accessibilityHint={mayWrite ? 'Edits the note body' : 'Shows the note body'}
               accessibilityValue={{ text: stripHtml(latestHtmlRef.current) }}
               style={styles.richText}
             />
@@ -1616,7 +1756,7 @@ export default function NoteDetailScreen() {
         </View>
 
         {/* ── Compact editor actions (whenever the keyboard is up) ── */}
-        {isPremium && (IS_NATIVE_EDITOR || editorState.isReady) && isKeyboardUp && (
+        {mayWrite && (IS_NATIVE_EDITOR || editorState.isReady) && isKeyboardUp && (
           <View
             testID="note-editor-toolbar"
             onLayout={handleToolbarLayout}

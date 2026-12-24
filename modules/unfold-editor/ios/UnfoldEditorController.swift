@@ -50,6 +50,13 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
 
   private static let changeDebounceInterval: DispatchTimeInterval = .milliseconds(200)
 
+  /// Someone who never pauses still has their words sent this often. Until
+  /// they are, a crash would take them.
+  private static let changeMaxWait: DispatchTimeInterval = .milliseconds(600)
+
+  /// When the oldest typing not yet sent must go out.
+  private var changeDeadline: DispatchTime?
+
   /// Tracks the keyboard appearance set by the JS prop so we can re-apply
   /// it after block-type changes (UIKit may reset it when font attributes change).
   private var currentKeyboardAppearance: UIKeyboardAppearance = .default
@@ -1262,6 +1269,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   private func flushPendingHtml() {
     changeDebounceTimer?.cancel()
     changeDebounceTimer = nil
+    changeDeadline = nil
     let html = getHtml()
     refreshScriptureChips()
     refreshEditorAccessibility()
@@ -1269,17 +1277,21 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   }
 
   /// Debounced emission of `onChangeHtml`. Re-entering the 200ms window
-  /// resets the timer so a burst of keystrokes produces a single emit.
+  /// resets the timer so a burst of keystrokes produces a single emit, or one
+  /// every `changeMaxWait` while the typing goes on.
   private func scheduleHtmlEmit() {
     changeDebounceTimer?.cancel()
     let timer = DispatchSource.makeTimerSource(queue: changeDebounceQueue)
-    timer.schedule(deadline: .now() + Self.changeDebounceInterval)
+    let latest = changeDeadline ?? .now() + Self.changeMaxWait
+    changeDeadline = latest
+    timer.schedule(deadline: min(.now() + Self.changeDebounceInterval, latest))
     timer.setEventHandler { [weak self] in
       DispatchQueue.main.async {
         guard let self = self else { return }
         // Clear the reference so the blur-flush gate can tell a pending
         // emit apart from an already-delivered one.
         self.changeDebounceTimer = nil
+        self.changeDeadline = nil
         let html = self.getHtml()
         self.refreshScriptureChips()
         self.refreshEditorAccessibility()

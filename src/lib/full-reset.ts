@@ -105,6 +105,8 @@ import {
   cancelVoiceCheckInUploads,
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
+import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
+import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
 import {
   cancelSuccessCuePlayback,
   SOUND_EFFECTS_ENABLED_KEY,
@@ -134,6 +136,9 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   DELETED_SERIES_KEY,
   CONFIRMED_SERIES_RESUME_KEY,
   OUTBOX_KEY,
+  WRITING_DRAFTS_KEY,
+  WRITING_SYNC_BASES_KEY,
+  WRITING_HELD_SINCE_KEY,
   // Devotional pull cursor is scoped to the device id; rotation below would
   // already invalidate it, but a wiped store must never carry a delta cursor.
   DEVOTIONAL_PULL_CURSOR_KEY,

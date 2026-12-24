@@ -50,13 +50,15 @@ jest.mock('@/lib/store', () => ({
   FONT_SIZE_VALUES: { medium: { body: 18, bodyLineHeight: 28 } },
   flushUnfoldStorePersist: () => true,
   flushUnfoldStorePersistAsync: () => mockFlushUnfoldStorePersistAsync(),
-  useUnfoldStore: (selector: (state: unknown) => unknown) =>
-    selector({
+  useUnfoldStore: Object.assign(
+    (selector: (state: unknown) => unknown) => selector({
       getJournalEntry: (devotionalId: string, dayNumber: number) =>
         mockEntries.find((entry) => entry.devotionalId === devotionalId && entry.dayNumber === dayNumber),
       addJournalEntry: mockAddJournalEntry,
       updateQuestionResponse: mockUpdateQuestionResponse,
     }),
+    { subscribe: () => () => {} },
+  ),
 }));
 
 jest.mock('@/lib/theme', () => ({

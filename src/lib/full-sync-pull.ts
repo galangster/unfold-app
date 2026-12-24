@@ -18,19 +18,32 @@ import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
-import { flushUnfoldStorePersistAsync, useUnfoldStore } from './store';
+import { flushUnfoldStorePersistAsync, recoverHeldDrafts, useUnfoldStore } from './store';
 import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
   buildPersonalDataSyncChange,
+  enqueueNote,
+  journalEntryBase,
   journalEntryFromSyncData,
   journalEntrySyncData,
+  noteBase,
+  noteFromSyncData,
+  noteSyncData,
   queuedJournalEntries,
 } from './personal-data-sync-records';
 import { LAST_PULLED_AT_KEY } from './damaged-library';
 import { newId } from './sync-ids';
-import { asArray, asNumber, asRecord, asString } from './sync-row-values';
-import { canonicalJournalEntryId, mergeJournalEntryDuplicates, onlyFillsEmptyFields } from './journal-entry-merge';
+import { asArray, asBoolean, asNumber, asRecord, asString } from './sync-row-values';
+import {
+  canonicalJournalEntryId,
+  mergeJournalEntryDuplicates,
+  mergeJournalEntryThreeWay,
+  onlyFillsEmptyFields,
+} from './journal-entry-merge';
+import { hasMeaningfulNoteContent } from './note-html';
+import { mergeNoteThreeWay, parkNote } from './note-merge';
+import { forgetWritingSyncBases, readWritingSyncBase, setWritingSyncBase, type LookAtOtherDevices } from './writing-sync-base';
 import type {
   BibleHighlight,
   BibleReadingPosition,
@@ -74,10 +87,6 @@ function syncGet(key: string): string | null {
 function asPositiveInteger(value: unknown): number | undefined {
   const parsed = asNumber(value);
   return parsed !== undefined && Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
-
-function asBoolean(value: unknown): boolean | undefined {
-  return typeof value === 'boolean' ? value : undefined;
 }
 
 type PendingClientUpdatedAtByRecord = Map<string, string>;
@@ -473,24 +482,8 @@ function mapCheckIn(record: SyncPulledRecord): CheckIn | null {
   };
 }
 
-function mapNote(record: SyncPulledRecord): Note | null {
-  const row = asRecord(record.data);
-  return {
-    id: record.id,
-    title: asString(row.title) ?? '',
-    content: asString(row.content) ?? '',
-    createdAt: asString(row.createdAt) ?? recordUpdatedAt(record),
-    updatedAt: recordUpdatedAt(record),
-    category: (asString(row.category) ?? 'general') as Note['category'],
-    tags: asArray<string>(row.tags),
-    isFavorite: asBoolean(row.isFavorite) ?? false,
-    scriptureRefs: asArray(row.scriptureRefs) as Note['scriptureRefs'],
-    devotionalId: asString(row.devotionalId),
-    dayNumber: asNumber(row.dayNumber),
-    bibleBookId: asNumber(row.bibleBookId),
-    bibleChapter: asNumber(row.bibleChapter),
-    folderId: asString(row.folderId),
-  };
+function mapNote(record: SyncPulledRecord): Note {
+  return noteFromSyncData(record.id, record.data, recordUpdatedAt(record));
 }
 
 function mapNoteFolder(record: SyncPulledRecord): NoteFolder | null {
@@ -707,7 +700,41 @@ function mapMessage(
   };
 }
 
-function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: boolean): void {
+/**
+ * How another device's copy of a piece of writing meets this device's unsent
+ * one. Null when there is nothing to merge: this device has no unsent change,
+ * or the row is one it already had or sent itself.
+ *
+ * `rejected` marks the server's answer to a push it refused. The change has
+ * left the queue then, so nothing else says that this device's text is unsent.
+ */
+function unsentWriting(
+  table: 'journal_entries' | 'notes',
+  record: SyncPulledRecord,
+  queued: string | undefined,
+  rejected: boolean,
+): { base: 'remote' | 'kept' | 'unknown' } | null {
+  if (record.deleted || (!queued && !rejected)) return null;
+  const base = readWritingSyncBase(table, record.id);
+  const clock = recordUpdatedAt(record);
+  if (base && (base.clock === clock || base.sent.includes(clock))) {
+    // Its own earlier copy. A refused push was written on top of it.
+    return rejected ? { base: 'remote' } : null;
+  }
+  if (rejected) return { base: base ? 'kept' : 'unknown' };
+  // A row with no writer's clock cannot be placed before or after this one's.
+  if (!recordClientUpdatedAt(record)) return null;
+  // A late answer can carry a row older than the one this device started from.
+  if (base) return !base.clock || clock > base.clock ? { base: 'kept' } : null;
+  return queued && clock > queued ? { base: 'unknown' } : null;
+}
+
+type MergedWriting<T> = { merged: T; remote: T; record: SyncPulledRecord };
+
+function applyMainStoreChanges(
+  payload: SyncPullResponse,
+  { holdsEverySeries, rejectedPushes }: { holdsEverySeries: boolean; rejectedPushes: boolean },
+): void {
   const changes = payload.changes;
   const pendingByRecord = pendingClientUpdatedAtsByRecord();
   const pendingByChapter = pendingBibleReadingByChapter();
@@ -715,7 +742,13 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
   const collapsedAt = new Date().toISOString();
   const pendingDeletes = pendingDeletedRecords();
   const queuedEntries = queuedJournalEntries();
+  const pendingLive = (table: SyncTable, id: string) => (
+    pendingDeletes.has(pendingKey(table, id)) ? undefined : pendingByRecord.get(pendingKey(table, id))
+  );
   let collapsedJournalEntries: JournalEntry[] = [];
+  let mergedEntries: MergedWriting<JournalEntry>[] = [];
+  let mergedNotes: MergedWriting<Note>[] = [];
+  let keptNoteCopies: Note[] = [];
   useUnfoldStore.setState((state) => {
     const previousDevotionals = state.devotionals;
     let devotionals = previousDevotionals;
@@ -883,13 +916,29 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
           return [{ ...queued, createdAt: began ?? queued.createdAt }, ...items];
         }, state.journalEntries);
         const acceptedEntryDeletes = new Set<string>();
+        const merges: MergedWriting<JournalEntry>[] = [];
         const pulled = (changes.journal_entries ?? []).reduce((items, record) => {
           if (record.deleted
             && shouldApply(record, items.find((item) => item.id === record.id), 'journal_entries', pendingByRecord)) {
             acceptedEntryDeletes.add(record.id);
           }
+          const mine = items.find((item) => item.id === record.id);
+          const remote = record.deleted ? null : mapJournalEntry(record);
+          const queuedAt = pendingLive('journal_entries', record.id);
+          const unsent = mine && remote && !acceptedSeriesDeletes.has(remote.devotionalId)
+            && !pendingDeletes.has(pendingKey('devotionals', remote.devotionalId))
+            ? unsentWriting('journal_entries', record, queuedAt, rejectedPushes)
+            : null;
+          if (mine && remote && unsent) {
+            const base = unsent.base === 'remote' ? remote : journalEntryBase(record.id);
+            const both = mergeJournalEntryThreeWay(base, mine, remote);
+            const merged = { ...both, updatedAt: repairClock(collapsedAt, both.updatedAt, queuedAt) };
+            merges.push({ merged, remote, record });
+            return items.map((item) => (item === mine ? merged : item));
+          }
           return upsertRecord(items, record, 'journal_entries', pendingByRecord, mapJournalEntry);
         }, local);
+        mergedEntries = merges;
         const collapsed = collapseJournalEntryDays(pulled);
         const changed = journalEntriesChangedByCollapse(pulled, collapsed);
         // A delete stays a delete: one the reader queued here, or one this pull
@@ -947,10 +996,43 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
         (items, record) => upsertRecord(items, record, 'check_ins', pendingByRecord, mapCheckIn),
         state.checkIns
       ),
-      notes: (changes.notes ?? []).reduce(
-        (items, record) => upsertRecord(items, record, 'notes', pendingByRecord, mapNote),
-        state.notes
-      ),
+      ...(() => {
+        const merges: MergedWriting<Note>[] = [];
+        const copies: Note[] = [];
+        let deletedNotes = state.deletedNotes;
+        const notes = (changes.notes ?? []).reduce((items, record) => {
+          const mine = items.find((item) => item.id === record.id);
+          const queuedAt = pendingLive('notes', record.id);
+          const unsent = mine ? unsentWriting('notes', record, queuedAt, rejectedPushes) : null;
+          if (mine && unsent) {
+            const remote = mapNote(record);
+            const base = unsent.base === 'remote' ? remote : noteBase(record.id);
+            const { note, otherCopy } = mergeNoteThreeWay(base, mine, remote);
+            const merged = { ...note, updatedAt: repairClock(collapsedAt, note.updatedAt, queuedAt) };
+            merges.push({ merged, remote, record });
+            const withMerged = items.map((item) => (item === mine ? merged : item));
+            const known = !otherCopy || [...items, ...deletedNotes.map((entry) => entry.note)]
+              .some((item) => item.id === otherCopy.id);
+            if (known) return withMerged;
+            const copy = { ...otherCopy, updatedAt: collapsedAt };
+            copies.push(copy);
+            return [copy, ...withMerged];
+          }
+          const next = upsertRecord(items, record, 'notes', pendingByRecord, mapNote);
+          // Deleted on another device, which may never have seen the words here:
+          // the note leaves the list and waits in Recently Deleted.
+          if (
+            record.deleted && mine && next !== items
+            && hasMeaningfulNoteContent({ title: mine.title, html: mine.content })
+          ) {
+            deletedNotes = parkNote(deletedNotes, { note: mine, deletedAt: collapsedAt });
+          }
+          return next;
+        }, state.notes);
+        mergedNotes = merges;
+        keptNoteCopies = copies;
+        return { notes, deletedNotes };
+      })(),
       folders: (changes.note_folders ?? []).reduce(
         (items, record) => upsertRecord(items, record, 'note_folders', pendingByRecord, mapNoteFolder),
         state.folders
@@ -977,6 +1059,41 @@ function applyMainStoreChanges(payload: SyncPullResponse, holdsEverySeries: bool
     enqueueSyncChanges(collapsedJournalEntries.map((entry) => buildPersonalDataSyncChange(
       'journal_entries', entry.id, journalEntrySyncData(entry), entry.updatedAt ?? collapsedAt,
     )));
+    // A folded entry starts from several rows. No single one is its base.
+    forgetWritingSyncBases(collapsedJournalEntries.map((entry) => ({ table: 'journal_entries', id: entry.id })));
+  }
+  // Queued before the server's row becomes the new starting point: a kill in
+  // between only merges the same two copies again.
+  const repaired = new Set(collapsedJournalEntries.map((entry) => entry.id));
+  for (const { merged, remote, record } of mergedEntries) {
+    if (repaired.has(record.id)) continue;
+    enqueueSyncChanges([buildPersonalDataSyncChange(
+      'journal_entries', merged.id, journalEntrySyncData(merged), merged.updatedAt ?? collapsedAt,
+    )]);
+    setWritingSyncBase('journal_entries', record.id, { data: journalEntrySyncData(remote), clock: recordUpdatedAt(record) });
+  }
+  for (const { merged, remote, record } of mergedNotes) {
+    enqueueSyncChanges([buildPersonalDataSyncChange('notes', merged.id, noteSyncData(merged), merged.updatedAt)]);
+    setWritingSyncBase('notes', record.id, { data: noteSyncData(remote), clock: recordUpdatedAt(record) });
+  }
+  for (const copy of keptNoteCopies) enqueueNote(undefined, copy);
+
+  const mergedKeys = new Set([
+    ...mergedEntries.map(({ record }) => pendingKey('journal_entries', record.id)),
+    ...mergedNotes.map(({ record }) => pendingKey('notes', record.id)),
+  ]);
+  for (const table of ['journal_entries', 'notes'] as const) {
+    for (const record of changes[table] ?? []) {
+      if (mergedKeys.has(pendingKey(table, record.id))) continue;
+      const base = readWritingSyncBase(table, record.id);
+      if (!base) continue;
+      if (rejectedPushes) forgetWritingSyncBases([{ table, id: record.id }]);
+      // The server took a push whose answer was lost. Writing done since was
+      // made on top of it.
+      else if (!record.deleted && base.sent.includes(recordUpdatedAt(record))) {
+        setWritingSyncBase(table, record.id, { data: asRecord(record.data), clock: recordUpdatedAt(record) });
+      }
+    }
   }
 }
 
@@ -1045,9 +1162,13 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
   });
 }
 
-export function applyPulledUserData(payload: SyncPullResponse, { holdsEverySeries = true } = {}): void {
+export function applyPulledUserData(
+  payload: SyncPullResponse,
+  { holdsEverySeries = true, rejectedPushes = false } = {},
+): void {
   rememberPulledProfile(payload.changes.users);
-  applyMainStoreChanges(payload, holdsEverySeries);
+  applyMainStoreChanges(payload, { holdsEverySeries, rejectedPushes });
+  recoverHeldDrafts();
   applyCompanionChanges(payload);
 }
 
@@ -1056,7 +1177,9 @@ export function applyPulledUserData(payload: SyncPullResponse, { holdsEverySerie
  * serverData. Apply it exactly like a pulled record — the same mappers and
  * the same LWW guard (a newer local change still pending in the outbox
  * wins) — so this device converges on the server's version instead of
- * keeping one the server has already rejected. The conflicted row's
+ * keeping one the server has already rejected. Writing is the exception: the
+ * refused text exists only here, so it is merged with the server's row and
+ * sent again. The conflicted row's
  * updated_at did not move, so no later incremental pull would bring it.
  */
 export function applyServerConflictRecords(results: SyncPushResult[]): void {
@@ -1079,7 +1202,7 @@ export function applyServerConflictRecords(results: SyncPushResult[]): void {
   // missing here, so they cannot prove which held series the server writes:
   // Today would settle on an older live series and stay there.
   const before = useUnfoldStore.getState().currentDevotionalId;
-  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() }, { holdsEverySeries: false });
+  applyPulledUserData({ changes, timestamp: timestamp || new Date().toISOString() }, { holdsEverySeries: false, rejectedPushes: true });
   // The answer ended the series Today showed. Only a full sync can name the next one.
   if (before && !useUnfoldStore.getState().currentDevotionalId) {
     void triggerUserDataPullAfterInFlight('current-series-ended');
@@ -1110,6 +1233,7 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
       signal: controller.signal,
     });
 
+    answeredPulls += 1;
     if (!response.ok) {
       const body = await response.text().catch(() => '');
       // See devotional-sync-pull.ts: the body is diagnostics, not an error
@@ -1133,6 +1257,7 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, payload.timestamp);
+    completedPulls += 1;
     return payload;
   } catch (error) {
     if (!isSyncSessionCurrent(session)) {
@@ -1150,6 +1275,26 @@ type InFlightPull = {
 };
 
 let pullInFlight: InFlightPull | null = null;
+let completedPulls = 0;
+/** Pulls the server answered, whether or not the answer could be used. */
+let answeredPulls = 0;
+
+/**
+ * Brings in what other devices wrote before this one's writing goes out. The
+ * server keeps the copy dated last, so a push made without looking could
+ * replace a page written elsewhere that this device never saw.
+ *
+ * The first pull into an empty library waits for the push itself, so it cannot
+ * come first (see pullAllUserData).
+ */
+export async function pullBeforePushingWriting(): Promise<LookAtOtherDevices> {
+  if (!syncGet(LAST_PULLED_AT_KEY) && useUnfoldStore.getState().devotionals.length === 0) return 'seen';
+  const completed = completedPulls;
+  const answered = answeredPulls;
+  await triggerUserDataPull('before-push');
+  if (completedPulls > completed) return 'seen';
+  return answeredPulls > answered ? 'refused' : 'unreached';
+}
 
 export function triggerUserDataPull(reason: string, options: PullAllUserDataOptions = {}): Promise<void> {
   if (isLocalResetInProgress()) {
