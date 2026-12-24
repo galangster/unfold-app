@@ -7,16 +7,14 @@ import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleShe
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, Page, Measure } from '@/constants/spacing';
-import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
+import { Spacing, Measure } from '@/constants/spacing';
+import { Ease, Duration, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { useUnfoldStore } from '@/lib/store';
+import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { submitGenerationJob, pollJobStatus, retryJob, recoverCompletedGenerationResult, buildInitialArcUserContext } from '@/lib/generation-api';
 import { bindReplacementSeries } from '@/lib/series-replacement';
 import {
@@ -45,7 +43,7 @@ import {
   isGenerationSessionInvalidatedError,
   isSyncSessionCurrent,
 } from '@/lib/generation-session';
-import { seriesLengthPhrase } from '@/lib/series-length-copy';
+import { isPictureWhole } from '@/lib/sky-figures';
 import {
   classifyPollFailure,
   countConsecutiveNetworkErrors,
@@ -79,6 +77,7 @@ import {
 } from '@/lib/generating-notify-state';
 import { resolveGeneratingWaitCopy } from '@/lib/generating-wait-copy';
 import { NotifyNote } from '@/components/generating/NotifyNote';
+import { SeriesReady } from '@/components/generating/SeriesReady';
 import { WaitingVerse } from '@/components/generating/WaitingVerse';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
 import { useAutoTrialGeneration } from '@/hooks/useAutoTrialGeneration';
@@ -95,8 +94,7 @@ import {
 import { askNotificationPermissionInContext } from '@/lib/notification-ask';
 import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
-import { Type, Typography } from '@/constants/typography';
-import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
+import { Type } from '@/constants/typography';
 import { generatingStatusLines } from '@/constants/daily-copy';
 import { passagesForTheWait, wordsForTheWait } from '@/lib/the-wait';
 import { copyVariationFor } from '@/lib/copy-variation';
@@ -163,6 +161,11 @@ function resolveEntryNow(params: {
   });
 }
 
+/** The reader has seen the stars of a series become a picture. */
+function drewItsPicture(series: Devotional): boolean {
+  return isPictureWhole(getServerOwnedSeriesTotalDays(series), series.days.filter((day) => day.isRead).map((day) => day.dayNumber));
+}
+
 /** The server refused a retry: the job already spent every manual retry. */
 function isRetryLimitRefusal(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'MAX_RETRIES_EXCEEDED';
@@ -193,6 +196,8 @@ export default function GeneratingScreen() {
   const [landedRevealId, setLandedRevealId] = useState<string | null>(null);
   useSuccessRevealCue('new-series-revealed', landedRevealId, 1, isComplete);
   const [devotionalTitle, setDevotionalTitle] = useState('');
+  const landedSeries = useUnfoldStore((s) => (landedRevealId ? s.devotionals.find((row) => row.id === landedRevealId) : undefined));
+  const newToTheSky = useUnfoldStore((s) => !s.devotionals.some(drewItsPicture));
   const [error, setError] = useState<string | null>(null);
   const [canRetryJob, setCanRetry] = useState(true);
   // Whether the error on screen is the server's verdict on the job (failed,
@@ -1184,72 +1189,15 @@ export default function GeneratingScreen() {
 
   if (isComplete) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {landedRevealId && <RevealBackdrop variant="prism" />}
-        <SafeAreaView style={{ flex: 1, justifyContent: 'space-between' }} edges={['top', 'bottom']}>
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: Spacing['8'] }}>
-            <Animated.View entering={entering(Arrive.tell(Delay.sm))} style={{ marginBottom: Spacing['7'] }}>
-              <Text
-                style={{
-                  ...Typography.cardMeta,
-                  color: colors.textMuted,
-                  textAlign: 'left',
-                }}
-              >
-                Your {seriesLengthPhrase(autoReadyDays ?? user?.devotionalLength ?? 0)} series
-              </Text>
-            </Animated.View>
-
-            <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).easing(Ease.out).delay(beat(2)))}>
-              <Text
-                accessibilityRole="header"
-                style={{
-                  ...Type.block.title['4xl'],
-                  color: colors.text,
-                  textAlign: 'left',
-                  letterSpacing: Tracking.display,
-                }}
-              >
-                {devotionalTitle}
-              </Text>
-            </Animated.View>
-
-            {/* Decorative accent line */}
-            <Animated.View
-              entering={entering(Arrive.tell(beat(4)))}
-              style={{
-                width: 40,
-                height: 2,
-                backgroundColor: colors.accent,
-                marginTop: Spacing['10'],
-                marginBottom: Spacing['10'],
-                borderRadius: Radius.full,
-              }}
-            />
-
-            <AnimatedText
-              entering={entering(Arrive.tell(beat(5)))}
-              style={{
-                ...Typography.bodyMd,
-                color: colors.textMuted,
-                textAlign: 'left',
-              }}
-            >
-              {'Crafted with care,\nready when\u00A0you\u00A0are.'}
-            </AnimatedText>
-          </View>
-
-          <View style={{ paddingHorizontal: Page.gutter, paddingBottom: Spacing['4'] }}>
-            <Button
-              size="hero"
-              haptic={false}
-              label="Begin Day 1"
-              onPress={handleBeginReading}
-              disabled={isNavigating}
-            />
-          </View>
-        </SafeAreaView>
-      </View>
+      <SeriesReady
+        seriesId={landedRevealId}
+        title={devotionalTitle}
+        totalDays={getServerOwnedSeriesTotalDays(landedSeries) || seriesDays}
+        firstDay={landedSeries?.days.find((day) => day.dayNumber === 1)}
+        newToTheSky={newToTheSky}
+        onBegin={handleBeginReading}
+        disabled={isNavigating}
+      />
     );
   }
 
