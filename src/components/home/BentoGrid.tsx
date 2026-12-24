@@ -29,11 +29,13 @@ export function BentoGrid({ onNewSeries, music }: {
   const items = [
     {
       label: 'Past devotionals',
+      wide: true,
       pathname: '/(tabs)/(today)/past-devotionals',
       params: { from: 'home' },
     },
     {
       label: 'Saved',
+      wide: false,
       pathname: '/(tabs)/(journal)',
       params: { segment: 'saved' },
     },
@@ -55,7 +57,7 @@ export function BentoGrid({ onNewSeries, music }: {
             accessibilityRole="button"
             accessibilityLabel={`Open ${item.label}`}
             accessibilityHint="Opens this section from the Today tab"
-            style={styles.pressable}
+            style={item.wide ? styles.pressableWide : styles.pressable}
           >
             <GlassSurface radius={Corner.cardPanel} style={styles.box}>
               <Text
@@ -99,6 +101,10 @@ const styles = StyleSheet.create({
   },
   pressable: {
     flex: 1,
+  },
+  // The longer name gets the room to stay on one line.
+  pressableWide: {
+    flex: 1.5,
   },
   box: {
     flex: 1,

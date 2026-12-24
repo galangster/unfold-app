@@ -313,7 +313,7 @@ describe('the first devotional on Today', () => {
     }), 'journey-complete');
 
     expect(texts).toContain(
-      'Synthetic Series is complete. Your streak continues across series. Unlock your next study whenever you’re ready.',
+      'Synthetic Series is complete. Unlock your next study whenever you’re ready.',
     );
   });
 });

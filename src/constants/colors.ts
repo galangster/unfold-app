@@ -111,10 +111,11 @@ export const LightColors: ColorTheme = {
   // Interactive elements
   fillSubtle: 'rgba(28, 23, 16, 0.045)',
   fillSelected: 'rgba(28, 23, 16, 0.10)',
-  inputBackground: 'rgba(28, 23, 16, 0.06)',
-  inputBackgroundFocused: 'rgba(28, 23, 16, 0.09)',
-  buttonBackground: 'rgba(28, 23, 16, 0.10)',
-  buttonBackgroundPressed: 'rgba(28, 23, 16, 0.14)',
+  // Fills on cream. The ink in them is browner than the words, which would lie on it as gray.
+  inputBackground: 'rgba(96, 72, 28, 0.08)',
+  inputBackgroundFocused: 'rgba(96, 72, 28, 0.12)',
+  buttonBackground: 'rgba(96, 72, 28, 0.13)',
+  buttonBackgroundPressed: 'rgba(96, 72, 28, 0.18)',
 
   // Borders
   border: 'rgba(28, 23, 16, 0.10)',
@@ -166,7 +167,7 @@ export const ACCENT_THEMES: AccentTheme[] = [
  */
 export const Fixed = {
   /** Words of Jesus. Theme pairs, because they sit on the reading page. */
-  redLetterDark: '#F56B5E',
+  redLetterDark: '#EE8E80',
   redLetterLight: '#C0392B',
   /** Verse that is currently selected, on the selection overlay. */
   white: '#FFFFFF',

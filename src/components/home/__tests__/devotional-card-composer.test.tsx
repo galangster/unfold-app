@@ -158,6 +158,8 @@ jest.mock('@/lib/store', () => ({
 
 import { DevotionalCard } from '../DevotionalCard';
 import { PageMark } from '@/components/motion/PageMark';
+import { DaySky } from '@/components/light/DaySky';
+import { skyFigureFor } from '@/lib/sky-figures';
 import {
   beginLocalResetSession,
   endLocalResetSession,
@@ -291,9 +293,31 @@ describe('DevotionalCard journey-complete next steps', () => {
 
   it('leaves the next step to the recommendation instead of a second Create series button', () => {
     const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} />);
-    expect(findByLabel(tree, 'Create a new devotional series')).toHaveLength(0);
+    expect(findByLabel(tree, 'Create series')).toHaveLength(0);
     expect(textContent(tree.root)).not.toContain('Create series');
     act(() => tree.unmount());
+  });
+
+  it('names the picture once every day was read, and the series when one was missed', () => {
+    const whole = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
+    expect(textContent(whole.root)).toContain(`Your days drew ${skyFigureFor('series').name}.`);
+    expect(whole.root.findByType(DaySky).props.whole).toBeTruthy();
+
+    const missed = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={3} readDays={[1, 3]} />);
+    expect(textContent(missed.root)).not.toContain('Your days drew');
+    expect(missed.root.findByType(DaySky).props.whole).toBeUndefined();
+  });
+
+  it('says a day, not days, for a series of one', () => {
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={1} readDays={[1]} />);
+    expect(textContent(tree.root)).toContain(`Your day drew ${skyFigureFor('series').name}.`);
+    expect(tree.root.findAllByProps({ accessibilityLabel: '1 of 1 day complete.' }).length).toBeGreaterThan(0);
+  });
+
+  it('leaves the sky clear when art stands behind the page', () => {
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} ambienceVisible seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
+    expect(tree.root.findAllByType(DaySky)).toHaveLength(0);
+    expect(textContent(tree.root)).toContain('Carry the thread forward.');
   });
 
   it('keeps Create series as the one next step when no recommendation can show', () => {
@@ -301,7 +325,7 @@ describe('DevotionalCard journey-complete next steps', () => {
     const onCreateNew = jest.fn();
     const tree = renderInAct(<DevotionalCard state={journeyCompleteState(onCreateNew)} />);
     expect(textContent(tree.root).match(/Create series/g)).toHaveLength(1);
-    act(() => findByLabel(tree, 'Create a new devotional series')[0].props.onPress());
+    act(() => findByLabel(tree, 'Create series')[0].props.onPress());
     expect(onCreateNew).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
@@ -1146,7 +1170,7 @@ describe('DevotionalCard preparing activity', () => {
   it('shows activity without a paper icon or an almost-ready promise', () => {
     const tree = renderInAct(<DevotionalCard state={state} />);
     expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
-    expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props.testID === 'generation-pulse')).toHaveLength(1);
+    expect(tree.root.findByType(DaySky).props.dawn).toBe('waits');
     expect(textContent(tree.root)).toContain('Writing Day 1.');
     expect(textContent(tree.root)).not.toContain('almost ready');
     expect(textContent(tree.root)).not.toContain('· Preparing');
@@ -1162,16 +1186,14 @@ describe('DevotionalCard preparing activity', () => {
     expect(textContent(tree.root)).toContain('Writing Day 1.');
   });
 
-  it('cancels the active pulse when Today loses focus', () => {
-    const { withRepeat, cancelAnimation } = require('react-native-reanimated');
-    withRepeat.mockClear();
-    const tree = renderInAct(<DevotionalCard state={state} />);
-    expect(withRepeat).toHaveBeenCalled();
-    const cancellations = cancelAnimation.mock.calls.length;
-    withRepeat.mockClear();
-    act(() => tree.update(<DevotionalCard state={state} screenFocused={false} />));
-    expect(cancelAnimation.mock.calls.length).toBeGreaterThan(cancellations);
-    expect(withRepeat).not.toHaveBeenCalled();
+  it('says the days already kept, since the words are one element', () => {
+    const tree = renderInAct(<DevotionalCard state={{ ...state, dayNumber: 4 }} totalDays={7} readDays={[1, 2, 3]} />);
+    expect(tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Writing Day 4. 3 of 7 days complete.').length).toBeGreaterThan(0);
+  });
+
+  it('lets the light rest when nothing is being written', () => {
+    const tree = renderInAct(<DevotionalCard state={{ ...state, activity: 'idle' }} />);
+    expect(tree.root.findByType(DaySky).props.dawn).toBe('rests');
   });
 });
 

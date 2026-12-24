@@ -104,14 +104,10 @@ describe('adaptive helpers', () => {
     expect(companionDrawerWidth(320)).toBe(256);
   });
 
-  it('recomputes chapter swipe distances from the bounded reader width', () => {
-    const phone = chapterSwipeMetrics(390);
-    const boundedWide = chapterSwipeMetrics(ADAPTIVE_READABLE_MEASURE);
-    const fullWindow = chapterSwipeMetrics(1024);
-    expect(phone.distanceThreshold).toBeCloseTo(39);
-    expect(phone.dragMax).toBeCloseTo(58.5);
-    expect(boundedWide.distanceThreshold).toBeCloseTo(67.2);
-    expect(boundedWide.dragMax).toBeLessThan(fullWindow.dragMax);
+  it('turns a Bible page after a fifth of its width', () => {
+    expect(chapterSwipeMetrics(390).distanceThreshold).toBeCloseTo(78);
+    expect(chapterSwipeMetrics(1024).distanceThreshold).toBeCloseTo(204.8);
+    expect(chapterSwipeMetrics(Number.NaN).distanceThreshold).toBeCloseTo(78);
   });
 
   it('centers a sheet inside asymmetric safe areas and keeps a closed drawer offscreen after resize', () => {

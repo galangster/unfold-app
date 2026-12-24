@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
 import { DaySky } from '@/components/light/DaySky';
 import { Kindled } from '@/components/light/Kindled';
+import { LinesToCome } from '@/components/light/LinesToCome';
 import { PageLight } from '@/components/light/PageLight';
 import { RisingSun } from '@/components/light/RisingSun';
 import { RollingNumber } from '@/components/light/RollingNumber';
@@ -103,6 +104,20 @@ export default function LightKit() {
             <StreakSky key={`year-${take}`} days={365} />
           </View>
           <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
+        </Piece>
+        <Piece title="Words on their way">
+          <View testID="kit-lines">
+            <LinesToCome
+              lines={[
+                { width: '86%', height: 30, gap: Spacing['3'] },
+                { width: '58%', height: 30, gap: Spacing['7'] },
+                { width: 132, height: 16, gap: Spacing['4'], accent: true },
+                { width: '100%', height: 15, gap: Spacing['3'] },
+                { width: '94%', height: 15, gap: Spacing['3'] },
+                { width: '70%', height: 15 },
+              ]}
+            />
+          </View>
         </Piece>
         <Piece title="Nothing here yet">
           <EmptyState compact icon={SparkleIcon} title="Your first note will live here" message="Write something as you read." />

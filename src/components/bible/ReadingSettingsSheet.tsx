@@ -1,4 +1,4 @@
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
@@ -6,12 +6,13 @@ import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { Toggle } from '@/components/ui/Toggle';
 import { SegmentButton } from '@/components/ui/SegmentButton';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
+import { Type } from '@/constants/typography';
 
 interface ReadingSettingsSheetProps {
   visible: boolean;
@@ -24,9 +25,15 @@ interface ReadingSettingsSheetProps {
 }
 
 const LINE_HEIGHT_OPTIONS: Array<{ label: string; value: number }> = [
+  { label: 'Close', value: 1.55 },
   { label: 'Compact', value: 1.8 },
   { label: 'Comfortable', value: 2.1 },
   { label: 'Relaxed', value: 2.5 },
+];
+
+const PAGE_LAYOUT_OPTIONS: Array<{ label: string; value: NonNullable<BibleReaderSettings['pageLayout']> }> = [
+  { label: 'Paragraphs', value: 'paragraphs' },
+  { label: 'Verse by verse', value: 'verses' },
 ];
 
 const TRANSLATION_OPTIONS: Array<BibleReaderSettings['translation']> = ['BSB', 'KJV'];
@@ -40,17 +47,13 @@ export function ReadingSettingsSheet({
   onLockedFontPress = () => {},
 }: ReadingSettingsSheetProps) {
   const router = useRouter();
-  const { width, fontScale } = useWindowDimensions();
-  const { colors, isDark } = useTheme();
-  const stackLineHeightOptions = width < 390 || fontScale >= 1.18;
+  const { colors } = useTheme();
   const settings = useUnfoldStore((state) => state.bibleReaderSettings);
   const themeMode = useUnfoldStore((state) => state.user?.themeMode ?? 'dark');
   const readingFont = useUnfoldStore((state) => state.user?.readingFont ?? 'source-serif');
   const updateSettings = useUnfoldStore((state) => state.updateBibleReaderSettings);
   const updateUser = useUnfoldStore((state) => state.updateUser);
   const readerBrightness = useReaderBrightness();
-
-  const selectedBackground = colors.fillSelected;
 
   return (
     <ReaderBottomSheet
@@ -82,7 +85,7 @@ export function ReadingSettingsSheet({
         <View style={styles.bibleBlock}>
           <View style={styles.controlGroup}>
             <Text style={[styles.label, { color: colors.text }]}>Line height</Text>
-            <View style={[styles.segmentRow, stackLineHeightOptions && styles.segmentRowStacked]}>
+            <View style={styles.segmentRow}>
               {LINE_HEIGHT_OPTIONS.map((option) => {
                 const selected = settings.lineHeightMultiplier === option.value;
                 return (
@@ -92,10 +95,26 @@ export function ReadingSettingsSheet({
                     selected={selected}
                     onPress={() => updateSettings({ lineHeightMultiplier: option.value })}
                     accessibilityLabel={`${option.label} line height`}
-                    style={styles.lineHeightOption}
+                    style={styles.half}
                   />
                 );
               })}
+            </View>
+          </View>
+
+          <View style={styles.controlGroup}>
+            <Text style={[styles.label, { color: colors.text }]}>Page</Text>
+            <View style={styles.segmentRow}>
+              {PAGE_LAYOUT_OPTIONS.map((option) => (
+                <SegmentButton
+                  key={option.value}
+                  label={option.label}
+                  selected={(settings.pageLayout ?? 'paragraphs') === option.value}
+                  onPress={() => updateSettings({ pageLayout: option.value })}
+                  accessibilityLabel={option.label}
+                  style={styles.half}
+                />
+              ))}
             </View>
           </View>
 
@@ -115,6 +134,25 @@ export function ReadingSettingsSheet({
                   />
                 );
               })}
+            </View>
+          </View>
+
+          <View>
+            <View style={styles.switchRow}>
+              <Text style={[styles.label, { color: colors.text }]}>Verse numbers</Text>
+              <Toggle
+                value={settings.showVerseNumbers}
+                onValueChange={(showVerseNumbers) => updateSettings({ showVerseNumbers })}
+                accessibilityLabel="Verse numbers"
+              />
+            </View>
+            <View style={styles.switchRow}>
+              <Text style={[styles.label, { color: colors.text }]}>Words of Jesus in red</Text>
+              <Toggle
+                value={settings.redLetters ?? true}
+                onValueChange={(redLetters) => updateSettings({ redLetters })}
+                accessibilityLabel="Words of Jesus in red"
+              />
             </View>
           </View>
         </View>
@@ -159,21 +197,18 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   label: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   segmentRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing['2'],
   },
-  segmentRowStacked: {
-    flexDirection: 'column',
-  },
   segmentRowCompact: {
     flexDirection: 'row',
     gap: Spacing['2'],
   },
-  lineHeightOption: { flexGrow: 1, flexShrink: 0 },
+  half: { flexGrow: 1, flexBasis: '40%' },
+  switchRow: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing['3'] },
   translationOption: { minWidth: 78 },
 });

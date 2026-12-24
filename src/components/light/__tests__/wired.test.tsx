@@ -1,5 +1,5 @@
 import renderer, { act } from 'react-test-renderer';
-import { AppState, StyleSheet, Text } from 'react-native';
+import { AppState, Dimensions, StyleSheet, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { SKY_FIGURES } from '@/lib/sky-figures';
 import { Daybreak, LightMove } from '@/constants/light';
@@ -17,7 +17,7 @@ jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
 jest.mock('expo-router/react-navigation', () => ({ NavigationContext: require('react').createContext(undefined) }));
 jest.mock('react-native-svg', () => ({
   __esModule: true, default: 'Svg', Circle: 'Circle', ClipPath: 'ClipPath', Defs: 'Defs', Ellipse: 'Ellipse',
-  G: 'G', Line: 'Line', LinearGradient: 'LinearGradient', Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop',
+  G: 'G', Line: 'Line', LinearGradient: 'LinearGradient', Rect: 'Rect', Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop',
 }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -196,6 +196,13 @@ describe('DaySky', () => {
     expect(glows(sky({ landing: { day: 2, at: { value: 0 } } }))).toBe(1);
   });
 
+  it('fades out at both sides only in a column narrower than the window', () => {
+    const { width } = Dimensions.get('window');
+    const sides = (root: renderer.ReactTestInstance) => root.findAll((node) => node.props.testID === 'sky-sides').length;
+    expect(sides(sky({ width }))).toBe(0);
+    expect(sides(sky({ width: width - 1 }))).toBeGreaterThan(0);
+  });
+
   it('is hidden from VoiceOver', () => {
     expect(sky().findAll((node) => node.props.accessibilityElementsHidden === true).length).toBeGreaterThan(0);
   });
@@ -209,6 +216,38 @@ describe('RollingNumber', () => {
     expect(words()).toContain('6');
     show(<RollingNumber value={7} />);
     expect(words()).toContain('7');
+  });
+});
+
+describe('LinesToCome', () => {
+  const { LinesToCome } = real<typeof import('../LinesToCome')>('LinesToCome');
+  const lines = [{ width: '80%', height: 9 }, { width: '50%', height: 9 }] as const;
+  const lights = (root: renderer.ReactTestInstance) => root.findAllByProps({ testID: 'line-light' })
+    .filter((node) => (node.type as unknown) === 'View' || typeof node.type !== 'string')
+    .map((node) => StyleSheet.flatten(node.props.style).opacity);
+
+  it('passes light down the lines while its screen is in front', () => {
+    draw(<LinesToCome lines={lines} />);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops when its screen is no longer in front', () => {
+    const { NavigationContext } = require('expo-router/react-navigation');
+    const { cancelAnimation } = jest.requireMock('react-native-reanimated');
+    const heard: Record<string, () => void> = {};
+    const navigation = { isFocused: () => true, addListener: (name: string, run: () => void) => { heard[name] = run; return () => {}; } };
+    draw(<NavigationContext.Provider value={navigation as never}><LinesToCome lines={lines} /></NavigationContext.Provider>);
+    cancelAnimation.mockClear();
+    act(() => heard.blur());
+    expect(cancelAnimation).toHaveBeenCalledTimes(1);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('is only the shape of the words with Reduce Motion', () => {
+    mockReduced = true;
+    const { tree } = draw(<LinesToCome lines={lines} />);
+    expect(withRepeat).not.toHaveBeenCalled();
+    expect(lights(tree.root).every((opacity) => opacity === 0)).toBe(true);
   });
 });
 

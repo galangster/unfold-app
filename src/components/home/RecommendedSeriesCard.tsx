@@ -23,7 +23,7 @@ import { GlassSurface } from '@/components/ui/GlassSurface';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { IconSize, Spacing, Size, Stroke, Layer } from '@/constants/spacing';
-import { Corner, Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
@@ -99,12 +99,6 @@ function toRecommendation(pick: NextPick): Recommendation {
     type: pick.type,
     suggestedLength: pick.suggestedLength,
   });
-}
-
-function formatRecommendationType(type: string) {
-  return type
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 /** Themes that suit most seasons, in the order they are offered. */
@@ -274,19 +268,19 @@ export function RecommendedSeriesCard({
 
   const isCompletion = variant === 'completion';
   // After a finished series, this link is the only other next step on Today,
-  // so the completion card shows it while the recommendation loads too.
-  const otherLabel = isCompletion ? 'Choose my own' : 'Something else';
-  const otherAction = (
+  // so the completion card shows it while the recommendation loads too. An
+  // empty Today already has its own button for that above the card.
+  const otherAction = isCompletion ? (
     <PressFade
       onPress={onChooseOther}
       accessibilityRole="button"
-      accessibilityLabel={isCompletion ? otherLabel : 'Choose a different devotional direction'}
+      accessibilityLabel="Choose my own"
       accessibilityHint="Opens the new series setup instead of this recommendation"
       style={styles.secondaryAction}
     >
-      <Text style={[styles.secondaryText, { color: colors.textMuted }]}>{otherLabel}</Text>
+      <Text style={[styles.secondaryText, { color: colors.textMuted }]}>Choose my own</Text>
     </PressFade>
-  );
+  ) : null;
 
   if (loading) {
     return (
@@ -302,43 +296,22 @@ export function RecommendedSeriesCard({
           <View accessible accessibilityRole="progressbar" accessibilityLabel="Finding a recommended devotional series">
             <Text accessibilityRole="header" style={[styles.loadingTitle, { color: colors.text }]}>Finding your next thread.</Text>
 
-            <View style={styles.loadingMetaRow}>
-              {[0, 1].map((index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.loadingPill,
-                    {
-                      backgroundColor: alpha(colors.accent, index === 0 ? Tint.firm : Tint.soft),
-                      borderColor: alpha(colors.accent, index === 0 ? Tint.line : Tint.firm),
-                    },
-                  ]}
-                />
-              ))}
-            </View>
           </View>
 
           <Spinner
-            style={styles.loadingSpinner}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          {isCompletion ? otherAction : null}
+          {otherAction}
         </GlassSurface>
       </Animated.View>
     );
   }
 
-  // 'theme' is the backend recommendation-kind discriminator, not a display value —
-  // the actual theme name is already the card headline, so the chip would render
-  // the bare word 'Theme' with no value attached.
-  const typeLabel = recommendation!.type === 'theme' ? null : formatRecommendationType(recommendation!.type);
   // A free reader's tap opens the paywall or the offer, so the label says so.
   // Only on `denied`: a paying reader must not see it while policy is `unknown`.
   const opensPremium = premiumPolicy === 'denied';
-  const actionLabel = isCompletion
-    ? (opensPremium ? 'Start with Premium' : 'Start')
-    : (opensPremium ? 'Start with Premium' : 'Start');
+  const actionLabel = opensPremium ? 'Start with Premium' : 'Start';
   const themeName = displayThemeName(recommendation!.themeName);
 
   return (
@@ -358,17 +331,6 @@ export function RecommendedSeriesCard({
           <Text style={[styles.descriptor, { color: colors.textMuted }]}>
             {recommendation!.descriptor}
           </Text>
-
-          <View style={styles.metaRow}>
-            <View style={[styles.metaPill, { backgroundColor: alpha(colors.accent, Tint.fill), borderColor: alpha(colors.accent, Tint.line) }]}>
-              <Text style={[styles.metaText, { color: colors.accent }]}>{recommendation!.suggestedLength} days</Text>
-            </View>
-            {typeLabel != null && (
-              <View style={[styles.metaPill, { backgroundColor: alpha(colors.text, Tint.whisper), borderColor: alpha(colors.text, Tint.soft) }]}>
-                <Text style={[styles.metaText, { color: colors.textMuted }]}>{typeLabel}</Text>
-              </View>
-            )}
-          </View>
 
           <Button
             variant="soft"
@@ -400,6 +362,8 @@ const styles = StyleSheet.create({
   },
   loadingCard: {
     minHeight: 214,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   contentColumn: {
     zIndex: Layer.over,
@@ -408,49 +372,21 @@ const styles = StyleSheet.create({
     width: '100%',
     ...Type.block.title['2xl'],
     letterSpacing: Tracking.snug,
-    marginBottom: Spacing['2'],
-  },
-  loadingMetaRow: {
-    flexDirection: 'row',
-    gap: Spacing['2'],
-  },
-  loadingPill: {
-    width: 74,
-    height: 28,
-    borderRadius: Radius.full,
-    borderWidth: Stroke.line,
-  },
-  loadingSpinner: {
-    position: 'absolute',
-    right: Spacing['6'],
-    bottom: Spacing['6'],
+    textAlign: 'center',
+    marginBottom: Spacing['4'],
   },
   themeName: {
     width: '100%',
     ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
+    textAlign: 'center',
     marginBottom: Spacing['3'],
   },
   descriptor: {
     width: '100%',
     ...Type.read.text.subhead,
-    marginBottom: Spacing['5'],
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
+    textAlign: 'center',
     marginBottom: Spacing['6'],
-  },
-  metaPill: {
-    borderWidth: Stroke.line,
-    borderRadius: Radius.full,
-    paddingVertical: Spacing['1.5'],
-    paddingHorizontal: Spacing['3'],
-  },
-  metaText: {
-    ...Type.block.medium.xs,
-    letterSpacing: Tracking.wider,
   },
   ideasTitle: {
     ...Type.line.medium.sm,
@@ -470,7 +406,7 @@ const styles = StyleSheet.create({
     ...Type.read.text.sm,
   },
   secondaryAction: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     minHeight: Size.touch,
     justifyContent: 'center',
     marginTop: Spacing['1'],

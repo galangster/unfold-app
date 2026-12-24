@@ -1,4 +1,4 @@
-import { planSky, skyGeometry, SKY_FIGURES, skyFigureFor } from '../sky-figures';
+import { isPictureWhole, planSky, skyGeometry, SKY_FIGURES, skyFigureFor } from '../sky-figures';
 
 describe('the picture a series draws', () => {
   it.each(SKY_FIGURES.map((figure) => [figure.key, figure] as const))('has one star for each day of any series: %s', (_, figure) => {
@@ -30,4 +30,11 @@ it('keeps a day’s star in the same place on Today and in the finish', () => {
   const finish = skyGeometry(390, 400, 60).place({ x: 30, y: 20 });
   expect(finish.x).toBeCloseTo(today.x);
   expect(finish.y).toBeCloseTo(today.y + 60);
+});
+
+it('calls the picture whole only when every day of the series was read', () => {
+  expect(isPictureWhole(3, [3, 1, 2])).toBe(true);
+  expect(isPictureWhole(3, [1, 3])).toBe(false);
+  expect(isPictureWhole(3)).toBe(false);
+  expect(isPictureWhole(0, [])).toBe(false);
 });

@@ -13,6 +13,7 @@ function makeValidState(): Record<string, any> {
     folders: [],
     bibleHighlights: [],
     bibleReadingHistory: [],
+    bibleChaptersRead: [],
     generationSession: { status: 'idle', devotionalId: null, totalDays: 0, generatedDayNumbers: [] },
     currentDevotionalId: null,
     resumeContext: null,
@@ -31,6 +32,7 @@ const initialState: Record<string, any> = {
   folders: [],
   bibleHighlights: [],
   bibleReadingHistory: [],
+  bibleChaptersRead: [],
   generationSession: { status: 'idle', devotionalId: null, totalDays: 0, generatedDayNumbers: [] },
   currentDevotionalId: null,
   resumeContext: null,
@@ -57,6 +59,7 @@ describe('repairRehydratedState', () => {
     state.folders = null;
     state.bibleHighlights = {};
     state.bibleReadingHistory = 'x';
+    state.bibleChaptersRead = 'x';
 
     const { repairedKeys } = repairRehydratedState(state, initialState);
 
@@ -64,7 +67,8 @@ describe('repairRehydratedState', () => {
     expect(state.folders).toEqual([]);
     expect(state.bibleHighlights).toEqual([]);
     expect(state.bibleReadingHistory).toEqual([]);
-    expect(repairedKeys).toHaveLength(4);
+    expect(state.bibleChaptersRead).toEqual([]);
+    expect(repairedKeys).toHaveLength(5);
   });
 
   it('resetting devotionals also resets its dependents', () => {
@@ -166,7 +170,7 @@ describe('repairRehydratedState', () => {
     const good = { id: 'hl_1', devotionalId: 'dev-1', dayNumber: 1, highlightedText: 'grace', createdAt: '2026-09-10T00:00:00.000Z' };
     const goodBible = { id: 'bh_1', bookId: 1, chapter: 1, verseStart: 1, verseEnd: 2, text: 'In the beginning', color: 'yellow', translation: 'bsb', createdAt: '2026-09-10T00:00:00.000Z' };
     const state: any = {
-      devotionals: [], journalEntries: [], bookmarks: [], usedScriptures: [], checkIns: [], notes: [], folders: [], bibleReadingHistory: [],
+      devotionals: [], journalEntries: [], bookmarks: [], usedScriptures: [], checkIns: [], notes: [], folders: [], bibleReadingHistory: [], bibleChaptersRead: [],
       highlights: [good, { id: 'hl_2', devotionalId: 'dev-1', dayNumber: 1, highlightedText: 'no date' }, null, 'junk'],
       bibleHighlights: [goodBible, { id: 'bh_2', bookId: '1', chapter: 1, verseStart: 1, verseEnd: 1, createdAt: 'x' }],
       generationSession: {}, user: {},

@@ -181,7 +181,7 @@ export function SkyFinish({
               <Animated.View style={[styles.lane, nextStyle]}>
                 {whole ? (
                   <View accessible style={styles.next}>
-                    <Text style={small}>Your days drew</Text>
+                    <Text style={small}>{sky.kept.length === 1 ? 'Your day drew' : 'Your days drew'}</Text>
                     <Text style={[styles.nextTitle, { color: colors.text }]}>{`${figure.name}.`}</Text>
                     <Text style={small}>{figure.reference}</Text>
                   </View>

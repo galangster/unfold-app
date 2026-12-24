@@ -46,6 +46,11 @@ export function skyFigureFor(seriesId: string): SkyFigure {
   return SKY_FIGURES[hash % SKY_FIGURES.length];
 }
 
+/** A finished series draws its picture only when every one of its days was read. */
+export function isPictureWhole(totalDays: number, readDays: readonly number[] = []): boolean {
+  return totalDays > 0 && Array.from({ length: totalDays }, (_, i) => i + 1).every((day) => readDays.includes(day));
+}
+
 export interface SkyPlan {
   /** One star a day, in the same box as the figure. */
   stars: { x: number; y: number }[];

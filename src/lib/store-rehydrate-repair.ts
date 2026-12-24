@@ -25,6 +25,7 @@ export const ARRAY_SLICES = [
   'folders',
   'bibleHighlights',
   'bibleReadingHistory',
+  'bibleChaptersRead',
 ] as const;
 
 /** Slices that must be reset together when their parent is invalid. */

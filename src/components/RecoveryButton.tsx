@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
 import { Corner } from '@/constants/radius';
-import { Spacing, Stroke, Reach } from '@/constants/spacing';
+import { PressOpacity, Spacing, Stroke, Reach } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 
 interface RecoveryButtonProps {
@@ -11,6 +11,8 @@ interface RecoveryButtonProps {
   colors: ColorTheme;
   testID: string;
   primary?: boolean;
+  /** Confirms an erase that can't be undone. */
+  destructive?: boolean;
   subtle?: boolean;
   disabled?: boolean;
 }
@@ -26,11 +28,13 @@ export function RecoveryButton({
   colors,
   testID,
   primary = false,
+  destructive = false,
   subtle = false,
   disabled = false,
 }: RecoveryButtonProps) {
+  const fill = disabled ? undefined : destructive ? colors.error : primary ? colors.accent : undefined;
   // Words such as "Resetting…" stay readable while the button waits.
-  const textColor = disabled || subtle ? colors.textMuted : primary ? colors.accent : colors.text;
+  const textColor = disabled || subtle ? colors.textMuted : fill ? colors.contrastText ?? colors.background : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,8 +49,9 @@ export function RecoveryButton({
         subtle
           ? styles.buttonSubtle
           : {
-              backgroundColor: pressed ? colors.buttonBackgroundPressed : colors.buttonBackground,
-              borderColor: primary ? colors.accent : pressed ? colors.borderFocused : colors.border,
+              backgroundColor: fill ?? (pressed ? colors.buttonBackgroundPressed : colors.buttonBackground),
+              borderColor: fill ?? (pressed ? colors.borderFocused : colors.border),
+              opacity: pressed && fill ? PressOpacity.default : 1,
             },
       ]}
     >

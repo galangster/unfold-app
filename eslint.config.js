@@ -162,7 +162,6 @@ const OWN_PARTS = [
 const DESIGN_SYSTEM_PENDING = [
   "src/app/life-update.tsx",
   "src/components/LifeContextInput.tsx",
-  "src/components/bible/ReadingSettingsSheet.tsx",
 ];
 
 module.exports = defineConfig([
