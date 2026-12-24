@@ -36,7 +36,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: prototypes/daybreak/build/Daybreak.app
-          key: daybreak-app-xcode-27-${{ hashFiles('.github/workflows/daybreak-ios.yml', 'prototypes/daybreak/package.json', 'prototypes/daybreak/metro.config.js', 'prototypes/daybreak/scripts/**', 'prototypes/daybreak/src/**', 'prototypes/daybreak/modules/**', 'prototypes/daybreak/assets/**', 'prototypes/daybreak/App.tsx', 'prototypes/daybreak/index.ts', 'prototypes/daybreak/app.json', 'prototypes/daybreak/babel.config.js', 'prototypes/daybreak/package-lock.json') }}
+          key: daybreak-app-xcode-27-${{ hashFiles('.github/workflows/daybreak-ios.yml', 'prototypes/daybreak/package.json', 'prototypes/daybreak/metro.config.js', 'prototypes/daybreak/scripts/**', 'prototypes/daybreak/src/**', 'prototypes/daybreak/modules/**', 'prototypes/daybreak/plugins/**', 'prototypes/daybreak/assets/**', 'prototypes/daybreak/App.tsx', 'prototypes/daybreak/index.ts', 'prototypes/daybreak/app.json', 'prototypes/daybreak/babel.config.js', 'prototypes/daybreak/package-lock.json') }}
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
         env:
