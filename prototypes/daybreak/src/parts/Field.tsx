@@ -28,7 +28,7 @@ export function Field({ value, onChange, label, placeholder, theme, still, flush
     <View style={styles.all}>
       {/* The same words, unseen, tell the field how tall to be. A field's own report of its height differs between platforms. */}
       <Text accessible={false} aria-hidden importantForAccessibility="no" onLayout={(e) => setTall(Math.max(FIELD.least, Math.min(FIELD.most, Math.ceil(e.nativeEvent.layout.height))))} style={[styles.words, flush && styles.flush, styles.measure]}>{`${value} `}</Text>
-      <TextInput multiline value={value} onChangeText={onChange} onFocus={() => setOn(true)} onBlur={() => setOn(false)} accessibilityLabel={label} placeholder={on ? '' : placeholder} placeholderTextColor={theme.soft} selectionColor={theme.fill}
+      <TextInput multiline value={value} onChangeText={onChange} onFocus={() => setOn(true)} onBlur={() => setOn(false)} accessibilityLabel={label} placeholder={on ? '' : placeholder} placeholderTextColor={theme.prompt} selectionColor={theme.fill}
         style={[styles.words, flush && styles.flush, NO_RING, { height: tall, color: theme.ink }]} />
       <Animated.View pointerEvents="none" style={[styles.line, flush && styles.from, line]}>
         <LinearGradient colors={[flush ? theme.soft : theme.paper0, theme.soft, theme.paper0]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.rest} />

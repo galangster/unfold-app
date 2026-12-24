@@ -143,7 +143,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: (leaf?.by.value.late ? leaf.late : leaf?.day) ?? NONE,
       dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], ride: dawn?.ride ?? 0, plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
-      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * (1 - g.p) * Math.min(1, g.p * 8)],
+      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * (1 - g.p) * (1 - ramp(WAVE.spent[0], WAVE.spent[1], g.p)) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, dawn, covered]);
   const h = band && !foot ? Math.min(height, to) : height;

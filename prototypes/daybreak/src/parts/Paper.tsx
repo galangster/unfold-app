@@ -17,8 +17,8 @@ export type Turn = { night: Theme; day: Theme; /** The colors of the light's edg
 export const LEAST = 0.02;
 /** Taller than any page of a reading. */
 const TALL = 6000;
-/** The words turn a little below the middle of the light's edge, where both inks read as well as each other. */
-const TURNS = 0.045;
+/** The words turn a little below the middle of the light's edge, where both inks read as well as each other. Over the open sky, whose dawn is brighter than its edge, they turn above it. */
+const TURNS = { page: 0.045, sky: -0.17 };
 
 /** Lines of words down a page: where they start, how tall one is, and where they end. */
 export type Rows = { y: number; line: number; h: number }[];
@@ -38,19 +38,19 @@ export function Fade({ night, day, morning, bare, up, plain, locations, style }:
  * A reading's page. `words` draws them in a theme. While there is a night to leave, they are there twice, and the light's edge is where the one gives way to the other.
  * `top` is where the page starts on the screen.
  */
-export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
+export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, stays, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; /** The sun has a page of its own, so the words needn't make way for it. */ stays?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   // Nothing here moves while the page is out of sight, or once it is morning.
   const nightS = useAnimatedStyle(() => ({ transform: [{ translateY: morning.value === 1 ? 0 : Math.max(0, front.value - top.value + soft / 2) }] }), [soft]);
   const turns = useDerivedValue(() => {
     if (fade || morning.value === 1) return 0;
-    const at = Math.max(0, front.value - top.value + soft * TURNS);
+    const at = Math.max(0, front.value - top.value + soft * (stays ? TURNS.sky : TURNS.page));
     for (const r of rows.value) if (at > r.y && at < r.y + r.h) return r.y + Math.round((at - r.y) / r.line) * r.line;
     return at;
-  }, [fade, soft]);
+  }, [fade, soft, stays]);
   const lit = useAnimatedStyle(() => ({ opacity: fade ? Math.max(LEAST, morning.value) : 1, transform: [{ translateY: turns.value }] }), [fade]);
   const litIn = useAnimatedStyle(() => ({ transform: [{ translateY: -turns.value }] }));
-  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1 - ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
+  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : stays ? 1 : 1 - ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade, stays]);
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => (morning.value === 1 ? { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] } : { opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
   const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);

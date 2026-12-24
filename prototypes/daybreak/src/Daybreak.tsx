@@ -641,8 +641,8 @@ export function Daybreak() {
   const thins = reads ? turn : { ...turn, night: theme, day: theme };
   /** The reading in one theme. The night's copy ends where the promise begins, which only the morning tells. */
   const reading = (t: Theme, dark: boolean) => (dark ? BODY.slice(0, DAWN) : BODY).map((b, i) => {
-    // What was read at night comes back once the light has passed over it.
-    const hushed = dark || fades ? undefined : morning;
+    // What was read at night comes back once the light has passed over it. Open, the sun has a page of its own, so the words stay and the light turns them, line by line.
+    const hushed = dark || fades || facing ? undefined : morning;
     if ('text' in b) return <Told key={i} onLayout={dark || i > DAWN ? undefined : row(`${i}`)} told={i > DAWN ? told : hushed} comes={i > DAWN ? TOLD.after : NIGHT.wakes} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
     return (
       <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : dark ? undefined : row(`${i}`)}>
@@ -760,7 +760,7 @@ export function Daybreak() {
             {facing ? <View style={{ height: room.psalm }} /> : <LinearGradient colors={paper} style={{ height: room.psalm }} />}
             <View style={[pad, sheetPad, { paddingTop: SPACE[2], backgroundColor: facing ? undefined : theme.paper }]}>
               <View style={[styles.ref, f.kind === 'open' ? styles.past : null]}>
-                {f.kind === 'open' ? <View accessible accessibilityRole="header" accessibilityLabel={DAY.passage} style={styles.unseen} /> : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>}
+                {f.kind === 'open' ? <View accessible accessibilityRole="header" accessibilityLabel={DAY.passage} style={[styles.unseen, styles.meter]} /> : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>}
                 <Button label={DAY.skip} name="Skip to the reading" onPress={skip} theme={theme} style={{ marginRight: -SPACE[4] }} />
               </View>
               {PSALM.map((t, i) => (
@@ -779,7 +779,7 @@ export function Daybreak() {
 
           <Animated.View nativeID="mark-body" style={bodyS} onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} bare={facing} style={{ height: BODY_TOP }} />
-            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
+            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} stays={facing} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
             <Animated.View style={endS}><Fade {...turn} plain bare={facing} up style={{ height: TAIL }} /></Animated.View>
           </Animated.View>
 
@@ -900,7 +900,7 @@ const BODY_TOP = 96;
 
 const styles = StyleSheet.create({
   answer: { alignSelf: 'stretch', marginTop: SPACE[6] },
-  unseen: { height: TOUCH.least, alignSelf: 'stretch', flexGrow: 1 },
+  unseen: { height: TOUCH.least, alignSelf: 'stretch' },
   on: { marginTop: SPACE[5], minHeight: TOUCH.button, justifyContent: 'center' },
   stay: { minHeight: TOUCH.least, marginBottom: SPACE[5], alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   left: { ...face('uiMedium', SIZE.ui.button), position: 'absolute', left: 0, right: 0, textAlign: 'center' },

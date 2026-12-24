@@ -56,7 +56,7 @@ export const ASK = { delay: 480, ms: 520, /** The page coming up from under the 
 export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16, after: 320, held: 0.5, gather: 1.3, ring: 620, breath: 900 };
 
 /** The ring of light when a day is finished: how long it travels, how far (1 is a phone's width) and how bright it starts. */
-export const WAVE = { ms: 3200, reach: 2.1, light: 1 };
+export const WAVE = { /** It is spent before it reaches the top of the sky, where it would only be a flash. Shares of its way. */ spent: [0.1, 0.36] as const, ms: 3200, reach: 2.1, light: 1 };
 
 export const AMEN = {
   bloom: 0.62,
@@ -104,7 +104,7 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
  * `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
 export const NIGHT = { /** The story's morning moves on to the reader's own hour as the question comes up the screen. In screens before it. */ ownHour: [0.7, 0.2] as const, from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 2700, /** How tall the light's edge is as it comes up the page, as a share of the screen. */ edge: 0.64, down: 900, sun: 1.9, slow: 3000, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 2350, /** Once the promise is lit: its place in the book, then what follows it. */ toldAt: 3550, told: 900, /** The round tools turn with the day's paper. */ toolsAt: 700, dim: 0.18, /** Where the sun is as it brings the light: this far below the light's edge, as a share of the screen. On a phone it comes up behind the words, so it waits until they are dark. */ ride: { phone: 0.12, duo: -0.04 }, /** The words already read make way for the sun, so it comes up through a clear page, and wake in the morning's ink once it is by. Shares of the morning. */ quiets: [0, 0.14] as const, /** Open, the night's paper goes back into the stars with them, so one sunrise crosses both pages. */ lifts: [0, 0.2] as const, wakes: [0.74, 0.92] as const, /** On a phone the page's sun gives way to the sky's, once it is under the strip at the top. */ seat: [0.8, 0.95] as const };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
-export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
+export const FIELD = { least: 55, most: 232, idle: 0.5, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
 /** How long the sun takes, in seconds, when something else moved it: a fold, a finger on Amen, or the way home. */
 export const SHIFT = { quick: 0.3, press: 0.5, ease: 0.7, turn: 0.8, settle: 0.9 };
 /** A hold that only a tester would find. */

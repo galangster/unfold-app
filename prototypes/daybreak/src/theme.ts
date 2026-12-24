@@ -1,7 +1,7 @@
 import { useColorScheme } from 'react-native';
 
 export const LIGHT = {
-  dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#4C4439', line: 'rgba(28,23,16,.14)',
+  dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#5A5145', /** The words that ask for an answer. They stand on the sky, whatever its hour. */ prompt: '#4C4439', line: 'rgba(28,23,16,.14)',
   fill: '#DCB158', accent: '#6B5524', kept: 'rgba(244,196,96,.36)', ring: 'rgba(28,23,16,.26)',
   glow: '255,190,80', onFill: '#1C1710',
   gold: ['#F8D68F', '#E9B75E'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.45), 0 10px 30px -4px rgba(214,140,40,.42)',
@@ -10,7 +10,7 @@ export const LIGHT = {
 };
 export type Theme = typeof LIGHT;
 export const DARK: Theme = {
-  dark: true, paper: '#120E15', paper0: 'rgba(18,14,21,0)', ink: '#F5F0EB', soft: '#CFC6BC', line: 'rgba(245,240,235,.16)',
+  dark: true, paper: '#120E15', paper0: 'rgba(18,14,21,0)', ink: '#F5F0EB', soft: '#CFC6BC', prompt: '#CFC6BC', line: 'rgba(245,240,235,.16)',
   fill: '#C8A55C', accent: '#D8B76E', kept: 'rgba(214,150,60,.26)', ring: 'rgba(245,240,235,.3)',
   glow: '255,214,140', onFill: '#1C1710',
   gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55), 0 10px 44px -4px rgba(255,160,60,.34)',
