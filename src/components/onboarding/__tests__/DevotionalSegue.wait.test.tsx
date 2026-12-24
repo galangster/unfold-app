@@ -1,6 +1,7 @@
 /**
- * The wait for the first reading. The opening lines play once in about eleven
- * seconds; the job can take minutes. Words must stay on screen until it lands.
+ * The wait for the first reading. The opening lines play once in about ten
+ * seconds; the job can take minutes. Words must stay on screen until it lands,
+ * and a reading that is already here is never held back by them.
  */
 import React from 'react';
 import { AccessibilityInfo } from 'react-native';
@@ -10,11 +11,14 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockPoll = jest.fn();
+const mockFind = jest.fn();
+const mockRetry = jest.fn();
+let mockDay: { title?: string; scriptureReference?: string } = {};
 jest.mock('@/lib/generation-api', () => ({
   ApiError: class ApiError extends Error {},
-  findCompletedJob: jest.fn(async () => null),
+  findCompletedJob: () => mockFind(),
   pollJobStatus: (...args: unknown[]) => mockPoll(...args),
-  retryJob: jest.fn(),
+  retryJob: () => mockRetry(),
 }));
 jest.mock('@/lib/generation-session', () => ({
   captureSyncSession: () => 1,
@@ -27,12 +31,16 @@ jest.mock('@/lib/mmkv-storage', () => ({
 }));
 jest.mock('@/lib/onboarding-generation-result', () => ({
   buildOnboardingSampleDevotionalId: () => 'sample-1',
-  normalizeOnboardingGenerationJobResult: () => ({ devotionalId: 'sample-1', day: {} }),
+  normalizeOnboardingGenerationJobResult: () => ({
+    devotionalId: 'sample-1',
+    devotionalDay: mockDay,
+  }),
   normalizeOnboardingSubmitResult: (value: unknown) => value,
 }));
 jest.mock('@/hooks/useSuccessRevealCue', () => ({ useSuccessRevealCue: jest.fn() }));
 jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => false }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
+jest.mock('@/components/light/LinesToCome', () => ({ LinesToCome: () => null }));
 jest.mock('@/components/reveal/RevealBackdrop', () => ({ RevealGradientSurface: () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: {} }) }));
 jest.mock('@/components/ui/Button', () => {
@@ -81,6 +89,9 @@ describe('waiting for the first reading', () => {
     jest.useFakeTimers();
     announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     onContinueWithout.mockReset();
+    mockDay = { title: "God's door was never locked", scriptureReference: 'Lamentations 3:22' };
+    mockFind.mockReset().mockResolvedValue(null);
+    mockRetry.mockReset();
     mockPoll.mockReset().mockResolvedValue({ status: 'processing' });
     await act(async () => {
       tree = renderer.create(
@@ -97,9 +108,9 @@ describe('waiting for the first reading', () => {
   });
 
   it('keeps words on screen after the opening lines, and says them once', async () => {
-    await pass(10_000);
+    await pass(9_000);
     expect(seen(tree)).not.toContain(WAIT);
-    await pass(3_000);
+    await pass(2_500);
     expect(seen(tree)).toContain(WAIT);
     expect(seen(tree)).not.toContain(LEAVE);
     await pass(20_000);
@@ -116,6 +127,67 @@ describe('waiting for the first reading', () => {
     await pass(4_000);
     expect(seen(tree)).toContain('Your first devotional is ready.');
     expect(seen(tree)).not.toContain(WAIT);
+    expect(announce.mock.calls.map(([line]) => line)).toEqual([WAIT, 'Your first devotional is ready.']);
+  });
+
+  it('has the reader’s name on the page, then the reading’s own', async () => {
+    await pass(500);
+    expect(seen(tree)).toContain('A reading for Sam');
+    mockPoll.mockResolvedValue({ status: 'complete' });
+    await pass(4_000);
+    expect(seen(tree)).not.toContain('A reading for Sam');
+    expect(seen(tree)).toContain('God’s door was never locked');
+    expect(seen(tree)).toContain('Lamentations 3:22');
+  });
+
+  it('doesn’t hold back a reading that is already here', async () => {
+    act(() => tree.unmount());
+    mockPoll.mockResolvedValue({ status: 'complete' });
+    const onDevotionalReady = jest.fn();
+    await act(async () => {
+      tree = renderer.create(
+        <DevotionalSegue name="" colors={Colors} jobId="job-1" devotionalId="sample-1"
+          onDevotionalReady={onDevotionalReady} onContinue={jest.fn()} onContinueWithout={onContinueWithout} />,
+      );
+    });
+    await pass(1_500);
+    expect(onDevotionalReady).toHaveBeenCalledTimes(1);
+    expect(seen(tree)).toContain('We’re writing your first devotional.');
+    expect(seen(tree)).not.toContain('A reading for');
+    await pass(1_500);
+    expect(seen(tree)).toContain('Your first devotional is ready.');
+  });
+
+  it('shows a reading that was finished while the reader was away', async () => {
+    act(() => tree.unmount());
+    mockFind.mockResolvedValue({ jobId: 'job-0', status: 'complete' });
+    await act(async () => {
+      tree = renderer.create(
+        <DevotionalSegue name="Sam" colors={Colors} jobId={null} submitFallback={jest.fn()}
+          onDevotionalReady={jest.fn()} onContinue={jest.fn()} onContinueWithout={onContinueWithout} />,
+      );
+    });
+    await pass(3_000);
+    expect(seen(tree)).toContain('God’s door was never locked');
+    expect(seen(tree)).toContain('Lamentations 3:22');
+  });
+
+  it('shows the reading that a second try brings', async () => {
+    mockPoll.mockResolvedValue({ status: 'failed', canRetry: true });
+    await pass(4_000);
+    mockRetry.mockResolvedValue({ jobId: 'job-2' });
+    mockPoll.mockResolvedValue({ status: 'complete' });
+    await act(async () => { tree.root.findAll((n: any) => n.props.onPress && n.props.children === 'Try again')[0].props.onPress(); });
+    await pass(4_000);
+    expect(seen(tree)).toContain('God’s door was never locked');
+  });
+
+  it('is still a page with a heading when the reading has no name', async () => {
+    mockDay = {};
+    mockPoll.mockResolvedValue({ status: 'complete' });
+    await pass(4_000);
+    const heading = tree.root.findAll((n: any) => n.type === 'Text' && n.props.accessibilityRole === 'header');
+    expect(heading.map((n: any) => n.props.children)).toEqual(['Your first devotional is ready.']);
   });
 
   it('lets the reader go on when the reading fails for good', async () => {
