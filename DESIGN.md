@@ -335,7 +335,7 @@ Source: `src/components/ui`.
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
 | `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
-| `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
+| `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 

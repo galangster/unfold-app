@@ -173,6 +173,7 @@ module.exports = {
     };
     /** `const PAD = 13` is the same number with a name on it. */
     const named = (node) => {
+      if (node?.type === "JSXExpressionContainer") return named(node.expression);
       // `SIZES.pad`, from `const SIZES = { pad: 13 }` in the same file.
       if (node?.type === "MemberExpression" && node.object.type === "Identifier") {
         const table = initOf(node.object);

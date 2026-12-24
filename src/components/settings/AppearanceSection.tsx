@@ -6,7 +6,6 @@ import { PagePreview } from '@/components/appearance/PagePreview';
 import { ThemePages } from '@/components/appearance/ThemePages';
 import { TextSizeStepper } from '@/components/reader/TextSizeStepper';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Gap, Spacing, Size, Stroke } from '@/constants/spacing';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { resolveEffectiveAccentThemeId } from '@/lib/accent-theme-policy';
@@ -18,6 +17,7 @@ import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { Type } from '@/constants/typography';
 
 interface AppearanceSectionProps {
   onPremiumFeature: (feature: 'theme' | 'font') => void;
@@ -118,6 +118,6 @@ const styles = StyleSheet.create({
   group: { gap: Gap.inside },
   accent: { gap: Spacing['1'] },
   accentLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Spacing['2'] },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading['22'] },
-  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading['18'] },
+  label: { ...Type.block.text.subhead },
+  detail: { ...Type.block.text.footnote },
 });

@@ -52,8 +52,8 @@ describe('#14 benefit + disclosure copy must never clamp mid-sentence on a payme
     // truncation. The JSX clamp attribute must be absent (comments may mention
     // the word "numberOfLines" — assert the actual attribute is gone).
     expect(paywall).not.toContain('numberOfLines={');
-    expect(paywall).toContain('maxFontSizeMultiplier={1.3}');
-    expect(paywall).toContain('maxFontSizeMultiplier={1.4}');
+    expect(paywall).toContain('maxFontSizeMultiplier={TextCap.body}');
+    expect(paywall).toContain('maxFontSizeMultiplier={TextCap.control}');
   });
 
   it('ThreeStep renewal disclosure no longer single-line clamps the 3.1.2 billing sentence', () => {
@@ -66,7 +66,7 @@ describe('#14 benefit + disclosure copy must never clamp mid-sentence on a payme
       threeStep.indexOf(renderMarker),
       threeStep.indexOf(renderMarker) + 900,
     );
-    expect(disclosureBlock).toContain('maxFontSizeMultiplier={1.4}');
+    expect(disclosureBlock).toContain('maxFontSizeMultiplier={TextCap.control}');
     expect(disclosureBlock).toContain('{disclosureText}');
   });
 });
@@ -127,13 +127,12 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
     const textOpenAt = threeStep.lastIndexOf('<Text', equivalentAt);
     expect(textOpenAt).toBeGreaterThan(-1);
     const equivalentText = threeStep.slice(textOpenAt, equivalentAt);
-    expect(equivalentText).toContain('FontSize.xs');
-    expect(equivalentText).not.toContain('FontSize.lg');
+    expect(equivalentText).toContain('...Type.line.text.xs');
     // And the billed yearly price renders at the primary size on this card.
     const billedAt = threeStep.indexOf('{yearlyPrice}\n');
     expect(billedAt).toBeGreaterThan(-1);
     const billedText = threeStep.slice(threeStep.lastIndexOf('<Text', billedAt), billedAt);
-    expect(billedText).toContain('FontSize.lg');
+    expect(billedText).toMatch(/\.\.\.Type\.\w+\.\w+\.lg/);
   });
 
   it('ThreeStep CTA never renders a dollar figure like "Try for $0.00"', () => {
@@ -150,8 +149,7 @@ describe('3.1.2(c) billed amount is the most conspicuous price (App Review rejec
     const equivalentAt = paywall.indexOf('{perMonthFromYearly}/mo');
     expect(equivalentAt).toBeGreaterThan(-1);
     const equivalentText = paywall.slice(paywall.lastIndexOf('<Text', equivalentAt), equivalentAt);
-    expect(equivalentText).toContain('fontSize: FontSize.xs');
-    expect(equivalentText).not.toContain('fontSize: FontSize.subhead');
+    expect(equivalentText).toContain('...Type.line.text.xs');
   });
 });
 
@@ -182,7 +180,7 @@ describe('Screen 1 phone mockup fits the page instead of hard-cutting at the CTA
       threeStep.indexOf('styles.screen1TopSection'),
       threeStep.indexOf('paywall-mockup-wrapper'),
     );
-    expect(headlineBlock).toContain('maxFontSizeMultiplier={1.3}');
+    expect(headlineBlock).toContain('maxFontSizeMultiplier={TextCap.body}');
   });
 
   it('routes the product mockup drag through the shared rubber-band so clearance covers the drag peak', () => {

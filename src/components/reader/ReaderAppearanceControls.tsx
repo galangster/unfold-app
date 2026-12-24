@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
-import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, Size } from '@/constants/spacing';
+import { Spacing, Size } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
 import { useTheme } from '@/lib/theme';
@@ -11,6 +10,8 @@ import { FontTiles } from '@/components/appearance/FontTiles';
 import { ThemePages } from '@/components/appearance/ThemePages';
 import { useReadingFont } from '@/lib/useReadingFont';
 import type { FontSize, ReadingFontId, ThemeMode } from '@/lib/store';
+import { Type } from '@/constants/typography';
+import { PressFade } from '@/components/ui/PressFade';
 
 interface ReaderAppearanceControlsProps {
   themeMode: ThemeMode;
@@ -111,16 +112,15 @@ export function ReaderAppearanceControls({
           <Text style={[styles.helperText, { color: colors.textMuted }]}>Brightness is not available on this device.</Text>
         )}
         {brightnessAvailable && onResetBrightness ? (
-          <TouchableOpacity
+          <PressFade
             style={styles.resetButton}
             onPress={onResetBrightness}
-            activeOpacity={PressOpacity.default}
             accessibilityRole="button"
             accessibilityLabel="Reset reader brightness to system level"
             accessibilityState={{ disabled: false }}
           >
             <Text style={[styles.resetText, { color: colors.accent }]}>Reset</Text>
-          </TouchableOpacity>
+          </PressFade>
         ) : null}
       </View>
 
@@ -152,8 +152,7 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   label: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.sm,
+    ...Type.line.medium.sm,
   },
   slider: { flex: 1 },
   resetButton: {
@@ -162,13 +161,10 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing['2'],
   },
   resetText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.sm,
+    ...Type.line.medium.sm,
   },
   helperText: {
     flex: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: TypeSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
   },
 });
