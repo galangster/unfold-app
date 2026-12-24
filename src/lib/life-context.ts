@@ -1,6 +1,6 @@
 export const LIFE_CONTEXT_MAX_LENGTH = 6000;
 export const LIFE_CONTEXT_QUESTION = "What’s going on?";
-export const LIFE_CONTEXT_INVITATION = "Talk about what's going on, what you're learning, or what you'd like to explore. It helps shape your devotionals.";
+export const LIFE_CONTEXT_INVITATION = "Talk about what’s going on, what you’re learning, or what you’d like to explore. It helps shape your devotionals.";
 
 export function canSaveLifeContext(text: string): boolean {
   return text.length <= LIFE_CONTEXT_MAX_LENGTH;

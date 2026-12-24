@@ -40,13 +40,17 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
-import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
+import { AlwaysDarkTheme } from '@/lib/theme';
 import { addFeeling, getFeeling, isPickedWord, sayFeeling } from '@/constants/feelings';
 import { GROWTH_GOALS, HOPES } from '@/constants/growth-goals';
 import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
+import { HourSky } from '@/components/light/HourSky';
+import { LitProgress } from '@/components/light/LitProgress';
+import { PageLight } from '@/components/light/PageLight';
+import { parseReminderClock } from '@/lib/push-notification-helpers';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -161,7 +165,6 @@ import { forgetReplacedSeriesUnlessPending } from '@/lib/series-replacement';
 import { resolveCompanionDisplayName, resolveCompanionNameToPersist } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import { runOnboardingPurchaseSuccess } from '@/lib/onboarding-purchase-success';
-import { runReminderTimeCommit } from '@/lib/reminder-time-commit';
 import { askNotificationPermissionInContext, canAskForNotifications } from '@/lib/notification-ask';
 import { ReminderBeforeLeaving } from '@/components/onboarding/ReminderBeforeLeaving';
 import { REMINDER_TIME_OPTIONS } from '@/lib/reminder-time-options';
@@ -353,8 +356,8 @@ const ALL_STEPS = [
   { id: 'solution', question: '', subtext: '', type: 'solution' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // UNFOLD INTRO: The answer — what Unfold is, particles rise
   { id: 'unfoldIntro', question: '', subtext: '', type: 'unfoldIntro' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'name', question: "What's your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
-  { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'Tap a line to start, then say more. The more you share, the more personal each reading is.', type: 'multiline' as const, placeholder: "I'm a dad, an entrepreneur, and lately I've been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
+  { id: 'name', question: "What’s your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
+  { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'Tap a line to start, then say more. The more you share, the more personal each reading is.', type: 'multiline' as const, placeholder: "I’m a dad, an entrepreneur, and lately I’ve been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
   // STYLE PREFERENCES: one question per page. Each starts on a sensible answer, so a
   // reader in a hurry can keep it with one tap.
   { id: 'stylePreferences1', question: "Where is your faith right\u00A0now?", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
@@ -369,7 +372,7 @@ const ALL_STEPS = [
     { value: 'starting', label: 'Just starting or rebuilding' },
   ]},
   // CONFRONT: Bible reading frequency — feeds shock stat
-  { id: 'bibleFrequency', question: "How often do you spend time in God's\u00A0Word?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
+  { id: 'bibleFrequency', question: "How often do you spend time in God’s\u00A0Word?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'daily', label: 'Every day' },
     { value: 'few-times-week', label: 'A few times a week' },
     { value: 'weekly', label: 'Once a week' },
@@ -392,11 +395,11 @@ const ALL_STEPS = [
     { value: 'consistency', label: 'Staying consistent' },
     { value: 'boring', label: 'Bible feels dry' },
     { value: 'guilt', label: 'Guilt or shame' },
-    { value: 'understanding', label: "Don't know where to start" },
+    { value: 'understanding', label: "Don’t know where to start" },
     { value: 'motivation', label: 'Lack of motivation' },
   ] },
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
-  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'keyPeople', question: "Who’s walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
@@ -432,9 +435,9 @@ const ALL_STEPS = [
   // if generation fails or the user left currentSituation empty entirely.
   { id: 'diagnosticRound', question: '', subtext: '', type: 'diagnosticRound' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // DISCOVERY STEP 2: The longing - What would breakthrough look like?
-  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what's\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
+  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what’s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // UPCOMING EVENT: optional \u2014 reachable from both first-run and new-series flows
-  { id: 'upcomingEvent', question: "Anything coming up that's weighing on you, or that you're counting down to?", subtext: "A move, a birth, an anniversary, a court date. We'll walk toward it with you.", type: 'upcomingEvent' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'upcomingEvent', question: "Anything coming up that’s weighing on you, or that you’re counting down to?", subtext: "A move, a birth, an anniversary, a court date. We’ll walk toward it with you.", type: 'upcomingEvent' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   { id: 'readingDuration', question: 'How long should each devotional be?', subtext: 'Each day is crafted to fit your rhythm.', type: 'choice' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false, hasDynamicOptions: true, options: [{ value: 5, label: '5 minutes', description: 'A quick breath' }, { value: 15, label: '15 minutes', description: 'A thoughtful pause' }, { value: 30, label: '30 minutes', description: 'A deep dive' }] },
   { id: 'devotionalLength', question: 'How long should this devotional series\u00A0be?', subtext: 'You can always create another when this\u00A0one\u00A0ends.', type: 'choice' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false, hasDynamicOptions: true },
   { id: 'reminderTime', question: 'When should the\u00A0reminder\u00A0come?', subtext: 'A gentle nudge to pause and reflect. You can change\u00A0this\u00A0anytime.', type: 'timeChoice' as const, placeholder: '', adaptive: false, skipIfHasValue: true, hasVariations: false, options: REMINDER_TIME_OPTIONS },
@@ -533,32 +536,14 @@ export interface OnboardingData {
 // While the first reading is written, a half-full bar reads as how much of it is done.
 const PROGRESS_HIDDEN_STEP_TYPES = new Set(['devotionalSegue', 'threeStepPaywall', 'purchaseConfirmation', 'celebration']);
 
-// Progress indicator component — a thin, quiet bar so onboarding never feels
+// Progress indicator component — a thin, quiet line so onboarding never feels
 // like a form. Hidden on the paywall and celebration steps (see
-// PROGRESS_HIDDEN_STEP_TYPES); respects reduced motion.
-function ProgressIndicator({
-  currentStepIndex,
-  totalSteps,
-  colors,
-  stepType,
-}: {
+// PROGRESS_HIDDEN_STEP_TYPES).
+function ProgressIndicator({ currentStepIndex, totalSteps, stepType }: {
   currentStepIndex: number;
   totalSteps: number;
-  colors: ReturnType<typeof useTheme>['colors'];
   stepType: string;
 }) {
-  const reducedMotion = useReducedMotion();
-  const progress = totalSteps > 0 ? Math.min(1, Math.max(0, currentStepIndex / totalSteps)) : 0;
-  const width = useSharedValue(progress);
-
-  useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, Move.arrive);
-  }, [progress, reducedMotion, width]);
-
-  const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: width.value }],
-  }));
-
   if (PROGRESS_HIDDEN_STEP_TYPES.has(stepType)) return null;
 
   return (
@@ -567,18 +552,17 @@ function ProgressIndicator({
       accessibilityRole="progressbar"
       accessibilityLabel="Onboarding progress"
       accessibilityValue={{ min: 0, max: totalSteps, now: currentStepIndex }}
-      style={{
-        height: 2,
-        marginHorizontal: Spacing[4],
-        borderRadius: Radius.full,
-        backgroundColor: alpha(colors.text, Tint.soft),
-        overflow: 'hidden',
-      }}
+      style={{ marginHorizontal: Spacing[4] }}
     >
-      <Animated.View style={[{ width: '100%', height: 2, borderRadius: Radius.full, backgroundColor: alpha(colors.text, Tint.ring), transformOrigin: 'left center' }, barStyle]} />
+      <LitProgress value={shareOfSteps(currentStepIndex, totalSteps)} />
     </View>
   );
 }
+
+/** Where the page's light starts, as a share of its height: clear of the bar at the foot, which would cut it off. */
+const LIGHT_STARTS = 0.62;
+
+const shareOfSteps = (index: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, index / total)) : 0);
 
 export default function OnboardingScreen() {
   return (
@@ -2101,7 +2085,7 @@ function OnboardingFlow() {
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
-                text="That's why we built Unfold. God's word, written into your story — so every time you open it, you're already home."
+                text="That’s why we built Unfold. God’s word, written into your story — so every time you open it, you’re already home."
                 style={{ ...Typography.onboardingHeadline, color: colors.text }}
                 charDelay={35}
                 delay={beat(2)}
@@ -2402,7 +2386,7 @@ function OnboardingFlow() {
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
                     <Text style={{ ...Type.line.medium.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
                     <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, marginTop: Spacing[2] }}>
-                      We'll craft something based on what you share
+                      We’ll craft something based on what you share
                     </Text>
                   </View>
                   <View style={{ marginTop: Spacing['3'] }}>
@@ -3215,10 +3199,18 @@ function OnboardingFlow() {
       const options: readonly ChoiceOption[] = step.hasDynamicOptions && step.id === 'devotionalLength'
         ? lengthOptions
         : step.options || [];
+      const reminderClock = parseReminderClock(data.reminderTime);
 
       return (
+        <>
+        {/* The rows say and set the hour; the sun goes to it. */}
+        {step.type === 'timeChoice' && (
+          <View style={{ marginTop: -Spacing['8'], marginBottom: -Spacing['8'] }}>
+            <HourSky minutes={reminderClock.hour * 60 + reminderClock.minute} />
+          </View>
+        )}
         <View
-          style={{ gap: Spacing['3'], marginTop: Spacing['2'] }}
+          style={{ gap: step.type === 'timeChoice' ? Spacing['2'] : Spacing['3'], marginTop: Spacing['2'] }}
           accessibilityRole="radiogroup"
           accessibilityLabel={step.question || 'Choose one'}
         >
@@ -3246,39 +3238,10 @@ function OnboardingFlow() {
                     setPremiumGateFeature(step.id === 'readingDuration' ? 'readingDuration' : 'devotionalLength');
                     return;
                   }
-                  if (step.id === 'reminderTime') {
-                    void runReminderTimeCommit({
-                      isTransitioning: () => isTransitioningRef.current,
-                      setTransitioning: (value) => {
-                        isTransitioningRef.current = value;
-                      },
-                      select: () => {
-                        Touch.tap();
-                        setData((prev) => ({ ...prev, reminderTime: String(option.value) }));
-                      },
-                      settleDelayMs: 300,
-                      askPermissionOnce: async () => {
-                        if (reminderPermissionAskedRef.current) return;
-                        reminderPermissionAskedRef.current = true;
-                        await askNotificationPermissionInContext({
-                          trigger: 'reminder_time',
-                          registration: 'background',
-                        });
-                      },
-                      advance: () => {
-                        Keyboard.dismiss();
-                        setShowInput(false);
-                        inputOpacity.value = 0;
-                        advanceToNextStep();
-                      },
-                      wait: (ms) => new Promise((resolve) => {
-                        setTimeout(resolve, ms);
-                      }),
-                    });
-                    return;
-                  }
                   Touch.tap();
                   setData((prev) => ({ ...prev, [step.id]: option.value }));
+                  // The last answer waits for "Create my series": the sun goes to the hour, and another tap can still change it.
+                  if (step.id === 'reminderTime') return;
                   // Auto-advance after a brief delay so user sees their selection
                   setTimeout(() => {
                     Keyboard.dismiss();
@@ -3291,6 +3254,7 @@ function OnboardingFlow() {
             );
           })}
         </View>
+        </>
       );
     }
 
@@ -3384,7 +3348,7 @@ function OnboardingFlow() {
                 ...Type.read.text.lg, fontFamily: SourceSerifFontFamily.regular,
                 color: colors.text,
               }}>
-                "{stripOuterQuotes(displayContent.verse)}"
+                “{stripOuterQuotes(displayContent.verse)}”
               </Text>
               <Text style={{
                 ...Type.line.text.sm,
@@ -3635,7 +3599,7 @@ function OnboardingFlow() {
                   color: colors.text,
                 }}
               >
-                I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
+                I’m dedicating myself to making Unfold that space. Thank you for trusting me with yours.
               </AnimatedText>
             </View>
 
@@ -3936,11 +3900,20 @@ function OnboardingFlow() {
     );
   }
 
+  const answered = shareOfSteps(currentStepIndex, STEPS.length);
+  const hasCurrents = currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph';
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
 
+      {/* The light starts low and faint, and rises with every answer. */}
+      <PageLight
+        at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
+        strength={hasCurrents || PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
+      />
+
       {/* Currents — one continuous particle layer across intro screens */}
-      {(currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph') && (
+      {hasCurrents && (
         <Current type="chaos" color={colors.accent} speed={chaosSpeed} drift={chaosDrift} />
       )}
 
@@ -3991,7 +3964,6 @@ function OnboardingFlow() {
           <ProgressIndicator
             currentStepIndex={currentStepIndex}
             totalSteps={STEPS.length}
-            colors={colors}
             stepType={step.type}
           />
 

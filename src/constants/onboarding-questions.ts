@@ -10,7 +10,7 @@ export const ENTRY_QUESTIONS = {
   presence: [
     { question: "When you woke up this morning, what was the first thing on your mind?", subtext: "The thought that was already waiting for you." },
     { question: "If I asked you 'how are you really?' what would you say?", subtext: "Not the polite answer. The real one." },
-    { question: "What's been sitting with you lately?", subtext: "The thing that's there when the noise quiets down." },
+    { question: "What’s been sitting with you lately?", subtext: "The thing that’s there when the noise quiets down." },
     { question: "Where does your mind go when you have a quiet moment?", subtext: "That place it keeps returning to." },
     { question: "What would you tell someone you really trust about how things are going?", subtext: "The unfiltered version." },
     { question: "If your heart could speak right now, what would it say?", subtext: "Sometimes we know more than we realize." },
@@ -22,8 +22,8 @@ export const ENTRY_QUESTIONS = {
     { question: "What metaphor best describes where you are?", subtext: "Wilderness, ocean, garden, crossroads, home..." },
   ],
   direct: [
-    { question: "What's weighing on you?", subtext: "Heavy or light, visible or invisible." },
-    { question: "What's been on your heart lately?", subtext: "Whatever comes to mind first." },
+    { question: "What’s weighing on you?", subtext: "Heavy or light, visible or invisible." },
+    { question: "What’s been on your heart lately?", subtext: "Whatever comes to mind first." },
     { question: "What are you walking through right now?", subtext: "A challenge, a change, a transition—whatever feels present." },
     { question: "What feels most pressing in your life right now?", subtext: "The thing that keeps tapping you on the shoulder." },
   ],
@@ -33,10 +33,10 @@ export const ENTRY_QUESTIONS = {
 // These questions invite users to explore the roots and emotions beneath the surface
 export const DEPTH_QUESTIONS = {
   underneath: [
-    { question: "And what's underneath all of that?", subtext: "There's usually something deeper." },
-    { question: "When you sit with that, what else comes up?", subtext: "Sometimes the first answer isn't the whole story." },
-    { question: "What's the feeling beneath the feeling?", subtext: "Dig a little deeper." },
-    { question: "If that situation resolved tomorrow, what would still remain?", subtext: "Sometimes there's more to it." },
+    { question: "And what’s underneath all of that?", subtext: "There’s usually something deeper." },
+    { question: "When you sit with that, what else comes up?", subtext: "Sometimes the first answer isn’t the whole story." },
+    { question: "What’s the feeling beneath the feeling?", subtext: "Dig a little deeper." },
+    { question: "If that situation resolved tomorrow, what would still remain?", subtext: "Sometimes there’s more to it." },
     { question: "What are you really asking for when you think about this?", subtext: "The prayer beneath the prayer." },
   ],
   why: [
@@ -44,17 +44,17 @@ export const DEPTH_QUESTIONS = {
     { question: "What does this situation touch in you?", subtext: "Old wounds, deep hopes, core beliefs..." },
     { question: "What makes this hard?", subtext: "Not the obvious answer—the real one." },
     { question: "What are you afraid might be true?", subtext: "Sometimes naming the fear takes its power." },
-    { question: "What do you wish someone understood about this?", subtext: "The part that's hard to explain." },
+    { question: "What do you wish someone understood about this?", subtext: "The part that’s hard to explain." },
   ],
   patterns: [
-    { question: "Does this feel familiar somehow?", subtext: "Like you've been here before, in a different form." },
+    { question: "Does this feel familiar somehow?", subtext: "Like you’ve been here before, in a different form." },
     { question: "What does this remind you of?", subtext: "Past experiences have echoes." },
     { question: "What pattern do you see playing out?", subtext: "In your thoughts, reactions, or choices." },
     { question: "How long have you been carrying this?", subtext: "Sometimes we forget how heavy the familiar has become." },
   ],
   emotional: [
-    { question: "How does this sit with you, really?", subtext: "There's no wrong way to feel." },
-    { question: "What emotion keeps surfacing?", subtext: "Name it if you can. Feel it if you can't." },
+    { question: "How does this sit with you, really?", subtext: "There’s no wrong way to feel." },
+    { question: "What emotion keeps surfacing?", subtext: "Name it if you can. Feel it if you can’t." },
     { question: "Where do you notice this in your body?", subtext: "Tension, heaviness, tightness—our bodies know." },
     { question: "What would relief feel like?", subtext: "Let yourself imagine it, just for a moment." },
   ],
@@ -68,10 +68,10 @@ export const BRIDGE_QUESTIONS = {
     { question: "Where is God in this for you right now?", subtext: "Close, far, silent, present—all of it counts." },
     { question: "How has this affected the way you pray?", subtext: "Or whether you pray at all. Both are honest." },
     { question: "When you bring this to God, what happens?", subtext: "Words, silence, tears, nothing—it all matters." },
-    { question: "Does your faith feel like a help or a weight right now?", subtext: "Sometimes it's both at once." },
+    { question: "Does your faith feel like a help or a weight right now?", subtext: "Sometimes it’s both at once." },
   ],
   spiritual: [
-    { question: "Where do you sense God in the middle of this?", subtext: "Even if the answer is 'I don't.'" },
+    { question: "Where do you sense God in the middle of this?", subtext: "Even if the answer is “I don’t.”" },
     { question: "What has this done to your trust in God?", subtext: "Strengthened it, shaken it, or something in between." },
     { question: "How honest have you been with God about this?", subtext: "He can handle the unfiltered version." },
     { question: "Has this changed the way you see God?", subtext: "Sometimes hard seasons reshape our picture of Him." },
@@ -95,16 +95,16 @@ export const LONGING_QUESTIONS = {
     { question: "If you woke up tomorrow and something had changed, what would you want it to be?", subtext: "The first thing that comes to mind." },
   ],
   release: [
-    { question: "What would you love to be able to let go of?", subtext: "The thing that's heavier than it needs to be." },
+    { question: "What would you love to be able to let go of?", subtext: "The thing that’s heavier than it needs to be." },
     { question: "What permission do you need to give yourself?", subtext: "To rest, to hope, to grieve, to try again." },
     { question: "What would freedom look like in this situation?", subtext: "Not escape—freedom." },
-    { question: "If you didn't have to carry this alone, what would change?", subtext: "Imagine the weight being shared." },
+    { question: "If you didn’t have to carry this alone, what would change?", subtext: "Imagine the weight being shared." },
   ],
   clarity: [
     { question: "What question keeps circling in your mind?", subtext: "The one you keep coming back to." },
     { question: "If you could have clarity about one thing, what would it be?", subtext: "The fog you most want lifted." },
-    { question: "What decision would feel easier if you had peace about it?", subtext: "The crossroads you're standing at." },
-    { question: "What would it mean to know you're on the right path?", subtext: "Even without seeing the whole road." },
+    { question: "What decision would feel easier if you had peace about it?", subtext: "The crossroads you’re standing at." },
+    { question: "What would it mean to know you’re on the right path?", subtext: "Even without seeing the whole road." },
   ],
   presence: [
     { question: "Where do you want to feel God meeting you?", subtext: "In the mess, in the mundane, in the waiting." },

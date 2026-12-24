@@ -266,7 +266,7 @@ describe('G5 onboarding completion draft retirement', () => {
     });
 
     await act(async () => {
-      findByLabel(tree!, 'Morning, 8:00 AM')[0].props.onPress();
+      findByLabel(tree!, 'Create my series')[0].props.onPress();
     });
     await act(async () => {
       await new Promise<void>((resolve) => {
