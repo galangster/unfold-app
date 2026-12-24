@@ -8,20 +8,24 @@ import { Input } from '@/components/ui/Input';
 import { MicrophoneIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { LIFE_CONTEXT_MAX_LENGTH } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
-import { Spacing } from '@/constants/spacing';
+import { Size, Spacing } from '@/constants/spacing';
 
-export function LifeContextInput({ value, onChangeText, colors, isDark, compact = false }: {
+export function LifeContextInput({ value, onChangeText, colors, isDark, compact = false, page = false, onEditingChange, onRecordingChange }: {
   value: string;
   onChangeText: (text: string) => void;
   colors: ColorTheme;
   isDark: boolean;
   /** A smaller companion, so the text field shows on a short screen. */
   compact?: boolean;
+  /** The screen shows the companion itself, and the field takes the room that is left. */
+  page?: boolean;
+  onEditingChange?: (editing: boolean) => void;
+  onRecordingChange?: (recording: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -30,32 +34,47 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
   const session = useRef(captureSyncSession());
   const overLimit = value.length > LIFE_CONTEXT_MAX_LENGTH;
 
+  const changeEditing = (now: boolean) => {
+    setEditing(now);
+    onEditingChange?.(now);
+  };
+
+  const changeRecording = (now: boolean) => {
+    setRecording(now);
+    onRecordingChange?.(now);
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
+    <View style={[styles.container, page && styles.fill]}>
+      {!page && <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
         <CompanionAvatar size={compact ? 64 : 80} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
-      </View>
+      </View>}
+      <View style={page && styles.fill}>
       <Input
         key={inputKey}
         defaultValue={value}
         onChangeText={onChangeText}
-        onFocus={() => setEditing(true)}
-        onBlur={() => setEditing(false)}
+        onFocus={() => changeEditing(true)}
+        onBlur={() => changeEditing(false)}
         accessibilityLabel="Your life update"
-        placeholder="What’s new?"
+        placeholder="What’s new, what’s hard, or what you’d like to explore"
         multiline
         scrollEnabled
         invalid={overLimit}
-        containerStyle={{ borderRadius: Corner.fieldLarge }}
-        style={[styles.input, compact && styles.inputCompact]}
+        wrapperStyle={page && styles.fill}
+        containerStyle={[styles.field, page && styles.fill]}
+        style={[styles.input, compact && styles.inputCompact, page && styles.inputPage]}
       />
+      {/* Speaking fills this same field, so its button stands inside it. */}
       <Button
         variant="soft"
+        style={styles.speak}
         label={value.trim() ? 'Add by voice' : 'Speak'}
         icon={<MicrophoneIcon />}
         accessibilityHint="Record up to 2 minutes, then review the text before using it."
-        onPress={() => { Keyboard.dismiss(); setRecording(true); }}
+        onPress={() => { Keyboard.dismiss(); changeRecording(true); }}
       />
+      </View>
       <CrisisHelp words={value} />
       {value.length > LIFE_CONTEXT_MAX_LENGTH - 500 && (
         <Text accessibilityRole={overLimit ? 'alert' : 'text'} style={[styles.note, { color: overLimit ? colors.error : colors.textMuted }]}>
@@ -71,7 +90,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
           maxLength={LIFE_CONTEXT_MAX_LENGTH}
           prompt="Talk about your life, your questions, or what you're learning. You can review the text before adding it."
           acceptHint="Adds the reviewed text to your life update"
-          onClose={() => setRecording(false)}
+          onClose={() => changeRecording(false)}
           onAccept={(text) => {
             if (!isSyncSessionCurrent(session.current)) return;
             onChangeText(text);
@@ -85,11 +104,17 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
   );
 }
 
+const SPEAK_INSET = Spacing[3];
+
 const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
+  fill: { flexGrow: 1 },
+  field: { borderRadius: Corner.fieldLarge, paddingBottom: Size.touch + SPEAK_INSET * 2 },
+  speak: { position: 'absolute', left: SPEAK_INSET, bottom: SPEAK_INSET },
   companion: { height: 84, alignItems: 'center', justifyContent: 'center' },
   companionCompact: { height: 68 },
-  input: { minHeight: 150, maxHeight: 290, fontSize: FontSize.body, lineHeight: Leading[28] },
+  input: { minHeight: 150, maxHeight: 290, ...Type.read.text.body },
   inputCompact: { minHeight: 88 },
-  note: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20] },
+  inputPage: { alignSelf: 'stretch', maxHeight: undefined },
+  note: { ...Type.read.text.footnote },
 });

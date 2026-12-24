@@ -2,6 +2,7 @@ import React from 'react';
 import { TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import LifeUpdateScreen from '@/app/life-update';
+import { lifeContextExcerpt } from '@/lib/life-context';
 import { beginLocalResetSession, endLocalResetSession } from '@/lib/sync-session-fence';
 
 const mockReplace = jest.fn();
@@ -18,6 +19,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace }),
   useLocalSearchParams: () => ({ next: mockNext }),
   Redirect: () => null,
+  useIsFocused: () => true,
 }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockBack }));
 jest.mock('@/hooks/useCreationGate', () => ({ useCreationGate: () => ({ gate: mockGate }) }));
@@ -33,6 +35,15 @@ jest.mock('@/components/ui', () => {
   const { createElement } = jest.requireActual('react');
   return { Button: (props: object) => createElement('Button', props) };
 });
+const mockAvatar = jest.fn();
+jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: (props: object) => { mockAvatar(props); return null; } }));
+jest.mock('@/components/light/PageLight', () => ({ PageLight: () => null }));
+jest.mock('@/components/journal/CrisisHelp', () => {
+  const { crisisMentions, namesCrisis } = jest.requireActual('@/lib/crisis-words');
+  return { CrisisHelp: ({ words }: { words: string }) => (namesCrisis(crisisMentions(words)) ? 'crisis help' : null) };
+});
+jest.mock('@/components/light/Kindled', () => ({ Kindled: () => 'kindled' }));
+jest.mock('@/components/light/Unveil', () => ({ Unveil: () => null }));
 jest.mock('@/components/LifeContextInput', () => {
   const { createElement } = jest.requireActual('react');
   return { LifeContextInput: (props: object) => createElement(jest.requireActual('react-native').TextInput, props) };
@@ -58,6 +69,17 @@ describe('life update before a new series', () => {
   function press(label: string) { act(() => view.root.findByProps({ label }).props.onPress()); }
   const situationWrites = () => mockUpdateUser.mock.calls.filter(([patch]) => 'currentSituation' in patch);
   const RETIRED_INTAKE = { diagnosticAnswers: undefined, mirrorWorkingRead: undefined, mirrorCorrection: undefined };
+
+  it('stills the companion while the reader writes or speaks', () => {
+    render();
+    const active = () => mockAvatar.mock.calls.at(-1)?.[0].active;
+    expect(active()).toBe(true);
+    const field = view.root.findByType(TextInput).props as unknown as Record<string, (now: boolean) => void>;
+    act(() => field.onRecordingChange(true));
+    expect(active()).toBe(false);
+    act(() => { field.onRecordingChange(false); field.onEditingChange(true); });
+    expect(active()).toBe(false);
+  });
 
   it('opens a new series blank, without the previous answer or another screen\'s unsaved edit', () => {
     mockState.lifeContextDraft = 'I also want to learn about forgiveness.';
@@ -183,7 +205,35 @@ describe('life update before a new series', () => {
     press('Save');
     expect(mockUpdateUser).toHaveBeenCalledWith({ currentSituation: 'Caring for my father.' });
     expect(mockReplace).not.toHaveBeenCalled();
+    // Their own words come back, so they can see what was kept.
+    expect(JSON.stringify(view.toJSON())).toContain('Caring for my father.');
+    expect(JSON.stringify(view.toJSON())).toContain('kindled');
     press('Done');
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps help on screen after saving words that name a crisis, in place of the celebration', () => {
+    mockNext = undefined;
+    render();
+    act(() => view.root.findByType(TextInput).props.onChangeText('I want to end my life.'));
+    press('Save');
+    const page = JSON.stringify(view.toJSON());
+    expect(page).toContain('It shapes days not yet written.');
+    expect(page).toContain('crisis help');
+    expect(page).not.toContain('kindled');
+    expect(page).not.toContain('I want to end my life');
+  });
+});
+
+describe('the words shown once an update is saved', () => {
+  it('keeps a short one whole, on one line', () => {
+    expect(lifeContextExcerpt('  Dad is home.\n\nWork starts Monday. ')).toBe('Dad is home. Work starts Monday.');
+    expect(lifeContextExcerpt('   ')).toBe('');
+  });
+
+  it('ends a long one at a whole word', () => {
+    const excerpt = lifeContextExcerpt('patience, '.repeat(40));
+    expect(excerpt).toMatch(/patience…$/);
+    expect(excerpt.length).toBeLessThanOrEqual(141);
   });
 });

@@ -166,8 +166,6 @@ const OWN_PARTS = [
 const DESIGN_SYSTEM_PENDING = [
   "src/app/share-card.tsx",
   "src/lib/share-card-*",
-  "src/app/life-update.tsx",
-  "src/components/LifeContextInput.tsx",
   "src/components/settings/AppearanceSection.tsx",
   "src/components/reader/ReaderAppearanceControls.tsx",
   "src/components/bible/ReadingSettingsSheet.tsx",
