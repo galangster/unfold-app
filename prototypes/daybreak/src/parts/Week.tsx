@@ -37,7 +37,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   }), [flash, lit, still]);
   const rise = spot(f, today, 'fin').y - spot(f, today, 'day').y + shift;
   const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * rise }] }), [rise]);
-  const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + 0.5 * flash.value }] }));
+  const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + 1.3 * flash.value }] }));
   const halo = useAnimatedStyle(() => ({ opacity: flash.value }));
   const done = finished ? today : today - 1;
   return (

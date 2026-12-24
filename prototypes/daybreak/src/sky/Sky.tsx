@@ -1,9 +1,9 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useAnimatedReaction, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useDerivedValue, useFrameCallback, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
-import { ramp, SKY as TIME } from '../motion';
+import { ramp, SKY as TIME, SPREAD, WAVE } from '../motion';
 import { SKY } from './shader';
 
 /**
@@ -21,6 +21,9 @@ const SHARE = 0.5;
 export type SkyHandle = {
   store: SharedValue<Store>;
   drawn: SharedValue<SkyValues & { t: number }>;
+  /** A ring of light going out through the clouds from a point. `p` is 0 to 1. */
+  ring: SharedValue<{ x: number; y: number; p: number }>;
+  send: (from: { x: number; y: number }) => void;
   /** From React. */
   to: (o: Partial<SkyValues>, seconds?: number) => void;
   set: (o: Partial<SkyValues>) => void;
@@ -33,6 +36,10 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
   const store = useSharedValue<Store>({ s: { ...start }, v: all(0), to: { ...start }, om: all(TIME.rate), t: 40, skipped: 0 });
   const drawn = useSharedValue<SkyValues & { t: number }>({ ...start, t: 40 });
   const quiet = useSharedValue(still);
+  const ring = useSharedValue({ x: 0, y: 0, p: 1 });
+  const went = useSharedValue(1);
+  const origin = useSharedValue({ x: 0, y: 0 });
+  useAnimatedReaction(() => went.value, (p) => { ring.value = { ...origin.value, p }; });
   useEffect(() => { quiet.set(still); }, [still, quiet]);
 
   useFrameCallback((frame) => {
@@ -68,8 +75,14 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
       const now = store.value;
       const to = { ...now.to, ...o };
       const om = { ...now.om };
-      for (const k of KEYS) if (o[k] !== undefined) om[k] = TIME.rate / seconds;
-      store.value = { ...now, to, om };
+      const v = { ...now.v };
+      for (const k of KEYS) if (o[k] !== undefined) {
+        om[k] = TIME.rate / seconds;
+        // Thrown faster than its spring can hold, it would sail past and sink back. It arrives, and stays.
+        const x = now.s[k] - to[k];
+        if (v[k] * x < 0 && Math.abs(v[k]) > om[k] * Math.abs(x)) v[k] = -om[k] * x;
+      }
+      store.value = { ...now, v, to, om };
     };
     const setUI = (o: Partial<SkyValues>) => {
       'worklet';
@@ -80,42 +93,46 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
       store.value = { ...now, s, v, to: { ...now.to, ...o } };
       drawn.value = { ...s, t: now.t };
     };
-    return { store, drawn, toUI, to: (o, sec) => scheduleOnUI(toUI, o, sec), set: (o) => scheduleOnUI(setUI, o) };
-  }, [store, drawn]);
+    const send = (o: { x: number; y: number }) => { if (still) return; origin.value = o; went.value = 0; went.value = withTiming(1, { duration: WAVE.ms, easing: SPREAD }); };
+    return { store, drawn, ring, send, toUI, to: (o, sec) => scheduleOnUI(toUI, o, sec), set: (o) => scheduleOnUI(setUI, o) };
+  }, [store, drawn, ring, went, origin, still]);
 }
 
 const program = Skia.RuntimeEffect.Make(SKY);
 if (!program) throw new Error('The sky program did not compile.');
 
-type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; sun: number[]; fade: number[] };
+type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; sun: number[]; fade: number[]; side: number[]; wave: number[] };
 type Props = {
   sky: SkyHandle;
   width: number;
   height: number;
   /** Draw only this much from the top, fading out between the two heights. It covers what scrolls under the sun. */
-  band?: { from: number; to: number; amount: SharedValue<number> };
+  band?: { from: number; to: number; amount: SharedValue<number>; /** Measured from the left instead, the whole height. */ side?: boolean };
   /** The page hides all of it, so there is nothing to draw. */
   covered?: SharedValue<boolean>;
 };
 
 export function Sky({ sky, width, height, band, covered }: Props) {
-  const drawn = sky.drawn;
+  const { drawn, ring } = sky;
+  const side = !!band?.side;
   const from = band?.from ?? 0;
   const to = band?.to ?? 1;
   const amount = band?.amount;
-  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to] });
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, sun: [0, height * 2], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to], wave: [0, 0, 0, 0] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
     if ((amount && amount.value === 0) || covered?.value) return null;
     const s = drawn.value;
+    const g = ring.value;
     // While the phone unfolds the sun is held lower and the day is held back, so the hands raise it.
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
+      hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to],
+      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, covered]);
-  const h = band ? Math.min(height, to) : height;
+  const h = band && !side ? Math.min(height, to) : height;
   const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
   return (
     <View pointerEvents="none" accessible={false} style={[styles.clip, { width, height: h }]}>

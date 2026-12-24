@@ -19,7 +19,7 @@ export const DARK: Theme = {
 /** The theme's own light, as strong as `a`. */
 export const lightOf = (theme: Theme, a: number) => `rgba(${theme.glow},${a})`;
 /** Light itself: the bright point on a kept verse, the glint on gold, and the warmth under a finger. */
-export const SPARK = { point: '#FFFBEA', glint: 'rgba(255,253,240,.55)', touch: 'rgba(255,252,238,.5)' };
+export const SPARK = { point: '#FFFBEA', glint: 'rgba(255,253,240,.26)', touch: 'rgba(255,252,238,.5)' };
 /** Everything that shines or casts a shade. Nothing glows that isn't here. */
 export const GLOW = {
   /** Around a finished day, and a kept verse's lamp. */
@@ -29,19 +29,19 @@ export const GLOW = {
   kindled: '0 0 40px 16px rgba(255,205,100,.85)',
   point: '0 0 10px 3px rgba(255,214,120,.95), 0 0 26px 10px rgba(255,190,80,.5)',
   knob: '0 0 0 1px rgba(150,90,10,.25), 0 0 18px 4px rgba(255,190,80,.7)',
-  glint: '0 0 18px 10px rgba(255,253,240,.5)',
+  glint: '0 0 26px 12px rgba(255,253,240,.3)',
   touch: '0 0 34px 26px rgba(255,250,230,.6)',
   tool: '0 6px 20px rgba(60,40,20,.12)',
   button: (theme: Theme) => `0 0 44px 10px ${lightOf(theme, 0.62)}`,
   /** The light behind a line of a kept verse, `h` tall. It has no edge. */
-  kept: (h: number, color: string) => `0 0 ${Math.round(h * 0.42)}px ${Math.round(h * 0.3)}px ${color}`,
+  kept: (h: number, color: string) => `0 0 ${Math.round(h * 0.5)}px ${Math.round(h * 0.26)}px ${color}`,
 };
 /** Under a lifted page in the dark, where there is no paper to show an edge. */
 export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
-const DUSK: Theme = { ...DARK, paper: '#17182F', paper0: 'rgba(23,24,47,0)', glass: 'rgba(58,56,92,.82)' };
+const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** What paper passes through on its way from that night to the morning. */
-export const FIRST_LIGHT = { paper: '#F2BFA0', paper0: 'rgba(242,191,160,0)' };
+export const FIRST_LIGHT = { paper: '#F4ABA6', paper0: 'rgba(244,171,166,0)' };
 export const nightOf = (theme: Theme): Theme => (theme.dark ? theme : DUSK);
 /** The phone's own setting, until the reader picks one. */
 export const useTheme = (picked: boolean | null): Theme => { const phone = useColorScheme() === 'dark'; return (picked ?? phone) ? DARK : LIGHT; };

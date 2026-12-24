@@ -13,7 +13,7 @@ export type Turn = { night: Theme; day: Theme; morning: SharedValue<number> };
 
 /** How much of the first light, and of the day, lies over the night. Every piece of paper uses the same two, so no seam shows between them. */
 function useLayers(morning: SharedValue<number>) {
-  const layers = useDerivedValue(() => ({ glow: ramp(0, 0.5, morning.value), day: ramp(0.4, 1, morning.value) }));
+  const layers = useDerivedValue(() => ({ glow: ramp(0, 0.3, morning.value), day: ramp(0.26, 1, morning.value) }));
   // Each holds on until the next has all but covered it. Any longer, and it would darken the thin end of a fade.
   const night = useAnimatedStyle(() => ({ opacity: 1 - Math.pow(layers.value.glow, 4) }));
   const glow = useAnimatedStyle(() => ({ opacity: layers.value.glow * (1 - Math.pow(layers.value.day, 4)) }));
@@ -45,6 +45,6 @@ export function Paper({ night, day, morning, style, children }: Turn & { style?:
 
 export function Ink({ night, day, morning, tone = 'ink', hidden, spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until the morning. */ hidden?: boolean; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
   // The ink turns while the first light is on the paper, quickly, so the two are close for only a moment.
-  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.23, 0.31], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
+  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.12, 0.19], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
   return <Animated.Text {...rest} style={[style, s]} />;
 }

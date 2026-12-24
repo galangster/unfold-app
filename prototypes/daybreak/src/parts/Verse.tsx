@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { KEEP, OUT, REDUCED } from '../motion';
 import { PAGE } from '../layout';
@@ -13,6 +13,16 @@ import { scripture } from './Scripture';
 type Line = { x: number; y: number; w: number; h: number };
 /** A short last line still takes a moment. */
 const span = (l: Line) => { 'worklet'; return Math.max(KEEP.least / KEEP.msPerPoint, l.w); };
+
+/** A browser gives no lines, so they are read from where the words fell. */
+function webLines({ target }: { target: Element }, h: number): Line[] {
+  const box = target.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(target);
+  const wide: number[] = [];
+  for (const r of Array.from(range.getClientRects())) { const i = Math.floor((r.top + r.height / 2 - box.top) / h); wide[i] = Math.max(wide[i] ?? 0, r.right - box.left); }
+  return wide.map((w, i) => ({ x: 0, y: i * h, w, h }));
+}
 
 /** A verse. A touch keeps it: light runs along the words at about the speed they are read, and the verse's number becomes a lamp, like a day that is done. */
 export const Verse = memo(function Verse({ n, text, here, theme, still, size, onKeep }: { size: number; n: number; onKeep: (n: number, kept: boolean) => void; text: string; here: boolean; theme: Theme; still: boolean }) {
@@ -38,7 +48,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
     setKept(true);
     onKeep(n, true);
     const ms = still ? REDUCED : length * KEEP.msPerPoint;
-    shown.value = still ? withTiming(1, { duration: REDUCED }) : 1;
+    shown.value = still ? withTiming(KEEP.rest, { duration: REDUCED }) : withSequence(withTiming(1, { duration: 0 }), withDelay(ms, withTiming(KEEP.rest, { duration: KEEP.settle })));
     run.value = still ? 1 : 0;
     if (!still) run.value = withTiming(1, { duration: ms, easing: Easing.linear });
     if (still) feel.land(); else feel.keep(ms / 1000);
@@ -67,7 +77,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
       })}
       <Animated.Text maxFontSizeMultiplier={1.6} style={[styles.n, { color: here ? theme.accent : theme.soft, fontFamily: FACE[here ? 'uiBold' : 'uiMedium'].family }, number]}>{n}</Animated.Text>
       <Text style={[type, { color: theme.ink }]}
-        onLayout={process.env.EXPO_OS !== 'web' ? undefined : (e) => { const { width, height } = e.nativeEvent.layout; const c = Math.round(height / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: width * (i === c - 1 ? 0.7 : 1), h: LINE }))); }}
+        onLayout={process.env.EXPO_OS !== 'web' ? undefined : (e) => setLines(webLines(e.nativeEvent as unknown as { target: Element }, LINE))}
         onTextLayout={(e) => setLines(e.nativeEvent.lines.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height })))}>
         {scripture(text, size)}
       </Text>

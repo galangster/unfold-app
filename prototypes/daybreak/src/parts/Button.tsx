@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   shine: { flex: 1 },
   halo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.full },
   ring: { borderWidth: 2 },
-  glint: { position: 'absolute', alignSelf: 'center', top: -SPACE[3], width: 74, height: 20, borderRadius: RADIUS.full, backgroundColor: SPARK.glint, boxShadow: GLOW.glint },
+  glint: { position: 'absolute', alignSelf: 'center', top: -SPACE[3], width: 120, height: 18, borderRadius: RADIUS.full, backgroundColor: SPARK.glint, boxShadow: GLOW.glint },
   touch: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, borderRadius: RADIUS.full, backgroundColor: SPARK.touch, boxShadow: GLOW.touch },
   goldText: face('uiBold', SIZE.ui.button),
   quiet: { minHeight: TOUCH.least, minWidth: TOUCH.least, paddingHorizontal: SPACE[4], alignItems: 'center', justifyContent: 'center' },

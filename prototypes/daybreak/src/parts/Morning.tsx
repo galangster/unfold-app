@@ -21,6 +21,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
   const words = useRef<WordsHandle>(null);
   const more = useSharedValue(0);
   const held = useSharedValue(false);
+  const pulled = useSharedValue(0);
   const risen = useRef(false);
   const W = f.page.w;
   const shape = f.kind === 'phone' ? 'phone' : 'duo';
@@ -28,6 +29,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
   useEffect(() => {
     if (!on) return;
     risen.current = false;
+    pulled.value = 0;
     words.current?.light({ delay: still ? 0 : TIME.wordsAt, per: TIME.per, sun: { x: mid, y: low } });
     more.value = withDelay(still ? 0 : TIME.moreAt, withTiming(1, { duration: still ? REDUCED : FADE.slow, easing: OUT }));
   }, [on]); // eslint-disable-line
@@ -58,17 +60,21 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
     return Gesture.Pan().enabled(on).activeOffsetY([-10, 10])
       .onStart(() => { held.value = true; })
       .onUpdate((e) => {
-        // The sun comes with the hand, slower the higher it gets, and never into full day until it is let go.
-        const p = 1 - Math.exp(-Math.max(0, -e.translationY) / (f.H * TIME.pull));
-        sky.toUI({ x: mid + (at.x - mid) * p, y: low + (at.y - low) * p * TIME.share, rise: TIME.rise * p, bloom: TIME.bloom * p }, TIME.follow);
+        // The sun is in the hand. It never comes into full day until it is let go.
+        const up = Math.max(0, -e.translationY);
+        const free = f.H * TIME.free;
+        const p = Math.min(1, up / free);
+        pulled.value = Math.min(1, up / TIME.clear);
+        sky.toUI({ x: mid, y: low - Math.min(up, free) - Math.max(0, up - free) * TIME.give, rise: TIME.rise * p, bloom: TIME.bloom * p }, TIME.follow);
       })
       .onEnd((e) => {
         if (-e.translationY > f.H * TIME.enough || e.velocityY < -TIME.throw) scheduleOnRN(done);
-        else { sky.toUI({ x: mid, y: low, rise: 0, bloom: 0 }, SHIFT.settle); scheduleOnRN(feel.soft); }
+        else { pulled.value = withTiming(0, { duration: FADE.long }); sky.toUI({ x: mid, y: low, rise: 0, bloom: 0 }, SHIFT.settle); scheduleOnRN(feel.soft); }
       })
       .onFinalize(() => { held.value = false; });
-  }, [at.x, at.y, f.H, held, low, mid, on, sky]);
+  }, [f.H, held, pulled, low, mid, on, sky]);
   const moreS = useAnimatedStyle(() => ({ opacity: more.value }));
+  const beginS = useAnimatedStyle(() => ({ opacity: more.value * (1 - pulled.value) }));
   return (
     <GestureDetector gesture={pan}>
       <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: PAGE[shape].hero.bottom }]}>
@@ -76,7 +82,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
           <Words ref={words} text={FIRST.verse} size={SIZE.title.first[shape]} leading={LEADING.tight} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
           <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.ink }, moreS]}>{FIRST.from}</Animated.Text>
         </View>
-        <Animated.View style={moreS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
+        <Animated.View style={beginS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
       </View>
     </GestureDetector>
   );

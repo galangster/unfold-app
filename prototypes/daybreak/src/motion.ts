@@ -3,6 +3,8 @@ import { Easing } from 'react-native-reanimated';
 /** Every time and curve in the prototype. Seconds for the sky (a critically damped spring), milliseconds for the rest. */
 export const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export const IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
+/** Light going out: quick at first, and never quite stopping. */
+export const SPREAD = Easing.out(Easing.quad);
 export const GLIDE = Easing.inOut(Easing.cubic);
 
 /** 0 before `a`, 1 after `b`, and eased between. */
@@ -34,8 +36,8 @@ export const OPEN = {
   settles: 1500,
 };
 
-/** The first morning. The sun waits at `low` of the screen and breathes. A pull of `enough` of the screen, or a throw, brings the day. Until then the hand has `share` of the way and `rise` of the light. */
-export const FIRST_LIGHT = { low: 1.04, reach: 0.05, bloom: 0.2, breath: 2600, wordsAt: 500, moreAt: 2300, per: 2.4, leave: 420, pull: 0.42, share: 0.42, rise: 0.3, follow: 0.16, enough: 0.18, throw: 700, back: 1.6, gone: 1000 };
+/** The first morning. The sun waits at `low` of the screen and breathes. The sun comes with the hand, point for point, until `free` of the screen, then gives less. A pull of `enough`, or a throw, brings the day. Until then it has `rise` of the light. Begin is out of its way after `clear` points. */
+export const FIRST_LIGHT = { low: 1.04, reach: 0.05, bloom: 0.2, breath: 2600, wordsAt: 500, moreAt: 2300, per: 2.4, leave: 420, free: 0.5, give: 0.2, rise: 0.42, clear: 44, wordsAfter: 420, follow: 0.07, enough: 0.18, throw: 700, back: 1.6, gone: 1000 };
 
 /** Light reaches the words: the nearest to the sun first. `per` is ms for each point of distance. */
 export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26 };
@@ -44,10 +46,13 @@ export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, le
 export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.22], button: [150, 0.12] } as const;
 
 export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { per: 1.9 } };
-export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320 };
+export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320, /** Once the light has run, it settles to this much of itself. */ rest: 0.7, settle: 700, /** The sun answers. */ sun: 0.13, sunFor: 520 };
 /** The reader's own words, arriving above the prayer, and the kept verse's place in the book. Past `lines` they trail off, so the prayer and Amen stay in view. */
 export const OWN = { lines: 4, ms: 900, rise: 14, fromAt: 1100, fromMs: 500 };
 export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16, after: 320, held: 0.5, gather: 1.3, ring: 620, breath: 900 };
+
+/** The ring of light when a day is finished: how long it travels, how far (1 is a phone's width) and how bright it starts. */
+export const WAVE = { ms: 2800, reach: 2.3, light: 1.1 };
 
 export const AMEN = {
   bloom: 0.62,
@@ -57,12 +62,12 @@ export const AMEN = {
   sunAt: 180,
   sun: 1.5,
   dayAt: 480,
-  /** The finish keeps a wide light of its own. It settles to an ordinary day on the way to Today. */
-  rest: 0.42,
+  /** The finish keeps a wide light of its own, but not so much that it washes out the sky and the lamps. */
+  rest: 0.05,
   /** Points from the middle of the sun to the top of the verse, at least. */
   clear: 104,
   /** The day has moved on a little. */
-  hour: 0.35,
+  hour: 0.1,
   settle: 1.7,
   verse: { delay: 120, per: 2 },
   /** "Day 3 is finished" follows the lamp it speaks of. */

@@ -7,4 +7,4 @@ export const RADIUS = { full: 999, swatch: 18 } as const;
 export const around = (radius: number, by: number) => radius + by;
 
 /** Heights of what a finger meets. Nothing that answers a touch is under `least`. */
-export const TOUCH = { least: 44, button: 54, tool: 56 } as const;
+export const TOUCH = { least: 44, button: 54, tool: 50 } as const;
