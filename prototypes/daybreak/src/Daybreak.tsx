@@ -101,7 +101,7 @@ export function Daybreak() {
   const held = verseOf(carried);
   const own = answer.trim();
   // Today changes its line only at Amen, while it is out of sight.
-  const [todays, setTodays] = useState(0);
+  const [ahead, setAhead] = useState(false);
   const run = useRef(0);
   const later = useRef<ReturnType<typeof setTimeout>[]>([]);
   const after = useCallback((ms: number, go: () => void) => {
@@ -186,19 +186,22 @@ export function Daybreak() {
   /** Where the night's lines are, told by the words themselves: a paragraph, or a verse and where it is from, inside a part of its own. */
   const rows = useSharedValue<Rows>([]);
   /** It climbs in an arc, up the clear margin beside the words, so it is seen all the way and never stands under one of them. */
-  const sunX = useDerivedValue(() => {
-    if (f.kind !== 'phone' || morning.value === 0 || morning.value === 1) return sky.drawn.value.x;
+  const climb = useDerivedValue(() => {
+    if (f.kind !== 'phone' || fades || morning.value === 0 || morning.value === 1) return { x: sky.drawn.value.x, size: 1 };
     const last = rows.value[rows.value.length - 1];
     const margin = f.W - NIGHT.margin;
     const from = f.W * NIGHT.rises;
     const words = Math.min(f.H * 0.72, last ? paperTop.value + last.y + last.h + SPACE[10] : f.H);
     const out = ramp(f.H, words, sunY.value);
-    const home = ramp(LID.phone.solid + SPACE[10], LID.phone.solid - SPACE[5], sunY.value);
+    // Home by its height, or by the end of the turn when the reader has gone on to the question.
+    const home = Math.max(ramp(LID.phone.solid + SPACE[10], LID.phone.solid - SPACE[5], sunY.value), ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value));
     const there = from + (margin - from) * out;
-    return there + (sky.drawn.value.x - there) * home;
-  }, [f.H, f.W, f.kind]);
+    return { x: there + (sky.drawn.value.x - there) * home, size: 1 - (1 - NIGHT.slim) * out * (1 - home) };
+  }, [f.H, f.W, f.kind, fades]);
+  const sunX = useDerivedValue(() => climb.value.x);
+  const sunSize = useDerivedValue(() => climb.value.size);
   const dawn = useMemo(() => ({ front: skyFront, x: sunX, soft, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [f.kind, skyFront, soft, sunX]);
-  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, gold: sunGold } : undefined), [f.kind, sunGold, sunX, sunY]);
+  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, size: sunSize, gold: sunGold } : undefined), [f.kind, sunGold, sunSize, sunX, sunY]);
   const day = morningOf(theme);
   const edgeOf = sunriseOf(theme);
   const turn = { night, day, edge: edgeOf, morning, front, soft };
@@ -542,7 +545,7 @@ export function Daybreak() {
     adrift.value = false;
     glide.value = -1;
     setPlace('fin');
-    setTodays(mine ?? 0);
+    setAhead(true);
     placeUI.value = 'fin';
     feel.amen(still ? 0.05 : AMEN.dayAt / 1000);
     prayer.current?.leave();
@@ -769,9 +772,8 @@ export function Daybreak() {
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={todays ? SIZE.read.passage : SIZE.read.from} role="read" color={todays ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} />
-              {finished ? <Text maxFontSizeMultiplier={1.4} style={[styles.tomorrow, { color: theme.ink, textAlign: align }]}>{DAY.tomorrow}</Text> : null}</Animated.View></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={ahead ? 'after' : 'before'} text={ahead ? DAY.tomorrow : DAY.passage} size={ahead ? SIZE.read.passage : SIZE.read.from} role="read" color={ahead ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[ahead ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} /></Animated.View></Leaves>
           </View>
 
           <View nativeID="mark-psalm" onLayout={(e) => { mark('psalm', e.nativeEvent.layout.y); setTop(Math.round(e.nativeEvent.layout.y)); }}>
@@ -935,7 +937,6 @@ const styles = StyleSheet.create({
   start: { alignItems: 'flex-start' },
   series: { ...face('title', SIZE.title.small), marginBottom: SPACE[2] },
   meter: { flex: 1, alignSelf: 'stretch' },
-  tomorrow: { ...face('read', SIZE.reader.least), textAlign: 'center', marginTop: SPACE[4] },
   fill: { flex: 1 },
   page: { position: 'absolute', top: 0, bottom: 0 },
   hero: { alignItems: 'center', paddingHorizontal: SPACE[6] },
