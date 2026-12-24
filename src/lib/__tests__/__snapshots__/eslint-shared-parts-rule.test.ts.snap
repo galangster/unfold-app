@@ -6,7 +6,6 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/app/(tabs)/(today)/reading.tsx": "Modal",
   "src/app/(tabs)/_layout.tsx": "BlurView",
   "src/app/feelings.tsx": "Pressable",
-  "src/app/how-it-works.tsx": "Animated.Text",
   "src/components/CheckInSheet.tsx": "Modal, Animated.Text",
   "src/components/CompletionCelebration.tsx": "Modal",
   "src/components/EveningCelebration.tsx": "Modal",

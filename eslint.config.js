@@ -134,7 +134,6 @@ const OWN_PARTS = [
   // One letter or word at a time, so there is no line to break well.
   {
     files: [
-      "src/app/how-it-works.tsx",
       "src/components/CheckInSheet.tsx",
       "src/components/ScatterTitle.tsx",
       "src/components/TypewriterText.tsx",

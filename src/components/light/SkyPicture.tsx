@@ -47,7 +47,8 @@ function Stars({ points, width, height, box }: { points: SkyFigure['points']; wi
 /**
  * The picture that the days of a finished series drew: its stars come out a
  * few at a time, then the lines between them. For a reader who has read every
- * day, since the picture is a surprise until then.
+ * day, since the picture is a surprise until then, and for the first run, which
+ * has a picture of its own.
  */
 export const SkyPicture = memo(function SkyPicture({ figure, width, still = false }: {
   figure: SkyFigure;

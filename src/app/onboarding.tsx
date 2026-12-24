@@ -3436,6 +3436,7 @@ function OnboardingFlow() {
       return (
         <FeatureSummaryCarousel
           colors={colors}
+          name={data.name.trim()}
           companionName={companionNameInput}
           onCompanionNameChange={setCompanionNameInput}
           companionPersonality={companionPersonality}

@@ -10,17 +10,11 @@ import Animated, { runOnJS } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Spacing, Page } from '@/constants/spacing';
-import { Corner, Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { beat } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
 import { CompanionOrb } from '@/components/CompanionOrb';
-import {
-  FEATURE_PAGES,
-  CardAnimation,
-  AnimatedHeadline,
-  AnimatedBody,
-} from '@/app/how-it-works';
-import type { FeatureCard } from '@/app/how-it-works';
+import { TOUR_PAGES, TourArt, TourDots, TourWords, type TourPage } from './Tour';
 import type { ColorTheme } from '@/constants/colors';
 import {
   COMPANION_INTRO_BODY,
@@ -34,22 +28,16 @@ import { Touch } from '@/lib/haptics';
 
 const SWIPE_VELOCITY = 500;
 
-// Companion introduction card — inserted into the carousel
-const COMPANION_CARD: FeatureCard & { type: 'companion' } = {
-  headline: 'Meet your companion',
-  body: COMPANION_INTRO_BODY,
-  type: 'companion',
-};
+const COMPANION_PAGE: TourPage = { headline: 'Meet your companion', body: COMPANION_INTRO_BODY };
 
-// All pages: features + companion card inserted after the first 3
-const ALL_PAGES = [
-  ...FEATURE_PAGES.slice(0, 3),
-  COMPANION_CARD,
-  ...FEATURE_PAGES.slice(3),
-];
+/** The companion asks for something, so it comes before the reader is on the way out. */
+const COMPANION_AT = 2;
+const ALL_PAGES = [...TOUR_PAGES.slice(0, COMPANION_AT), COMPANION_PAGE, ...TOUR_PAGES.slice(COMPANION_AT)];
 
 interface Props {
   colors: ColorTheme;
+  /** The reader's own name, for the first page. */
+  name?: string;
   companionName: string;
   onCompanionNameChange: (name: string) => void;
   companionPersonality: CompanionPersonality;
@@ -61,6 +49,7 @@ interface Props {
 
 export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
   colors,
+  name,
   companionName,
   onCompanionNameChange,
   companionPersonality,
@@ -76,7 +65,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
   const swipeThreshold = viewportWidth * 0.25;
   const page = ALL_PAGES[currentPage];
   const isLastPage = currentPage === ALL_PAGES.length - 1;
-  const isCompanionPage = 'type' in page && page.type === 'companion';
+  const isCompanionPage = page === COMPANION_PAGE;
   // The keyboard lifts the whole step, so the page area shrinks. While the
   // name field has focus, each shrink scrolls the page to its end, where the
   // field sits, so the field stays above Next.
@@ -155,7 +144,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               onLayout={keepNameFieldInView}
             >
               <View style={{ alignItems: 'center', gap: isCompanionPage ? Spacing[5] : Spacing[9], alignSelf: 'stretch' }}>
-                {/* Animation or companion orb */}
+                {/* The page's picture, or the companion */}
                 <View>
                   {isCompanionPage ? (
                     <CompanionOrb
@@ -168,29 +157,12 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                       active={isCompanionPage && isFocused}
                     />
                   ) : (
-                    <CardAnimation
-                      type={page.animation}
-                      accent={colors.accent}
-                      reducedMotion={reducedMotion}
-                    />
+                    <TourArt art={page.art} name={name} />
                   )}
                 </View>
 
                 <View style={{ gap: Spacing[3], alignSelf: 'stretch' }}>
-                  <AnimatedHeadline
-                    key={`feature-headline-${fontScale}`}
-                    text={page.headline}
-                    color={colors.text}
-                    pageKey={currentPage}
-                    reducedMotion={reducedMotion}
-                  />
-                  <AnimatedBody
-                    key={`feature-body-${fontScale}`}
-                    text={page.body}
-                    color={colors.textMuted}
-                    pageKey={currentPage}
-                    reducedMotion={reducedMotion}
-                  />
+                  <TourWords headline={page.headline} body={page.body} />
 
                   {/* Companion personality choices — staggered entrance top to bottom */}
                   {isCompanionPage && (
@@ -249,27 +221,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
 
       {/* Bottom: page dots + continue button */}
       <View style={{ paddingHorizontal: Page.gutter, paddingBottom: Math.max(insets.bottom, Spacing['4']) }}>
-        {/* Page dots */}
-        <View
-          accessible
-          accessibilityRole="text"
-          accessibilityLabel={`Step ${currentPage + 1} of ${ALL_PAGES.length}`}
-          style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: Spacing['1.5'], marginBottom: Spacing['6'] }}
-        >
-          {ALL_PAGES.map((_, index) => (
-            <View
-              key={index}
-              accessible={false}
-              importantForAccessibility="no"
-              style={{
-                width: index === currentPage ? 20 : 6,
-                height: 6,
-                borderRadius: Radius.full,
-                backgroundColor: index <= currentPage ? colors.accent : colors.border,
-              }}
-            />
-          ))}
-        </View>
+        <TourDots at={currentPage} count={ALL_PAGES.length} />
 
         {/* Continue button */}
         <Button
