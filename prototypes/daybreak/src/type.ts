@@ -2,10 +2,11 @@ import type { TextStyle } from 'react-native';
 
 /**
  * Every typeface in one place. To try another, change its file, its name and the three numbers here; no screen names a font.
+ * `over` is room above lines set this close, as a share of the size: an iPhone cuts off what stands out of its line.
  * `scale` evens out faces that look larger or smaller at the same size. `tracking` is a share of the size.
  */
 export const FACE = {
-  title: { family: 'PPEditorialNew-Light', file: require('../assets/fonts/PPEditorialNew-Light.otf'), scale: 1, tracking: -0.012, leading: 1.08 },
+  title: { family: 'PPEditorialNew-Light', file: require('../assets/fonts/PPEditorialNew-Light.otf'), scale: 1, tracking: -0.012, leading: 1.08, over: 0.2 },
   read: { family: 'SourceSerifPro_400Regular', file: require('../assets/fonts/SourceSerifPro_400Regular.ttf'), scale: 1, tracking: 0, leading: 1.5 },
   ui: { family: 'Inter_400Regular', file: require('../assets/fonts/Inter_400Regular.ttf'), scale: 1, tracking: 0, leading: 1.3 },
   uiMedium: { family: 'Inter_500Medium', file: require('../assets/fonts/Inter_500Medium.ttf'), scale: 1, tracking: 0, leading: 1.3 },
@@ -31,5 +32,6 @@ export const LEADING = { tight: 1.12, verse: 1.17, passage: 1.42, read: 1.62 } a
 export function face(role: Role, size: number, leading: number = FACE[role].leading): TextStyle {
   const f = FACE[role];
   const s = size * f.scale;
-  return { fontFamily: f.family, fontSize: s, lineHeight: Math.round(size * leading * 2) / 2, letterSpacing: f.tracking * s };
+  const over = 'over' in f ? Math.ceil(s * f.over) : 0;
+  return { fontFamily: f.family, fontSize: s, lineHeight: Math.round(size * leading * 2) / 2, letterSpacing: f.tracking * s, ...(over ? { paddingTop: over, marginTop: -over } : null) };
 }

@@ -38,8 +38,8 @@ export const firstMarks = (H: number): Marks => ({ psalm: H, gap: H * 3, body: H
 export const PAGE = {
   phone: { verse: { paddingLeft: 40, paddingRight: 24 }, read: { paddingLeft: 40, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 108, night: 90, ask: 210, prayer: 64, prayerGap: 116 },
   duo: { verse: { paddingLeft: 46, paddingRight: 28 }, read: { paddingLeft: 46, paddingRight: 28 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
-  /** Open, the page is light on the sky, and comes up over its near side, so its words start further in. `light` is how far before the fold that starts, how wide it is, and how much of the night's paper there is, so the stars still come through. `melt` is where the words go into the sky at the top, and how tall that is at the foot. */
-  light: { before: 130, wide: 286, night: 0.8 },
+  /** Open, the page is light on the sky, and comes up over its near side, so its words start further in. `light` is how far before the fold that starts, how wide it is, and how much of the night's paper there is, so the stars still come through. Closed, the page has the sky beside it, and `side` is how far its edge thins into that. `melt` is where the words go into the sky at the top, and how tall that is at the foot. */
+  light: { before: 130, wide: 286, night: 0.8, side: 28 },
   melt: { from: 4, to: 56, foot: 72 },
   open: { verse: { paddingLeft: 70, paddingRight: 10 }, read: { paddingLeft: 70, paddingRight: 10 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 44 },
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */

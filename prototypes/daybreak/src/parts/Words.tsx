@@ -5,8 +5,12 @@ import { scheduleOnUI } from 'react-native-worklets';
 import { REDUCED, WORDS } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import { lightOf, type Theme } from '../theme';
+import { SPACE } from '../space';
 import { face, type Role } from '../type';
 import { scripture } from './Scripture';
+
+/** Around each word, as far as its light reaches. */
+const ROOM = SPACE[6];
 
 // The same shapes as OUT and IN_OUT in motion.ts, written out so each word costs nothing.
 const ease = (p: number) => { 'worklet'; return 1 - Math.pow(1 - p, 5); };
@@ -110,7 +114,7 @@ function Word({ cap, i, word, type, from, to, clock, gone, delays, still, onPlac
   });
   return (
     <Animated.Text allowFontScaling maxFontSizeMultiplier={cap} style={[type, styles.word, style]}
-      onLayout={(e) => { const l = e.nativeEvent.layout; onPlace(i, l.x + l.width / 2, l.y + l.height / 2, l.width); }}>
+      onLayout={(e) => { const l = e.nativeEvent.layout; onPlace(i, l.x + l.width / 2, l.y + l.height / 2, l.width - ROOM * 2); }}>
       {scripture(word, type.fontSize ?? 20)}
     </Animated.Text>
   );
@@ -118,6 +122,6 @@ function Word({ cap, i, word, type, from, to, clock, gone, delays, still, onPlac
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap' },
-  // Room for the light and for the ends of letters, without moving the line.
-  word: { textShadowRadius: 22, textShadowOffset: { width: 0, height: 0 }, ...({ whiteSpace: 'pre' } as object) },
+  // Room for the light and for the ends of letters, without moving the line. An iPhone cuts off what is drawn past it.
+  word: { paddingHorizontal: ROOM, paddingTop: ROOM, paddingBottom: ROOM, marginHorizontal: -ROOM, marginTop: -ROOM, marginBottom: -ROOM, textShadowRadius: 22, textShadowOffset: { width: 0, height: 0 }, ...({ whiteSpace: 'pre' } as object) },
 });

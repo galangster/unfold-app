@@ -9,7 +9,7 @@ import { BESIDE, BODY, DAY, PROMISE, PSALM, QUIET_WORDS, SHORT } from './content
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
 import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
-import { AMEN, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
+import { AMEN, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
 import { Glass } from './parts/Glass';
@@ -20,7 +20,7 @@ import { Meter } from './parts/Meter';
 import { Morning } from './parts/Morning';
 import { useHour } from './hour';
 import { Field } from './parts/Field';
-import { Fade, Ink, LEAST, Paper } from './parts/Paper';
+import { Fade, LEAST, Paper, Told } from './parts/Paper';
 import { Button } from './parts/Button';
 import { scripture } from './parts/Scripture';
 import { Spark, type SparkHandle } from './parts/Spark';
@@ -29,7 +29,7 @@ import { Verse } from './parts/Verse';
 import { Week, type WeekHandle } from './parts/Week';
 import { Words, type WordsHandle } from './parts/Words';
 import { Sky, useSky, type SkyHandle } from './sky/Sky';
-import { light3, nightOf, useTheme, type Theme } from './theme';
+import { light3, nightOf, SUNRISE, useTheme, type Theme } from './theme';
 import { SPACE, TOUCH } from './space';
 import { face, LEADING, SIZE } from './type';
 
@@ -164,7 +164,10 @@ export function Daybreak() {
   const [dusky, setDusky] = useState(false);
   /** After the promise: 0 to 1 as its place in the book comes, and then what follows it. */
   const told = useSharedValue(1);
-  const turn = { night, day: theme, morning };
+  const soft = f.H * NIGHT.edge;
+  const front = useDerivedValue(() => (f.H + soft * 0.6) * (1 - morning.value) - soft * 0.6 * morning.value, [f.H, soft]);
+  const paperTop = useDerivedValue(() => marks.value.body + BODY_TOP - y.value);
+  const turn = { night, day: theme, morning, front, soft };
   // A browser says nothing when a part only moves, as they do below text that grew, so there the page's length asks each one again.
   const remark = process.env.EXPO_OS !== 'web' ? undefined : () => {
     const at = (id: string) => (document.getElementById(id) as HTMLElement | null)?.offsetTop;
@@ -200,7 +203,7 @@ export function Daybreak() {
     dusk.value = now;
     const page = y.value > marks.value.gap;
     if (now) scheduleOnRN(dawns, false);
-    morning.value = page ? withTiming(now ? 0 : 1, { duration: still ? REDUCED : now ? NIGHT.down : NIGHT.page, easing: IN_OUT }) : now ? 0 : 1;
+    morning.value = page ? withTiming(now ? 0 : 1, { duration: still ? REDUCED : now ? NIGHT.down : NIGHT.page, easing: now ? IN_OUT : RISING }) : now ? 0 : 1;
     if (page) {
       const from = now ? NIGHT.sunset : 1;
       slow.value = withSequence(withTiming(from, { duration: 0 }), withTiming(0, { duration: NIGHT.slow * from }));
@@ -378,7 +381,7 @@ export function Daybreak() {
       cancelAnimation(glide);
       if (reduced) { glide.value = -1; scrollTo(scroller, 0, end, false); return; }
       glide.value = y.value;
-      glide.value = withTiming(end, { duration: ms, easing: GLIDE }, (ok) => { 'worklet'; if (ok) { glide.value = -1; if (then) scheduleOnRN(then); } });
+      glide.value = withTiming(end, { duration: ms, easing: GLIDE }, (ok) => { 'worklet'; if (ok) { glide.value = -1; /* On a slow phone the last step can be a long one, and nobody else takes it. */ scrollTo(scroller, 0, end, false); if (then) scheduleOnRN(then); } });
     };
     scheduleOnUI(start, still);
   };
@@ -561,23 +564,42 @@ export function Daybreak() {
   useAnimatedReaction(() => {
     const low = y.value + f.H - 10 - risen.value;
     const m = marks.value;
-    return (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
+    return (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 40 && low < m.ask - 150);
   }, (inside, was) => { if (inside !== was) footOn.value = withTiming(inside ? 1 : 0, { duration: FADE.short }); }, [f.H]);
   const foot = useAnimatedStyle(() => ({ opacity: footOn.value, transform: [{ translateY: (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - risen.value + (fade.solid - 30) * Math.min(1, edge.value / 60) }] }));
   /** Open, the page has gone before the question comes, so neither stands beside the other's half. */
   const leaves = useDerivedValue(() => (f.kind !== 'open' ? 1 : 1 - ramp(marks.value.ask - f.H * 0.64, marks.value.ask - f.H * 0.44, y.value)), [f.H, f.kind]);
   const bodyS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, leaves.value) }), [spoken]);
-  const lightPsalm = useDerivedValue(() => dayOn.value * ramp(marks.value.psalm - f.H * 0.8, marks.value.psalm - f.H * 0.3, y.value) * (1 - ramp(marks.value.gap - f.H * 0.62, marks.value.gap - f.H * 0.38, y.value)), [f.H]);
+  const closed = f.kind === 'closed';
+  /** Closed, only what stands beside the paper, while the paper is all the way up the screen, and never beside a lifted one. */
+  const psalmSide = useDerivedValue(() => dayOn.value * flat.value * ramp(marks.value.psalm - f.H * 0.3, marks.value.psalm, y.value) * (1 - ramp(marks.value.gap - f.H, marks.value.gap - f.H * 0.8, y.value)), [f.H]);
+  const bodySide = useDerivedValue(() => dayOn.value * flat.value * ramp(marks.value.body - f.H * 0.2, marks.value.body + BODY_TOP, y.value) * (1 - ramp(marks.value.ask - f.H, marks.value.ask - f.H * 0.8, y.value)), [f.H]);
+  const lightPsalm = useDerivedValue(() => dayOn.value * ramp(marks.value.psalm - f.H * 0.8, marks.value.psalm - f.H * 0.3, y.value) * (1 - ramp(marks.value.gap - f.H * 0.34, marks.value.gap - f.H * 0.1, y.value)), [f.H]);
   const lightBody = useDerivedValue(() => dayOn.value * ramp(marks.value.body - f.H * 0.7, marks.value.body - f.H * 0.3, y.value) * leaves.value, [f.H]);
   // Night comes to Today, never in the middle of a reading.
-  useEffect(() => { if (place === 'day' && y.value < f.H * 0.3) setLate(hour.late); }, [hour.late, place]); // eslint-disable-line
+  const takeHour = useCallback(() => setLate(hour.late), [hour.late]);
+  useEffect(() => { if (y.value < f.H * 0.3) takeHour(); }, [takeHour]); // eslint-disable-line
+  useAnimatedReaction(() => y.value < f.H * 0.3, (top, was) => { if (top && was === false) scheduleOnRN(takeHour); }, [f.H, takeHour]);
   const facing = f.kind === 'open';
+  /** The reading in one theme. The night's copy ends where the promise begins, which only the morning tells. */
+  const reading = (t: Theme, dark: boolean) => (dark ? BODY.slice(0, DAWN) : BODY).map((b, i) => {
+    if ('text' in b) return <Told key={i} told={i > DAWN ? told : undefined} comes={TOLD.after} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
+    return (
+      <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
+        {b.dawn
+          ? <Words ref={promise} shown text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={t.ink} {...share} />
+          : <Text style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Text>}
+        <Told told={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={[styles.from, { color: t.accent }]}>{b.from}</Told>
+      </View>
+    );
+  });
   const oneTheme = turn.night === turn.day;
   const lit = useDerivedValue(() => ({
-    night: oneTheme ? 0 : PAGE.light.night * lightBody.value * (1 - ramp(0, 0.07, morning.value)),
-    day: Math.max(lightPsalm.value, lightBody.value * (oneTheme ? 1 : ramp(0.2, 1, morning.value))),
-  }), [oneTheme]);
-  const leaf = useMemo(() => (facing ? { from: f.page.x - PAGE.light.before, to: f.page.x - PAGE.light.before + PAGE.light.wide, night: light3(turn.night.paper), day: light3(turn.day.paper), by: lit } : undefined), [f.page.x, facing, lit, turn.day, turn.night]);
+    night: oneTheme || morning.value === 1 ? 0 : closed ? bodySide.value : lightBody.value * PAGE.light.night,
+    day: Math.max(closed ? psalmSide.value : lightPsalm.value, (closed ? bodySide.value : lightBody.value) * (oneTheme ? 1 : ramp(0.5, 1, morning.value))),
+    front: front.value, soft,
+  }), [closed, oneTheme, soft]);
+  const leaf = useMemo(() => (facing || closed ? { from: closed ? f.page.w + PAGE.light.side : f.page.x - PAGE.light.before, to: closed ? f.page.w : f.page.x - PAGE.light.before + PAGE.light.wide, night: light3(turn.night.paper), day: light3(turn.day.paper), plum: light3(SUNRISE.skyPlum), rose: light3(SUNRISE.skyRose), top: closed ? MELT : 0, by: lit } : undefined), [closed, f.page.w, f.page.x, facing, lit, turn.day, turn.night]);
   const read = useDerivedValue(() => Math.max(lightPsalm.value, lightBody.value));
   const melt = useMemo(() => ({ from: PAGE.melt.from, to: PAGE.melt.to, amount: read, foot: { tall: PAGE.melt.foot, edge } }), [edge, read]);
   // Words are gone before the page thins into the sky above it.
@@ -598,7 +620,7 @@ export function Daybreak() {
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
 
-  const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 94, to: 134, amount: cover }), [cover, duo]);
+  const topBand = useMemo(() => (duo ? { from: 6, to: MELT, amount: cover } : { from: 94, to: 134, amount: cover }), [cover, duo]);
   // On a phone, paper from edge to edge with the band above it hides the sky, so it rests.
   const covered = useDerivedValue(() => {
     // While night gives way to morning the page is thin, and the dawn shows through it.
@@ -648,7 +670,7 @@ export function Daybreak() {
       <StatusBar style={dark ? 'light' : 'dark'} hidden={bare} animated />
       <Sky sky={sky} width={f.W} height={f.H} covered={covered} leaf={leaf} />
       <Week ref={week} f={f} theme={theme} still={still} count={DAY.of} today={DAY.number} finished={finished || place === 'fin'} high={high} shift={finShift} shown={weekOn} />
-      {f.kind === 'open' ? <Beside finished={finished} f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} own={ownLeft && praying ? own : ''} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
+      {f.kind === 'open' ? <Beside told={told} finished={finished} f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} own={ownLeft && praying ? own : ''} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
       {/* Open, the line of the night has the page of sky to itself, and stays beside the reading until the sun is up. */}
       {f.kind === 'open' ? <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.low, { bottom: SPACE[12] }, lineLeft]}><Words ref={line} text={DAY.line} size={SIZE.title.hero.duo} align="left" shown={seen.current.has('line')} color={night.ink} within={f.W / 2 - 96} {...share} /></Animated.View> : null}
 
@@ -690,16 +712,8 @@ export function Daybreak() {
 
           <Animated.View nativeID="mark-body" style={bodyS} onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} bare={facing} style={{ height: BODY_TOP }} />
-            <Paper {...turn} bare={facing} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }}>
-              {BODY.map((b, i) => ('text' in b
-                ? <Ink key={i} {...turn} hidden={i > DAWN ? told : undefined} comes={TOLD.after} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read)]}>{b.text}</Ink>
-                : <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
-                  {b.dawn
-                    ? <Words ref={promise} shown text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={theme.ink} {...share} />
-                    : <Ink {...turn} style={face('read', size + STEP.above, LEADING.passage)}>{scripture(b.verse, size + STEP.above)}</Ink>}
-                  <Ink {...turn} tone="accent" hidden={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={styles.from}>{b.from}</Ink></View>))}
-            </Paper>
-            <Animated.View style={endS}><Fade {...turn} bare={facing} up style={{ height: TAIL }} /></Animated.View>
+            <Paper {...turn} top={paperTop} past={TAIL} bare={facing} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
+            <Animated.View style={endS}><Fade {...turn} plain bare={facing} up style={{ height: TAIL }} /></Animated.View>
           </Animated.View>
 
           <View nativeID="mark-ask" onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.94, paddingTop: room.ask }]}>
@@ -769,10 +783,10 @@ function Clip({ x, w, h, children }: { x: number; w: number; h: number; children
 }
 
 /** Open Duo: the page of sky beside the words. It holds the name of the series, then the verse you are on. */
-function Beside({ finished, f, on, y, marks, verse, place, own, carried, stay, away, theme, sky, still }: { finished: boolean; away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; /** What they wrote, while they pray. */ own: string; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
+function Beside({ told, finished, f, on, y, marks, verse, place, own, carried, stay, away, theme, sky, still }: { /** Whether the promise on the page has been told, from 0 to 1. */ told: SharedValue<number>; finished: boolean; away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; /** What they wrote, while they pray. */ own: string; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
   // The dawn has this side to itself. Then the promise stands beside the question, what they wrote beside the prayer, and after Amen the verse they kept.
   const [late, setLate] = useState(false);
-  useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
+  useAnimatedReaction(() => y.value > marks.value.body, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
   const now = useMemo(() => (place === 'fin' ? { at: -1, ...verseOf(carried) } : late ? (own ? { at: -2, text: own, from: '' } : { at: -3, ...PROMISE }) : [...BESIDE].reverse().find((b) => verse >= b.at) ?? BESIDE[0]!), [carried, late, own, place, verse]);
   const [held, setHeld] = useState(now);
   const turn = useSharedValue(1);
@@ -787,7 +801,7 @@ function Beside({ finished, f, on, y, marks, verse, place, own, carried, stay, a
   const here = useSharedValue(1);
   useEffect(() => { here.value = withTiming(place === 'day' ? 1 : 0, { duration: FADE.short }); }, [here, place]);
   const week = useAnimatedStyle(() => ({ opacity: on.value * here.value * (1 - ramp(0.1, 0.5, y.value / Math.max(1, marks.value.psalm))) }));
-  const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - f.H * 0.66, marks.value.gap - f.H * 0.46, y.value) + ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.7, y.value)) }));
+  const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - f.H * 0.66, marks.value.gap - f.H * 0.46, y.value) + told.value * ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.7, y.value)) }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
       <Animated.View style={[styles.low, { bottom: PAGE.series[finished ? 'after' : 'day'] }, week]}>
@@ -817,6 +831,8 @@ const TAIL = 190;
 /** A verse as it is carried out of the reading: its short form, and where it is from. */
 const verseOf = (n: number) => ({ text: SHORT[n - 1]!, from: `${DAY.passage}:${n}` });
 /** The page thins at the top this far down the screen, and has gone this long before the page's own end. */
+/** On the Duo, where the sky above a page has all gone into it. */
+const MELT = 44;
 const HEAD = { duo: 34, phone: 122, over: 130 };
 /** The paper coming in above the reading. */
 const BODY_TOP = 96;

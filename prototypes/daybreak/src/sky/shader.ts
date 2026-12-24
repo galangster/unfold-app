@@ -1,5 +1,5 @@
 // Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.
-// The stars before dawn (`st`), the ring of light (`wave`), an evening of its own (`dusk`, `ev`), the open Duo's page (`leaf`, `leafn`, `leafd`) with its soft lower edge (`foot`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
+// The stars before dawn (`st`), the ring of light (`wave`), an evening of its own (`dusk`, `ev`), the open Duo's page (`leaf`, `leafn`, `leafd`) and the light that comes up it (`dawnat`, `plum`, `rose`), with its soft lower edge (`foot`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
 export const SKY = `
 uniform vec2 R;
 uniform float px;
@@ -15,6 +15,9 @@ uniform vec3 foot;
 uniform vec4 leaf;
 uniform vec3 leafn;
 uniform vec3 leafd;
+uniform vec3 dawnat;
+uniform vec3 plum;
+uniform vec3 rose;
 uniform float disc;
 uniform vec4 wave;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -66,7 +69,7 @@ if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*w
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
 // the page of an open phone: the sky lights up behind the words, with no edge
-if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7);c=mix(mix(c,leafn,lx*leaf.z),leafd,lx*leaf.w);}
+if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*clamp((fc.y/px-dawnat.z*.3)/max(dawnat.z*.7,1.),0.,1.);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);float q=max(1.-smoothstep(0.,dawnat.y*.6,dawnat.x-R.y/px),smoothstep(.1,.6,rise)),nk=nw*mix(1.,smoothstep(0.,.95,lx),q),nl=mix(lx*leaf.z,smoothstep(0.,.7,lx)*min(1.,leaf.z*1.25),q);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nk)),smoothstep(.15,.6,nk));c=mix(mix(c,leafd,lx*leaf.w),nc,nl*nw);}
 c+=(h(fc*3.+fract(T))-.5)*.014;
 return half4(half3(clamp(c,0.,1.)*al),half(al));}
 `;

@@ -3,6 +3,8 @@ import { Easing } from 'react-native-reanimated';
 /** Every time and curve in the prototype. Seconds for the sky (a critically damped spring), milliseconds for the rest. */
 export const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export const IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
+/** Light coming up: nearly even, so every line has its moment. */
+export const RISING = Easing.bezier(0.32, 0.16, 0.68, 0.9);
 /** Light going out: quick at first, and never quite stopping. */
 export const SPREAD = Easing.out(Easing.quad);
 export const GLIDE = Easing.inOut(Easing.cubic);
@@ -97,7 +99,7 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
  * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
  * `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
-export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 2400, down: 900, sun: 1.9, slow: 2280, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 1100, /** Once the promise is lit: its place in the book, then what follows it. */ toldAt: 2500, told: 900, /** The round tools turn with the day's paper. */ toolsAt: 420, dim: 0.34 };
+export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 2700, /** How tall the light's edge is as it comes up the page, as a share of the screen. */ edge: 0.5, down: 900, sun: 1.9, slow: 2280, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 1300, /** Once the promise is lit: its place in the book, then what follows it. */ toldAt: 2500, told: 900, /** The round tools turn with the day's paper. */ toolsAt: 700, dim: 0.34 };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
 export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
 /** How long the sun takes, in seconds, when something else moved it: a fold, a finger on Amen, or the way home. */

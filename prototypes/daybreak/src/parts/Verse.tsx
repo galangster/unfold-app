@@ -61,7 +61,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
   };
   const lamp = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: still ? 1 : 1.9 - 0.9 * mark.value }] }));
   const number = useAnimatedStyle(() => ({ opacity: 1 - mark.value }));
-  // The bright point at the head of the light.
+  // The bright point at the head of the light. It goes behind the words, never over them.
   const head = useAnimatedStyle(() => {
     const gone = run.value * length;
     let left = gone;
@@ -81,12 +81,12 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
         return <Light key={i} line={l} start={start} span={w} length={length} run={run} shown={shown} color={theme.kept} />;
       })}
       <Animated.Text maxFontSizeMultiplier={1.6} style={[styles.n, { color: here ? theme.accent : theme.soft, fontFamily: FACE[here ? 'uiBold' : 'uiMedium'].family }, number]}>{n}</Animated.Text>
+      <Animated.View pointerEvents="none" style={[styles.head, head]} />
       <Text style={[type, { color: theme.ink }]}
         onLayout={process.env.EXPO_OS !== 'web' ? undefined : (e) => setLines(webLines(e.nativeEvent as unknown as { target: Element }, LINE))}
         onTextLayout={(e) => setLines(e.nativeEvent.lines.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height })))}>
         {scripture(text, size)}
       </Text>
-      <Animated.View pointerEvents="none" style={[styles.head, head]} />
       <Animated.View ref={lit} collapsable={false} pointerEvents="none" style={[styles.lamp, { top: LINE / 2 - 5.5 }, lamp]}><LinearGradient colors={theme.lamp} style={styles.fire} /></Animated.View>
     </Pressable>
   );
