@@ -33,6 +33,8 @@ export const BOOK_FOIL = { light: '#CCAE72', dark: '#705A32' } as const;
 /** Words on a cover, where the ornament's foil is too close to the cloth to read. */
 export const BOOK_INK = { pale: '#FFF6E2', dark: '#3F3018' } as const;
 export const BOOK_PAPER = '#D3C4A6';
+/** The page edges of a book that has been read to its end. */
+export const BOOK_GILT = ['#A77F36', '#F0D798', '#C39A4C', '#EBCF8A'] as const;
 export const BOOK_SHADOW = { page: '#4A2F17', board: '#120D08' } as const;
 
 /** The open book. Text on it uses the theme. */

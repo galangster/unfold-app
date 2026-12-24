@@ -19,6 +19,12 @@ export function seriesReadingProgress(series: Devotional) {
   return { total, read, complete: total > 0 && read === total };
 }
 
+/** How much of a series has been read, 0 to 1, for its cover. */
+export function seriesReadShare(series: Devotional): number {
+  const { read, total } = seriesReadingProgress(series);
+  return total > 0 ? read / total : 0;
+}
+
 /** One line that says how far a series has been read, for under a small cover. */
 export function shelfProgressLabel(series: Devotional): string {
   const { read, total, complete } = seriesReadingProgress(series);

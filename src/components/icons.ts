@@ -114,6 +114,7 @@ export { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
 export { StackIcon } from 'phosphor-react-native/src/icons/Stack';
 export { StarIcon } from 'phosphor-react-native/src/icons/Star';
 export { StepsIcon } from 'phosphor-react-native/src/icons/Steps';
+export { FilePdfIcon } from 'phosphor-react-native/src/icons/FilePdf';
 export { StopIcon } from 'phosphor-react-native/src/icons/Stop';
 export { StopCircleIcon } from 'phosphor-react-native/src/icons/StopCircle';
 export { SunIcon } from 'phosphor-react-native/src/icons/Sun';

@@ -38,18 +38,18 @@ function BackgroundGradient({ background }: { background: Background }) {
 }
 
 /** Fixed editorial proportions keep the exported artwork independent of device text size. */
-function CoverPortrait({ book, width, background, onTextureLoad }: { book: Book; width: number; background: Background; onTextureLoad: () => void }) {
+function CoverPortrait({ book, read, width, background, onTextureLoad }: { book: Book; read: number; width: number; background: Background; onTextureLoad: () => void }) {
   const bookWidth = width * 0.74;
   const bookHeight = bookWidth * 1.4;
   return <View pointerEvents="none" style={{ width, height: width * 1.25, backgroundColor: background.colors[1], overflow: 'hidden' }}>
     <BackgroundGradient background={background} />
     <View style={{ position: 'absolute', top: (width * 1.25 - bookHeight) / 2, left: (width - bookWidth) / 2 }}>
-      <SeriesBookCover devotional={book} width={bookWidth} height={bookHeight} allowFontScaling={false} onTextureLoad={onTextureLoad} />
+      <SeriesBookCover devotional={book} read={read} width={bookWidth} height={bookHeight} allowFontScaling={false} onTextureLoad={onTextureLoad} />
     </View>
   </View>;
 }
 
-export function SeriesBookShareSheet({ book, onClose }: { book: Book; onClose: () => void }) {
+export function SeriesBookShareSheet({ book, read, onClose }: { book: Book; read: number; onClose: () => void }) {
   const { reducedMotion } = useAccessibleAnimation();
   const { fontScale } = useWindowDimensions();
   const busy = useRef(false);
@@ -64,12 +64,12 @@ export function SeriesBookShareSheet({ book, onClose }: { book: Book; onClose: (
   };
   return <Modal visible animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={() => { if (!busy.current) onClose(); }}>
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <ShareContent key={fontScale} book={book} onClose={onClose} busy={busy} background={background} onBackgroundChange={changeBackground} />
+      <ShareContent key={fontScale} book={book} read={read} onClose={onClose} busy={busy} background={background} onBackgroundChange={changeBackground} />
     </SafeAreaProvider>
   </Modal>;
 }
 
-function ShareContent({ book, onClose, busy, background, onBackgroundChange }: { book: Book; onClose: () => void; busy: RefObject<boolean>; background: Background; onBackgroundChange: (background: Background) => void }) {
+function ShareContent({ book, read, onClose, busy, background, onBackgroundChange }: { book: Book; read: number; onClose: () => void; busy: RefObject<boolean>; background: Background; onBackgroundChange: (background: Background) => void }) {
   const { colors } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
@@ -123,7 +123,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
           <View ref={canvas} cssInterop={false} collapsable={false} onLayout={() => setLaidOut(true)} style={{ width: previewWidth, height: previewWidth * 1.25 }}>
-            <CoverPortrait book={book} width={previewWidth} background={background} onTextureLoad={() => setTextureLoaded(true)} />
+            <CoverPortrait book={book} read={read} width={previewWidth} background={background} onTextureLoad={() => setTextureLoaded(true)} />
           </View>
         </View>
         <View onLayout={event => setBackgroundPickerHeight(event.nativeEvent.layout.height)} style={[styles.backgroundPicker, { width: contentWidth }]}>

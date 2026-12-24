@@ -2,17 +2,15 @@
  * Everything the end of a reading no longer lays out: both questions, the
  * related passages, the act, the prayer on its own, the companion and Share.
  */
-import { useCallback, useEffect, useRef, type ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
+import { ActionRow, actionRowStyles, useChoiceAfterClose } from '@/components/ui/ActionRow';
 import { Sheet } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import {
   ArrowRightIcon, BookOpenIcon, ChatCircleIcon, HandsPrayingIcon, PencilLineIcon, SunIcon, UploadSimpleIcon,
 } from '@/components/icons';
-import { Duration } from '@/constants/animations';
-import { IconSize, IconWeight, Spacing, Stroke } from '@/constants/spacing';
+import { IconSize, IconWeight, Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useActNote } from '@/hooks/useActNote';
 import type { DevotionalDay } from '@/lib/store';
@@ -38,64 +36,26 @@ interface MoreFromThisDaySheetProps {
   onNextDay: (dayNumber: number) => void;
 }
 
-type RowIcon = ComponentType<{ size?: number; color?: string; weight?: 'light' }>;
-
-function Row({ Icon, title, detail, onPress, testID }: {
-  Icon: RowIcon; title: string; detail?: string; onPress: () => void; testID: string;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PressFade
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[title, detail].filter(Boolean).join('. ')}
-      style={[styles.row, { borderBottomColor: colors.border }]}
-    >
-      <Icon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
-      <View style={styles.words}>
-        <Text style={[Typography.uiLg, { color: colors.text }]}>{title}</Text>
-        {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}
-      </View>
-    </PressFade>
-  );
-}
-
 export function MoreFromThisDaySheet({
   visible, onClose, day, devotionalId, companionLabel, nextDay, hardDay,
   onWrite, onScripture, onActOutcome, onPrayer, onCompanion, onShare, onNextDay,
 }: MoreFromThisDaySheetProps) {
   const { colors } = useTheme();
   const actNote = useActNote(day, devotionalId, day.dayNumber);
-  const pending = useRef<(() => void) | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
-  // iOS drops a sheet or screen opened while this one is still leaving, so the
-  // choice waits until the sheet is gone.
-  const handleClosed = useCallback(() => {
-    onClose();
-    const action = pending.current;
-    pending.current = null;
-    if (action) timer.current = setTimeout(action, Duration.fast);
-  }, [onClose]);
+  const { handleClosed, choose: chooseAfter } = useChoiceAfterClose(onClose);
 
   const questions = day.reflectionQuestions?.length ?? 0;
   return (
     <Sheet visible={visible} onClose={handleClosed} bottomPadding={Spacing['6']}>
       {(dismiss) => {
-        const choose = (action: () => void) => () => {
-          if (pending.current) return;
-          pending.current = action;
-          dismiss();
-        };
+        const choose = (action: () => void) => chooseAfter(dismiss, action);
         return (
           <View testID="more-from-this-day">
             <Text accessibilityRole="header" style={[Typography.sheetTitle, styles.title, { color: colors.text }]}>
               More from this day
             </Text>
             {nextDay ? (
-              <Row
+              <ActionRow
                 testID="more-next-day"
                 Icon={ArrowRightIcon}
                 title={`Read Day ${nextDay.dayNumber}`}
@@ -103,7 +63,7 @@ export function MoreFromThisDaySheet({
                 onPress={choose(() => onNextDay(nextDay.dayNumber))}
               />
             ) : null}
-            <Row
+            <ActionRow
               testID="more-write"
               Icon={PencilLineIcon}
               title="Write about it"
@@ -111,7 +71,7 @@ export function MoreFromThisDaySheet({
               onPress={choose(onWrite)}
             />
             {day.crossReferences?.map(({ reference }) => (
-              <Row
+              <ActionRow
                 key={reference}
                 testID="more-scripture"
                 Icon={BookOpenIcon}
@@ -121,13 +81,13 @@ export function MoreFromThisDaySheet({
               />
             ))}
             {day.act ? (
-              <View testID="more-act" style={[styles.row, styles.rowTop, { borderBottomColor: colors.border }]}>
+              <View testID="more-act" style={[actionRowStyles.row, styles.rowTop, { borderBottomColor: colors.border }]}>
                 <SunIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
-                <View style={styles.words}>
+                <View style={actionRowStyles.words}>
                   <Text style={[Typography.uiLg, { color: colors.text }]}>Something to do</Text>
-                  <Text style={[styles.detail, { color: colors.textMuted }]}>{day.act}</Text>
+                  <Text style={[actionRowStyles.detail, { color: colors.textMuted }]}>{day.act}</Text>
                   {day.actOutcome ? (
-                    <Text style={[styles.detail, { color: colors.text }]}>{actNote}</Text>
+                    <Text style={[actionRowStyles.detail, { color: colors.text }]}>{actNote}</Text>
                   ) : day.isRead ? (
                     <View style={styles.outcomes}>
                       <Button variant="soft" shape="pill" label="I did it" onPress={() => onActOutcome('done')} />
@@ -138,7 +98,7 @@ export function MoreFromThisDaySheet({
               </View>
             ) : null}
             {day.closingPrayer ? (
-              <Row
+              <ActionRow
                 testID="more-prayer"
                 Icon={HandsPrayingIcon}
                 title="Stay with this prayer"
@@ -146,14 +106,14 @@ export function MoreFromThisDaySheet({
                 onPress={choose(onPrayer)}
               />
             ) : null}
-            <Row
+            <ActionRow
               testID="more-companion"
               Icon={ChatCircleIcon}
               title={`Talk with ${companionLabel}`}
               detail={`About ${day.scriptureReference}`}
               onPress={choose(onCompanion)}
             />
-            <Row testID="more-share" Icon={UploadSimpleIcon} title="Share" detail="A line from this reading" onPress={choose(onShare)} />
+            <ActionRow testID="more-share" Icon={UploadSimpleIcon} title="Share" detail="A line from this reading" onPress={choose(onShare)} />
             {hardDay ? <HelpNow /> : null}
           </View>
         );
@@ -164,16 +124,6 @@ export function MoreFromThisDaySheet({
 
 const styles = StyleSheet.create({
   title: { marginBottom: Spacing['3'] },
-  row: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    borderBottomWidth: Stroke.hair,
-  },
   rowTop: { alignItems: 'flex-start' },
-  words: { flex: 1 },
-  detail: { ...Typography.uiMd, marginTop: Spacing['0.5'] },
   outcomes: { flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['3'] },
 });

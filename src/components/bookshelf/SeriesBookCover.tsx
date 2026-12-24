@@ -25,6 +25,8 @@ export interface SeriesBookCoverProps {
   showTitle?: boolean;
   allowFontScaling?: boolean;
   onTextureLoad?: () => void;
+  /** How much has been read, 0 to 1: it places the ribbon, and gilds the pages at the end. */
+  read?: number;
 }
 
 const CORNERS = [
@@ -492,6 +494,7 @@ export function SeriesBookCover({
   showTitle = true,
   allowFontScaling = true,
   onTextureLoad,
+  read,
 }: SeriesBookCoverProps) {
   const cover = getSeriesCover(devotional.id);
   const spineWidth = width * 0.065;
@@ -510,7 +513,7 @@ export function SeriesBookCover({
       pointerEvents="none"
       style={[{ width, height }, bookShadow(width, height)]}
     >
-      <BookBlock width={width} height={height} point={point} cover={cover} />
+      <BookBlock width={width} height={height} point={point} cover={cover} read={read} />
       <View
         style={[
           styles.binding,
