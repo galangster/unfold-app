@@ -37,7 +37,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 1. One gold button on a screen. It is the next step.
 2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is a rim with no light in it.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
-4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today, and the sky goes back to it with the ring of light after Amen.
+4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today, and the sky goes back to it at Amen.
 5. With reduced motion everything still changes, in a short fade. Nothing travels.
 
 ## The sun is one character
@@ -49,14 +49,14 @@ The reader sees one sun all day. Where two are drawn, the page's and the sky's, 
 3. It stays gold through the reading, the question and the prayer.
 4. At Amen it goes into today's lamp at its own size, and the lamp draws in around it.
 5. Today's lamp stays the largest light in the week, with some of the sun still about it.
-6. Then a little of its light goes on along the path, and warms tomorrow's rim. The day ends looking forward, and the way back comes only after that.
+6. Then a little of its light goes on along the path, and warms tomorrow's rim. The day ends looking forward, and the way back comes with it.
 
 ## The sunrise
 
 Night turns to morning once, in the middle of the reading, on all three screens and in both themes.
 
 - One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`).
-- The words already read make way first, so the sun comes up through a clear page (`NIGHT.quiets`). They wake in the morning's ink once it is by (`NIGHT.wakes`).
+- The words already read make way first, so the sun comes up through a clear page (`NIGHT.quiets`). They wake in the morning's ink once it is by (`NIGHT.wakes`), and only when they are whole does the promise begin. Old words and new never arrive together.
 - The promise comes only when the light is up. It is the first thing to read in the new day.
 - With a screen reader every word stays within reach throughout. With reduced motion the words already read stay where they are and change their ink.
 
@@ -78,7 +78,7 @@ Its path stands at the same height on Today and on the finish (`PATH.top`), so t
 
 The words, their order and the reader's place are the same on all three. Only the measures in `PAGE` differ.
 
-On the open Duo the right page always holds what to read or do. The left page holds the sky, and at most one line: the line of the night as it is told, then words the reader has kept or read.
+On the open Duo the right page holds what to read or do, and is empty only while the line of the night is told. The left page holds the sky, and at most one line: the line of the night as it is told, then words the reader has kept or read.
 
 A question is asked before its answer has a place: the words arrive, then the field and its button (`ASK`).
 

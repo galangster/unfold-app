@@ -14,7 +14,7 @@ export type Frame = {
   up: number;
 };
 
-/** A screen this tall or less has no room for a second large line. */
+/** A screen lower than this has no room for a second large line. */
 export const LOW = 720;
 
 export function resolveFrame(W: number, H: number, inset: { top: number; bottom: number; left: number; right: number }): Frame {

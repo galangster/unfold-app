@@ -39,7 +39,7 @@ function Step({ x, y, at, on, theme }: { x: number; y: number; at: number; on: S
   return (
     <View style={[styles.step, { left: x - 1, top: y - 1 }]}>
       <View style={[styles.face, { backgroundColor: theme.path, opacity: AHEAD }]} />
-      <Animated.View style={[styles.lit, { backgroundColor: SPARK.flight }, s]} />
+      <Animated.View style={[styles.lit, { backgroundColor: theme.ahead.lit }, s]} />
     </View>
   );
 }
@@ -60,8 +60,8 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
       if (!still) flash.value = withSequence(withTiming(1, { duration: grows, easing: IN_OUT }), withDelay(AMEN.kindle.meet - grows + AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
       if (today === count) return;
       if (still) { on.value = withTiming(1, { duration: REDUCED }); return; }
-      on.value = 0;
-      on.value = withDelay(AMEN.kindle.goes, withTiming(1, { duration: AMEN.kindle.going, easing: IN_OUT }, (there) => { if (there) scheduleOnRN(feel.soft); }));
+      // Read again, yesterday's gold on the path goes out softly before the light sets off once more.
+      on.value = withSequence(withTiming(0, { duration: AMEN.kindle.meet, easing: IN_OUT }), withDelay(AMEN.kindle.goes - AMEN.kindle.meet, withTiming(1, { duration: AMEN.kindle.going, easing: IN_OUT }, (there) => { if (there) scheduleOnRN(feel.soft); })));
     },
     finish: () => { lit.value = 1; flash.value = 0; on.value = 1; },
   }), [count, flash, lit, on, still, today]);
@@ -71,7 +71,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   const way = WAY.map((d) => spot(f, Math.min(count, today + d)));
   const xs = way.map((p) => p.x - POINT / 2);
   const ys = way.map((p) => p.y - POINT / 2);
-  const goes = useAnimatedStyle(() => ({ opacity: ramp(0.12, 0.3, on.value) * (1 - ramp(0.88, 1, on.value)), transform: [{ translateX: interpolate(on.value, WAY, xs) }, { translateY: interpolate(on.value, WAY, ys) }] }), [xs, ys]);
+  const goes = useAnimatedStyle(() => ({ opacity: still ? 0 : ramp(0.12, 0.3, on.value) * (1 - ramp(0.88, 1, on.value)), transform: [{ translateX: interpolate(on.value, WAY, xs) }, { translateY: interpolate(on.value, WAY, ys) }] }), [still, xs, ys]);
   const next = useAnimatedStyle(() => ({ opacity: ramp(0.86, 1, on.value) }));
   const done = finished ? today : today - 1;
   return (
@@ -83,7 +83,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
         if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.95 : AHEAD }]} />;
         const place = { left: at.x - LAMP / 2, top: at.y - LAMP / 2 };
         if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;
-        if (day > today) return <View key={i} style={[styles.lamp, place, styles.ahead, { backgroundColor: theme.ahead.fill, boxShadow: theme.ahead.rim }]}>{day === today + 1 ? <Animated.View style={[styles.lit, { boxShadow: GLOW.next }, next]} /> : null}</View>;
+        if (day > today) return <View key={i} style={[styles.lamp, place, styles.ahead, { backgroundColor: theme.ahead.fill, boxShadow: theme.ahead.rim }]}>{day === today + 1 ? <Animated.View style={[styles.lit, { boxShadow: theme.ahead.next }, next]} /> : null}</View>;
         return (
           <Animated.View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }, now]}>
             <Animated.View style={[StyleSheet.absoluteFill, styles.lamp, { boxShadow: GLOW.kindled }, halo]} />

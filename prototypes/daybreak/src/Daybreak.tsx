@@ -537,6 +537,7 @@ export function Daybreak() {
       sky.to({ bloom: still ? 0 : AMEN.bloom }, AMEN.bloomIn);
     });
     amen.value = withTiming(1, { duration: still ? REDUCED : AMEN.button, easing: OUT });
+    sky.to({ hr: hour.sky }, AMEN.settle);
     after(still ? 0 : AMEN.sunAt, () => sky.to({ ...finSun(), gold: 1 }, AMEN.sun));
     after(still ? 0 : AMEN.dayAt, () => {
       dayOn.value = withTiming(0, { duration: REDUCED });
@@ -544,7 +545,7 @@ export function Daybreak() {
       sky.to({ bloom: still ? 0 : AMEN.rest }, AMEN.settle);
       done.current?.light({ ...AMEN.day, sun: dawn });
       carry.current?.light({ ...AMEN.verse, sun: dawn });
-      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(still ? 0 : AMEN.sendAt, () => { sky.send(finSun()); sky.to({ hr: hour.sky }, AMEN.settle); }); });
+      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(still ? 0 : AMEN.sendAt, () => sky.send(finSun())); });
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
       backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: FADE.long, easing: OUT }));
       AccessibilityInfo.announceForAccessibility(`${DAY.done} ${held.text}`);

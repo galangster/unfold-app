@@ -6,7 +6,7 @@ export const LIGHT = {
   glow: '255,190,80', onFill: '#1C1710',
   gold: ['#F8D68F', '#E9B75E'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.45), 0 10px 30px -4px rgba(214,140,40,.42)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
-  glass: 'rgba(255,253,248,.82)', path: 'rgba(150,86,20,.62)', /** A day not yet lit is only a rim. It is drawn at a little over half its size. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
+  glass: 'rgba(255,253,248,.82)', path: 'rgba(150,86,20,.62)', /** A day not yet lit is only a rim. It is drawn at a little over half its size. `lit` is the path to tomorrow once today's light has gone on, and `next` is tomorrow's rim then. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)', lit: '#C87414', next: '0 0 0 3.5px rgba(214,130,24,1), 0 0 20px 7px rgba(255,190,80,.75)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
 export type Theme = typeof LIGHT;
 export const DARK: Theme = {
@@ -14,7 +14,7 @@ export const DARK: Theme = {
   fill: '#C8A55C', accent: '#D8B76E', kept: 'rgba(214,150,60,.26)', ring: 'rgba(245,240,235,.3)',
   glow: '255,214,140', onFill: '#1C1710',
   gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55), 0 10px 44px -4px rgba(255,160,60,.34)',
-  lamp: ['#FFFDF2', '#F0A94A'], sky: ['#232B52', '#7A4E58'], glass: 'rgba(48,42,46,.82)', path: 'rgba(245,240,235,.85)', ahead: { fill: 'rgba(245,240,235,0)', rim: '0 0 0 2.5px rgba(245,240,235,.82)' }, veil: 'rgba(18,14,21,.34)', behind: '#1D1D39',
+  lamp: ['#FFFDF2', '#F0A94A'], sky: ['#232B52', '#7A4E58'], glass: 'rgba(48,42,46,.82)', path: 'rgba(245,240,235,.85)', ahead: { fill: 'rgba(245,240,235,0)', rim: '0 0 0 2.5px rgba(245,240,235,.82)', lit: '#F2AC3C', next: '0 0 0 3px rgba(242,176,72,1), 0 0 20px 7px rgba(255,190,80,.5)' }, veil: 'rgba(18,14,21,.34)', behind: '#1D1D39',
 };
 /** The theme's own light, as strong as `a`. */
 export const lightOf = (theme: Theme, a: number) => `rgba(${theme.glow},${a})`;
@@ -24,8 +24,6 @@ export const SPARK = { point: '#FFFBEA', flight: '#F2AC3C', glint: 'rgba(255,253
 export const GLOW = {
   /** Around a finished day, and a kept verse's lamp. */
   lamp: '0 0 6px rgba(255,190,80,.9), 0 0 22px 3px rgba(240,150,40,.45)',
-  /** Tomorrow's rim, once today's light has gone on to it. It is still only a rim. */
-  next: '0 0 0 3.5px rgba(236,164,56,1), 0 0 20px 7px rgba(255,196,92,.7)',
   kindled: '0 0 40px 16px rgba(255,205,100,.85)',
   point: '0 0 10px 3px rgba(255,214,120,.95), 0 0 26px 10px rgba(255,190,80,.5)',
   flight: '0 0 8px 2px rgba(244,172,60,.75), 0 0 22px 7px rgba(255,190,80,.45)',
