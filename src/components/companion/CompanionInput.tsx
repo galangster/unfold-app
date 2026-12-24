@@ -34,10 +34,9 @@ import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { Touch } from '@/lib/haptics';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
-const MAX_APP_FONT_SCALE = 1.8;
 
 /** Why the last recording ended. One line, cleared by the next try or edit. */
 type VoiceNotice = VoiceInputOutcome | 'denied';
@@ -308,7 +307,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           ref={inputRef}
           testID="companion-input"
           value={text}
-          maxFontSizeMultiplier={Math.min(MAX_APP_FONT_SCALE, Math.max(1, fontScale))}
+          maxFontSizeMultiplier={Math.min(TextCap.app, Math.max(TextCap.fixed, fontScale))}
           onChangeText={setText}
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
