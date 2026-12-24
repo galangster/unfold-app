@@ -1,7 +1,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import type { Note } from '@/lib/store';
-import { NoteCard } from '../NoteCard';
+import type { Note, NoteFolder } from '@/lib/store';
+import { NoteCard, noteLabel } from '../NoteCard';
 
 jest.mock('react-native-reanimated', () => {
   const native = jest.requireActual('react-native');
@@ -57,4 +57,24 @@ describe('NoteCard category', () => {
   it.each(['devotion', undefined])('shows a note whose category is %p as a plain note', (category) => {
     expect(labelFor(category)).toMatch(/^Sunday notes, (?!General|undefined)\S/);
   });
+});
+
+it('reads the folder, the star and the checklist, and names a note by its first line', () => {
+  const written = {
+    ...note('general'),
+    title: '',
+    content: '<p>For the shelter</p><ul><li data-checked="true">Rice</li><li data-checked="false">Beans</li></ul>',
+    isFavorite: true,
+  } as Note;
+  const folder = { id: 'f', name: 'Family', createdAt: '', updatedAt: '' } as NoteFolder;
+  expect(noteLabel(written, folder)).toMatch(/^For the shelter, favorite, .+, in Family, 1 of 2 done$/);
+});
+
+it('shows the words around what was searched for', () => {
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<NoteCard note={note('general')} onPress={jest.fn()} query="discipline" />);
+  });
+  expect(tree.root.findAll((node) => node.props.children === 'discipline').length).toBeGreaterThan(0);
+  act(() => tree.unmount());
 });

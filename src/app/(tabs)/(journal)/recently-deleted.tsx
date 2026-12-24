@@ -7,20 +7,20 @@ import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { PressFade } from '@/components/ui/PressFade';
+import { Button } from '@/components/ui/Button';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
+import { TrashIcon } from '@/components/icons';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Reach, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
-import { stripHtml, isHtmlContent } from '@/lib/note-html';
+import { noteHeading } from '@/lib/note-html';
 import { buildJournalMonthMarkers, formatJournalDay, sortJournalItemsByDateDescending } from '@/lib/journal-month-groups';
 import { Touch } from '@/lib/haptics';
 
@@ -33,11 +33,11 @@ export default function RecentlyDeletedScreen() {
   const deletedNotes = useUnfoldStore((s) => s.deletedNotes);
   const restoreNote = useUnfoldStore((s) => s.restoreNote);
   const orderedDeletedNotes = useMemo(
-    () => sortJournalItemsByDateDescending(deletedNotes, ({ note }) => note.updatedAt),
+    () => sortJournalItemsByDateDescending(deletedNotes, ({ deletedAt }) => deletedAt),
     [deletedNotes],
   );
   const monthMarkers = useMemo(
-    () => buildJournalMonthMarkers(orderedDeletedNotes, ({ note }) => note.updatedAt),
+    () => buildJournalMonthMarkers(orderedDeletedNotes, ({ deletedAt }) => deletedAt, 'note'),
     [orderedDeletedNotes],
   );
 
@@ -83,7 +83,7 @@ export default function RecentlyDeletedScreen() {
             />
           ) : (
             orderedDeletedNotes.map(({ note, deletedAt }, index) => {
-              const preview = isHtmlContent(note.content) ? stripHtml(note.content) : note.content;
+              const { title, preview } = noteHeading(note);
               const remaining = daysLeft(deletedAt);
               const marker = monthMarkers[index];
               return (
@@ -99,22 +99,22 @@ export default function RecentlyDeletedScreen() {
                   ) : null}
                   <View style={[styles.noteRow, { borderBottomColor: colors.border }]}>
                     <View style={styles.dateColumn}>
-                      <Text style={[styles.day, { color: colors.text }]}>{formatJournalDay(note.updatedAt)}</Text>
+                      <Text style={[styles.day, { color: colors.text }]}>{formatJournalDay(deletedAt)}</Text>
                     </View>
                     <View style={styles.noteContent}>
-                      <Text numberOfLines={2} style={[styles.noteTitle, { color: colors.text }]}>{note.title || 'Untitled note'}</Text>
-                      {preview ? <Text numberOfLines={2} style={[styles.preview, { color: colors.textMuted }]}>{preview.trim()}</Text> : null}
-                      <Text style={[styles.expiry, { color: colors.textMuted }]}>{remaining === 0 ? 'Expires today' : `${remaining} days left`}</Text>
+                      <Text numberOfLines={2} style={[styles.noteTitle, { color: colors.text }]}>{title}</Text>
+                      {preview ? <Text numberOfLines={2} style={[styles.preview, { color: colors.textMuted }]}>{preview}</Text> : null}
+                      <Text style={[styles.expiry, { color: colors.textMuted }]}>{remaining === 0 ? 'Last day' : remaining === 1 ? '1 day left' : `${remaining} days left`}</Text>
                     </View>
-                    <PressFade
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      hitSlop={Reach.tight}
+                      label="Restore"
+                      haptic={false}
                       onPress={() => handleRestore(note.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Restore ${note.title || 'untitled note'}`}
-                      style={[styles.restoreAction, { borderColor: colors.border }]}
-                    >
-                      <ArrowCounterClockwiseIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
-                      <Text style={[styles.restoreText, { color: colors.accent }]}>Restore</Text>
-                    </PressFade>
+                      accessibilityLabel={`Restore ${title}`}
+                    />
                   </View>
                 </Animated.View>
               );
@@ -141,6 +141,4 @@ const styles = StyleSheet.create({
   noteTitle: { ...Type.block.title.lg, marginBottom: Spacing['1'] },
   preview: { ...Type.block.text.sm, marginBottom: Spacing['1.5'] },
   expiry: { ...Type.read.text.xs },
-  restoreAction: { minWidth: Size.touch, minHeight: Size.touch, paddingHorizontal: Spacing['2'], borderWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['1'] },
-  restoreText: { ...Type.line.medium.xs },
 });

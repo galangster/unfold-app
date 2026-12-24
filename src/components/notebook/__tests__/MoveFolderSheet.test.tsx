@@ -1,8 +1,6 @@
 /**
- * WR-08 regression: the drill-in chevron must render for folders with
- * subfolders even when the sheet also shows delete affordances — the
- * swipe-move sheet always passes onDeleteFolder, and gating the chevron
- * on it made subfolders permanently unreachable from that surface.
+ * The sheet that moves a note: folders inside folders can be reached (WR-08),
+ * and a new folder is asked for only once this sheet has left.
  */
 import renderer, { act } from 'react-test-renderer';
 import { MoveFolderSheet } from '../MoveFolderSheet';
@@ -84,7 +82,7 @@ const FOLDERS = [
 ] as never[];
 
 describe('MoveFolderSheet (WR-08)', () => {
-  it('renders the drill-in chevron when delete affordances are also shown', () => {
+  it('renders the drill-in chevron while folders can be reordered', () => {
     let tree: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(
@@ -94,7 +92,6 @@ describe('MoveFolderSheet (WR-08)', () => {
           folders={FOLDERS}
           onSelect={jest.fn()}
           onReorder={jest.fn()}
-          onDeleteFolder={jest.fn()}
         />,
       );
     });
@@ -103,7 +100,7 @@ describe('MoveFolderSheet (WR-08)', () => {
     act(() => tree!.unmount());
   });
 
-  it('still renders the chevron in the plain picker (no delete) configuration', () => {
+  it('still renders the chevron in the plain picker configuration', () => {
     let tree: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(
@@ -114,26 +111,43 @@ describe('MoveFolderSheet (WR-08)', () => {
     act(() => tree!.unmount());
   });
 
-  // VoiceOver reads the row as one element, so the arrow and the bin drawn
-  // inside it can only be reached as actions of the row.
-  it('offers subfolders and delete as actions of the row', () => {
-    const onDeleteFolder = jest.fn();
+  // VoiceOver reads the row as one element, so the arrow drawn inside it can
+  // only be reached as an action of the row.
+  it('offers subfolders as an action of the row', () => {
+    let tree: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <MoveFolderSheet visible onClose={jest.fn()} folders={FOLDERS} onSelect={jest.fn()} />,
+      );
+    });
+    const row = tree!.root.findAllByProps({ accessibilityLabel: 'Move to Sermons' })[0];
+    expect(row.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['drillIn']);
+    act(() => tree!.unmount());
+  });
+
+  it('asks for a new folder in the folder being looked into, after it has closed', () => {
+    jest.useFakeTimers();
+    const calls: string[] = [];
+    const onCreateFolder = jest.fn(() => { calls.push('create'); });
     let tree: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(
         <MoveFolderSheet
           visible
-          onClose={jest.fn()}
+          onClose={() => { calls.push('close'); }}
           folders={FOLDERS}
           onSelect={jest.fn()}
-          onDeleteFolder={onDeleteFolder}
+          onCreateFolder={onCreateFolder}
         />,
       );
     });
-    const row = () => tree!.root.findAllByProps({ accessibilityLabel: 'Move to Sermons' })[0];
-    expect(row().props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['drillIn', 'delete']);
-    act(() => row().props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
-    expect(onDeleteFolder).toHaveBeenCalledWith('parent');
+    act(() => tree!.root.findAllByProps({ accessibilityLabel: 'View subfolders of Sermons' })[0].props.onPress());
+    act(() => tree!.root.findAllByProps({ accessibilityLabel: 'Create new folder' })[0].props.onPress());
+    expect(calls).not.toContain('create');
+    act(() => { jest.runAllTimers(); });
+    expect(calls).toEqual(['close', 'create']);
+    expect(onCreateFolder).toHaveBeenCalledWith('parent');
     act(() => tree!.unmount());
+    jest.useRealTimers();
   });
 });
