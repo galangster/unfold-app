@@ -274,6 +274,7 @@ async function renderThreeStep(trialDays: number | null) {
           onPurchaseSuccess={jest.fn()}
           onSkip={jest.fn()}
           onDecideLater={jest.fn()}
+          isCovered={false}
         />
       </QueryClientProvider>,
     );

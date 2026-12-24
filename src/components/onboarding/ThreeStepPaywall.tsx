@@ -121,6 +121,8 @@ interface ThreeStepPaywallProps {
   // purchase, a restore that found a subscription, or force-quitting the app.
   // Distinct from onSkip, which stays QA-only.
   onDecideLater: () => void;
+  /** Another question lies over the plans. The offer is a modal, so it waits until they show again. */
+  isCovered: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -1266,6 +1268,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   onPurchaseSuccess,
   onSkip,
   onDecideLater,
+  isCovered,
 }: ThreeStepPaywallProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -1828,7 +1831,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
         </View>
       </View>
       <ExclusiveOfferSheet
-        visible={showExclusiveOffer}
+        visible={showExclusiveOffer && !isCovered}
         onDismiss={dismissExclusiveOffer}
         onPurchaseSuccess={handleExclusiveOfferPurchaseSuccess}
         surface="onboarding_paywall"

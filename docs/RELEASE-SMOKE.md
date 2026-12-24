@@ -39,7 +39,8 @@ and signing checks. Step 8 also binds the reviewed native source to the build.
   approval for those writes and generation spend before launch. Candidate
   preparation and local test approval do not grant that permission. Make no
   other production writes.
-- **Paywall and prompts.** Leave the paywall with "I'll decide later". Answer
+- **Paywall and prompts.** Leave the paywall with "I'll decide later", then
+  tap "Not now" when it asks about a reminder. Answer
   notification prompts with "Don't Allow". Close any Apple ID prompt.
 - **Code.** Keep the smoke worktree detached. Keep its app code as committed.
   The script refuses a linked `node_modules`, because a linked tree moves pod
