@@ -114,7 +114,7 @@ function computeArchetype(params: {
     return {
       archetype: 'marathoner',
       name: 'The Marathoner',
-      description: 'Thirty days and counting. This is not a phase — it is who you are.',
+      description: 'Thirty days and counting. Coming back is who you are now.',
     };
   }
 
@@ -132,7 +132,7 @@ function computeArchetype(params: {
     return {
       archetype: 'scholar',
       name: 'The Scholar',
-      description: 'A mind that studies and a hand that writes — faith refined through understanding.',
+      description: 'A mind that studies and a hand that writes. Each makes the other clearer.',
     };
   }
 
@@ -157,7 +157,7 @@ function computeArchetype(params: {
     return {
       archetype: 'lamplighter',
       name: 'The Lamplighter',
-      description: 'Two weeks straight. Your flame does not flicker — it lights the way for others.',
+      description: 'Two weeks straight. Your light held steady.',
     };
   }
 
@@ -175,7 +175,7 @@ function computeArchetype(params: {
     return {
       archetype: 'listener',
       name: 'The Listener',
-      description: 'You pay attention — to your heart, your moods, the quiet voice underneath.',
+      description: 'You pay attention to your heart, your moods and the quiet voice underneath.',
     };
   }
 

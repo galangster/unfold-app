@@ -69,7 +69,7 @@ function displayThemeName(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-const PLAIN_FALLBACK_DESCRIPTOR = 'A new series — right where you are right now.';
+const PLAIN_FALLBACK_DESCRIPTOR = 'A new series, right where you are.';
 
 /**
  * The card's body. The backend writes a new reason on each fetch, and a
@@ -84,7 +84,7 @@ const PLAIN_FALLBACK_DESCRIPTOR = 'A new series — right where you are right no
 function seriesDescriptor(suggestedLength: unknown, themeName: string) {
   if (suggestedLength !== 7 && suggestedLength !== 14) return PLAIN_FALLBACK_DESCRIPTOR;
   const theme = themeName.trim() ? themeName : 'this theme';
-  return cleanRecommendationReason(`A ${suggestedLength}-day series on ${theme} — right where you are right now.`)
+  return cleanRecommendationReason(`A ${suggestedLength}-day series on ${theme}, right where you are.`)
     ?? PLAIN_FALLBACK_DESCRIPTOR;
 }
 

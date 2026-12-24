@@ -41,6 +41,9 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+jest.mock('../CompanionActionCard', () => ({ CompanionActionCard: 'ActionCard' }));
+jest.mock('../ThinkingDots', () => ({ ThinkingDots: 'ThinkingDots' }));
+
 jest.mock('../DevotionalCard', () => ({
   DevotionalCard: () => null,
 }));
@@ -127,10 +130,9 @@ function errorTexts(tree: any): string[] {
     .map((node: any) => node.props.children);
 }
 
-function pendingEllipses(tree: any) {
+function pendingDots(tree: any) {
   return tree.root
-    .findAllByProps({ testID: 'companion-pending-ellipsis' })
-    .filter((node: any) => node.type === Text);
+    .findAllByType('ThinkingDots');
 }
 
 jest.mock('@/components/ui/Button', () => ({
@@ -259,17 +261,14 @@ describe('CompanionMessageContent crisis lines', () => {
 });
 
 describe('CompanionMessageContent streaming reply', () => {
-  it('shows one static, hidden ellipsis while a reply is waiting for its first token', () => {
+  it('shows one row of lights, still under Reduce Motion, while a reply is waiting for its first token', () => {
     let tree: any;
     act(() => {
       tree = renderer.create(liveMessageElement(companionMessage('streaming'), { isStreaming: true }));
     });
 
-    const ellipsis = pendingEllipses(tree)[0];
-    expect(pendingEllipses(tree)).toHaveLength(1);
-    expect(ellipsis.props.children).toBe('…');
-    expect(ellipsis.props.accessibilityElementsHidden).toBe(true);
-    expect(ellipsis.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(pendingDots(tree)).toHaveLength(1);
+    expect(pendingDots(tree)[0].props.moving).toBe(false);
     expect(tree.root.findAllByProps({ testID: 'reply-text' })).toHaveLength(0);
   });
 
@@ -280,7 +279,7 @@ describe('CompanionMessageContent streaming reply', () => {
     });
 
     const pendingReply = tree.root.findByProps({ testID: 'companion-message' });
-    expect(pendingEllipses(tree)).toHaveLength(1);
+    expect(pendingDots(tree)).toHaveLength(1);
 
     act(() => {
       tree.update(liveMessageElement(
@@ -289,7 +288,7 @@ describe('CompanionMessageContent streaming reply', () => {
       ));
     });
     expect(tree.root.findByProps({ testID: 'companion-message' })).toBe(pendingReply);
-    expect(pendingEllipses(tree)).toHaveLength(0);
+    expect(pendingDots(tree)).toHaveLength(0);
 
     act(() => {
       tree.update(liveMessageElement(
@@ -298,10 +297,10 @@ describe('CompanionMessageContent streaming reply', () => {
     });
     expect(tree.root.findByProps({ testID: 'companion-message' })).toBe(pendingReply);
     expect(replyTexts(tree)).toEqual(['The response has started.']);
-    expect(pendingEllipses(tree)).toHaveLength(0);
+    expect(pendingDots(tree)).toHaveLength(0);
   });
 
-  it('removes the pending ellipsis when the request becomes an error', () => {
+  it('removes the waiting lights when the request becomes an error', () => {
     let tree: any;
     act(() => {
       tree = renderer.create(liveMessageElement(companionMessage('streaming'), { isStreaming: true }));
@@ -314,7 +313,7 @@ describe('CompanionMessageContent streaming reply', () => {
       ));
     });
 
-    expect(pendingEllipses(tree)).toHaveLength(0);
+    expect(pendingDots(tree)).toHaveLength(0);
     const visibleText = tree.root.findAllByType(Text).map((node: any) => node.props.children);
     expect(visibleText).not.toContain('Thinking…');
     expect(errorTexts(tree)).toEqual([COMPANION_ERROR_CONNECTION]);
@@ -347,7 +346,7 @@ describe('CompanionMessageContent streaming reply', () => {
       .filter((node: any) => node.type === Text);
     act(() => { tree = renderer.create(element('', true)); });
     expect(lookingUp()).toHaveLength(1);
-    expect(pendingEllipses(tree)).toHaveLength(0);
+    expect(pendingDots(tree)).toHaveLength(1);
 
     act(() => { tree.update(element('You wrote about rest.', true)); });
     expect(replyTexts(tree)).toEqual(['You wrote about rest.']);

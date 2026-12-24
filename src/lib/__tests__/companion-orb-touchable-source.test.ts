@@ -32,12 +32,13 @@ describe('CompanionOrb touchable-only-when-pressable source contract', () => {
     const askIndex = readFileSync(join(__dirname, '../../app/(tabs)/(ask)/index.tsx'), 'utf8');
 
     expect(messageContent).not.toContain('CompanionOrb');
-    expect(messageContent).toContain('testID="companion-pending-ellipsis"');
+    expect(messageContent).toContain('testID="companion-pending"');
     expect(askIndex.match(/<CompanionOrb/g)).toHaveLength(1);
     const toolbarOrb = askIndex.match(/<CompanionOrb\b[\s\S]*?\/>/)?.[0] ?? '';
-    expect(toolbarOrb).toContain('size={HEADER_COMPANION_SIZE}');
-    expect(toolbarOrb).toContain('thinking={isStreaming}');
-    expect(toolbarOrb).toContain('active={isFocused && !drawerOpen}');
+    expect(toolbarOrb).toContain('size={PAGE_COMPANION_SIZE}');
+    expect(askIndex).toContain('toolbarSize={HEADER_COMPANION_SIZE}');
+    expect(toolbarOrb).toContain('thinking={isStreaming && !isSpeaking}');
+    expect(toolbarOrb).toContain('active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}');
     expect(toolbarOrb).not.toContain('onPress');
     expect(askIndex).toContain('const HEADER_COMPANION_SIZE = 64');
     expect(askIndex).toContain('const TOOLBAR_SIDE_SLOT_WIDTH = 88');

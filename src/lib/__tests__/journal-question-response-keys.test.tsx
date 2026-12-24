@@ -18,6 +18,7 @@ const { act } = renderer;
 (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => (globalThis as any).__journalParams,
   // Today-flow mount: closeJournal reads segments + the enclosing stack state.
@@ -110,7 +111,7 @@ jest.mock('@/lib/rate-limit', () => ({
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
-jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
+jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: jest.fn(() => null) }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn() }),
@@ -137,6 +138,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 });
 
 import JournalScreen from '../../app/(tabs)/(today)/journal';
+import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { useUnfoldStore } from '@/lib/store';
 
 const RQ = ['RQ0: What stood out to you?', 'RQ1: Where do you need rest?', 'RQ2: Who can you encourage?'];
@@ -192,10 +194,9 @@ function seed() {
 const textOf = (node: any) => [].concat(node.props.children).join('');
 const promptRows = (tree: any) =>
   tree.root.findAll((node: any) => node.type === TouchableOpacity && /^Reflection prompt/.test(node.props.accessibilityLabel ?? ''));
-const editPreviews = (tree: any) =>
-  tree.root.findAll((node: any) => node.type === TouchableOpacity && /^Edit your response to prompt/.test(node.props.accessibilityLabel ?? ''));
-const progressText = (tree: any) =>
-  tree.root.findAllByType(Text).map(textOf).find((text: string) => /of 3 complete/.test(text));
+/** The answers shown under the questions that are not open. */
+const shownAnswers = (tree: any) =>
+  promptRows(tree).flatMap((node: any) => (node.props.accessibilityValue ? [[node.props.accessibilityLabel, node.props.accessibilityValue.text]] : []));
 
 describe('journal question responses are keyed by question text', () => {
   beforeEach(() => {
@@ -209,12 +210,10 @@ describe('journal question responses are keyed by question text', () => {
 
     // The rendered list is the AI prompts…
     expect(promptRows(tree).map((node: any) => node.props.accessibilityLabel)).toEqual(
-      AI.map((prompt, index) => `Reflection prompt ${index + 1}: ${prompt}`),
+      [...AI, RQ[0]].map((prompt, index) => `Reflection prompt ${index + 1}: ${prompt}`),
     );
-    // …none of which has been answered.
-    expect(editPreviews(tree)).toHaveLength(0);
-    expect(tree.root.findAllByType(Text).some((node: any) => textOf(node) === RQ0_ANSWER)).toBe(false);
-    expect(progressText(tree)).toBe('0 of 3 complete');
+    // …none of which has been answered. The answer stands under its own question.
+    expect(shownAnswers(tree)).toEqual([[`Reflection prompt 4: ${RQ[0]}`, RQ0_ANSWER]]);
     act(() => tree.unmount());
   });
 
@@ -224,16 +223,65 @@ describe('journal question responses are keyed by question text', () => {
     act(() => { tree = renderer.create(<JournalScreen />); });
 
     expect(promptRows(tree).map((node: any) => node.props.accessibilityLabel)).toEqual(
-      RQ.map((question, index) => `Reflection prompt ${index + 1}: ${question}`),
+      [...RQ, ...AI].map((question, index) => `Reflection prompt ${index + 1}: ${question}`),
     );
     const expanded = promptRows(tree).filter((node: any) => node.props.accessibilityState?.expanded === true);
     expect(expanded.map((node: any) => node.props.accessibilityLabel)).toEqual([`Reflection prompt 2: ${RQ[1]}`]);
 
     // RQ0's persisted answer shows under RQ0.
-    const preview = editPreviews(tree)[0];
-    expect(preview.props.accessibilityLabel).toBe('Edit your response to prompt 1');
-    expect(preview.findAllByType(Text).map(textOf).join('')).toBe(RQ0_ANSWER);
-    expect(progressText(tree)).toBe('1 of 3 complete');
+    expect(shownAnswers(tree)).toEqual([[`Reflection prompt 1: ${RQ[0]}`, RQ0_ANSWER]]);
+    act(() => tree.unmount());
+  });
+
+  it('opens on the question when the day suggests another layout', () => {
+    useUnfoldStore.setState((state) => ({
+      devotionals: state.devotionals.map((series) => ({ ...series, days: series.days.map((day) => ({ ...day, studyMethod: 'soap_journal' as const })) })),
+      journalEntries: [],
+    }));
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    const expanded = promptRows(tree).filter((node: any) => node.props.accessibilityState?.expanded === true);
+    expect(expanded.map((node: any) => node.props.accessibilityLabel)).toEqual([`Reflection prompt 2: ${RQ[1]}`]);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the open question open when a sync puts another answer above it', () => {
+    seed();
+    useUnfoldStore.setState((state) => ({ journalEntries: state.journalEntries.map((entry) => ({ ...entry, deeperQuestions: undefined, questionResponses: [{ question: RQ[1], response: 'Mine' }] })) }));
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { promptRows(tree)[0].props.onPress(); });
+    act(() => useUnfoldStore.setState((state) => ({ journalEntries: state.journalEntries.map((entry) => ({ ...entry, questionResponses: [{ question: RQ[0], response: 'Theirs' }, { question: RQ[1], response: 'Mine' }] })) })));
+    const open = promptRows(tree).filter((node: any) => node.props.accessibilityState?.expanded === true);
+    expect(open.map((node: any) => node.props.accessibilityLabel)).toEqual([`Reflection prompt 2: ${RQ[1]}`]);
+    act(() => tree.unmount());
+  });
+
+  it('stays on the question the reader moved to when a sync hands over the day again', () => {
+    seed();
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '0' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { promptRows(tree)[1].props.onPress(); });
+    act(() => useUnfoldStore.setState((state) => ({
+      devotionals: state.devotionals.map((series) => ({ ...series, days: series.days.map((day) => ({ ...day, reflectionQuestions: [...RQ] })) })),
+    })));
+    const open = promptRows(tree).filter((node: any) => node.props.accessibilityState?.expanded === true);
+    expect(open.map((node: any) => node.props.accessibilityLabel)).toEqual([`Reflection prompt 2: ${RQ[1]}`]);
+    act(() => tree.unmount());
+  });
+
+  it("keeps the page's voice button when its words are cleared", () => {
+    seed();
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '0' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    // One for the open question and one for the page.
+    expect(tree.root.findAllByType(VoiceInputBar)).toHaveLength(2);
+    act(() => { tree.root.findAll((node: any) => node.type === TextInput && node.props.accessibilityLabel === 'Journal entry')[0].props.onChangeText(''); });
+    expect(tree.root.findAllByType(VoiceInputBar)).toHaveLength(2);
     act(() => tree.unmount());
   });
 
@@ -251,7 +299,12 @@ describe('journal question responses are keyed by question text', () => {
     const persisted = useUnfoldStore.getState().journalEntries[0].questionResponses ?? [];
     expect(persisted).toContainEqual({ question: RQ[1], response: 'typed answer' });
     expect(persisted.some((qr) => AI.includes(qr.question))).toBe(false);
-    expect(progressText(tree)).toBe('2 of 3 complete');
+
+    // An answered question offers the one that is still open.
+    const next = tree.root.findAll((node: any) => node.type === TouchableOpacity && node.props.accessibilityLabel === 'Next question')[0];
+    act(() => { next.props.onPress(); });
+    const expanded = promptRows(tree).filter((node: any) => node.props.accessibilityState?.expanded === true);
+    expect(expanded.map((node: any) => node.props.accessibilityLabel)).toEqual([`Reflection prompt 3: ${RQ[2]}`]);
     act(() => tree.unmount());
   });
 });

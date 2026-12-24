@@ -1,5 +1,8 @@
 import type { NoteCategory, ScriptureRef } from './store';
 import { Page } from '@/constants/spacing';
+import { hasMeaningfulNoteContent, hasVisibleHtmlContent } from './note-html';
+
+export { hasMeaningfulNoteContent };
 
 export type NativeListType = 'bullet' | 'ordered' | 'checklist' | null;
 export type RequestedNativeListType = Exclude<NativeListType, null>;
@@ -15,31 +18,6 @@ export type NotePersistenceInput = {
   chapter?: string;
   folderId?: string;
 };
-
-export function hasMeaningfulNoteContent({
-  title,
-  html,
-}: {
-  title: string;
-  html: string;
-}): boolean {
-  return Boolean(title.trim()) || hasVisibleHtmlContent(html);
-}
-
-function hasVisibleHtmlContent(html: string): boolean {
-  if (/<(img|video|audio)\b[^>]*>/i.test(html)) {
-    return true;
-  }
-
-  const visibleText = html
-    .replace(/<br\s*\/?\s*>/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(nbsp|#160|#x0*a0|zwnj|zwj|#8203|#x200b|#8204|#x200c|#8205|#x200d|#8288|#x0*2060);/gi, '')
-    .replace(/[\u00a0\u200b-\u200d\u2060\ufeff]/g, '')
-    .trim();
-
-  return visibleText.length > 0;
-}
 
 export function buildNotePersistencePayload({
   title,
@@ -75,7 +53,6 @@ export type PersistNoteSnapshotOptions = {
   updateNote: (
     noteId: string,
     updates: Pick<ReturnType<typeof buildNotePersistencePayload>, 'title' | 'content' | 'category' | 'scriptureRefs'>,
-    resurrectOnMissing?: ReturnType<typeof buildNotePersistencePayload>,
   ) => void;
 };
 
@@ -103,7 +80,7 @@ export function persistNoteSnapshot({
       content: payload.content,
       category: payload.category,
       scriptureRefs: payload.scriptureRefs,
-    }, payload);
+    });
     return noteId;
   }
 

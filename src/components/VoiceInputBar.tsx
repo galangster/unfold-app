@@ -9,7 +9,7 @@
  */
 
 import { Arrive, Leave } from '@/lib/arrive';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { Alert, Linking, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -155,6 +155,8 @@ interface VoiceInputBarProps {
   showsValue?: boolean;
   /** Name the button in words, on its own line under the writing */
   named?: boolean;
+  /** Words heard reach the field also when it leaves the screen mid-sentence. Not for a field that clears itself. */
+  keepsHeard?: boolean;
   /** Start recording immediately on mount (skip idle mic button state) */
   autoStart?: boolean;
   /** Called when recording is cancelled — lets parent exit voice mode */
@@ -178,7 +180,7 @@ function sayMicrophoneIsOff() {
   ]);
 }
 
-export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, named, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
+export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsValue, named, keepsHeard, autoStart, onCancel, onPermissionDenied, onStarted, onEnded }: VoiceInputBarProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const accent = accentColor ?? colors.accent;
@@ -203,12 +205,14 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
   const startGenerationRef = useRef(0);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChangeText);
+  const keepsHeardRef = useRef(keepsHeard);
   const onStartedRef = useRef(onStarted);
   const onEndedRef = useRef(onEnded);
 
   // Keep refs in sync
   useEffect(() => { valueRef.current = value; }, [value]);
   useEffect(() => { onChangeRef.current = onChangeText; }, [onChangeText]);
+  useEffect(() => { keepsHeardRef.current = keepsHeard; }, [keepsHeard]);
   useEffect(() => { onStartedRef.current = onStarted; }, [onStarted]);
   useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
 
@@ -318,14 +322,18 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
   }, [finishRecording]);
 
   // ── Lifecycle ────────────────────────────────────────────
-  useEffect(() => {
+  // A layout effect, so the last words reach the field before its screen saves on the way out.
+  useLayoutEffect(() => {
     const owner = instanceId.current;
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       startGenerationRef.current += 1;
       clearTimer();
-      if (activeRecorder === owner) {
+      if (keepsHeardRef.current && activeRecorder === owner && isRecordingRef.current) {
+        ExpoSpeechRecognitionModule.stop();
+        finishRecording('failed');
+      } else if (activeRecorder === owner) {
         activeRecorder = null;
         activeRecorderHandoff = null;
         if (isRecordingRef.current) ExpoSpeechRecognitionModule.stop();
@@ -335,7 +343,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
         void resumeAfterVoiceInput(shouldResume);
       }
     };
-  }, [clearTimer]);
+  }, [clearTimer, finishRecording]);
 
   // ── Start ────────────────────────────────────────────────
   const startRecording = useCallback(async () => {
@@ -582,7 +590,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  namedButton: { alignSelf: 'flex-start', marginTop: Spacing['3'] },
+  namedButton: { alignSelf: 'flex-start' },
   micInner: {
     width: MIC_VISUAL,
     height: MIC_VISUAL,

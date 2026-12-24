@@ -271,6 +271,8 @@ Today is one scene, not a stack of cards: the day's light waits under a horizon 
 
 A streak is a ring of days around the sun (`StreakSky`). On the streak page the ring has a place for every day up to the next level (past the last one, the next hundred), lit as far as the streak has come, and the next place breathes until today's reading is done. The ring is the progress: no bar repeats it. Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
 
+The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page (`LookBackCard`), and older pages are quiet rows (`EntryRow`). While someone types, the title and tabs around the page fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line.
+
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
@@ -290,7 +292,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Hold` | milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Hold` | milestone 2200, pause 2600, undo 5000 | How long something stays before it leaves by itself |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |

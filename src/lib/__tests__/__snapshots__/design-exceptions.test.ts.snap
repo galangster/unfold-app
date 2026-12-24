@@ -108,6 +108,16 @@ src/components/home/TodayCompletionRive.tsx",
       "skips": "list 1",
     },
     {
+      "files": "src/app/(tabs)/(ask)/index.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
+      "skips": "list 1",
+    },
+    {
+      "files": "src/components/companion/CompanionInput.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["TextInput"]}]}",
+      "skips": "list 1",
+    },
+    {
       "files": "src/components/RecoveryButton.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
       "skips": "list 1",
@@ -166,16 +176,6 @@ src/components/home/TodayCompletionRive.tsx",
       "files": "src/components/home/TodayCardStack.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
       "skips": "list 1",
-    },
-    {
-      "files": "src/app/life-update.tsx, src/components/LifeContextInput.tsx, src/app/(tabs)/(ask)/index.tsx, src/components/companion/**",
-      "rules": "{"unfold/type-presets":"off","unfold/shared-parts":"off","unfold/design-tokens":["error",{"skip":["hair","layer","measure","reach","strength","cap"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/lib/companion-avatar-model.ts",
-      "rules": "{"unfold/design-tokens":["error",{"skip":["strength"]}]}",
-      "skips": "none",
     },
     {
       "files": "src/lib/store.ts, src/lib/store-migrations.ts",

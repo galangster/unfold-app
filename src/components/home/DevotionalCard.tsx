@@ -788,6 +788,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
               readStoredText={readStoredText}
               reflectionStatus={composer.status}
               onSaveDraft={(text) => composer.onSave(composer.dayNumber, text)}
+              day={{ devotionalId: lockedState?.devotionalId ?? seriesKey, dayNumber: composer.dayNumber }}
               onOpenFull={() => composer.onOpenFull(composer.dayNumber)}
               onReadAgain={onPress}
               onFocus={() => onComposerFocusChange(true)}
