@@ -49,7 +49,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useUnfoldStore, useHasHydrated } from '@/lib/store';
-import { getTodayCarryLine, getTodayCompanionNudge } from '@/lib/home-devotional-state';
+import { getTodayCarryLine, getTodayCompanionNudge, getTodayReadKey } from '@/lib/home-devotional-state';
 import { getEveningActClaim, getMiddayActClaim } from '@/lib/act-reminder';
 import { readActReminderLastWrite, readActReminderWriteFailed } from '@/lib/act-reminder-write';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -105,6 +105,9 @@ function useCheckInFingerprint(): string {
   const todayCompanionNudge = useUnfoldStore(
     (s) => getTodayCompanionNudge(s.devotionals, s.currentDevotionalId) ?? '',
   );
+  // A day with neither still changes the copy: before the read, the check-ins
+  // do not look back on it.
+  const todayReadKey = useUnfoldStore((s) => getTodayReadKey(s.devotionals, s.currentDevotionalId));
   // Reads the clock, so after midnight it holds yesterday's claim until the
   // next store write. Harmless: a past instant matches no occurrence.
   // The epoch re-renders on every write result; the flag itself is read from MMKV.
@@ -139,6 +142,7 @@ function useCheckInFingerprint(): string {
     hasCompletedOnboarding,
     todayCarryLine,
     todayCompanionNudge,
+    todayReadKey,
     todayMiddayActClaim,
     todayEveningActClaim,
     notificationPermissionEpoch,

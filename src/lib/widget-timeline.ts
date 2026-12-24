@@ -9,7 +9,8 @@
  * - deterministic-twin-paths-must-share-one-helper: the "now" entry and the
  *   "midnight" entry are both built by buildWidgetSharedProps.
  */
-import type { Devotional } from '@/lib/store';
+import type { Devotional, DevotionalDay } from '@/lib/store';
+import { hasNothingLeftToAnnounce } from './daily-reminder-content';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import { getDaysReadToday, getTodayDay, getTodayDayNumber, hasReadTodayGlobal } from './home-devotional-state';
 import { countReadDaysWithinBoundary } from './series-path';
@@ -100,6 +101,32 @@ export const WIDGET_DAY_READY_LINES: readonly ((dayNumber: number) => string)[] 
   (day) => `You’re on Day ${day}`,
 ];
 
+/**
+ * What the widgets say from the morning after the last day of a series, in
+ * place of a reading that is done. It promises nothing, because what comes
+ * next differs by reader.
+ */
+export const WIDGET_SERIES_DONE_LINE = 'Ready for what’s next';
+
+/**
+ * The day the widgets show. A series finished on an earlier date rests on its
+ * last day, also when sync has moved `currentDay` past the end.
+ */
+function getWidgetDay(
+  devotional: Devotional | null | undefined,
+  forDate: Date,
+): { day: DevotionalDay | null; dayNumber: number; isDone: boolean } {
+  if (devotional && getDaysReadToday(devotional, forDate).length === 0 && hasNothingLeftToAnnounce(devotional)) {
+    const dayNumber = getServerOwnedSeriesTotalDays(devotional);
+    return { day: devotional.days.find((day) => day.dayNumber === dayNumber) ?? null, dayNumber, isDone: true };
+  }
+  return {
+    day: getTodayDay(devotional, forDate),
+    dayNumber: getTodayDayNumber(devotional, forDate) ?? 0,
+    isDone: false,
+  };
+}
+
 function dayReadyLine(devotional: Devotional, dayNumber: number, forDate: Date): string {
   return drawCopy(WIDGET_DAY_READY_LINES, copyVariationAt(devotional.id, forDate), 'widget-day-ready')(dayNumber);
 }
@@ -143,11 +170,11 @@ export function getLockScreenProps(
   devotional: Devotional | null | undefined,
   forDate: Date
 ): LockScreenProps {
-  const todayDay = getTodayDay(devotional, forDate);
+  const { day: todayDay, dayNumber } = getWidgetDay(devotional, forDate);
   return {
     lockLine: deriveLockLine(todayDay?.scriptureText ?? ''),
     lockReference: todayDay?.scriptureReference ?? '',
-    lockDayNumber: getTodayDayNumber(devotional, forDate) ?? 0,
+    lockDayNumber: dayNumber,
     lockDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
     lockReadToday: getDaysReadToday(devotional, forDate).length > 0,
   };
@@ -169,7 +196,8 @@ type TodayReadingProps = Pick<
  * they name the day Today shows: finishing a reading calls `advanceDay`, so
  * `currentDay` alone is tomorrow's locked day. A day whose content is not on
  * the device yet is named by its number: the midnight entry names it as the
- * day ahead, and the entry for now says it is not here yet. The timeline and
+ * day ahead, and the entry for now says it is not here yet. A series finished
+ * on an earlier date keeps the verse of its last day under a line that points ahead. The timeline and
  * the sync fingerprint both use this, so a change the widget shows triggers a
  * push. The one exception is the midnight line's text: the fingerprint holds
  * only whether it shows (getWidgetSeriesFields).
@@ -179,16 +207,15 @@ export function getTodayReadingProps(
   forDate: Date,
   entry: WidgetTimelineEntry
 ): TodayReadingProps {
-  const todayDay = getTodayDay(devotional, forDate);
-  const dayNumber = getTodayDayNumber(devotional, forDate) ?? 0;
+  const { day: todayDay, dayNumber, isDone } = getWidgetDay(devotional, forDate);
   const nextDay = devotional?.days?.find((d) => d.dayNumber === dayNumber + 1);
   const readyLine =
-    devotional && !todayDay && entry === 'midnight' ? dayReadyLine(devotional, dayNumber, forDate) : '';
+    devotional && !todayDay && !isDone && entry === 'midnight' ? dayReadyLine(devotional, dayNumber, forDate) : '';
   const missingDayTitle = devotional
     ? readyLine || `Day ${dayNumber} isn’t available yet`
     : 'Start your series';
   return {
-    dayTitle: todayDay?.title ?? missingDayTitle,
+    dayTitle: isDone ? WIDGET_SERIES_DONE_LINE : todayDay?.title ?? missingDayTitle,
     dayReadyLine: readyLine,
     dayNumber,
     scriptureReference: todayDay?.scriptureReference ?? '',
