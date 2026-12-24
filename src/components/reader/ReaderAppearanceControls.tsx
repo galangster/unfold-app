@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Slider from '@react-native-community/slider';
+import { Slider } from '@/components/ui/Slider';
 import { Spacing, Size } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
@@ -100,9 +100,6 @@ export function ReaderAppearanceControls({
             minimumValue={0.15}
             maximumValue={1}
             step={0.01}
-            minimumTrackTintColor={colors.accent}
-            maximumTrackTintColor={colors.borderStrong}
-            thumbTintColor={colors.text}
             onValueChange={onBrightnessChange}
             accessibilityRole="adjustable"
             accessibilityLabel="Reader brightness"

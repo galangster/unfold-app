@@ -3,17 +3,17 @@ import { Linter } from 'eslint';
 const RULE = 'unfold/shared-parts';
 const rule = jest.requireActual('../../../eslint-rules/shared-parts');
 
-function reports(code: string, options: object = {}) {
+function reports(code: string, options: object = {}, filename = 'example.tsx') {
   return new Linter()
     .verify(code, [
       {
-        files: ['**/*.tsx'],
+        files: ['**/*.{ts,tsx}'],
         // The app's own parser: the default one does not count `<Text>` as a use of Text.
         languageOptions: { parser: jest.requireActual('@typescript-eslint/parser'), parserOptions: { ecmaFeatures: { jsx: true } } },
         plugins: { unfold: { rules: { 'shared-parts': rule } } },
         rules: { [RULE]: ['error', options] },
       },
-    ] as Linter.Config[], 'example.tsx')
+    ] as Linter.Config[], filename)
     .map((message) => (message.fatal ? `FATAL ${message.message}` : message.ruleId));
 }
 
@@ -34,6 +34,9 @@ describe('unfold/shared-parts', () => {
     ['a part passed on under a cast', "import { Text } from 'react-native'; export const s = wrap(Text as any);"],
     ['a part passed on to other files', "export { Modal } from 'react-native';"],
     ['a touchable from the gesture library', "import { TouchableOpacity } from 'react-native-gesture-handler'; export const s = <TouchableOpacity />;"],
+    ['an icon from its library', "import { XIcon } from 'phosphor-react-native/src/icons/X'; export const s = <XIcon />;"],
+    ['an icon library passed on', "export * from 'phosphor-react-native';"],
+    ['the slider library', "import Slider from '@react-native-community/slider'; export const s = <Slider />;"],
     ['a blur', "import { BlurView } from 'expo-blur'; export const s = <BlurView />;"],
   ])('rejects %s', (_name, code) => {
     expect(reports(code)).toEqual([RULE]);
@@ -44,11 +47,20 @@ describe('unfold/shared-parts', () => {
     ['a layout view', "import { View, ScrollView } from 'react-native'; import Animated from 'react-native-reanimated'; export const s = <ScrollView><View /><Animated.View /></ScrollView>;"],
     ['a gesture', "import { Gesture, GestureDetector } from 'react-native-gesture-handler'; export const s = <GestureDetector gesture={Gesture.Pan()} />;"],
     ['the library itself', "import * as RN from 'react-native'; export const s = [RN.TextInput.State, RN.toString()];"],
+    ['the phone\'s own symbol', "import { SymbolView } from 'expo-symbols'; export const s = <SymbolView />;"],
+    ['the type of an icon', "import type { IconProps } from 'phosphor-react-native'; import { type Icon } from 'phosphor-react-native'; export type S = IconProps | Icon;"],
+    ['an icon from the shared list', "import { XIcon } from '@/components/icons'; export const s = <XIcon />;"],
     ['a type', "import { TextInput } from 'react-native'; export const s = useRef<TextInput>(null);"],
     ['a type built on one', "import { TextInput } from 'react-native'; export interface Field extends TextInput { note: string }"],
     ['asking which field has the keyboard', "import { TextInput } from 'react-native'; export const s = TextInput.State.currentlyFocusedInput();"],
   ])('allows %s', (_name, code) => {
     expect(reports(code)).toEqual([]);
+  });
+
+  it('lets one file wrap a library', () => {
+    expect(reports("export { XIcon } from 'phosphor-react-native/src/icons/X';", {}, 'src/components/icons.ts')).toEqual([]);
+    expect(reports("import Slider from '@react-native-community/slider'; export const s = <Slider />;", {}, 'src/components/ui/Slider.tsx')).toEqual([]);
+    expect(reports("export { XIcon } from 'phosphor-react-native/src/icons/X';", {}, 'src/components/ui/Slider.tsx')).toEqual([RULE]);
   });
 
   it('allows a file its own part and nothing else', () => {
