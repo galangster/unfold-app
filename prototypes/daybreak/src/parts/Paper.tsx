@@ -54,6 +54,8 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => (morning.value === 1 ? { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] } : { opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
   const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);
+  /** The plain disc is a little larger, so it goes as the gold comes, or it would show as a ring. Each has a glow of its own, from its own edge. */
+  const plainS = useAnimatedStyle(() => ({ opacity: 1 - (sun?.gold.value ?? 0) }), [sun]);
   return (
     <View>
       {bare ? null : (
@@ -64,7 +66,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
             <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.22, 0.48, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
-          {sun && !fade ? <Animated.View style={[styles.sun, { backgroundColor: edge.disc, boxShadow: edge.glow }, sunS]}><Animated.View style={[styles.gold, { boxShadow: GLOW.kindled }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View></Animated.View> : null}
+          {sun && !fade ? <Animated.View style={[styles.sun, sunS]}><Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: edge.disc, boxShadow: edge.glow }, plainS]} /><Animated.View style={[styles.gold, { boxShadow: `${GLOW.kindled}, ${edge.glow}` }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View></Animated.View> : null}
         </View>
       )}
       <Animated.View style={[fade ? null : styles.clip, lit]}><Animated.View style={[style, litIn]}>{words(day, false)}</Animated.View></Animated.View>

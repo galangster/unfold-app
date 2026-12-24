@@ -78,7 +78,7 @@ Its path stands at the same height on Today and on the finish (`PATH.top`), so t
 
 The words, their order and the reader's place are the same on all three. Only the measures in `PAGE` differ.
 
-On the open Duo the right page holds what to read or do, and is empty only while the line of the night is told. The left page holds the sky, and at most one line: the line of the night as it is told, then words the reader has kept or read.
+On the open Duo the right page holds what to read or do, and is empty only while the line of the night is told. The left page holds the sky, and at most one thing to read: the psalm's title as it opens, the line of the night as it is told, then words the reader has kept or read.
 
 A question is asked before its answer has a place: the words arrive, then the field and its button (`ASK`).
 

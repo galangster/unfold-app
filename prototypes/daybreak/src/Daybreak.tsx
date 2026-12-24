@@ -661,7 +661,7 @@ export function Daybreak() {
   const mid = f.page.x + (facing ? edgeAt + TOUCH.button * 2 : f.page.w / 2);
   const lit = useDerivedValue(() => ({
     late: y.value > marks.value.gap,
-    night: morning.value === 1 ? 0 : closed ? bodySide.value : lightBody.value * PAGE.light.night,
+    night: morning.value === 1 ? 0 : closed ? bodySide.value : lightBody.value * PAGE.light.night * (1 - ramp(NIGHT.lifts[0], NIGHT.lifts[1], morning.value)),
     day: Math.max(closed ? psalmSide.value : lightPsalm.value, (closed ? bodySide.value : lightBody.value) * ramp(0.5, 1, morning.value)),
     top: closed ? Math.max(MELT, pageTop.value) : 0,
   }), [closed]);
@@ -760,7 +760,7 @@ export function Daybreak() {
             {facing ? <View style={{ height: room.psalm }} /> : <LinearGradient colors={paper} style={{ height: room.psalm }} />}
             <View style={[pad, sheetPad, { paddingTop: SPACE[2], backgroundColor: facing ? undefined : theme.paper }]}>
               <View style={[styles.ref, f.kind === 'open' ? styles.past : null]}>
-                {f.kind === 'open' ? null : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>}
+                {f.kind === 'open' ? <View accessible accessibilityRole="header" accessibilityLabel={DAY.passage} style={styles.unseen} /> : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>}
                 <Button label={DAY.skip} name="Skip to the reading" onPress={skip} theme={theme} style={{ marginRight: -SPACE[4] }} />
               </View>
               {PSALM.map((t, i) => (
@@ -802,7 +802,7 @@ export function Daybreak() {
         </Animated.ScrollView>
         {facing ? null : <>
         <Animated.View pointerEvents="none" style={[styles.foot, { height: fade.height }, foot]}><Fade {...thins} locations={[0, 1 - fade.solid / fade.height]} style={styles.fill} /></Animated.View>
-        <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 164 }, head]}><Fade {...thins} up locations={[duo ? 0.55 : 0.75, 1]} style={styles.fill} /></Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 180 }, head]}><Fade {...thins} up locations={[duo ? 0.55 : 0.72, 1]} style={styles.fill} /></Animated.View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
           <Clip x={f.page.x} w={W + bleed} h={topBand.to - 2}><Sky sky={sky} width={f.W} height={f.H} band={topBand} dawn={dawn} /></Clip>
         </View>
@@ -867,8 +867,8 @@ function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away
   const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - f.H * 0.66, marks.value.gap - f.H * 0.46, y.value) + told.value * ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.7, y.value)) }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
-      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1 && held.at !== TITLE.at} importantForAccessibility={held.at === -1 || held.at === TITLE.at ? 'auto' : 'no-hide-descendants'}>
-        <Words key={held.text + held.at} shown text={held.text} heading={held.at === TITLE.at} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 ? heroSize(held.text) : SIZE.title.verseLong} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
+      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
+        <Words key={held.text + held.at} shown text={held.text} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 ? heroSize(held.text) : SIZE.title.verseLong} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
         {/* In the dark the horizon glows behind it, where gold is too faint for words this small. */}
         <Text style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
       </Animated.View>
@@ -900,7 +900,7 @@ const BODY_TOP = 96;
 
 const styles = StyleSheet.create({
   answer: { alignSelf: 'stretch', marginTop: SPACE[6] },
-  unseen: { height: TOUCH.least, alignSelf: 'stretch' },
+  unseen: { height: TOUCH.least, alignSelf: 'stretch', flexGrow: 1 },
   on: { marginTop: SPACE[5], minHeight: TOUCH.button, justifyContent: 'center' },
   stay: { minHeight: TOUCH.least, marginBottom: SPACE[5], alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   left: { ...face('uiMedium', SIZE.ui.button), position: 'absolute', left: 0, right: 0, textAlign: 'center' },
@@ -916,7 +916,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingHorizontal: SPACE[6] },
   ref: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH.least, marginBottom: SPACE[5] },
   /** Open, the title is on the other page, so only the way past is left here. */
-  past: { justifyContent: 'flex-end', marginBottom: SPACE[1] },
+  past: { marginBottom: SPACE[1] },
   gap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE[6], ...PAGE.gap },
   read: { marginBottom: SPACE[5] },
   inside: { marginVertical: SPACE[10] },
