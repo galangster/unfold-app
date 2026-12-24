@@ -142,6 +142,13 @@ describe('DayFinish', () => {
   );
   beforeEach(() => { clock.value = 0; AppState.currentState = 'active'; });
 
+  it('leaves the ground to the land, and keeps the plain horizon where a phone cannot draw one', () => {
+    const { landEffect } = jest.requireMock('@/components/light/land-shaders');
+    expect(draw(scene()).tree.root.findByType(DaySky).props.open).toBe(true);
+    landEffect.mockReturnValueOnce(null);
+    expect(draw(scene()).tree.root.findByType(DaySky).props.open).toBe(false);
+  });
+
   it('lights the land it is given, hurries it at a tap, and keeps it still with Reduce Motion', () => {
     const { DayLand } = jest.requireMock('@/components/light/DayLand');
     const { tree, show } = draw(scene());

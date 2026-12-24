@@ -116,6 +116,8 @@ for (const [piece, isOn, testID] of [
     [piece]: (props) => (isOn(props) ? require('react').createElement(require('react-native').View, { testID }) : null),
   }));
 }
+// There is no graphics chip here to make a land for.
+jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
 // Words that arrive or climb are plain words.
 jest.doMock('@/components/light/Unveil', () => ({
   Unveil: ({ text, style, containerStyle, maxFontSizeMultiplier, testID }) => require('react').createElement(

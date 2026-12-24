@@ -104,6 +104,8 @@ interface DaySkyProps {
   whole?: SharedValue<number>;
   /** The other stars brightening in answer. */
   answer?: SharedValue<number>;
+  /** The land draws its own ground, so the sky has no horizon of its own. */
+  open?: boolean;
   /** Nothing in the sky keeps moving. */
   still?: boolean;
   /** Behind the ground, in front of the stars: the sun. */
@@ -115,7 +117,7 @@ interface DaySkyProps {
  * star for each day of the series that has been read, joined into a picture
  * that is only whole on the last day.
  */
-export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, children }: DaySkyProps) {
+export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, open = false, children }: DaySkyProps) {
   const { colors, isDark } = useTheme();
   const { light, mode } = useLight();
   // In a column narrower than the window the light has to end before the column does.
@@ -223,8 +225,12 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
           </LinearGradient>
         </Defs>
         {inColumn ? <Rect testID="sky-sides" width={width} height={tall} fill={`url(#side-${id})`} /> : null}
-        <Path d={`${edge} V${tall + 1} H0 Z`} fill={colors.background} />
-        <Path d={edge} fill="none" stroke={`url(#edge-${id})`} strokeWidth={Stroke.line} />
+        {open ? null : (
+          <>
+            <Path d={`${edge} V${tall + 1} H0 Z`} fill={colors.background} />
+            <Path d={edge} fill="none" stroke={`url(#edge-${id})`} strokeWidth={Stroke.line} />
+          </>
+        )}
       </Svg>
     </View>
   );

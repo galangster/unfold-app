@@ -5,8 +5,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ease, Narrative } from '@/constants/animations';
 import { Daybreak, Glowing } from '@/constants/light';
-import { Radius } from '@/constants/radius';
-import { Stroke } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
 import type { SkyFrame } from '@/lib/today-sky-frame';
@@ -15,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 import type { LandName } from '@/lib/day-lands';
 import { DayLand } from './DayLand';
 import { DaySky } from './DaySky';
+import { landEffect } from './land-shaders';
 import { LightPool } from './LightPool';
 import { useLight } from './useLight';
 
@@ -23,9 +22,6 @@ const CORE = 190;
 const HEART = 84;
 /** How far over the horizon the light falls, both ways. */
 const SPILL = 420;
-const RINGS = [0, 1, 2];
-const RING_STEP = 260;
-const RING_LASTS = 1500;
 /** Quick to leave, long to settle. */
 const reachOut = (at: number) => {
   'worklet';
@@ -41,15 +37,6 @@ const share = (at: number, from: number, to: number) => {
   'worklet';
   return interpolate(at, [from, to], [0, 1], 'clamp');
 };
-
-function Ring({ index, clock, color, size }: { index: number; clock: SharedValue<number>; color: string; size: number }) {
-  const from = Daybreak.crowns + index * RING_STEP;
-  const style = useAnimatedStyle(() => {
-    const at = share(clock.value, from, from + RING_LASTS);
-    return { opacity: at === 0 ? 0 : 0.55 * (1 - at) ** 1.5, transform: [{ scale: 0.1 + reachOut(at) * 0.9 }] };
-  });
-  return <Animated.View style={[styles.ring, { width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, borderColor: color }, style]} />;
-}
 
 /** What the hand feels: a pulse that quickens under the rise, the sun, then the star. */
 const PULSES: readonly { at: number; feel: 'tap' | 'soft' | 'press' | 'success' }[] = [
@@ -184,6 +171,7 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
         kept={kept}
         dawn="rests"
         still={settled}
+        open={landEffect(land) !== null}
         landing={{ day, at: landed }}
         answer={answer}
         whole={last ? whole : undefined}
@@ -204,9 +192,6 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
                 </View>
               </Animated.View>
             </Animated.View>
-            <View style={[styles.point, { left: rest.x, top: rest.y }]}>
-              {RINGS.map((index) => <Ring key={index} index={index} clock={clock} color={light} size={halo * 0.8} />)}
-            </View>
           </>
         )}
         <DayLand name={land} width={frame.width} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} />
@@ -224,5 +209,4 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
 const styles = StyleSheet.create({
   sky: { position: 'absolute', top: 0 },
   point: { position: 'absolute', left: 0, top: 0 },
-  ring: { position: 'absolute', left: 0, top: 0, borderRadius: Radius.full, borderWidth: Stroke.line },
 });

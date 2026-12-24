@@ -120,6 +120,8 @@ export const Daybreak = {
   over: 6000,
   /** The last star of a series: the whole picture is lit by now. */
   pictured: 7600,
+  /** The land's lines flow for as long as anyone looks. A page left open stops by itself. */
+  flows: 180000,
 } as const;
 
 /** A night sky. */

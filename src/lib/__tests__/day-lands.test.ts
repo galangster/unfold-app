@@ -1,15 +1,30 @@
-import { LANDS, LAND_RESTS, drawLand, landFor } from '@/lib/day-lands';
-import { SKY_FIGURES, horizonDrop, planSky, skyGeometry } from '@/lib/sky-figures';
 import type { CanvasKit, CanvasKitInitOptions } from 'canvaskit-wasm';
+import { LANDS, landFor } from '@/lib/day-lands';
+import { drawStone, isStone } from '@/lib/land-stone';
+import { SKY_FIGURES, planSky, skyGeometry } from '@/lib/sky-figures';
 
-/** The same path code the phone runs. */
-const canvasKit = () => (jest.requireActual('canvaskit-wasm') as (options?: CanvasKitInitOptions) => Promise<CanvasKit>)();
+jest.mock('@shopify/react-native-skia', () => ({ Skia: {} }));
+const { landSource } = jest.requireActual('@/components/light/land-shaders') as typeof import('@/components/light/land-shaders');
 
-const PAGES = [{ width: 320, height: 250 }, { width: 393, height: 358 }, { width: 1024, height: 620 }];
+/** The same drawing code the phone runs. */
+let kit: CanvasKit;
+beforeAll(async () => { kit = await (jest.requireActual('canvaskit-wasm/bin/full/canvaskit') as (options?: CanvasKitInitOptions) => Promise<CanvasKit>)(); });
+
+const ABOVE = 60;
+const PAGES = [
+  { width: 320, height: 210 }, { width: 320, height: 250 }, { width: 375, height: 210 }, { width: 393, height: 358 },
+  { width: 1024, height: 620 }, { width: 1194, height: 420 }, { width: 1366, height: 420 },
+];
 const space = ({ width, height }: { width: number; height: number }) => {
-  const { horizon, clear } = skyGeometry(width, height, 60);
-  return { width, horizon, drop: horizonDrop(width), room: horizon - 60, clear };
+  const { horizon, clear } = skyGeometry(width, height, ABOVE);
+  return { width, horizon, deep: ABOVE + height - horizon, clear };
 };
+const starsOn = ({ width, height }: { width: number; height: number }) => {
+  const { place } = skyGeometry(width, height, ABOVE);
+  return SKY_FIGURES.flatMap((figure) => [3, 7, 14, 30].flatMap((days) => planSky(figure, days).stars.map((star) => ({ key: `${figure.key}, ${days} days`, ...place(star) }))));
+};
+/** Small enough to be quick, large enough to tell a slope from the sky over it. */
+const SCALE = 0.3;
 
 describe('landFor', () => {
   it('shows every land once before any comes back', () => {
@@ -23,35 +38,51 @@ describe('landFor', () => {
 });
 
 describe.each(LANDS)('%s', (name) => {
-  it.each(PAGES)('is whole on a page $width wide', (page) => {
-    const land = drawLand(name, space(page));
-    const shapes = [...land.layers.flatMap(({ line, body = '' }) => [line, body]), ...land.movers.map(({ shape }) => shape)];
-    expect(land.layers.length).toBeGreaterThan(2);
-    for (const shape of shapes) expect(shape).not.toMatch(/NaN|Infinity|undefined/);
-    for (const { line } of land.layers) expect(line).toMatch(/^M/);
-  });
-
-  it('is at rest when its time is over', () => {
-    const land = drawLand(name, space(PAGES[1]));
-    for (const { at, ms, stays } of land.movers) if (stays) expect(at + ms).toBeLessThanOrEqual(LAND_RESTS);
-    for (const { drawn, comes, fades } of land.layers) for (const [, end] of [drawn, comes, fades].filter((time) => !!time)) expect(end).toBeLessThanOrEqual(LAND_RESTS);
-  });
-
-  it('hides no star of any series, on any page', async () => {
-    const kit = await canvasKit();
+  it('can be made, and hides no star of any series on any page once the sun is one', () => {
+    const errors: string[] = [];
+    const effect = kit.RuntimeEffect.Make(landSource(name), (error) => errors.push(error));
+    expect(errors).toEqual([]);
     const hidden: string[] = [];
-    for (const page of [...PAGES, { width: 320, height: 210 }, { width: 375, height: 210 }, { width: 1194, height: 420 }, { width: 1366, height: 420 }]) {
-      const { place } = skyGeometry(page.width, page.height, 60);
-      const { layers, movers } = drawLand(name, space(page));
-      const bodies = [
-        ...layers.flatMap(({ body }) => (body ? [{ shape: body, from: { x: 0, y: 0, scale: 1 } }] : [])),
-        ...movers.filter(({ solid }) => solid),
-      ].map(({ shape, from }) => ({ from, path: kit.Path.MakeFromSVGString(shape)! }));
-      for (const figure of SKY_FIGURES) for (const days of [3, 7, 14, 30]) for (const star of planSky(figure, days).stars.map(place)) {
-        if (bodies.some(({ path, from }) => path.contains((star.x - from.x) / from.scale, (star.y - from.y) / from.scale))) hidden.push(`${figure.key}, ${days} days, ${page.width} by ${page.height}`);
+    for (const page of PAGES) {
+      const { width, horizon, deep, clear } = space(page);
+      const [wide, tall] = [Math.ceil(width * SCALE), Math.ceil((horizon + deep) * SCALE)];
+      const surface = kit.MakeSurface(wide, tall)!;
+      const canvas = surface.getCanvas();
+      canvas.clear(kit.TRANSPARENT);
+      canvas.scale(SCALE, SCALE);
+      const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
+      const shader = effect!.makeShader([
+        width, horizon + deep, horizon, deep, width / 2, horizon - 60, 7.5, 1 / SCALE, 0.6, 0.3, Math.min(1, clear / 90), 1, ...door,
+        1, 1, 1, 1, 0, 0, 0, 1,
+      ]);
+      const paint = new kit.Paint();
+      paint.setShader(shader);
+      canvas.drawPaint(paint);
+      surface.flush();
+      const pixels = canvas.readPixels(0, 0, { width: wide, height: tall, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Unpremul, colorSpace: kit.ColorSpace.SRGB })!;
+      for (const { key, x, y } of starsOn(page)) {
+        if (pixels[(Math.floor(y * SCALE) * wide + Math.floor(x * SCALE)) * 4 + 3] > 170) hidden.push(`${key}, ${page.width} by ${page.height}`);
       }
-      bodies.forEach(({ path }) => path.delete());
+      paint.delete();
+      surface.delete();
     }
-    expect(hidden).toEqual([]);
+    expect([...new Set(hidden)]).toEqual([]);
+  });
+});
+
+describe.each(LANDS.filter(isStone))('the stone of %s', (name) => {
+  it('is whole, and stands in front of no star', () => {
+    const hidden: string[] = [];
+    for (const page of PAGES) {
+      const faces = drawStone(name, space(page)).blocks.flatMap(({ parts }) => parts.flatMap((part) => {
+        const d = 'face' in part ? part.face.d : part.edge.d;
+        expect(d).toMatch(/^M/);
+        expect(d).not.toMatch(/NaN|Infinity|undefined/);
+        return 'face' in part ? [kit.Path.MakeFromSVGString(d)!] : [];
+      }));
+      for (const { key, x, y } of starsOn(page)) if (faces.some((face) => face.contains(x, y))) hidden.push(`${key}, ${page.width} by ${page.height}`);
+      faces.forEach((face) => face.delete());
+    }
+    expect([...new Set(hidden)]).toEqual([]);
   });
 });

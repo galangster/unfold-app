@@ -1,8 +1,12 @@
 import renderer, { act } from 'react-test-renderer';
-import { LANDS, LAND_RESTS } from '@/lib/day-lands';
+import { Daybreak } from '@/constants/light';
+import { LANDS } from '@/lib/day-lands';
+import { isStone } from '@/lib/land-stone';
 
 jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: 'Canvas', Group: 'Group', Path: 'Path', RadialGradient: 'RadialGradient',
+  Canvas: 'Canvas', Fill: 'Fill', Group: 'Group', LinearGradient: 'LinearGradient', Path: 'Path', Rect: 'Rect', Shader: 'Shader',
+  Skia: { Color: () => new Float32Array([1, 1, 1, 1]), RuntimeEffect: { Make: jest.fn((source: string) => ({ source })) } },
+  vec: (x: number, y: number) => ({ x, y }),
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A' } }) }));
 jest.mock('react-native-reanimated', () => {
@@ -13,13 +17,14 @@ jest.mock('react-native-reanimated', () => {
     Easing: { bezier: curve, inOut: curve, out: curve, in: curve, ease: curve(), quad: curve(), linear: curve() },
     cancelAnimation: jest.fn(),
     interpolate: (at: number, [a, b]: number[], [c, d]: number[]) => c + (d - c) * Math.min(1, Math.max(0, (at - a) / (b - a))),
-    useDerivedValue: (make: () => unknown) => ({ value: make() }),
+    useDerivedValue: (make: () => unknown) => ({ get value() { return make(); } }),
     useSharedValue: (start: unknown) => useRef({ value: start }).current,
     withTiming: jest.fn((to: unknown) => to),
   };
 });
 
 const { DayLand } = jest.requireActual('../DayLand') as typeof import('../DayLand');
+const { landSource } = jest.requireActual('../land-shaders') as typeof import('../land-shaders');
 const { withTiming } = jest.requireMock('react-native-reanimated');
 
 const draw = (element: React.ReactElement) => {
@@ -28,30 +33,33 @@ const draw = (element: React.ReactElement) => {
   return tree;
 };
 const all = (tree: renderer.ReactTestRenderer, type: string) => tree.root.findAll((node) => (node.type as unknown) === type);
+const uniforms = (tree: renderer.ReactTestRenderer) => all(tree, 'Shader')[0].props.uniforms.value;
 
 beforeEach(() => jest.clearAllMocks());
 
-it.each(LANDS)('draws %s at rest without moving anything', (name) => {
+it.each(LANDS)('draws %s at rest without moving anything, and gives it all it asks for', (name) => {
   const tree = draw(<DayLand name={name} width={393} height={358} still />);
-  expect(all(tree, 'Path').length).toBeGreaterThan(3);
   expect(withTiming).not.toHaveBeenCalled();
+  const asked = [...landSource(name).matchAll(/uniform float\d? (u_\w+);/g)].map(([, uniform]) => uniform);
+  expect(asked.length).toBeGreaterThan(10);
+  expect(Object.keys(uniforms(tree)).sort()).toEqual(asked.sort());
+  expect(all(tree, 'Canvas')).toHaveLength(isStone(name) ? 2 : 1);
 });
 
-it('at rest keeps nothing that was only passing through', () => {
-  const passing = (element: React.ReactElement) => all(draw(element), 'Path').filter(({ props }) => typeof props.color === 'string' && props.opacity);
-  expect(passing(<DayLand name="lanterns" width={393} height={358} still />)).toHaveLength(0);
-  const skipped = passing(<DayLand name="lanterns" width={393} height={358} hurried />);
-  expect(skipped.length).toBeGreaterThan(10);
-  for (const { props } of skipped) expect(props.opacity.value).toBe(0);
+it('keeps the lines of the sky off Today, and only a little light on the land', () => {
+  const finished = uniforms(draw(<DayLand name="lake" width={393} height={358} still />));
+  const today = uniforms(draw(<DayLand name="lake" width={393} height={358} still quiet />));
+  expect(finished.u_sky).toBeGreaterThan(0);
+  expect(today.u_sky).toBe(0);
+  expect(today.u_lit).toBeLessThan(finished.u_lit);
+  expect(today.u_lit).toBeGreaterThan(0);
 });
 
-it('plays through once, and a tap takes it to the same end', () => {
+it('a tap hurries the sun to its place, and leaves the lines flowing as they were', () => {
   const tree = draw(<DayLand name="lake" width={393} height={358} />);
-  expect(withTiming).toHaveBeenCalledTimes(2);
-  for (const call of withTiming.mock.calls) expect(call).toEqual([LAND_RESTS, expect.objectContaining({ duration: LAND_RESTS })]);
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Daybreak.flows]);
   withTiming.mockClear();
   act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
-  // The scene goes to its end, and the wind dies down where it was rather than racing there.
-  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([LAND_RESTS, 0]);
-  for (const [, { duration }] of withTiming.mock.calls) expect(duration).toBeLessThan(1000);
+  expect(withTiming.mock.calls).toEqual([[Daybreak.over, expect.objectContaining({ duration: expect.any(Number) })]]);
+  expect(withTiming.mock.calls[0][1].duration).toBeLessThan(1000);
 });
