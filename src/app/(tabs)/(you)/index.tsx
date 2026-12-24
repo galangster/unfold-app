@@ -14,6 +14,7 @@ import {
   BookmarkSimpleIcon,
   CaretLeftIcon,
   ClockCounterClockwiseIcon,
+  HeartIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
@@ -118,6 +119,12 @@ export default function YouScreen() {
       label: 'Saved',
       subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
+    },
+    {
+      icon: HeartIcon,
+      label: 'How are you?',
+      subtitle: 'Pick a word and read a passage for it',
+      route: '/feelings',
     },
   ];
 

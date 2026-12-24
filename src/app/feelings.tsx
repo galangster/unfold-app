@@ -1,22 +1,26 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOut, ReduceMotion } from 'react-native-reanimated';
 
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { ArrowClockwiseIcon, CaretLeftIcon, XIcon } from '@/components/icons';
+import { ArrowClockwiseIcon, BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
+import { PageLight } from '@/components/light/PageLight';
+import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui';
 import { Duration, Ease, Delay } from '@/constants/animations';
 import { FEELINGS, FEELINGS_TRANSLATION, displayVerses, getFeeling, type Feeling, type Passage } from '@/constants/feelings';
-import { FontFamily, Tracking } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
 import { InText, Type, Typography, TextCap } from '@/constants/typography';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
+import { useWayBack } from '@/hooks/useWayBack';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
+import { referenceToRoute } from '@/lib/bible-constants';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { Touch } from '@/lib/haptics';
@@ -43,6 +47,10 @@ const ANSWER_START = Duration.instant;
 const PASSAGE_START = ANSWER_START + 120;
 const ACTIONS_START = PASSAGE_START + 80;
 
+/** The light stands over the question, then goes to the word that was picked. */
+const LIGHT_ON_LIST = { x: 0.5, y: 0 };
+const LIGHT_ON_WORD = { x: 0.3, y: 0.2 };
+
 function arrive(delay: number) {
   return FadeInDown.duration(Duration.slow)
     .delay(delay)
@@ -68,7 +76,7 @@ function useFocusOnArrival(ref: RefObject<Text | null>, enabled: boolean, delayM
 }
 
 /**
- * "How are you, really?" — pick a word, read a passage for it.
+ * "How are you?": pick a word, read a passage for it.
  *
  * `unfold://feelings` opens the list; `?feeling=<id>` opens that feeling's
  * answer. Ids the content does not know open the list.
@@ -87,9 +95,9 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
   const insets = useSafeAreaInsets();
   const close = useGuardedBack();
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
-  const startNewSeries = useStartNewSeries(gate);
   const scrollRef = useRef<ScrollView>(null);
   const [chosen, setChosen] = useState(initialFeeling ?? null);
+  const startNewSeries = useStartNewSeries(gate, chosen?.id);
   // Focus moves only after a swap; the view the screen opens on keeps VoiceOver's own placement.
   const [swapped, setSwapped] = useState(false);
 
@@ -106,6 +114,7 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <PageLight at={chosen ? LIGHT_ON_WORD : LIGHT_ON_LIST} rises />
       <View style={styles.topBar}>
         {chosen && (
           <Animated.View entering={arrive(ANSWER_START)} exiting={leave}>
@@ -163,28 +172,43 @@ function FeelingList({ onChoose, focusOnArrival }: { onChoose: (feeling: Feeling
       <View style={styles.words}>
         {FEELINGS.map((feeling, i) => (
           <Animated.View key={feeling.id} entering={arrive(WORDS_START + i * Delay.xs)} style={cellStyle}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={feeling.word}
-              accessibilityHint={`Shows a passage ${feeling.label.charAt(0).toLowerCase()}${feeling.label.slice(1)}`}
-              onPress={() => onChoose(feeling)}
-              style={[styles.word, { borderTopColor: colors.border }]}
-            >
-              {({ pressed }) => (
-                <ReaderText
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                  style={[styles.wordText, { color: pressed ? colors.accent : colors.text }]}
-                >
-                  {feeling.word}
-                </ReaderText>
-              )}
-            </Pressable>
+            <FeelingWord feeling={feeling} onPress={() => onChoose(feeling)} />
           </Animated.View>
         ))}
       </View>
     </Animated.View>
+  );
+}
+
+/** One word of the list. Light gathers under the finger; without motion the word takes the accent instead. */
+function FeelingWord({ feeling, onPress }: { feeling: Feeling; onPress: () => void }) {
+  const { colors } = useTheme();
+  const { state, touch, answers } = useTouchLight();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={feeling.word}
+      accessibilityHint={`Shows a passage ${feeling.label.charAt(0).toLowerCase()}${feeling.label.slice(1)}`}
+      onPress={onPress}
+      {...touch}
+      style={[styles.word, { borderTopColor: colors.border }]}
+    >
+      {({ pressed }) => (
+        <>
+          <TouchLight state={state} />
+          <View pointerEvents="none">
+            <ReaderText
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              style={[styles.wordText, { color: pressed && !answers ? colors.accent : colors.text }]}
+            >
+              {feeling.word}
+            </ReaderText>
+          </View>
+        </>
+      )}
+    </Pressable>
   );
 }
 
@@ -195,6 +219,11 @@ function FeelingAnswer({ feeling, onBeginSeries, focusOnArrival }: { feeling: Fe
   const [shown, setShown] = useState({ index: 0, cycled: false });
   const passage = feeling.passages[shown.index];
   const count = feeling.passages.length;
+  const router = useRouter();
+  const wayBack = useWayBack();
+  // A reading that waits comes before a new series, which would pause it.
+  const waiting = wayBack?.kind === 'ready' ? wayBack : null;
+  const place = referenceToRoute(passage.reference);
 
   const anotherPassage = () => {
     const index = (shown.index + 1) % count;
@@ -226,7 +255,34 @@ function FeelingAnswer({ feeling, onBeginSeries, focusOnArrival }: { feeling: Fe
         </ReaderText>
       </Animated.View>
       <Animated.View entering={arrive(ACTIONS_START)} style={styles.actions}>
-        <Button size="lg" fullWidth label="Start a series on this" onPress={onBeginSeries} />
+        {waiting ? (
+          <Button
+            size="lg"
+            fullWidth
+            label="Open today’s reading"
+            accessibilityHint={waiting.title}
+            onPress={() => {
+              // Back to the tabs under this page. Replacing would open a second set of them.
+              if (typeof waiting.href === 'object' && waiting.href.pathname === '/reveal') router.replace(waiting.href);
+              else router.dismissTo(waiting.href);
+            }}
+          />
+        ) : (
+          <Button size="lg" fullWidth label="Start a series on this" onPress={onBeginSeries} />
+        )}
+        {place && (
+          <Button
+            variant="ghost"
+            label="Read it in the Bible"
+            accessibilityHint={`Opens ${passage.reference}`}
+            icon={<BookOpenIcon weight={IconWeight.base} />}
+            onPress={() => router.dismissTo({
+              pathname: '/(tabs)/(bible)/reader',
+              params: { bookId: String(place.bookId), chapter: String(place.chapter), verse: String(place.verse ?? 1) },
+            })}
+            style={styles.another}
+          />
+        )}
         <Button
           variant="ghost"
           label={`Another passage ${shown.index + 1}/${count}`}
@@ -296,7 +352,7 @@ const styles = StyleSheet.create({
     ...Type.block.title.display,
     letterSpacing: Tracking.display,
     marginTop: Spacing['2.5'],
-    marginBottom: Spacing['2.5'],
+    marginBottom: Spacing['4'],
   },
   words: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing['5'] },
   // Two per row: the basis leaves room for the gap, and the grow evens them out.
@@ -304,11 +360,11 @@ const styles = StyleSheet.create({
   wholeRow: { flexBasis: '100%' },
   // A 1 pt rule above each word, as the approved prototype draws it.
   word: { minHeight: 58, justifyContent: 'center', borderTopWidth: Stroke.line, paddingVertical: Spacing['2'] },
-  wordText: { ...Type.line.title.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(29, 34) },
+  wordText: { ...Type.line.title.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(FontSize.headline, 34) },
   answerWord: {
     ...Type.line.title['6xl'],
     letterSpacing: Tracking.display,
-    marginTop: Spacing['1.5'] + trimToLine(64, 72),
+    marginTop: Spacing['1.5'] + trimToLine(FontSize['6xl'], 68),
     marginBottom: Spacing['5'],
   },
   passage: { ...Type.read.text.xl },

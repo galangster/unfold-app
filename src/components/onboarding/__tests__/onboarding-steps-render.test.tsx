@@ -219,8 +219,8 @@ type Tree = { root: { findAll: Function }; unmount: () => void };
 let client: QueryClient;
 let tree: Tree | null = null;
 
-async function openAt(startAt: string): Promise<Tree> {
-  mockOnboardingSearchParams = { startAt };
+async function openAt(startAt: string, params: Record<string, string> = {}): Promise<Tree> {
+  mockOnboardingSearchParams = { startAt, ...params };
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await act(async () => {
     tree = renderer.create(
@@ -389,6 +389,34 @@ describe('optional questions about the reader’s life', () => {
 
     expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
     expect(textNodes(screen, 'Continue')).toHaveLength(0);
+  });
+
+  describe('a new series that begins from a feeling', () => {
+    const lifeAnswers = (root: Tree) => root.root
+      .findAll((n: { props?: { value?: unknown; onChangeText?: unknown } }) => typeof n.props?.onChangeText === 'function')
+      .map((n: { props: { value?: unknown } }) => n.props.value);
+
+    beforeEach(() => { mockStoreState.user = { name: 'Sam', hasCompletedOnboarding: true }; });
+    afterEach(() => { mockStoreState.newSeriesLifeDraft = null; });
+
+    it('opens the life question on the word the reader picked', async () => {
+      const screen = await openAt('currentSituation', { flow: 'newSeries', feeling: 'weary' });
+      expect(lifeAnswers(screen)).toContain('I’m feeling weary.');
+      // Not the reader's own writing yet, so it is not kept for another series.
+      expect(mockStoreState.setNewSeriesLifeDraft).not.toHaveBeenCalled();
+    });
+
+    it('keeps what the reader had already written', async () => {
+      mockStoreState.newSeriesLifeDraft = 'My mother is ill.';
+      const screen = await openAt('currentSituation', { flow: 'newSeries', feeling: 'weary' });
+      expect(lifeAnswers(screen)).toContain('My mother is ill.');
+    });
+
+    it('stays blank for a word it does not know', async () => {
+      const screen = await openAt('currentSituation', { flow: 'newSeries', feeling: 'overjoyed' });
+      expect(textNodes(screen, 'Skip for now').length).toBeGreaterThan(0);
+      expect(textNodes(screen, 'Continue')).toHaveLength(0);
+    });
   });
 
   it('says what is missing when an event has only a name or only a date', async () => {
