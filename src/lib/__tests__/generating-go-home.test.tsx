@@ -15,6 +15,7 @@ jest.mock('../api-config', () => ({
   getAuthHeaders: jest.fn(async () => ({ 'Content-Type': 'application/json' })),
 }));
 
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => true }));
 jest.mock('@react-native-community/netinfo', () => ({
   addEventListener: jest.fn(() => jest.fn()),
 }));

@@ -100,6 +100,7 @@ jest.doMock('@/components/light/TouchLight', () => ({
   TouchLight: () => null,
   useTouchLight: () => ({ answers: true, state: {}, touch: { onPressIn: () => {}, onPressOut: () => {} } }),
 }));
+jest.doMock('@/components/light/LightFigure', () => ({ LightFigure: () => null }));
 jest.doMock('@/components/light/MoonGlow', () => ({ MoonGlow: ({ children }) => children }));
 jest.doMock('@/components/light/InkStroke', () => ({
   INK_DRIES: 0,
