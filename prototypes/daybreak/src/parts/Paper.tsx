@@ -13,7 +13,7 @@ export type Turn = { night: Theme; day: Theme; morning: SharedValue<number> };
 
 /** How much of each paper there is. Every piece uses the same two, so they turn as one. */
 function useLayers(morning: SharedValue<number>) {
-  const night = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.14, morning.value) }));
+  const night = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.1, morning.value) }));
   const day = useAnimatedStyle(() => ({ opacity: ramp(0.2, 1, morning.value) }));
   return { night, day };
 }
@@ -40,8 +40,8 @@ export function Paper({ night, day, morning, style, children }: Turn & { style?:
   );
 }
 
-export function Ink({ night, day, morning, tone = 'ink', hidden, spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until the morning. */ hidden?: boolean; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
+export function Ink({ night, day, morning, tone = 'ink', hidden, comes = [0, 1], spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until this is told. */ hidden?: SharedValue<number>; /** When in that it comes, from 0 to 1. */ comes?: readonly [number, number]; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
   // The ink turns while the page is sky, quickly, so the two are close for only a moment.
-  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.11, 0.18], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
+  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.07, 0.11], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(comes[0], comes[1], hidden.value)) : 1 }), [night, day, tone, hidden, spoken]);
   return <Animated.Text {...rest} style={[style, s]} />;
 }

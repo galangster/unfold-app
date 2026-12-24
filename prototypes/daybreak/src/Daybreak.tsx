@@ -162,6 +162,8 @@ export function Daybreak() {
   const morning = useSharedValue(1);
   const slow = useSharedValue(0);
   const [dusky, setDusky] = useState(false);
+  /** After the promise: 0 to 1 as its place in the book comes, and then what follows it. */
+  const told = useSharedValue(1);
   const turn = { night, day: theme, morning };
   // A browser says nothing when a part only moves, as they do below text that grew, so there the page's length asks each one again.
   const remark = process.env.EXPO_OS !== 'web' ? undefined : () => {
@@ -176,13 +178,14 @@ export function Daybreak() {
   };
   const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: at > marks.value.gap ? 0 : hour.sky }; };
   const dawns = useCallback((up: boolean) => {
-    if (!up) { promise.current?.hide(); return; }
+    if (!up) { promise.current?.hide(); told.value = 0; return; }
+    told.value = withDelay(still ? 0 : NIGHT.toldAt, withTiming(1, { duration: still ? REDUCED : NIGHT.told }));
     promise.current?.light({ delay: still ? 0 : NIGHT.wordsAt, per: READ.word.per });
     if (still) { feel.soft(); return; }
     feel.sunrise(NIGHT.sun * 0.6);
     sky.to({ bloom: NIGHT.bloom }, NIGHT.bloomIn);
     after(NIGHT.bloomFor, () => sky.to({ bloom: 0 }, NIGHT.bloomOut));
-  }, [after, sky, still]);
+  }, [after, sky, still, told]);
   useAnimatedReaction(() => {
     const m = marks.value;
     // While a sheet is open the page is only changing its size. The hour is told again once it closes.
@@ -595,7 +598,12 @@ export function Daybreak() {
   const beginS = useAnimatedStyle(() => ({ opacity: extras[1].value, transform: [{ translateY: still ? 0 : (1 - extras[1].value) * 10 }] }));
 
   const dark = theme.dark || dusky || place === 'first' || (dim && !still);
-  const near = dusky ? night : theme;
+  const [toolsDusky, setToolsDusky] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setToolsDusky(dusky), dusky ? 0 : NIGHT.toolsAt);
+    return () => clearTimeout(t);
+  }, [dusky]);
+  const near = toolsDusky ? night : theme;
   const pad = room.verse;
   const paper = [theme.paper0, theme.paper] as const;
   const W = f.page.w;
@@ -620,7 +628,7 @@ export function Daybreak() {
       <StatusBar style={dark ? 'light' : 'dark'} hidden={bare} animated />
       <Sky sky={sky} width={f.W} height={f.H} covered={covered} />
       <Week ref={week} f={f} theme={theme} still={still} count={DAY.of} today={DAY.number} finished={finished || place === 'fin'} high={high} shift={finShift} shown={weekOn} />
-      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} own={ownLeft && praying ? own : ''} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
+      {f.kind === 'open' ? <Beside finished={finished} f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} own={ownLeft && praying ? own : ''} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
       {/* Open, the line of the night has the page of sky to itself, and stays beside the reading until the sun is up. */}
       {f.kind === 'open' ? <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.low, { bottom: SPACE[12] }, lineLeft]}><Words ref={line} text={DAY.line} size={SIZE.title.hero.duo} align="left" shown={seen.current.has('line')} color={night.ink} within={f.W / 2 - 96} {...share} /></Animated.View> : null}
 
@@ -634,7 +642,7 @@ export function Daybreak() {
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', SIZE.title.small), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[shape]} color={theme.ink} heading {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={SIZE.read.passage} role="read" color={theme.ink} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 2], marginBottom: SPACE[7] }} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={todays ? SIZE.read.passage : SIZE.ui.label} role={todays ? 'read' : 'uiMedium'} color={todays ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[todays ? 4 : 3], marginBottom: SPACE[7] }} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={f.page.x + W / 2} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} />
               {finished ? <Text maxFontSizeMultiplier={1.4} style={[styles.tomorrow, { color: theme.ink }]}>{DAY.tomorrow}</Text> : null}</Animated.View></Leaves>
           </View>
@@ -664,12 +672,12 @@ export function Daybreak() {
             <Fade {...turn} style={{ height: BODY_TOP }} />
             <Paper {...turn} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }}>
               {BODY.map((b, i) => ('text' in b
-                ? <Ink key={i} {...turn} style={[styles.read, face('read', size - STEP.below, LEADING.read)]}>{b.text}</Ink>
+                ? <Ink key={i} {...turn} hidden={i > DAWN ? told : undefined} comes={TOLD.after} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read)]}>{b.text}</Ink>
                 : <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
                   {b.dawn
                     ? <Words ref={promise} shown text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={theme.ink} {...share} />
                     : <Ink {...turn} style={face('read', size + STEP.above, LEADING.passage)}>{scripture(b.verse, size + STEP.above)}</Ink>}
-                  <Ink {...turn} tone="accent" hidden={b.dawn} spoken={spoken} style={styles.from}>{b.from}</Ink></View>))}
+                  <Ink {...turn} tone="accent" hidden={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={styles.from}>{b.from}</Ink></View>))}
             </Paper>
             <Animated.View style={endS}><Fade {...turn} up style={{ height: TAIL }} /></Animated.View>
           </View>
@@ -716,9 +724,9 @@ export function Daybreak() {
           {/* Open, the verse is already large on the page of sky. */}
           {f.kind === 'open' ? null : <>
           <Words ref={carry} key={carried} shown={place === 'fin'} text={held.text} size={Math.round(heroSize(held.text) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
-          <Animated.Text style={[styles.carried, { color: theme.ink }, fromS]}>{held.from}</Animated.Text>
+          <Animated.Text style={[styles.carried, { color: theme.accent }, fromS]}>{held.from}</Animated.Text>
           </>}
-          <Words ref={done} text={DAY.done} size={SIZE.ui.button} role="ui" shown={place === 'fin'} color={theme.ink} {...share} />
+          <Words ref={done} text={DAY.done} size={SIZE.read.passage} role="read" shown={place === 'fin'} color={theme.ink} {...share} />
           <View style={f.kind === 'open' ? { height: 40 } : { flexGrow: 1, minHeight: 16 }} />
           <Animated.View style={backS}><Button pill label={DAY.back} onPress={home} theme={theme} /></Animated.View>
         </Pressable>
@@ -740,7 +748,7 @@ function Clip({ x, w, h, children }: { x: number; w: number; h: number; children
 }
 
 /** Open Duo: the page of sky beside the words. It holds the name of the series, then the verse you are on. */
-function Beside({ f, on, y, marks, verse, place, own, carried, stay, away, theme, sky, still }: { away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; /** What they wrote, while they pray. */ own: string; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
+function Beside({ finished, f, on, y, marks, verse, place, own, carried, stay, away, theme, sky, still }: { finished: boolean; away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; /** What they wrote, while they pray. */ own: string; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
   // The question has the reader to itself. Then what they wrote stands beside the prayer, and after Amen the verse they kept.
   const [late, setLate] = useState(false);
   useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
@@ -759,7 +767,7 @@ function Beside({ f, on, y, marks, verse, place, own, carried, stay, away, theme
   const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - f.H * 0.66, marks.value.gap - f.H * 0.46, y.value) + ramp(marks.value.ask - f.H * 0.6, marks.value.ask - f.H * 0.2, y.value)) }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
-      <Animated.View style={[styles.low, { bottom: SPACE[12] }, week]}>
+      <Animated.View style={[styles.low, { bottom: PAGE.series[finished ? 'after' : 'day'] }, week]}>
         <Text style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.book}</Text>
       </Animated.View>
       <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
@@ -776,8 +784,11 @@ const heroSize = (t: string) => (t.length < 45 ? SIZE.title.verse : t.length < 6
 const beside = (f: Frame) => (f.strip - TOUCH.tool) / 2;
 /** The reading, and the verses set apart in it, against the reader's own text size. */
 const STEP = { below: 2, above: 3 };
+/** The promise in the reading, and when its place in the book and the words after it come. */
+const DAWN = BODY.findIndex((b) => 'dawn' in b && b.dawn);
+const TOLD = { from: [0, 0.5], after: [0.4, 1] } as const;
 /** The fade at the foot of the page: its height, and how much of that is plain paper. */
-const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 124 + TOOLS.room, solid: 70 } };
+const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 128 + TOOLS.room, solid: 92 } };
 /** How long a page takes to thin into the sky at its end. */
 const TAIL = 190;
 /** A verse as it is carried out of the reading: its short form, and where it is from. */

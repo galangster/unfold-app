@@ -22,6 +22,8 @@ type Props = {
 
 const LAMP = 13;
 const STEP = 4;
+/** On the finish, today's lamp is larger than the others by this much. */
+const TODAY = 0.28;
 
 /** The week as the sun's own way over the sky. The sun stands at today, a lamp is left at each day behind it, and the days to come wait ahead. */
 export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, still, count, today, finished, high, shift, shown }, ref) {
@@ -37,7 +39,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   }), [flash, lit, still]);
   const rise = spot(f, today, 'fin').y - spot(f, today, 'day').y + shift;
   const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * rise }] }), [rise]);
-  const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + 1.3 * flash.value }] }));
+  const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + TODAY * high.value + 1.3 * flash.value }] }));
   const halo = useAnimatedStyle(() => ({ opacity: flash.value }));
   const done = finished ? today : today - 1;
   return (

@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { IN_OUT, KEEP } from '../motion';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { KEEP, ramp } from '../motion';
 import { RADIUS } from '../space';
 import type { SkyHandle } from '../sky/Sky';
 import { GLOW, SPARK } from '../theme';
@@ -13,17 +13,25 @@ export const Spark = forwardRef<SparkHandle, { sky: SkyHandle }>(function Spark(
   const from = useSharedValue({ x: 0, y: 0 });
   const p = useSharedValue(1);
   const { drawn } = sky;
-  useImperativeHandle(ref, () => ({ fly: (at) => { from.value = at; p.value = 0; p.value = withTiming(1, { duration: KEEP.fly, easing: IN_OUT }); } }), [from, p]);
-  const s = useAnimatedStyle(() => {
-    if (p.value >= 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
-    const a = from.value;
-    const dx = drawn.value.x - a.x;
-    const dy = drawn.value.y - a.y;
-    const bow = Math.sin(p.value * Math.PI) * KEEP.bow;
-    return { opacity: Math.min(1, p.value * 6), transform: [{ translateX: a.x + dx * p.value - dy * bow - SIZE / 2 }, { translateY: a.y + dy * p.value - SIZE / 2 }, { scale: 1 - 0.4 * p.value }] };
-  });
-  return <Animated.View pointerEvents="none" style={[styles.spark, s]} />;
+  useImperativeHandle(ref, () => ({ fly: (at) => { from.value = at; p.value = 0; p.value = withTiming(1, { duration: KEEP.fly, easing: Easing.linear }); } }), [from, p]);
+  return <>{TRAIL.map((_, i) => <Mote key={i} i={i} p={p} from={from} sky={sky} />)}</>;
 });
 
-const SIZE = 9;
-const styles = StyleSheet.create({ spark: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: RADIUS.full, backgroundColor: SPARK.point, boxShadow: GLOW.point } });
+const SIZE = 10;
+/** The spark, and the light it leaves behind it, each a little later and smaller than the last. */
+const TRAIL = [1, 0.8, 0.66, 0.54, 0.43, 0.33, 0.24, 0.16];
+
+function Mote({ i, p, from, sky: { drawn } }: { i: number; p: SharedValue<number>; from: SharedValue<{ x: number; y: number }>; sky: SkyHandle }) {
+  const s = useAnimatedStyle(() => {
+    const t = ramp(0, 1 - TRAIL.length * KEEP.trail, p.value - i * KEEP.trail);
+    if (p.value >= 1 || t <= 0 || t >= 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    const a = from.value;
+    const up = t * t * (3 - 2 * t);
+    const x = a.x + (drawn.value.x - a.x) * Math.pow(up, KEEP.curve);
+    const y = a.y + (drawn.value.y - a.y) * up;
+    return { opacity: TRAIL[i]! * Math.min(1, t * 6) * (1 - ramp(0.84, 0.96, t)), transform: [{ translateX: x - SIZE / 2 }, { translateY: y - SIZE / 2 }, { scale: 0.4 + 0.6 * TRAIL[i]! }] };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.spark, i ? null : { boxShadow: GLOW.flight }, s]} />;
+}
+
+const styles = StyleSheet.create({ spark: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: RADIUS.full, backgroundColor: SPARK.flight } });

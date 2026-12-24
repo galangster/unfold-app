@@ -81,7 +81,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
       <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: PAGE[shape].hero.bottom }]}>
         <Animated.View style={[styles.middle, verseS]}>
           <Words ref={words} text={FIRST.verse} size={SIZE.title.first[shape]} leading={LEADING.tight} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
-          <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.ink }, moreS]}>{FIRST.from}</Animated.Text>
+          <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.accent }, moreS]}>{FIRST.from}</Animated.Text>
         </Animated.View>
         <Animated.View style={beginS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
       </View>

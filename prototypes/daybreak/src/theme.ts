@@ -19,7 +19,7 @@ export const DARK: Theme = {
 /** The theme's own light, as strong as `a`. */
 export const lightOf = (theme: Theme, a: number) => `rgba(${theme.glow},${a})`;
 /** Light itself: the bright point on a kept verse, the glint on gold, and the warmth under a finger. */
-export const SPARK = { point: '#FFFBEA', glint: 'rgba(255,253,240,.26)', touch: 'rgba(255,252,238,.5)' };
+export const SPARK = { point: '#FFFBEA', flight: '#F2AC3C', glint: 'rgba(255,253,240,.26)', touch: 'rgba(255,252,238,.5)' };
 /** Everything that shines or casts a shade. Nothing glows that isn't here. */
 export const GLOW = {
   /** Around a finished day, and a kept verse's lamp. */
@@ -28,6 +28,7 @@ export const GLOW = {
   ahead: '0 0 0 2px rgba(196,122,30,.7), 0 0 8px rgba(120,60,20,.28)',
   kindled: '0 0 40px 16px rgba(255,205,100,.85)',
   point: '0 0 10px 3px rgba(255,214,120,.95), 0 0 26px 10px rgba(255,190,80,.5)',
+  flight: '0 0 8px 2px rgba(244,172,60,.75), 0 0 22px 7px rgba(255,190,80,.45)',
   knob: '0 0 0 1px rgba(150,90,10,.25), 0 0 18px 4px rgba(255,190,80,.7)',
   glint: '0 0 26px 12px rgba(255,253,240,.3)',
   touch: '0 0 34px 26px rgba(255,250,230,.6)',
