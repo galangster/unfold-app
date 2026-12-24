@@ -158,7 +158,6 @@ const OWN_PARTS = [
 const DESIGN_SYSTEM_PENDING = [
   "src/app/life-update.tsx",
   "src/components/LifeContextInput.tsx",
-  "src/components/bible/ReadingSettingsSheet.tsx",
   "src/app/(tabs)/(ask)/index.tsx",
   "src/components/companion/**",
 ];

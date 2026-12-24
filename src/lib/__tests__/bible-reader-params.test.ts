@@ -11,15 +11,10 @@ import {
   isCurrentBibleLayoutReport,
   findVisibleVerseAnchor,
   getChapterCount,
-  resolveActiveVerseScrollTarget,
   resolveBibleReaderLocation,
   resolveBibleResizeVerseAnchor,
   resolveInitialVerseAnchor,
-  resolveRecordedVerseAnchor,
   resolveTargetVerse,
-  resolveTranslationRefreshVerse,
-  resolveVerseScrollTarget,
-  shouldFlashVerseForScroll,
 } from '../bible-reader-params';
 
 describe('clampBookId', () => {
@@ -125,94 +120,6 @@ describe('resolveInitialVerseAnchor', () => {
   });
 });
 
-describe('resolveRecordedVerseAnchor', () => {
-  it('preserves and clamps the current anchor when translation changes', () => {
-    const verses = Array.from({ length: 10 }, (_, index) => ({ verse: index + 1 }));
-    expect(resolveRecordedVerseAnchor({ entryVerse: 1, currentVerse: 8, verses })).toBe(8);
-    expect(resolveRecordedVerseAnchor({ entryVerse: 1, currentVerse: 12, verses })).toBe(10);
-  });
-
-  it('uses the chapter-entry verse before any settled scroll exists', () => {
-    expect(resolveRecordedVerseAnchor({ entryVerse: 4, verses: undefined })).toBe(4);
-  });
-});
-
-describe('resolveTranslationRefreshVerse', () => {
-  const persistedPosition = { chapterKey: '43:3', verse: 16 };
-
-  it('restores the persisted verse when a translation replaces the same chapter', () => {
-    expect(resolveTranslationRefreshVerse({
-      hadPreviousContent: true,
-      previousChapterKey: '43:3',
-      chapterKey: '43:3',
-      persistedPosition,
-    })).toBe(16);
-  });
-
-  it('does not carry an anchor across chapters or treat first mount as refresh', () => {
-    expect(resolveTranslationRefreshVerse({
-      hadPreviousContent: true,
-      previousChapterKey: '43:3',
-      chapterKey: '43:4',
-      persistedPosition,
-    })).toBeNull();
-    expect(resolveTranslationRefreshVerse({
-      hadPreviousContent: false,
-      previousChapterKey: '',
-      chapterKey: '43:3',
-      persistedPosition,
-    })).toBeNull();
-  });
-});
-
-describe('resolveVerseScrollTarget', () => {
-  const verses = [{ verse: 1 }, { verse: 2 }, { verse: 3 }, { verse: 4 }];
-
-  it('uses a saved anchor once on chapter entry', () => {
-    expect(resolveVerseScrollTarget({
-      savedVerse: 3,
-      savedVerseConsumed: false,
-      verses,
-    })).toEqual({ verse: 3, source: 'saved' });
-  });
-
-  it('gives an explicit target priority before the saved fallback is consumed', () => {
-    expect(resolveVerseScrollTarget({
-      routeVerse: '2',
-      savedVerse: 3,
-      savedVerseConsumed: false,
-      verses,
-    })).toEqual({ verse: 2, source: 'explicit' });
-  });
-
-  it('does not replay a consumed saved anchor after verses reload', () => {
-    expect(resolveVerseScrollTarget({
-      savedVerse: 3,
-      savedVerseConsumed: true,
-      verses: [...verses],
-    })).toBeNull();
-  });
-
-  it('accepts a later explicit same-chapter target after fallback consumption', () => {
-    expect(resolveVerseScrollTarget({
-      routeVerse: '2',
-      savedVerse: 3,
-      savedVerseConsumed: true,
-      verses,
-    })).toEqual({ verse: 2, source: 'explicit' });
-  });
-
-  it('does not replay an explicit target after that route value is consumed', () => {
-    expect(resolveVerseScrollTarget({
-      routeVerse: '2',
-      explicitVerseConsumed: true,
-      savedVerse: 3,
-      savedVerseConsumed: true,
-      verses,
-    })).toBeNull();
-  });
-});
-
 describe('buildBibleReaderLayoutKey', () => {
   it('changes when the bounded width or text size changes', () => {
     const base = buildBibleReaderLayoutKey({
@@ -265,59 +172,6 @@ describe('isCurrentBibleLayoutReport', () => {
       reportContentKey: '1:2:web',
       reportLayoutKey: '672:18:180:100:serif',
     })).toBe(false);
-  });
-});
-
-describe('resolveActiveVerseScrollTarget', () => {
-  const verses = [{ verse: 1 }, { verse: 2 }, { verse: 8 }, { verse: 16 }];
-
-  it('keeps explicit incoming navigation ahead of a layout refresh', () => {
-    expect(resolveActiveVerseScrollTarget({
-      routeTarget: { verse: 2, source: 'explicit' },
-      refreshVerse: 16,
-      refreshContentKey: '43:3:web',
-      activeContentKey: '43:3:web',
-      verses,
-    })).toEqual({ verse: 2, source: 'explicit' });
-  });
-
-  it('keeps a saved chapter-entry target ahead of a layout refresh', () => {
-    expect(resolveActiveVerseScrollTarget({
-      routeTarget: { verse: 8, source: 'saved' },
-      refreshVerse: 16,
-      refreshContentKey: '43:3:web',
-      activeContentKey: '43:3:web',
-      verses,
-    })).toEqual({ verse: 8, source: 'saved' });
-  });
-
-  it('restores the captured verse after reflow when no explicit target remains', () => {
-    expect(resolveActiveVerseScrollTarget({
-      routeTarget: null,
-      refreshVerse: 16,
-      refreshContentKey: '43:3:web',
-      activeContentKey: '43:3:web',
-      verses,
-    })).toEqual({ verse: 16, source: 'refresh' });
-  });
-
-  it('ignores a refresh belonging to a previous content key', () => {
-    expect(resolveActiveVerseScrollTarget({
-      routeTarget: null,
-      refreshVerse: 16,
-      refreshContentKey: '43:3:kjv',
-      activeContentKey: '43:3:web',
-      verses,
-    })).toBeNull();
-  });
-});
-
-describe('shouldFlashVerseForScroll', () => {
-  it('flashes only explicit verse navigation, not a passive resize restore', () => {
-    expect(shouldFlashVerseForScroll('explicit')).toBe(true);
-    expect(shouldFlashVerseForScroll('saved')).toBe(false);
-    expect(shouldFlashVerseForScroll('refresh')).toBe(false);
-    expect(shouldFlashVerseForScroll(null)).toBe(false);
   });
 });
 

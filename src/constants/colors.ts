@@ -166,7 +166,7 @@ export const ACCENT_THEMES: AccentTheme[] = [
  */
 export const Fixed = {
   /** Words of Jesus. Theme pairs, because they sit on the reading page. */
-  redLetterDark: '#F56B5E',
+  redLetterDark: '#EE8E80',
   redLetterLight: '#C0392B',
   /** Verse that is currently selected, on the selection overlay. */
   white: '#FFFFFF',

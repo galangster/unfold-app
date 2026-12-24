@@ -1,4 +1,5 @@
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
+jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -92,12 +93,18 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (selector: (state: { bibleReadingHistory: never[]; bibleReaderSettings: { translation: string } }) => unknown) =>
-    selector({ bibleReadingHistory: [], bibleReaderSettings: { translation: 'BSB' } }),
+  useUnfoldStore: (selector: (state: { bibleReadingHistory: never[]; bibleChaptersRead: number[]; bibleReaderSettings: { translation: string } }) => unknown) =>
+    selector({ bibleReadingHistory: [], bibleChaptersRead: [], bibleReaderSettings: { translation: 'BSB' } }),
 }));
 
 jest.mock('@/hooks/useBibleSearch', () => ({
   useBibleSearch: () => ({ query: '', setQuery: jest.fn(), results: [], isSearching: false, error: null }),
+}));
+
+jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
+jest.mock('@/hooks/useBibleChapter', () => ({
+  useBibleChapter: () => ({ verses: [{ verse: 16, text: 'For God so loved the world.' }] }),
 }));
 
 jest.mock('@/hooks/useBibleDb', () => ({
@@ -116,7 +123,7 @@ jest.mock('@/components/bible/DownloadBibleSheet', () => ({
 
 jest.mock('@/components/ui', () => ({
   alpha: (color: string) => color,
-  Sheet: () => null,
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
 }));
 
 jest.mock('@/components/icons', () =>

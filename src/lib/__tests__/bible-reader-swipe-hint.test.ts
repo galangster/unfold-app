@@ -1,6 +1,6 @@
 /**
  * Chapter swipe in the Bible reader has no visible affordance. A one-time
- * hint (the edge arrow peeking on its own) should play the first time ever
+ * hint (the next page looking in on its own) should play the first time ever
  * a chapter loads, persisted so it never replays, and it should respect
  * reduced motion.
  *
@@ -15,29 +15,17 @@ import { join } from 'node:path';
 
 const source = readFileSync(join(__dirname, '../../app/(tabs)/(bible)/reader.tsx'), 'utf8');
 
-describe('shouldPlaySwipeHint source contract', () => {
-  it('is exactly !hasSeenHint && !reducedMotion && canSwipe — every guard is required', () => {
-    const fnStart = source.indexOf('export function shouldPlaySwipeHint');
-    expect(fnStart).toBeGreaterThan(-1);
-    const fnEnd = source.indexOf('\n}\n', fnStart) + '\n}\n'.length;
-    const fnBlock = source.slice(fnStart, fnEnd);
-    expect(fnBlock).toContain('hasSeenHint: boolean');
-    expect(fnBlock).toContain('reducedMotion: boolean');
-    expect(fnBlock).toContain('canSwipe: boolean');
-    expect(fnBlock).toMatch(
-      /return\s+!params\.hasSeenHint\s*&&\s*!params\.reducedMotion\s*&&\s*params\.canSwipe;/,
-    );
+describe('the one-time look at the next page', () => {
+  it('plays for a reader who has not seen it, unless motion is reduced', () => {
+    expect(source).toContain('return !hasSeenHint && !reducedMotion;');
   });
 
-  it('persists the seen flag before playing, so a later effect run this session is a no-op', () => {
-    const effectStart = source.lastIndexOf('useEffect(() => {', source.indexOf('const hasSeenHint = bibleReaderHints.getBoolean'));
-    const effectEnd = source.indexOf('\n  // ─── Tab bar hide/show on scroll', effectStart);
-    const effectBlock = source.slice(effectStart, effectEnd);
-    expect(effectStart).toBeGreaterThan(-1);
-    expect(effectEnd).toBeGreaterThan(effectStart);
-    expect(effectBlock).toContain('bibleReaderHints.set(HAS_SEEN_SWIPE_HINT_KEY, true)');
-    expect(effectBlock).toContain('shouldPlaySwipeHint(');
-    expect(effectBlock).toContain("bibleReaderHints.getBoolean(HAS_SEEN_SWIPE_HINT_KEY) ?? false");
-    expect(effectBlock).toContain('arrowRevealDistance');
+  it('is over for good as soon as it has played, also when another chapter is opened', () => {
+    const start = source.indexOf('const handlePeeked = useCallback(');
+    const block = source.slice(start, source.indexOf('}, []);', start));
+    expect(start).toBeGreaterThan(-1);
+    expect(block).toContain('bibleReaderHints.set(HAS_SEEN_SWIPE_HINT_KEY, true)');
+    expect(block).toContain('setPeeks(false)');
+    expect(source).toContain('onPeeked={handlePeeked}');
   });
 });

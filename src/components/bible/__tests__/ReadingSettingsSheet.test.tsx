@@ -217,6 +217,19 @@ describe('ReadingSettingsSheet', () => {
     expect(mockUpdateUser).toHaveBeenCalledWith({ readingFont: 'garamond' });
   });
 
+  it('changes the page, its verse numbers and its red letters', () => {
+    const tree = renderSheet();
+    act(() => {
+      tree.root.findByProps({ accessibilityLabel: 'Close line height' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Verse by verse' }).props.onPress();
+      tree.root.findAllByProps({ accessibilityLabel: 'Verse numbers' })[0].props.onValueChange(false);
+      tree.root.findAllByProps({ accessibilityLabel: 'Words of Jesus in red' })[0].props.onValueChange(false);
+    });
+    expect(mockUpdateBibleReaderSettings.mock.calls).toEqual([
+      [{ lineHeightMultiplier: 1.55 }], [{ pageLayout: 'verses' }], [{ showVerseNumbers: false }], [{ redLetters: false }],
+    ]);
+  });
+
   it('delegates locked reading fonts and saved verses to the parent', () => {
     const tree = renderSheet({ isPremium: false });
 

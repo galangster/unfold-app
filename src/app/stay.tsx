@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { MissingContent } from '@/components/MissingContent';
 import { FacingPanes } from '@/components/ui/FacingPanes';
@@ -19,6 +18,7 @@ import { dismissOr } from '@/lib/navigation';
 import { FONT_SIZE_VALUES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
+import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
 import { stripOuterQuotes } from '@/lib/cn';
 import { parsePositiveInteger } from '@/lib/reveal-params';
 import { Touch } from '@/lib/haptics';
@@ -35,40 +35,6 @@ const MISSING_TITLE: Record<StayFocus, string> = {
 };
 
 /**
- * Keep the screen awake for STAY_KEEP_AWAKE_MS, so a device left standing
- * still sleeps in the end. The returned restart runs on any touch. The hold
- * is released on unmount.
- */
-function useIdleKeepAwake(): () => void {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const awake = useRef(false);
-
-  const release = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (!awake.current) return;
-    awake.current = false;
-    deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
-  }, []);
-
-  const restart = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    if (!awake.current) {
-      awake.current = true;
-      activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
-    }
-    timer.current = setTimeout(release, STAY_KEEP_AWAKE_MS);
-  }, [release]);
-
-  useEffect(() => {
-    restart();
-    return release;
-  }, [restart, release]);
-
-  return restart;
-}
-
-/**
  * "Stay with this prayer": one text, full screen, with the screen kept awake.
  * Standing with the device keeps this one task (DESIGN.md, the reflection
  * desk, accepted 2026-09-14). `focus` picks the text: the closing prayer (the
@@ -77,7 +43,7 @@ function useIdleKeepAwake(): () => void {
  * scroll position is unchanged.
  */
 export default function StayScreen() {
-  const restartKeepAwake = useIdleKeepAwake();
+  const restartKeepAwake = useIdleKeepAwake({ tag: KEEP_AWAKE_TAG, forMs: STAY_KEEP_AWAKE_MS });
   const router = useRouter();
   const params = useLocalSearchParams<{ devotionalId?: string; dayNumber?: string; focus?: string }>();
   const { colors } = useTheme();

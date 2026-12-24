@@ -1,4 +1,5 @@
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
+jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 
 import React from 'react';
 import fs from 'node:fs';
@@ -27,6 +28,7 @@ const mockRouter = { push: jest.fn(), replace: jest.fn() };
 const mockThemeState = { isDark: true, accent: DarkColors.accent };
 const mockBibleDbState = { isReady: true };
 const mockStoreState = {
+  chaptersRead: [] as number[],
   lastPosition: null as { bookId: number; chapter: number; bookName: string; verse?: number } | null,
 };
 const mockBibleSearchState = {
@@ -164,10 +166,18 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: {
     bibleReadingHistory: NonNullable<typeof mockStoreState.lastPosition>[];
     bibleReaderSettings: { translation: 'BSB' };
+    bibleChaptersRead: number[];
   }) => unknown) => selector({
     bibleReadingHistory: mockStoreState.lastPosition ? [mockStoreState.lastPosition] : [],
     bibleReaderSettings: { translation: 'BSB' },
+    bibleChaptersRead: mockStoreState.chaptersRead,
   }),
+}));
+
+jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerif' }) }));
+jest.mock('@/hooks/useBibleChapter', () => ({
+  useBibleChapter: () => ({ verses: [{ verse: 16, text: 'For God so loved the world.' }] }),
 }));
 
 jest.mock('@/hooks/useBibleDb', () => ({
@@ -193,7 +203,7 @@ jest.mock('@/components/bible/DownloadBibleSheet', () => ({
 
 jest.mock('@/components/ui', () => ({
   alpha: jest.requireActual('@/components/ui/utils/alpha').alpha,
-  Sheet: () => null,
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
 }));
 
 jest.mock('@/components/icons', () =>
@@ -266,6 +276,7 @@ describe('Bible hub overview restoration', () => {
     mockThemeState.accent = DarkColors.accent;
     mockBibleDbState.isReady = true;
     mockStoreState.lastPosition = null;
+    mockStoreState.chaptersRead = [];
     mockBibleSearchState.query = '';
     mockBibleSearchState.results = [];
     mockBibleSearchState.isSearching = false;
@@ -463,6 +474,30 @@ describe('Bible hub overview restoration', () => {
         tree.unmount();
       });
     }
+  });
+
+  it('fills a book as its chapters are read, and lights it once it is finished', () => {
+    // Ruth has four chapters, from the 233rd of the Bible.
+    mockStoreState.chaptersRead = [233, 234];
+    const half = createHome();
+    expect(bookTarget(half, 'Ruth').props.accessibilityHint).toContain('2 of 4 chapters read');
+    expect(flatten(bookTarget(half, 'Ruth').findAllByType(Text)[0].props.style).color).toBe(DarkColors.text);
+    act(() => half.unmount());
+
+    mockStoreState.chaptersRead = [233, 234, 235, 236];
+    const whole = createHome();
+    expect(flatten(bookTarget(whole, 'Ruth').findAllByType(Text)[0].props.style).color).toBe(DarkColors.accent);
+    act(() => bookTarget(whole, 'Ruth').props.onPress());
+    expect(whole.root.findAllByProps({ accessibilityLabel: 'Chapter 3, read' }).length).toBeGreaterThan(0);
+    act(() => whole.unmount());
+  });
+
+  it('shows the words where the reader stopped', () => {
+    mockStoreState.lastPosition = { bookId: 43, chapter: 3, bookName: 'John', verse: 16 };
+    const tree = createHome();
+    const card = tree.root.findByProps({ testID: 'bible-continue', accessibilityRole: 'button' });
+    expect(card.findAllByType(Text).map((node: { props: { children?: unknown } }) => node.props.children)).toContain('For God so loved the world.');
+    act(() => tree.unmount());
   });
 
   it('keeps search inline and routes a result to its exact verse', () => {
