@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
 import { DaysOfLight } from '@/components/light/DaysOfLight';
 import { DaySky } from '@/components/light/DaySky';
+import { SkyPicture } from '@/components/light/SkyPicture';
 import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
 import { LinesToCome } from '@/components/light/LinesToCome';
@@ -112,6 +113,7 @@ export default function LightKit() {
             <DaysOfLight key={`years-${take}`} days={600} size={200} />
           </View>
           <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
+          <SkyPicture key={`picture-${take}`} figure={SKY_FIGURES[5]} width={240} />
         </Piece>
         <Piece title="An hour of the day">
           <HourSky minutes={hour} label="Hour" valueText={`${Math.floor(hour / 60)}:${String(hour % 60).padStart(2, '0')}`} onChange={() => undefined} onCommit={setHour} />

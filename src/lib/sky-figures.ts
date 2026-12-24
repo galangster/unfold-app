@@ -39,6 +39,11 @@ export const SKY_FIGURES: readonly SkyFigure[] = [
   { key: 'door', name: 'an open door', reference: 'Revelation 3:8', points: [[28, 67], [28, 44], [28, 22], [38, 7], [50, 2], [62, 7], [72, 22], [72, 44], [72, 67]], lines: along(9) },
 ];
 
+/** Every line of a figure as one path, in the figure's own box. */
+export function figureOutline({ points, lines }: SkyFigure): string {
+  return lines.map(([a, b]) => `M${points[a].join(' ')} L${points[b].join(' ')}`).join(' ');
+}
+
 /** The same series always draws the same picture. */
 export function skyFigureFor(seriesId: string): SkyFigure {
   let hash = 7;
@@ -123,7 +128,7 @@ const CURVE = 0.13;
 /** Ground kept under the horizon, before the words. */
 const GROUND = Spacing['5'];
 /** The figure's box is 100 by 70. */
-const FIGURE = { width: 100, height: 70 };
+export const FIGURE = { width: 100, height: 70 };
 const FIGURE_WIDTH = 0.6;
 const WIDEST_FIGURE = 320;
 /** How far the horizon falls from its middle to the edge of the page. */
