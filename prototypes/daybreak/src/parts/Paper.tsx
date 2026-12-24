@@ -59,10 +59,13 @@ function Disc({ edge, gold, glows }: { edge: Sunrise; gold: SharedValue<number>;
   );
 }
 
+/** How much of the page's sun is left as the sky's takes over. */
+const seated = (m: number) => { 'worklet'; return 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], m); };
+
 /** The same sun again, over the page's top, which would dim it. Its light stays on the page, under the words. `on` is how much of it there is. */
 export function Sun({ edge, morning, sun, on }: { edge: Sunrise; morning: SharedValue<number>; sun: Climb; on: SharedValue<number> }) {
   const s = useAnimatedStyle(() => ({
-    opacity: morning.value === 1 ? 0 : on.value * (1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value)),
+    opacity: on.value * seated(morning.value),
     transform: [{ translateX: sun.x.value }, { translateY: sun.y.value }, { scale: sun.size.value }],
   }));
   return <Animated.View pointerEvents="none" style={[styles.sun, s]}><Disc edge={edge} gold={sun.gold} /></Animated.View>;
@@ -94,7 +97,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => {
     if (!sun || morning.value === 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
-    return { opacity: 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value), transform: [{ translateX: sun.x.value }, { translateY: sun.y.value - top.value }, { scale: sun.size.value }] };
+    return { opacity: seated(morning.value), transform: [{ translateX: sun.x.value }, { translateY: sun.y.value - top.value }, { scale: sun.size.value }] };
   }, [sun]);
   return (
     <View>
@@ -106,7 +109,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
             <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.2, 0.45, 0.65, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
-          {sun && !fade ? <Animated.View style={[styles.sun, sunS]}><Disc edge={edge} gold={sun.gold} glows /></Animated.View> : null}
+          {sun ? <Animated.View style={[styles.sun, sunS]}><Disc edge={edge} gold={sun.gold} glows /></Animated.View> : null}
         </View>
       )}
       <Animated.View style={[fade ? null : styles.clip, lit]}><Animated.View style={[style, litIn]}>{words(day, false)}</Animated.View></Animated.View>

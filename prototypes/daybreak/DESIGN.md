@@ -27,7 +27,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 | `Field` | Writing | A box with a border |
 | `Verse` | Scripture that can be kept | The reading's own paragraphs |
 | `Words` | Large words that light up, nearest the sun first | Paragraphs |
-| `Paper`, `Fade`, `Told` | A page that changes from night to morning, and words that wait for it | Today and the prayer, which have no paper |
+| `Paper`, `Fade`, `Told`, `Sun` | A page that changes from night to morning, words that wait for it, and the sun that comes up it | Today and the prayer, which have no paper |
 | `Spark` | The light that leaves a kept verse for the sun | Any other reward |
 | `Page`, `Under`, `Size` | A sheet: the page lifts and shows what lies under it | A panel that slides over the page |
 | `Week` | The days of a series, on the sun's path | Counting streaks |
@@ -56,8 +56,8 @@ The reader sees one sun all day. Where two are drawn, the page's and the sky's, 
 Night turns to morning once, in the middle of the reading, on all three screens and in both themes.
 
 - One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`). On the open Duo the night's paper goes back into the stars first (`NIGHT.lifts`), so the sky's own dawn crosses both pages as one.
-- The words already read never leave. They turn from the night's ink to the morning's, line by line, as the light reaches them (`TURNS`). On the open Duo they lie on the sky itself, so they turn a little sooner. A verse's place in the book is in the same ink as the verse until the morning, so no line is harder to read than another as it turns.
-- On a phone the sun climbs in an arc, up the clear margin beside the words, and comes to rest at the right of the sky above them. It is seen all the way and never stands under a word. Lines that had gone under the paper's top stay gone, however thin the paper is for a moment.
+- The words already read never leave. They turn from the night's ink to the morning's, line by line, as the light reaches them (`TURNS`). On the open Duo they lie on the sky itself, so they turn sooner, before the middle of the light's edge reaches them. A verse's place in the book is in the same ink as the verse until the morning, so no line is harder to read than another as it turns.
+- On a phone the sun climbs in an arc, up the clear margin beside the words, and comes to rest at the right of the sky above them. As it rises it is seen all the way and never meets a word. Lines that had gone under the paper's top stay gone, however thin the paper is for a moment.
 - The promise comes only when the light is up. It is the first thing to read in the new day.
 - With a screen reader every word stays within reach throughout. With reduced motion they change their ink all at once.
 
@@ -69,6 +69,8 @@ The sky has four: dawn, noon, dusk and the deep of the night (21:00 to 4:00), wh
 ## The week has one place
 
 Its path stands at the same height on Today and on the finish (`PATH.top`), so the lamp that was lit is still there when the reader comes back. Only when a tall title or a long verse needs the room does the whole path move up, all of it together.
+
+Once the day is finished, Today looks ahead: its title is smaller (`SIZE.title.finished`), tomorrow's title stands under it (`DAY.tomorrow`), and the button is the quiet one, to read again.
 
 ## Three screens, one page
 

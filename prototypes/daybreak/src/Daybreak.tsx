@@ -191,7 +191,7 @@ export function Daybreak() {
     const last = rows.value[rows.value.length - 1];
     const margin = f.W - NIGHT.margin;
     const from = f.W * NIGHT.rises;
-    const words = Math.min(f.H * 0.72, last ? paperTop.value + last.y + last.h + SPACE[10] : f.H);
+    const words = Math.min(f.H * NIGHT.clear, last ? paperTop.value + last.y + last.h + SPACE[10] : f.H);
     const out = ramp(f.H, words, sunY.value);
     // Home by its height, or by the end of the turn when the reader has gone on to the question.
     const home = Math.max(ramp(LID.phone.solid + SPACE[2], LID.phone.solid - SPACE[5], sunY.value), ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value));
@@ -201,7 +201,7 @@ export function Daybreak() {
   const sunX = useDerivedValue(() => climb.value.x);
   const sunSize = useDerivedValue(() => climb.value.size);
   const dawn = useMemo(() => ({ front: skyFront, x: sunX, soft, ride: NIGHT.ride[f.kind === 'phone' ? 'phone' : 'duo'] }), [f.kind, skyFront, soft, sunX]);
-  const climbs = useMemo(() => (f.kind === 'phone' ? { x: sunX, y: sunY, size: sunSize, gold: sunGold } : undefined), [f.kind, sunGold, sunSize, sunX, sunY]);
+  const climbs = useMemo(() => (f.kind === 'phone' && !fades ? { x: sunX, y: sunY, size: sunSize, gold: sunGold } : undefined), [f.kind, fades, sunGold, sunSize, sunX, sunY]);
   const day = morningOf(theme);
   const edgeOf = sunriseOf(theme);
   const turn = { night, day, edge: edgeOf, morning, front, soft };
@@ -687,7 +687,7 @@ export function Daybreak() {
   }, [closed, room.psalm, roof]);
   const leaf = useMemo(() => (facing || closed ? { from: closed ? f.page.w + PAGE.light.side : f.page.x - PAGE.light.before, to: closed ? f.page.w : f.page.x - PAGE.light.before + PAGE.light.wide, night: light3(night.paper), day: light3(theme.paper), late: light3(day.paper), plum: light3(edgeOf.skyPlum), rose: light3(edgeOf.skyRose), by: lit } : undefined), [closed, f.page.w, f.page.x, day, edgeOf, facing, lit, night, theme]);
   /** Open, it has gone before the promise stands on the other page, whose small line needs the dark. */
-  const warmS = useAnimatedStyle(() => ({ opacity: theme.dark ? dayOn.value * flat.value * morning.value * ramp(marks.value.body - f.H * 0.95, marks.value.body - f.H * 0.6, y.value) * (1 - ramp(marks.value.ask - f.H * (facing ? 1.25 : 0.95), marks.value.ask - f.H * (facing ? 0.95 : 0.6), y.value)) : 0 }), [f.H, facing, theme.dark]);
+  const warmS = useAnimatedStyle(() => ({ opacity: dayOn.value * flat.value * morning.value * ramp(marks.value.body - f.H * 0.95, marks.value.body - f.H * 0.6, y.value) * (1 - ramp(marks.value.ask - f.H * (facing ? 1.25 : 0.95), marks.value.ask - f.H * (facing ? 0.95 : 0.6), y.value)) }), [f.H, facing]);
   const read = useDerivedValue(() => Math.max(lightPsalm.value, lightBody.value));
   const melt = useMemo(() => ({ from: PAGE.melt.from, to: PAGE.melt.to, amount: read, foot: { tall: PAGE.melt.foot, edge } }), [edge, read]);
   // Words are gone before the page thins into the sky above it.
@@ -773,7 +773,7 @@ export function Daybreak() {
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', SIZE.title.small), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
-            <Leaves y={y} by={LEAVE.title}><Words ref={title} key={ahead ? 'done' : 'ahead'} text={DAY.title} size={SIZE.title[ahead ? 'finished' : 'hero'][facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.title}><Words ref={title} key={ahead ? 'after' : 'before'} text={DAY.title} size={SIZE.title[ahead ? 'finished' : 'hero'][facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={ahead ? 'after' : 'before'} text={ahead ? DAY.tomorrow : DAY.passage} size={ahead ? SIZE.title.small : SIZE.read.from} role={ahead ? 'title' : 'read'} color={ahead ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[ahead ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} /></Animated.View></Leaves>
           </View>
@@ -833,7 +833,7 @@ export function Daybreak() {
       </Animated.View>
 
       {theme.dark ? <Animated.View pointerEvents="none" style={[styles.warm, warmS]}><LinearGradient colors={WARMTH} style={styles.fill} /></Animated.View> : null}
-      {climbs && !fades ? <Sun edge={edgeOf} morning={morning} sun={climbs} on={climbing} /> : null}
+      {climbs ? <Sun edge={edgeOf} morning={morning} sun={climbs} on={climbing} /> : null}
       {waking ? <Morning f={f} sky={sky} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
       {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); seen.current.clear(); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
