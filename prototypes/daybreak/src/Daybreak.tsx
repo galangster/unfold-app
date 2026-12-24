@@ -326,7 +326,7 @@ export function Daybreak() {
   /** Gone as soon as the page lifts for a sheet. */
   const flat = useDerivedValue(() => Math.max(0, 1 - edge.value / 80));
   /** Only while it is on the reading's page. Before and after that the sky has it. */
-  const climbing = useDerivedValue(() => (sunY.value > paperTop.value && sunY.value < marks.value.ask - y.value ? dayOn.value * flat.value : 0));
+  const climbing = useDerivedValue(() => sunY.value < marks.value.ask - y.value ? dayOn.value * flat.value * ramp(0, SPACE[5], sunY.value - paperTop.value) : 0);
   const atPrayer = useDerivedValue(() => ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value), [f.H]);
   const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * flat.value; return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
   // Music is at hand while reading, and again at the prayer, level with Amen.
@@ -709,7 +709,7 @@ export function Daybreak() {
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
 
-  const topBand = useMemo(() => (duo ? { from: 6, to: MELT, amount: cover } : { from: 64, to: 122, amount: cover }), [cover, duo]);
+  const topBand = useMemo(() => (duo ? { from: 6, to: MELT, amount: cover } : { from: 84, to: 126, amount: cover }), [cover, duo]);
   // On a phone, paper from edge to edge with the band above it hides the sky, so it rests.
   const covered = useDerivedValue(() => {
     // While night gives way to morning the page is thin, and the dawn shows through it.
@@ -773,7 +773,7 @@ export function Daybreak() {
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', SIZE.title.small), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
-            <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.title}><Words ref={title} key={ahead ? 'done' : 'ahead'} text={DAY.title} size={SIZE.title[ahead ? 'finished' : 'hero'][facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={ahead ? 'after' : 'before'} text={ahead ? DAY.tomorrow : DAY.passage} size={ahead ? SIZE.title.small : SIZE.read.from} role={ahead ? 'title' : 'read'} color={ahead ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[ahead ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} /></Animated.View></Leaves>
           </View>

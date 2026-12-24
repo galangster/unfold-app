@@ -127,7 +127,7 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const mid = f.W / 2;
   // It waits high until the last of a page has passed, so the paper never covers it. It comes up from behind the page.
   const stops: [number, number, number][] = dawned ? [
-    [morning, f.W - NIGHT.rest, 76], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
+    [morning, f.W - NIGHT.rest, 70], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it stands whole in the corner while a line is written, leaves to the side, sets there, and waits under the Amen.
     [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 120 * sy, f.W - NIGHT.rest, 72], [m.ask + 190 * sy, f.W - NIGHT.rest, 72], [m.ask + 240 * sy, f.W + 80, 84], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
   ] : [
