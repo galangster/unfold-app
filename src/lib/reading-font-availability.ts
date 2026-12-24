@@ -69,6 +69,11 @@ export function useReadingFontAvailability(): number {
   return useSyncExternalStore(subscribe, getVersion, getVersion);
 }
 
+/** Whether one family can be drawn yet. Re-renders its caller when that family lands. */
+export function useReadingFontLoaded(id: ReadingFontId): boolean {
+  return useSyncExternalStore(subscribe, () => loaded.has(id), () => loaded.has(id));
+}
+
 /** Test-only: reset registered families back to the eager set. */
 export function __resetReadingFontAvailabilityForTests(): void {
   loaded.clear();

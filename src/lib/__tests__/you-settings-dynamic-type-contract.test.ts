@@ -22,19 +22,11 @@ const youSrc = fs.readFileSync(
   'utf-8',
 );
 
-describe('Settings appearance rows Dynamic Type contract (RT-DYN-1/RT-DYN-2)', () => {
-  it('drops the Theme and Text size controls under their labels instead of capping the text', () => {
-    expect(appearanceSrc).toContain('shouldStackSettingsPreferenceRow(measuredCardWidth, fontScale)');
-    for (const label of ['Theme', 'Text size']) {
-      const row = appearanceSrc.slice(0, appearanceSrc.indexOf(`label="${label}"`)).lastIndexOf('<SettingsControlRow');
-      expect(row).toBeGreaterThan(-1);
-      expect(appearanceSrc.slice(row, appearanceSrc.indexOf('>', appearanceSrc.indexOf('stack=', row)))).toContain('stack={stackPreferenceRows}');
-    }
+describe('Settings appearance Dynamic Type contract (RT-DYN-1/RT-DYN-2)', () => {
+  it('lets the text size buttons drop under their label instead of capping the text', () => {
+    expect(appearanceSrc).toMatch(/sizeRow: \{[^}]*flexWrap: 'wrap'/);
     expect(appearanceSrc).not.toContain('maxFontSizeMultiplier');
-  });
-
-  it('lets an accent swatch grow with its name', () => {
-    expect(appearanceSrc).toContain("alignItems: 'center', minWidth: 56");
+    expect(appearanceSrc).not.toContain('numberOfLines');
   });
 });
 

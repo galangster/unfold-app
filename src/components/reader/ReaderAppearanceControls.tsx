@@ -1,22 +1,16 @@
 import type { ReactNode } from 'react';
-import { TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Slider from '@react-native-community/slider';
-import { LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize as TypeSize, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity, Size } from '@/constants/spacing';
 import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
 import { TextSizeStepper } from './TextSizeStepper';
 import { useTheme } from '@/lib/theme';
-import { SegmentButton } from '@/components/ui/SegmentButton';
-import {
-  READING_FONTS,
-  type FontSize,
-  type ReadingFontId,
-  type ThemeMode,
-} from '@/lib/store';
-
-type ThemeOption = { label: string; value: ThemeMode; accessibilityLabel: string };
+import { FontTiles } from '@/components/appearance/FontTiles';
+import { ThemePages } from '@/components/appearance/ThemePages';
+import { useReadingFont } from '@/lib/useReadingFont';
+import type { FontSize, ReadingFontId, ThemeMode } from '@/lib/store';
 
 interface ReaderAppearanceControlsProps {
   themeMode: ThemeMode;
@@ -39,16 +33,9 @@ interface ReaderAppearanceControlsProps {
   onLockedFontPress: () => void;
 }
 
-const THEME_OPTIONS: ThemeOption[] = [
-  { label: 'System', value: 'system', accessibilityLabel: 'Use system theme' },
-  { label: 'Light', value: 'light', accessibilityLabel: 'Use light theme' },
-  { label: 'Dark', value: 'dark', accessibilityLabel: 'Use dark theme' },
-];
-
 const MIN_BIBLE_FONT_SIZE = 14;
 const MAX_BIBLE_FONT_SIZE = 28;
 const BIBLE_FONT_SIZES = Array.from({ length: MAX_BIBLE_FONT_SIZE - MIN_BIBLE_FONT_SIZE + 1 }, (_, i) => MIN_BIBLE_FONT_SIZE + i);
-const FREE_READING_FONT_ID: ReadingFontId = 'source-serif';
 
 export function ReaderAppearanceControls({
   themeMode,
@@ -67,7 +54,7 @@ export function ReaderAppearanceControls({
   onLockedFontPress,
 }: ReaderAppearanceControlsProps) {
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const face = useReadingFont().body;
   const sliderValue = brightness ?? 0.5;
 
   // One line for each control and no boxes around them, so the page being
@@ -139,39 +126,12 @@ export function ReaderAppearanceControls({
 
       <View style={styles.group}>
         <Text style={[styles.label, { color: colors.text }]}>Theme</Text>
-        <View style={styles.choices}>
-          {THEME_OPTIONS.map(({ label, value, accessibilityLabel }) => (
-            <SegmentButton
-              key={value}
-              label={label}
-              selected={themeMode === value}
-              onPress={() => onThemeModeChange(value)}
-              accessibilityLabel={accessibilityLabel}
-              style={styles.segment}
-            />
-          ))}
-        </View>
+        <ThemePages value={themeMode} onChange={onThemeModeChange} face={face} />
       </View>
 
       <View style={styles.group}>
         <Text style={[styles.label, { color: colors.text }]}>Reading font</Text>
-        <View style={styles.choices}>
-          {READING_FONTS.map((font) => {
-            const locked = !isPremium && font.id !== FREE_READING_FONT_ID;
-            return (
-              <SegmentButton
-                key={font.id}
-                label={font.name}
-                selected={readingFont === font.id}
-                icon={locked ? <LockSimpleIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.firm} /> : undefined}
-                onPress={() => (locked ? onLockedFontPress() : onReadingFontChange(font.id))}
-                accessibilityLabel={`${font.name} reading font${locked ? ', Premium locked' : ''}`}
-                accessibilityHint={font.preview}
-                style={fontScale > 1.15 ? styles.fontHalf : styles.fontThird}
-              />
-            );
-          })}
-        </View>
+        <FontTiles value={readingFont} onChange={onReadingFontChange} isPremium={isPremium} onLockedPress={onLockedFontPress} />
       </View>
     </View>
   );
@@ -195,16 +155,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.uiMedium,
     fontSize: TypeSize.sm,
   },
-  choices: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
-  },
-  segment: { flex: 1 },
   slider: { flex: 1 },
-  // Three fonts to a line, or two once the letters are larger.
-  fontThird: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: Spacing['1'] },
-  fontHalf: { flexGrow: 1, flexBasis: '45%' },
   resetButton: {
     minHeight: Size.touch,
     justifyContent: 'center',

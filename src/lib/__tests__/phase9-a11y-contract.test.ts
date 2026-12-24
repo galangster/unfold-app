@@ -61,14 +61,17 @@ describe('Phase 9 accessibility source contracts', () => {
     const libraryRowSource = readSource('src/components/reader/ReaderLibraryRow.tsx');
     const bibleSheetSource = readSource('src/components/bible/ReadingSettingsSheet.tsx');
 
+    const fontTilesSource = readSource('src/components/appearance/FontTiles.tsx');
+    const accentRowSource = readSource('src/components/appearance/AccentRow.tsx');
     const segmentSource = readSource('src/components/ui/SegmentButton.tsx');
 
     expect(segmentSource).toContain('minHeight: Size.touch');
     expect(stepperSource).toContain('width: Size.touch');
     expect(stepperSource).toContain('height: Size.touch');
     expect(appearanceSource).toContain('accessibilityRole="button"');
-    expect(appearanceSource).toContain('accessibilityLabel={accessibilityLabel}');
     expect(segmentSource).toContain('accessibilityState={{ selected }}');
+    expect(fontTilesSource).toContain('accessibilityState={{ selected: chosen }}');
+    expect(accentRowSource).toContain('height: Size.touch');
     expect(appearanceSource).toContain('accessibilityState={{ disabled: false }}');
     expect(appearanceSource).toContain('accessibilityRole="adjustable"');
 

@@ -6,12 +6,16 @@ import { ReaderLibraryRow } from '../ReaderLibraryRow';
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
+jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'granted' }));
 jest.mock('@/lib/store', () => ({
   READING_FONTS: [
     { id: 'source-serif', name: 'Source Serif', preview: 'Classic & warm' },
     { id: 'garamond', name: 'Garamond', preview: 'Elegant & timeless' },
   ],
 }));
+
+jest.mock('@/lib/reading-fonts-loader', () => ({ loadAllReadingFonts: jest.fn(async () => undefined), loadReadingFont: jest.fn(async () => undefined) }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }) }));
 
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -30,6 +34,16 @@ jest.mock('@/lib/theme', () => ({
     },
     isDark: true,
   }),
+}));
+
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: 'Animated.View' },
+  Easing: { bezier: () => (value: number) => value, out: jest.fn(), in: jest.fn(), inOut: jest.fn() },
+  useAnimatedStyle: (factory: () => unknown) => factory(),
+  useReducedMotion: () => true,
+  useSharedValue: (value: unknown) => ({ value }),
+  withTiming: (value: unknown) => value,
 }));
 
 jest.mock('@react-native-community/slider', () => {
@@ -89,7 +103,7 @@ describe('ReaderAppearanceControls', () => {
     expect(JSON.stringify(tree.toJSON())).toContain('Text size');
     expect(JSON.stringify(tree.toJSON())).toContain('Reading font');
 
-    const systemButton = tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'Use system theme' })[0];
+    const systemButton = tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'System theme' })[0];
     expect(systemButton.props.accessibilityState).toEqual({ selected: true });
 
     const resetButton = tree.root.findByProps({ accessibilityLabel: 'Reset reader brightness to system level' });
@@ -104,7 +118,7 @@ describe('ReaderAppearanceControls', () => {
     expect(brightnessSlider.props.accessibilityState).toEqual({ disabled: false });
 
     act(() => {
-      tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'Use dark theme' })[0].props.onPress();
+      tree.root.findAllByProps({ accessibilityRole: 'button', accessibilityLabel: 'Dark theme' })[0].props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
       brightnessSlider.props.onValueChange(0.7);
       resetButton.props.onPress();
@@ -136,7 +150,7 @@ describe('ReaderAppearanceControls', () => {
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Source Serif reading font' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Garamond reading font, Premium locked' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Garamond reading font, needs Premium' }).props.onPress();
     });
 
     expect(onReadingFontChange).toHaveBeenCalledWith('source-serif');

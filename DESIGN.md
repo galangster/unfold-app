@@ -295,7 +295,7 @@ Source: `src/components/ui`.
 | `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
 | `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control in its title row |
-| `SegmentButton` | One of a few settings side by side, such as theme or translation |
+| `SegmentButton` | One of a few settings side by side, such as line height or translation |
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
 | `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
@@ -306,7 +306,7 @@ Source: `src/components/ui`.
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label. Full-width rows and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
-| `OptionRow` | One choice in a list inside a card or sheet, such as a font, a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
+| `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.

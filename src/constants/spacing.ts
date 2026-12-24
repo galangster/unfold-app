@@ -72,8 +72,6 @@ export const Stroke = {
   /** Something chosen or focused. */
   strong: 1.5,
   ring: 2,
-  /** The ring around a chosen color, which has to show on any color. */
-  swatch: 3,
   /** The edge of a drawn book. */
   fine: 0.5,
 } as const;

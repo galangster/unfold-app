@@ -2,7 +2,6 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppearanceSection } from '../AppearanceSection';
-import { pressableAncestor } from '@/lib/__tests__/fixtures/pressable-ancestor';
 
 const renderer = jest.requireActual('react-test-renderer');
 const { act } = renderer;
@@ -15,6 +14,8 @@ const mockAppearanceState = {
     accentTheme: 'gold',
   },
   updateUser: jest.fn(),
+  currentDevotionalId: null as string | null,
+  devotionals: [] as unknown[],
   premium: 'granted' as 'granted' | 'denied',
   window: { width: 402, height: 874, scale: 3, fontScale: 1 },
 };
@@ -33,14 +34,11 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { View },
-    FadeIn: { duration: () => ({ easing: () => undefined }) },
     useReducedMotion: () => true,
-    Easing: { bezier: () => (value: number) => value,
-      out: jest.fn((value) => value),
-      in: jest.fn((value) => value),
-      inOut: jest.fn((value) => value),
-      cubic: 'cubic',
-    },
+    useSharedValue: (value: unknown) => ({ value }),
+    useAnimatedStyle: (factory: () => unknown) => factory(),
+    withTiming: (value: unknown) => value,
+    Easing: { bezier: () => (value: number) => value, out: jest.fn(), in: jest.fn(), inOut: jest.fn() },
   };
 });
 
@@ -74,14 +72,21 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }) }));
+jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: (_reference: string, text: string) => text }));
+
 jest.mock('@/lib/store', () => ({
-  ACCENT_THEMES: [{ id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' }],
+  ...jest.requireActual('@/lib/reading-size'),
+  ACCENT_THEMES: [
+    { id: 'gold', name: 'Gold', dark: '#C8A55C', light: '#7F662D' },
+    { id: 'ocean', name: 'Ocean', dark: '#5B9BD5', light: '#366794' },
+    ...['rose', 'sage', 'plum', 'ember', 'sky'].map((id) => ({ id, name: id, dark: '#5B9BD5', light: '#366794' })),
+  ],
   READING_FONTS: [
     { id: 'source-serif', name: 'Source Serif', preview: 'Classic & warm', regular: 'SourceSerifPro_400Regular' },
     { id: 'garamond', name: 'Garamond', preview: 'Elegant & timeless', regular: 'EBGaramond_400Regular' },
   ],
-  useUnfoldStore: (selector: (state: { user: typeof mockAppearanceState.user; updateUser: typeof mockAppearanceState.updateUser }) => unknown) =>
-    selector({ user: mockAppearanceState.user, updateUser: mockAppearanceState.updateUser }),
+  useUnfoldStore: (selector: (state: unknown) => unknown) => selector(mockAppearanceState),
 }));
 
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
@@ -93,179 +98,125 @@ jest.mock('@/lib/reading-fonts-loader', () => ({
   loadReadingFont: jest.fn(async () => undefined),
 }));
 
-function createSection() {
-  let tree: { root: any; toJSON: () => unknown; unmount: () => void };
+type Tree = { root: any; unmount: () => void };
+
+function createSection(onPremiumFeature = jest.fn()) {
+  let tree!: Tree;
   act(() => {
-    tree = renderer.create(<AppearanceSection onPremiumFeature={jest.fn()} />);
+    tree = renderer.create(<AppearanceSection onPremiumFeature={onPremiumFeature} />);
   });
-  act(() => {
-    tree.root.findByProps({ testID: 'appearance-preference-card' }).props.onLayout({
-      nativeEvent: {
-        layout: {
-          x: 0,
-          y: 0,
-          width: mockAppearanceState.window.width - 48,
-          height: 240,
-        },
-      },
-    });
-  });
-  return tree!;
+  return tree;
 }
 
-function flatten(style: unknown) {
-  return StyleSheet.flatten(style) as Record<string, unknown>;
-}
+const press = (tree: Tree, accessibilityLabel: string) =>
+  act(() => tree.root.findByProps({ accessibilityLabel }).props.onPress());
 
-function labelNode(tree: { root: any }, label: string) {
-  return tree.root.findAllByType(Text).find((node: { props: { children?: unknown } }) => node.props.children === label);
-}
+const words = (tree: Tree) => tree.root.findAllByType(Text).map((node: { props: { children?: unknown } }) => node.props.children);
 
-function chipRowStyle(tree: { root: any }, label: string) {
-  // label, its text block, the icon and text, then the row
-  let node = labelNode(tree, label).parent;
-  while (node && flatten(node.props.style)?.padding === undefined) node = node.parent;
-  return flatten(node.props.style);
-}
+const passageSize = (tree: Tree) => {
+  const preview = tree.root.findByProps({ testID: 'page-preview' });
+  const passage = preview.findAllByType(Text).find((node: any) => String(node.props.children).startsWith('“'));
+  return { text: passage.props.children, size: StyleSheet.flatten(passage.props.style).fontSize };
+};
 
-describe('AppearanceSection preference rows', () => {
+describe('AppearanceSection', () => {
   beforeEach(() => {
-    mockAppearanceState.user = {
-      themeMode: 'dark',
-      fontSize: 'medium',
-      readingFont: 'source-serif',
-      accentTheme: 'gold',
-    };
+    Object.assign(mockAppearanceState, {
+      user: { themeMode: 'dark', fontSize: 'medium', readingFont: 'source-serif', accentTheme: 'gold' },
+      currentDevotionalId: null,
+      devotionals: [],
+      premium: 'granted',
+    });
     mockAppearanceState.updateUser.mockReset();
-    mockAppearanceState.premium = 'granted';
-    mockAppearanceState.window = { width: 402, height: 874, scale: 3, fontScale: 1 };
   });
 
-  it('stacks preference chips until the card reports its measured width', () => {
-    let tree: { root: any };
-    act(() => {
-      tree = renderer.create(<AppearanceSection onPremiumFeature={jest.fn()} />);
-    });
-    expect(chipRowStyle(tree!, 'Theme').flexDirection).toBe('column');
-  });
-
-  it('renders complete Theme, Reading font, and Text size labels at 402pt default text', () => {
+  it('shows every choice at once, with the current ones selected', () => {
     const tree = createSection();
-    expect(labelNode(tree, 'Theme').props.children).toBe('Theme');
-    expect(labelNode(tree, 'Reading font').props.children).toBe('Reading font');
-    expect(labelNode(tree, 'Text size').props.children).toBe('Text size');
-    expect(labelNode(tree, 'Source Serif').props.children).toBe('Source Serif');
-    expect(labelNode(tree, 'Theme').props.numberOfLines).toBeUndefined();
-    expect(labelNode(tree, 'Text size').props.numberOfLines).toBeUndefined();
-    expect(chipRowStyle(tree, 'Theme').flexDirection).toBe('row');
-    expect(chipRowStyle(tree, 'Text size').flexDirection).toBe('row');
+    for (const label of ['Text size', 'Theme', 'Reading font', 'Accent', 'Gold']) expect(words(tree)).toContain(label);
+    const selected = (label: string) => tree.root.findByProps({ accessibilityLabel: label }).props.accessibilityState;
+    expect(selected('Dark theme')).toEqual({ selected: true });
+    expect(selected('Light theme')).toEqual({ selected: false });
+    expect(selected('Source Serif reading font')).toEqual({ selected: true });
+    expect(selected('Gold accent')).toEqual({ checked: true });
+    expect(selected('Ocean accent')).toEqual({ checked: false });
   });
 
-  it('keeps theme and font-size selection wired, including chip accessibility state', () => {
-    const tree = createSection();
-    const dark = tree.root.findByProps({ accessibilityLabel: 'Dark theme' });
-    const smaller = tree.root.findByProps({ accessibilityLabel: 'Decrease text size' });
-    expect(dark.props.accessibilityRole).toBe('button');
-    expect(dark.props.accessibilityState).toEqual({ selected: true });
-    expect(smaller.props.accessibilityRole).toBe('button');
-    expect(smaller.props.accessibilityValue).toEqual({ text: '17 points' });
-    expect(smaller.props.accessibilityState).toEqual({ disabled: false });
-
-    act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Light theme' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress();
-    });
-
-    expect(mockAppearanceState.updateUser).toHaveBeenCalledWith({ themeMode: 'light' });
-    expect(mockAppearanceState.updateUser).toHaveBeenCalledWith({ fontSize: 'large' });
-  });
-
-  it('opens the family selector and writes the chosen reading font when premium', () => {
+  it('writes the theme, text size, font and accent that are chosen', () => {
     const { loadReadingFont } = jest.requireMock('@/lib/reading-fonts-loader');
     const tree = createSection();
-    const toggle = tree.root.findByProps({ accessibilityLabel: 'Reading font' });
-    expect(toggle.props.accessibilityRole).toBe('button');
-    expect(toggle.props.accessibilityState).toEqual({ disabled: false, expanded: false });
-
-    act(() => {
-      toggle.props.onPress();
-    });
-
-    expect(tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.accessibilityState).toEqual({
-      disabled: false,
-      expanded: true,
-    });
-    const garamond = tree.root.findAllByType(Text).find((node: { props: { children?: unknown } }) => node.props.children === 'Garamond');
-    expect(garamond).toBeTruthy();
-
-    act(() => {
-      pressableAncestor(garamond).props.onPress();
-    });
-
+    press(tree, 'Light theme');
+    press(tree, 'Increase text size');
+    press(tree, 'Garamond reading font');
+    press(tree, 'Ocean accent');
+    expect(mockAppearanceState.updateUser.mock.calls).toEqual([
+      [{ themeMode: 'light' }],
+      [{ fontSize: 'large' }],
+      [{ readingFont: 'garamond' }],
+      [{ accentTheme: 'ocean' }],
+    ]);
     expect(loadReadingFont).toHaveBeenCalledWith('garamond');
-    expect(mockAppearanceState.updateUser).toHaveBeenCalledWith({ readingFont: 'garamond' });
   });
 
-  it('routes a locked family tap to the premium handler and does not write the font', () => {
+  it('opens the offer for a locked font or accent and changes nothing', () => {
     mockAppearanceState.premium = 'denied';
     const onPremiumFeature = jest.fn();
-    let tree: { root: any };
-    act(() => {
-      tree = renderer.create(<AppearanceSection onPremiumFeature={onPremiumFeature} />);
-    });
-
-    act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Reading font' }).props.onPress();
-    });
-    const garamond = tree!.root.findAllByType(Text).find((node: { props: { children?: unknown } }) => node.props.children === 'Garamond');
-    act(() => {
-      pressableAncestor(garamond).props.onPress();
-    });
-
-    expect(onPremiumFeature).toHaveBeenCalledWith('font');
+    const tree = createSection(onPremiumFeature);
+    press(tree, 'Garamond reading font, needs Premium');
+    press(tree, 'Ocean accent, needs Premium');
+    expect(onPremiumFeature.mock.calls).toEqual([['font'], ['theme']]);
     expect(mockAppearanceState.updateUser).not.toHaveBeenCalled();
   });
 
-  it('names the current theme, accent and font in the same place as every other row', () => {
-    const tree = createSection();
-    const detailStyle = flatten(labelNode(tree, 'Source Serif').props.style);
-    for (const detail of ['Dark', 'Gold']) {
-      expect(flatten(labelNode(tree, detail).props.style)).toEqual(detailStyle);
-    }
-    expect(flatten(labelNode(tree, 'Theme').props.style).fontSize).toBe(
-      flatten(labelNode(tree, 'Reading font').props.style).fontSize,
-    );
-  });
-
-  it('tells VoiceOver that accent colors need Premium, and opens the offer', () => {
+  it('leaves the free font and accent open to everyone', () => {
     mockAppearanceState.premium = 'denied';
     const onPremiumFeature = jest.fn();
-    let tree: { root: any };
-    act(() => {
-      tree = renderer.create(<AppearanceSection onPremiumFeature={onPremiumFeature} />);
-    });
-    const row = tree!.root.findByProps({ accessibilityLabel: 'Accent' });
-    expect(row.props.accessibilityHint).toBe('Needs Premium');
-    act(() => row.props.onPress());
-    expect(onPremiumFeature).toHaveBeenCalledWith('theme');
+    const tree = createSection(onPremiumFeature);
+    press(tree, 'Source Serif reading font');
+    press(tree, 'Gold accent');
+    expect(onPremiumFeature).not.toHaveBeenCalled();
   });
 
-  it('moves the controls under their labels on a 320pt window and at large text, and lets labels wrap', () => {
-    for (const { width, fontScale } of [
-      { width: 320, fontScale: 1 },
-      { width: 320, fontScale: 3 },
-      { width: 375, fontScale: 3 },
-      { width: 402, fontScale: 3 },
-    ]) {
-      mockAppearanceState.window = { width, height: 874, scale: 3, fontScale };
-      const tree = createSection();
-      for (const label of ['Theme', 'Text size']) {
-        expect(chipRowStyle(tree, label).flexDirection).toBe('column');
-        expect(labelNode(tree, label).props.numberOfLines).toBeUndefined();
-      }
-      act(() => {
-        tree.unmount();
-      });
-    }
+  it('marks what the app shows once Premium has ended, not the choice it kept', () => {
+    mockAppearanceState.premium = 'denied';
+    mockAppearanceState.user.readingFont = 'garamond';
+    mockAppearanceState.user.accentTheme = 'ocean';
+    const tree = createSection();
+    const state = (label: string) => tree.root.findByProps({ accessibilityLabel: label }).props.accessibilityState;
+    expect(state('Source Serif reading font')).toEqual({ selected: true });
+    expect(state('Gold accent')).toEqual({ checked: true });
+  });
+
+  it.each([[320, 7, 2], [395, 7, 1]])('gives every accent a full touch target in a row %i wide', (width, count, rows) => {
+    const tree = createSection();
+    const row = tree.root.findAll((node: any) => node.props.testID === 'accent-row' && node.props.onLayout)[0];
+    act(() => row.props.onLayout({ nativeEvent: { layout: { width: width - 80 + 16 } } }));
+    const widths = tree.root
+      .findAll((node: any) => node.props.accessibilityRole === 'radio' && node.props.onPress && / accent$/.test(node.props.accessibilityLabel))
+      .map((node: any) => StyleSheet.flatten(node.props.style)?.width)
+      .filter(Boolean);
+    expect(widths.length).toBeGreaterThanOrEqual(count);
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(44);
+    expect(Math.ceil((count * widths[0]) / (width - 64))).toBe(rows);
+  });
+
+  it('previews the passage of the day the reader is on, at their size', () => {
+    const passage = 'In the beginning was the Word, and the Word was with God, and the Word was God. He was with God in the beginning. Through Him all things were made, and without Him nothing was made.';
+    mockAppearanceState.currentDevotionalId = 'one';
+    mockAppearanceState.devotionals = [
+      { id: 'one', currentDay: 2, days: [{ dayNumber: 1 }, { dayNumber: 2, scriptureReference: 'John 1:1-3', scriptureText: passage }] },
+    ];
+    mockAppearanceState.user.fontSize = 'large';
+    const tree = createSection();
+    expect(words(tree)).toContain('John 1:1-3');
+    expect(passageSize(tree)).toEqual({ text: `“${passage}”`, size: 24 });
+  });
+
+  it('previews Psalm 23 when there is no reading, or its passage is too short to fill the page', () => {
+    expect(words(createSection())).toContain('Psalm 23:1-3');
+    mockAppearanceState.currentDevotionalId = 'one';
+    mockAppearanceState.devotionals = [
+      { id: 'one', currentDay: 1, days: [{ dayNumber: 1, scriptureReference: 'John 11:35', scriptureText: 'Jesus wept.' }] },
+    ];
+    expect(words(createSection())).toContain('Psalm 23:1-3');
   });
 });
