@@ -37,7 +37,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 1. One gold button on a screen. It is the next step.
 2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is a rim with no light in it.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
-4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today and through the psalm. After the story's morning the day moves on to that hour again as the question comes, so the prayer is prayed under the reader's own sky.
+4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today and through the psalm. After the story's morning the day moves on to that hour again as the question comes, so the prayer is prayed under the reader's own sky, with a little of the morning still in it.
 5. With reduced motion everything still changes, in a short fade. Nothing travels.
 
 ## The sun is one character
@@ -57,6 +57,7 @@ Night turns to morning once, in the middle of the reading, on all three screens 
 
 - One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`). On the open Duo the night's paper goes back into the stars first (`NIGHT.lifts`), so the sky's own dawn crosses both pages as one.
 - The words already read never leave. They turn from the night's ink to the morning's, line by line, as the light reaches them (`TURNS`). On the open Duo they lie on the sky itself, so they turn a little sooner, and a verse's place in the book is in the same ink as the verse.
+- On a phone the sun is only a light while it is behind words (`NIGHT.behind`), and whole again above them. Lines that had gone under the paper's top stay gone, however thin the paper is for a moment.
 - The promise comes only when the light is up. It is the first thing to read in the new day.
 - With a screen reader every word stays within reach throughout. With reduced motion they change their ink all at once.
 

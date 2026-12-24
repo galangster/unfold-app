@@ -82,7 +82,7 @@ export function Daybreak() {
   const lift = useLift(TEXT.height, still, setSheet);
   const { edge, full } = lift;
   const [place, setPlace] = useState<Place>(FROM_FIRST ? 'first' : 'day');
-  const [morn, setMorn] = useState(FROM_FIRST);
+  const [waking, setWaking] = useState(FROM_FIRST);
   const placeUI = useSharedValue<Place>(FROM_FIRST ? 'first' : 'day');
   const [dim, setDim] = useState(true);
   const [finished, setFinished] = useState(false);
@@ -215,7 +215,7 @@ export function Daybreak() {
     const tops = PSALM.map((_, i) => at(`verse-${i}`));
     spots.modify((s) => { 'worklet'; tops.forEach((v, i) => { if (v !== undefined) s[i] = v + room.psalm; }); return s; });
   };
-  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: hour.sky, morn: at > marks.value.gap ? 1 - (1 - NIGHT.keeps) * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : 0 }; };
+  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: hour.sky, morn: at > marks.value.gap ? ramp(marks.value.gap, Math.max(marks.value.gap + 1, marks.value.body + marks.value.dawn - f.H * NIGHT.at), at) - (1 - NIGHT.keeps) * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : 0 }; };
   /** They went back above the night without a morning. The promise is there again, for a jump straight past it. */
   const resets = useCallback(() => promise.current?.finish(), []);
   const dawns = useCallback((up: boolean) => {
@@ -277,7 +277,7 @@ export function Daybreak() {
   // The sun stays put while the page is lifted, and catches up if a new text size moved the words.
   useAnimatedReaction(() => edge.value, (e, was) => {
     if (was === null || e === was || away.value > 0) return;
-    if (e <= 0.5) sky.toUI(sunNow(y.value), LIFT.sun + (NIGHT.sun - LIFT.sun) * slow.value);
+    if (e <= 0.5 && placeUI.value === 'day') sky.toUI(sunNow(y.value), LIFT.sun + (NIGHT.sun - LIFT.sun) * slow.value);
   }, [f, hour.sky, sky]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
   const pinned = useSharedValue({ body: false, i: 0, off: 0 });
@@ -401,7 +401,7 @@ export function Daybreak() {
     placeUI.value = 'day';
     dayOn.value = 1;
     open(false);
-    after(FIRST_LIGHT.gone, () => setMorn(false));
+    after(FIRST_LIGHT.gone, () => setWaking(false));
   };
   const toFirst = () => {
     stop();
@@ -410,7 +410,7 @@ export function Daybreak() {
     placeUI.value = 'first';
     setPlace('first');
     sky.to({ ...firstSun(f), hr: hour.sky, morn: 0, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
-    after(still ? REDUCED : HOME.leave, () => { title.current?.hide(); passage.current?.hide(); setDim(true); setMorn(true); });
+    after(still ? REDUCED : HOME.leave, () => { title.current?.hide(); passage.current?.hide(); setDim(true); setWaking(true); });
   };
 
   // ---- reading on
@@ -777,7 +777,7 @@ export function Daybreak() {
 
           <Animated.View nativeID="mark-body" style={bodyS} onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} bare={facing} style={{ height: BODY_TOP }} />
-            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
+            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} head={facing ? 0 : (duo ? 62 * 0.55 : 180 * 0.72) + SPACE[2]} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
             <Animated.View style={endS}><Fade {...turn} plain bare={facing} up style={{ height: TAIL }} /></Animated.View>
           </Animated.View>
 
@@ -808,7 +808,7 @@ export function Daybreak() {
         </Page>
       </Animated.View>
 
-      {morn ? <Morning f={f} sky={sky} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
+      {waking ? <Morning f={f} sky={sky} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
       {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); seen.current.clear(); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
       <Animated.View style={[styles.tool, { right: duo ? beside(f) : SPACE[6], bottom: PAGE.tools.foot }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={near}><Bars on={music.on} still={still} color={near.ink} /></Glass></Animated.View>
@@ -825,7 +825,7 @@ export function Daybreak() {
           <Words ref={carry} key={carried} shown={place === 'fin'} text={held.text} size={Math.round(heroSize(held.text) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
           <Animated.Text style={[styles.carried, { color: theme.accent }, fromS]}>{held.from}</Animated.Text>
           </>}
-          <Words ref={done} text={DAY.done} size={SIZE.title[f.kind !== 'open' && f.H < LOW ? 'small' : 'heading']} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
+          <Words ref={done} text={DAY.done} role="read" size={SIZE.read.passage} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
           <View style={f.kind === 'open' ? { height: 40 } : { flexGrow: 1, minHeight: 16 }} />
           <Animated.View style={backS}><Button pill label={DAY.back} onPress={home} theme={theme} /></Animated.View>
         </Pressable>
