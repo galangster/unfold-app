@@ -25,8 +25,6 @@ import Animated, {
   useAnimatedStyle,
   useAnimatedScrollHandler,
   withTiming,
-  withRepeat,
-  withSequence,
   runOnJS,
   useReducedMotion,
   type SharedValue,
@@ -38,10 +36,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Page, Layer } from '@/constants/spacing';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
-import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations';
+import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
+import { Hold, Delay, Duration, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
@@ -175,7 +174,6 @@ import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
-import { Tint } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 
 /** How long Undo stays on screen after a highlight. */
@@ -237,84 +235,26 @@ function ReadingProgressBar({ progress, accentColor }: { progress: SharedValue<n
   );
 }
 
-// ── Reader loading skeleton ──────────────────────────────────────
-// Serif-toned placeholder blocks that match the reader's type rhythm
-// (display title → scripture reference → scripture block → body
-// paragraphs), so a loading screen reads as "content arriving" rather
-// than blank dividers that look like a crash. Reduce-motion shows a
-// static poster (no shimmer); otherwise a single gentle opacity breath.
-function ReaderSkeletonBlock({
-  width,
-  height,
-  color,
-  pulse,
-  marginBottom = 0,
-}: {
-  width: number | `${number}%`;
-  height: number;
-  color: string;
-  pulse: SharedValue<number>;
-  marginBottom?: number;
-}) {
-  const style = useAnimatedStyle(() => ({ opacity: pulse.value }));
+// ── A reading on its way ─────────────────────────────────────────
+// The reader's own rhythm (title, reference, scripture, first paragraph), so
+// the page reads as words arriving rather than an empty or broken screen.
+const READING_TO_COME: readonly LineToCome[] = [
+  { width: '86%', height: 30, gap: Spacing['3'] },
+  { width: '58%', height: 30, gap: Spacing['7'] },
+  { width: 132, height: 16, gap: Spacing['4'], accent: true },
+  { width: '100%', height: 15, gap: Spacing['3'] },
+  { width: '94%', height: 15, gap: Spacing['3'] },
+  { width: '70%', height: 15, gap: Spacing['14'] },
+  { width: '100%', height: 15, gap: Spacing['3'] },
+  { width: '97%', height: 15, gap: Spacing['3'] },
+  { width: '100%', height: 15, gap: Spacing['3'] },
+  { width: '64%', height: 15 },
+];
+
+function ReadingToCome() {
   return (
-    <Animated.View
-      style={[
-        { width, height, borderRadius: Corner.badge, backgroundColor: color, marginBottom },
-        style,
-      ]}
-    />
-  );
-}
-
-function ReaderLoadingSkeleton({ colors }: { colors: any }) {
-  const reducedMotion = useReducedMotion();
-  const pulse = useSharedValue(reducedMotion ? 0.5 : 0.35);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    // Gentle breath only — no bounce, no spring; a slow opacity sweep that
-    // settles. withTiming keeps it on the timing curve the motion law allows.
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(0.6, { duration: Loop.breath, easing: Ease.loop }),
-        withTiming(0.35, { duration: Loop.breath, easing: Ease.loop }),
-      ),
-      -1,
-      false,
-    );
-  }, [reducedMotion, pulse]);
-
-  // Slightly warmer than the divider so blocks read as "type", not chrome.
-  const block = alpha(colors.text, Tint.faint);
-  const accentBlock = alpha(colors.accent, Tint.fill);
-
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading reading"
-      style={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}
-    >
-      {/* Display title — two lines, matches display-serif title rhythm */}
-      <ReaderSkeletonBlock width="86%" height={30} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="58%" height={30} color={block} pulse={pulse} marginBottom={Spacing['7']} />
-
-      {/* Scripture reference chip — accent-toned, like the live ref row */}
-      <ReaderSkeletonBlock width={132} height={16} color={accentBlock} pulse={pulse} marginBottom={Spacing['4']} />
-
-      {/* Scripture block — three lines of body rhythm */}
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="94%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="70%" height={15} color={block} pulse={pulse} marginBottom={Spacing['7']} />
-
-      {/* Divider rhythm */}
-      <View style={{ height: Stroke.hair, backgroundColor: alpha(colors.textMuted, Tint.bold), marginBottom: Spacing[7] }} />
-
-      {/* Body paragraph — four lines */}
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="97%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="100%" height={15} color={block} pulse={pulse} marginBottom={Spacing['3']} />
-      <ReaderSkeletonBlock width="64%" height={15} color={block} pulse={pulse} marginBottom={0} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading reading" style={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}>
+      <LinesToCome lines={READING_TO_COME} />
     </View>
   );
 }
@@ -2502,8 +2442,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       effectiveDevotionalId &&
         (isHydratingMissingDevotional || !missingDevotionalHydrationAttemptRef.current[effectiveDevotionalId]),
     );
-    // While the series is hydrating, show a serif-toned reader skeleton instead
-    // of a bare spinner so the screen reads as "your reading is arriving" rather
+    // While the series is hydrating, show the shape of the reading instead
+    // of a bare spinner, so the screen reads as "your reading is arriving" rather
     // than an empty/crashed state. After hydration finishes empty, say what
     // happened and how to leave. After a failed pull, offer Try again.
     const missingDevotionalPullFailed = Boolean(
@@ -2513,7 +2453,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
           <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
-            <ReaderLoadingSkeleton colors={colors} />
+            <ReadingToCome />
           </SafeAreaView>
         </View>
       );

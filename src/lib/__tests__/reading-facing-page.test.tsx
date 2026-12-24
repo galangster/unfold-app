@@ -22,6 +22,7 @@ const mockReplace = jest.fn();
 let mockReducedMotion = true;
 const mockWindow = { width: 390, height: 844, insetTop: 47, insetBottom: 34, insetLeft: 0, insetRight: 0 };
 
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => false }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({
   useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout(mockWindow),
 }));

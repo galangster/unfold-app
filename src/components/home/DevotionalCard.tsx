@@ -576,7 +576,6 @@ function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void 
       haptic={false}
       label="Create series"
       onPress={onCreateNew}
-      accessibilityLabel="Create a new devotional series"
       accessibilityHint="Opens the new series setup"
     />
   );
@@ -937,10 +936,10 @@ export function DevotionalCard({
   // The reserve keeps the page still when a reading becomes ready.
   const heroMinHeight = Math.max(page, sceneHeight + WORDS_MIN_HEIGHT);
 
-  // Subtle parallax when scrollY is provided
+  // Subtle parallax when scrollY is provided. On a long page it stops before it reaches what is under it.
   const parallaxStyle = useAnimatedStyle(() => {
     if (!scrollY) return {};
-    return { transform: [{ translateY: scrollY.value * 0.05 }] };
+    return { transform: [{ translateY: Math.min(scrollY.value * 0.05, Spacing['2']) }] };
   });
 
   return (

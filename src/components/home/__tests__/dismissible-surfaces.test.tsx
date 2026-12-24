@@ -17,6 +17,7 @@ animationChain.duration = jest.fn(() => animationChain);
 animationChain.delay = jest.fn(() => animationChain);
 animationChain.easing = jest.fn(() => animationChain);
 
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => false }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
