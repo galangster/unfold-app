@@ -47,6 +47,10 @@ jest.mock('@/lib/push-notifications', () => ({
   hasSettledInitialNotificationHydration: () => mockHydrated,
 }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn() } }));
+const mockCover = jest.fn();
+jest.mock('@/components/bookshelf/SeriesBookCover', () => ({ SeriesBookCover: (props: object) => { mockCover(props); return null; } }));
+jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
+jest.mock('@/lib/arrive', () => ({ Arrive: { tell: () => undefined, linger: () => undefined } }));
 jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -236,7 +240,7 @@ it('cancels a pending redirect on deep-link navigation and resumes only on retur
 describe('a reader whose series came back with the first sync', () => {
   const returning = {
     name: 'Sam',
-    series: { id: 'd1', title: 'Learning to Wait', readDays: 4, totalDays: 14 },
+    series: { id: 'd1', title: 'Learning to Wait', readDays: 4, totalDays: 14, createdAt: '2026-12-01T00:00:00.000Z', next: { dayNumber: 5, title: 'A slower yes' } },
     carryOn: mockCarryOn,
   };
 
@@ -244,7 +248,9 @@ describe('a reader whose series came back with the first sync', () => {
     mockReturning = returning;
     render(<WelcomeScreen />);
     expect(screen.getByRole('header', { name: 'Welcome back, Sam.' })).toBeVisible();
-    expect(screen.getByLabelText('Learning to Wait, 4 of 14 days read')).toBeVisible();
+    expect(screen.getByLabelText('Learning to Wait, 4 of 14 days read. Next is Day 5, A slower yes')).toBeVisible();
+    // Their own book, not a picture of some book.
+    expect(mockCover).toHaveBeenLastCalledWith(expect.objectContaining({ devotional: returning.series, width: expect.any(Number) }));
     expect(screen.queryByRole('button', { name: label })).toBeNull();
     expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel))
       .toEqual(['Continue', 'New series']);

@@ -1,6 +1,6 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
 import {
@@ -24,6 +24,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReturningReader } from '@/hooks/useReturningReader';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
+import { heroBookSize } from '@/lib/book-opening';
 import { rememberFreshStart } from '@/lib/returning-reader';
 import { useUnfoldStore } from '@/lib/store';
 import { getOnboardingDraft } from '@/lib/onboarding-draft-store';
@@ -36,6 +37,8 @@ import { getCompletedUserRedirectDisposition } from '@/lib/push-notification-hel
 
 // The offer can replace the welcome's one button while a thumb is on its way to it.
 const SWAP_GUARD_MS = 600;
+/** Two buttons and the place they left off share this page with the book. */
+const WELCOME_BOOK_SHARE = 0.72;
 const TAGLINE = 'The world’s most personal\nBible experience';
 
 // The ink settles into the accent. Words and actions are readable from frame one.
@@ -77,6 +80,9 @@ const WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
   { x: 0, y: 0.76, width: 1, height: 0.24 },
 ];
 
+/** The book and the words around it take the whole page, so specks stay above them. */
+const RETURNING_EXCLUSION: ReadonlyArray<ExclusionZone> = [{ x: 0, y: 0.1, width: 1, height: 0.9 }];
+
 export default function WelcomeScreen() {
   const router = useRouter();
   // Segments of the focused route, NOT usePathname(): pathname strips route
@@ -87,6 +93,8 @@ export default function WelcomeScreen() {
   const user = useUnfoldStore((s) => s.user);
   const { colors, isDark } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
+  const { width, height, fontScale } = useWindowDimensions();
+  const bookWidth = heroBookSize(width, height, fontScale).width * WELCOME_BOOK_SHARE;
   const welcomeFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   // ONB-RESUME-1: someone mid-onboarding has a null user until the very last
   // step, which used to land them right back on this first-run welcome — name
@@ -199,26 +207,26 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} exclusionZones={WELCOME_TEXT_EXCLUSION} />
+      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} exclusionZones={returning ? RETURNING_EXCLUSION : WELCOME_TEXT_EXCLUSION} />
       <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
         <ScrollView style={styles.screen} contentContainerStyle={[styles.content, welcomeFrameStyle]}>
-          <ExpoImage
-            source={require('../../assets/icon-paywall.png')}
-            accessible={false}
-            style={styles.icon}
-            contentFit="contain"
-            tintColor={isDark ? null : colors.text}
-            cachePolicy="memory-disk"
-          />
           {returning ? (
             <>
               <ReaderText accessibilityRole="header" style={[styles.welcomeBack, { color: colors.accent }]}>
                 {`Welcome back, ${returning.name}.`}
               </ReaderText>
-              <ReturningSeriesSummary series={returning.series} />
+              <ReturningSeriesSummary series={returning.series} bookWidth={bookWidth} />
             </>
           ) : (
             <>
+              <ExpoImage
+                source={require('../../assets/icon-paywall.png')}
+                accessible={false}
+                style={styles.icon}
+                contentFit="contain"
+                tintColor={isDark ? null : colors.text}
+                cachePolicy="memory-disk"
+              />
               <WelcomeWordmark fontScale={adaptiveLayout.fontScale} />
               <ReaderText
                 accessibilityLabel={TAGLINE.replace('\n', ' ')}

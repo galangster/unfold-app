@@ -18,6 +18,13 @@ jest.mock('@/lib/returning-reader', () => ({
   choseFreshStart: (id: string) => mockChosen === id,
   rememberFreshStart: (id: string) => { mockChosen = id; },
 }));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View }, Easing: { bezier: jest.fn(), inOut: jest.fn(), out: jest.fn() } }));
+jest.mock('@/lib/arrive', () => ({ Arrive: { tell: () => undefined, linger: () => undefined } }));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
+jest.mock('@/lib/book-opening', () => ({ BOOK_COVER_ASPECT: 1.4 }));
+jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
+const mockCover = jest.fn();
+jest.mock('@/components/bookshelf/SeriesBookCover', () => ({ SeriesBookCover: (props: object) => { mockCover(props); return null; } }));
 jest.mock('@/components/ui/Sheet', () => ({
   Sheet: ({ children }: { children: React.ReactNode }) => {
     const { View: MockView } = jest.requireActual('react-native');
@@ -42,6 +49,7 @@ it('waits for the next question when the series arrives in the middle of one', a
   expect(screen.queryByTestId('sheet')).toBeNull();
   rerender(at('aboutMe'));
   expect(screen.getByTestId('sheet')).toBeTruthy();
+  expect(mockCover).toHaveBeenLastCalledWith(expect.objectContaining({ devotional: returning.series }));
   fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   expect(mockCarryOn).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));

@@ -9,6 +9,9 @@ import { choseFreshStart, rememberFreshStart } from '@/lib/returning-reader';
 import { useTheme } from '@/lib/theme';
 import { ReturningReaderActions, ReturningSeriesSummary } from './ReturningReaderOffer';
 
+/** Small enough that the buttons show without scrolling. */
+const SHEET_BOOK_WIDTH = 120;
+
 // A purchase, or the reading it opens, is never interrupted.
 const QUIET_STEPS: readonly string[] = [
   'devotionalSegue', 'readDevotional', 'threeStepPaywall', 'purchaseConfirmation',
@@ -45,7 +48,7 @@ export function ReturningReaderSheet({ stepId, onContinue }: { stepId: string; o
       <ReaderText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Your series is here
       </ReaderText>
-      <ReturningSeriesSummary series={returning.series} />
+      <ReturningSeriesSummary series={returning.series} bookWidth={SHEET_BOOK_WIDTH} />
       <View style={styles.actions}>
         <ReturningReaderActions
           freshLabel="Start again"
