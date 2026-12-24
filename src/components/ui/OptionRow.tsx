@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ChosenCheck } from '@/components/light/ChosenCheck';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -23,12 +23,11 @@ interface OptionRowProps {
   last?: boolean;
   /** `false` where the container already sets the side margins. */
   inset?: boolean;
-  labelStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
   onPress: () => void;
 }
 
-export function OptionRow({ label, description, detail, selected, last = false, inset = true, labelStyle, accessibilityLabel, onPress }: OptionRowProps) {
+export function OptionRow({ label, description, detail, selected, last = false, inset = true, accessibilityLabel, onPress }: OptionRowProps) {
   const { colors } = useTheme();
 
   return (
@@ -41,7 +40,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
       style={[styles.row, inset && styles.inset, !last && { borderBottomWidth: Stroke.hair, borderBottomColor: colors.border }]}
     >
       <View style={styles.copy}>
-        <Text style={[styles.label, { color: selected ? colors.accent : colors.text }, labelStyle]}>{label}</Text>
+        <Text style={[styles.label, { color: selected ? colors.accent : colors.text }]}>{label}</Text>
         {description ? <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text> : null}
       </View>
       {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}

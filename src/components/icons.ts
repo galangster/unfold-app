@@ -83,7 +83,6 @@ export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingG
 export { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
 export { MicrophoneStageIcon } from 'phosphor-react-native/src/icons/MicrophoneStage';
 export { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
-export { MonitorIcon } from 'phosphor-react-native/src/icons/Monitor';
 export { MoonIcon } from 'phosphor-react-native/src/icons/Moon';
 export { MusicNotesIcon } from 'phosphor-react-native/src/icons/MusicNotes';
 export { NoteIcon } from 'phosphor-react-native/src/icons/Note';
@@ -120,7 +119,6 @@ export { SunIcon } from 'phosphor-react-native/src/icons/Sun';
 export { SunDimIcon } from 'phosphor-react-native/src/icons/SunDim';
 export { SunHorizonIcon } from 'phosphor-react-native/src/icons/SunHorizon';
 export { TextAaIcon } from 'phosphor-react-native/src/icons/TextAa';
-export { TextTIcon } from 'phosphor-react-native/src/icons/TextT';
 export { TextBIcon } from 'phosphor-react-native/src/icons/TextB';
 export { TextHOneIcon } from 'phosphor-react-native/src/icons/TextHOne';
 export { TextHThreeIcon } from 'phosphor-react-native/src/icons/TextHThree';

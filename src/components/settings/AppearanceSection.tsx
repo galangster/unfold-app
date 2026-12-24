@@ -1,252 +1,123 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
-import {
-  SunIcon,
-  MoonIcon,
-  MonitorIcon,
-  CheckIcon,
-  PaletteIcon,
-  TextAaIcon,
-  TextTIcon,
-  LockIcon,
-} from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { useTheme } from '@/lib/theme';
-import {
-  useUnfoldStore,
-  ThemeMode,
-  ACCENT_THEMES,
-  READING_FONTS,
-} from '@/lib/store';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { loadAllReadingFonts, loadReadingFont } from '@/lib/reading-fonts-loader';
-import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AccentRow } from '@/components/appearance/AccentRow';
+import { FontTiles } from '@/components/appearance/FontTiles';
+import { PagePreview } from '@/components/appearance/PagePreview';
+import { ThemePages } from '@/components/appearance/ThemePages';
 import { TextSizeStepper } from '@/components/reader/TextSizeStepper';
-import { SettingsControlRow, SettingsReveal, SettingsRow } from './SettingsRow';
-import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { shouldStackSettingsPreferenceRow } from './preference-row-layout';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { PressScale } from '@/components/ui/PressScale';
-import { OptionRow } from '@/components/ui/OptionRow';
+import { AppText as Text } from '@/components/ui/AppText';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Gap, Spacing, Size, Stroke } from '@/constants/spacing';
+import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { resolveEffectiveAccentThemeId } from '@/lib/accent-theme-policy';
 import { Touch } from '@/lib/haptics';
-
-const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
-  { value: 'light', label: 'Light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon },
-];
+import { DEFAULT_READING_FONT_ID } from '@/lib/reading-font-availability';
+import { loadReadingFont } from '@/lib/reading-fonts-loader';
+import { FONT_SIZE_VALUES, READING_BODY_SIZES, fontSizeForBody } from '@/lib/reading-size';
+import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+import { useReadingFont } from '@/lib/useReadingFont';
+import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 
 interface AppearanceSectionProps {
   onPremiumFeature: (feature: 'theme' | 'font') => void;
-  /** Further rows for the same card. */
+  /** Rows for the card under the look, such as sound. */
   children?: ReactNode;
 }
 
+/** The reader's page, and under it everything that changes how it looks. */
 export function AppearanceSection({ onPremiumFeature, children }: AppearanceSectionProps) {
-  const { colors, isDark } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { colors } = useTheme();
   const user = useUnfoldStore((s) => s.user);
   const updateUser = useUnfoldStore((s) => s.updateUser);
-  const isPremium = usePremiumAccessPolicy() === 'granted';
-  const [measuredCardWidth, setMeasuredCardWidth] = useState(0);
-  const stackPreferenceRows = shouldStackSettingsPreferenceRow(measuredCardWidth, fontScale);
-  const handlePreferenceCardLayout = (event: LayoutChangeEvent) => {
-    const nextWidth = event.nativeEvent.layout.width;
-    setMeasuredCardWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+  const policy = usePremiumAccessPolicy();
+  const isPremium = policy === 'granted';
+  const face = useReadingFont().body;
+  // What the app is showing, which is the free choice once Premium has ended.
+  const accent = resolveEffectiveAccentThemeId(user?.accentTheme, policy);
+
+  const needsPremium = (feature: 'theme' | 'font') => {
+    Touch.warning();
+    onPremiumFeature(feature);
   };
-
-  const [expandedPremium, setExpandedPremium] = useState<'colors' | 'fonts' | null>(null);
-
-  // PERF (cold start): only the default reading family ships in the
-  // splash-blocking font load. Pull the rest in as soon as this section
-  // mounts — the picker is the one screen that must render every family — so
-  // the previews below are in their real faces by the time the row is opened.
-  useEffect(() => {
-    void loadAllReadingFonts();
-  }, []);
-
-  const currentTheme = THEME_OPTIONS.find(({ value }) => value === (user?.themeMode ?? 'dark')) ?? THEME_OPTIONS[1];
 
   return (
     <>
       <SettingsSectionHeader label="Look and sound" />
+      <View testID="appearance-preference-card" style={[getSettingsCardStyle(colors), styles.card]}>
+        <PagePreview />
+        <View style={[styles.controls, { borderTopColor: colors.border }]}>
+          <View style={styles.sizeRow}>
+            <Text style={[styles.label, { color: colors.text }]}>Text size</Text>
+            <TextSizeStepper
+              sizes={READING_BODY_SIZES}
+              value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body}
+              onChange={(body) => {
+                Touch.tap();
+                updateUser({ fontSize: fontSizeForBody(body) });
+              }}
+            />
+          </View>
 
-      {/* Theme + Accent Colors + Reading Font card */}
-      <View
-        testID="appearance-preference-card"
-        style={getSettingsCardStyle(colors)}
-        onLayout={handlePreferenceCardLayout}
-      >
-        <SettingsControlRow
-          icon={currentTheme.icon}
-          label="Theme"
-          detail={currentTheme.label}
-          stack={stackPreferenceRows}
-        >
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
-            const isSelected = value === currentTheme.value;
-            return (
-              <PressScale
-                activeOpacity={PressOpacity.default}
-                key={value}
-                onPress={() => {
-                  Touch.tap();
-                  updateUser({ themeMode: value });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`${label} theme`}
-                accessibilityState={{ selected: isSelected }}
-                style={{
-                  width: Size.touch,
-                  height: Size.touch,
-                  borderRadius: Radius.full,
-                  backgroundColor: isSelected ? colors.text : colors.fillSelected,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon size={IconSize.md} color={isSelected ? colors.background : colors.text} weight={IconWeight.base} />
-              </PressScale>
-            );
-          })}
-        </SettingsControlRow>
+          <View style={styles.group}>
+            <Text style={[styles.label, { color: colors.text }]}>Theme</Text>
+            <ThemePages
+              value={user?.themeMode ?? 'dark'}
+              face={face}
+              onChange={(themeMode) => {
+                Touch.tap();
+                updateUser({ themeMode });
+              }}
+            />
+          </View>
 
-        <SettingsRow
-          icon={PaletteIcon}
-          label="Accent"
-          detail={ACCENT_THEMES.find((theme) => theme.id === (user?.accentTheme ?? 'gold'))?.name}
-          locked={!isPremium}
-          expanded={expandedPremium === 'colors'}
-          last={expandedPremium === 'colors'}
-          onPress={() => {
-            if (!isPremium) {
-              Touch.warning();
-              onPremiumFeature('theme');
-              return;
-            }
-            Touch.tap();
-            setExpandedPremium(expandedPremium === 'colors' ? null : 'colors');
-          }}
-        />
-          {expandedPremium === 'colors' && (
-            <SettingsReveal>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['3'], paddingHorizontal: Spacing['4'], paddingBottom: Spacing['4'] }}>
-                {ACCENT_THEMES.map((theme) => {
-                  const isSelected = (user?.accentTheme ?? 'gold') === theme.id;
-                  const swatchColor = isDark ? theme.dark : theme.light;
-                  const isLocked = !isPremium && theme.id !== 'gold';
-                  return (
-                    <TouchableOpacity activeOpacity={PressOpacity.default}
-                      key={theme.id}
-                      onPress={() => {
-                        if (isLocked) {
-                          Touch.warning();
-                          onPremiumFeature('theme');
-                          return;
-                        }
-                        Touch.tap();
-                        updateUser({ accentTheme: theme.id });
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: isSelected }}
-                      accessibilityLabel={isLocked ? `${theme.name} accent theme, premium only` : `${theme.name} accent theme`}
-                      style={{ alignItems: 'center', minWidth: 56 }}
-                    >
-                      <View
-                        style={{
-                          width: Size.touch,
-                          height: Size.touch,
-                          borderRadius: Radius.full,
-                          backgroundColor: swatchColor,
-                          borderWidth: isSelected ? Stroke.swatch : Stroke.line,
-                          borderColor: isSelected ? colors.text : colors.border,
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          opacity: isLocked ? DISABLED_OPACITY : 1,
-                        }}
-                      >
-                        {isSelected && (
-                          <CheckIcon size={IconSize.md} color={colors.background} weight={IconWeight.small} />
-                        )}
-                        {isLocked && !isSelected && (
-                          <LockIcon size={IconSize.sm} color={colors.background} weight={IconWeight.on} />
-                        )}
-                      </View>
-                      <Text
-                        style={{
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.xs,
-                          color: isSelected ? colors.text : (isLocked ? colors.textMuted : colors.textMuted),
-                          marginTop: Spacing['1.5'],
-                        }}
-                      >
-                        {theme.name}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </SettingsReveal>
-          )}
+          <View style={styles.group}>
+            <Text style={[styles.label, { color: colors.text }]}>Reading font</Text>
+            <FontTiles
+              value={user?.readingFont ?? DEFAULT_READING_FONT_ID}
+              isPremium={isPremium}
+              onLockedPress={() => needsPremium('font')}
+              onChange={(readingFont) => {
+                Touch.tap();
+                // Asked for again here in case loading them all has failed.
+                void loadReadingFont(readingFont);
+                updateUser({ readingFont });
+              }}
+            />
+          </View>
 
-        <SettingsRow
-          icon={TextTIcon}
-          label="Reading font"
-          detail={READING_FONTS.find((font) => font.id === (user?.readingFont ?? 'source-serif'))?.name}
-          expanded={expandedPremium === 'fonts'}
-          last={expandedPremium === 'fonts'}
-          onPress={() => {
-            Touch.tap();
-            setExpandedPremium(expandedPremium === 'fonts' ? null : 'fonts');
-          }}
-        />
-          {expandedPremium === 'fonts' && (
-            <SettingsReveal>
-              {READING_FONTS.map((font, index) => {
-                const isSelected = (user?.readingFont ?? 'source-serif') === font.id;
-                return (
-                  <OptionRow
-                    key={font.id}
-                    label={font.name}
-                    labelStyle={{ fontFamily: font.regular, fontSize: FontSize.body }}
-                    description={font.preview}
-                    selected={isSelected}
-                    last={index === READING_FONTS.length - 1}
-                    onPress={() => {
-                      if (!isPremium) {
-                        Touch.warning();
-                        onPremiumFeature('font');
-                        return;
-                      }
-                      Touch.tap();
-                      // Belt-and-braces with the mount-time preload: guarantees
-                      // the newly chosen family is requested even if the
-                      // preload failed or is still in flight.
-                      void loadReadingFont(font.id);
-                      updateUser({ readingFont: font.id });
-                    }}
-                  />
-                );
-              })}
-            </SettingsReveal>
-          )}
-
-        <SettingsControlRow icon={TextAaIcon} label="Text size" stack={stackPreferenceRows} last={!children}>
-          <TextSizeStepper
-            sizes={READING_BODY_SIZES}
-            value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body}
-            onChange={(body) => {
-              Touch.tap();
-              updateUser({ fontSize: fontSizeForBody(body) });
-            }}
-          />
-        </SettingsControlRow>
-        {children}
+          <View style={styles.accent}>
+            <View style={styles.accentLine}>
+              <Text style={[styles.label, { color: colors.text }]}>Accent</Text>
+              <Text style={[styles.detail, { color: colors.textMuted }]}>
+                {ACCENT_THEMES.find((theme) => theme.id === accent)?.name}
+              </Text>
+            </View>
+            <AccentRow
+              value={accent}
+              isPremium={isPremium}
+              onLockedPress={() => needsPremium('theme')}
+              onChange={(accentTheme) => {
+                Touch.tap();
+                updateUser({ accentTheme });
+              }}
+            />
+          </View>
+        </View>
       </View>
+      {children ? <View style={getSettingsCardStyle(colors)}>{children}</View> : null}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { overflow: 'hidden', marginBottom: Spacing['3'] },
+  controls: { gap: Spacing['6'], padding: Spacing['4'], borderTopWidth: Stroke.line },
+  // At large text the buttons drop under the words by themselves.
+  sizeRow: { minHeight: Size.touch, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: Gap.inside, rowGap: Spacing['2'] },
+  group: { gap: Gap.inside },
+  accent: { gap: Spacing['1'] },
+  accentLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Spacing['2'] },
+  label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading['22'] },
+  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading['18'] },
+});

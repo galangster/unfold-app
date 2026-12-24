@@ -56,6 +56,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 10, left: 0 }),
 }));
 
+let mockPolicy = 'granted';
+jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
+jest.mock('@/lib/reading-fonts-loader', () => ({ loadAllReadingFonts: jest.fn(async () => undefined), loadReadingFont: jest.fn(async () => undefined) }));
+jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }) }));
+
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     colors: {
@@ -196,7 +201,7 @@ describe('ReadingSettingsSheet', () => {
     const tree = renderSheet({ isPremium: true });
 
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Use light theme' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Light theme' }).props.onPress();
       tree.root.findByProps({ testID: 'reader-brightness-slider' }).props.onValueChange(0.78);
       tree.root.findByProps({ accessibilityLabel: 'Increase Bible text size' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Comfortable line height' }).props.onPress();
@@ -216,7 +221,7 @@ describe('ReadingSettingsSheet', () => {
     const tree = renderSheet({ isPremium: false });
 
     act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Garamond reading font, Premium locked' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Garamond reading font, needs Premium' }).props.onPress();
       tree.root.findByProps({ testID: 'reader-saved-verses-row' }).props.onPress();
     });
 
@@ -236,5 +241,18 @@ describe('ReadingSettingsSheet', () => {
       pathname: '/(tabs)/(you)/settings',
       params: { from: 'bible' },
     });
+  });
+
+  it('marks the free font once Premium has ended, since that is what the page shows', () => {
+    mockPolicy = 'denied';
+    mockStoreState = { ...mockStoreState, user: { ...mockStoreState.user, readingFont: 'garamond' } };
+    try {
+      const tree = renderSheet({ isPremium: false });
+      const chosen = (label: string) => tree.root.findByProps({ accessibilityLabel: label }).props.accessibilityState.selected;
+      expect(chosen('Source Serif reading font')).toBe(true);
+      expect(chosen('Garamond reading font, needs Premium')).toBe(false);
+    } finally {
+      mockPolicy = 'granted';
+    }
   });
 });

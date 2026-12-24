@@ -7,8 +7,8 @@
  *   - on hydration / whenever the user's `readingFont` preference changes
  *     (root layout effect — covers every switch site, including the reader's
  *     ReadingSettingsSheet),
- *   - when the Settings font picker is opened, so the previews render in their
- *     real faces rather than the fallback.
+ *   - when the font tiles are shown, in Settings or a reader's Appearance sheet,
+ *     so each name renders in its real face rather than the fallback.
  *
  * Safety: a `fontFamily` that is not loaded does not crash on either platform —
  * iOS/Android fall back to the system face. To avoid the "fallback face sticks
