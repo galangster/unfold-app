@@ -1,5 +1,5 @@
 // Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.
-// The stars before dawn (`st`), the ring of light (`wave`), an evening of its own (`dusk`, `ev`), the open Duo's page (`leaf`, `leafn`, `leafd`) and the light that comes up it (`dawnat`, `plum`, `rose`), with its soft lower edge (`foot`), the sun going into its lamp (`disc`), the gold it takes from a kept verse (`gold`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
+// The stars before dawn (`st`), the ring of light (`wave`), an evening of its own (`dusk`, `ev`), a story's own morning over any hour (`morn`, `own`), the open Duo's page (`leaf`, `leafn`, `leafd`) and the light that comes up it (`dawnat`, `plum`, `rose`), with its soft lower edge (`foot`), the sun going into its lamp (`disc`), the gold it takes from a kept verse (`gold`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
 export const SKY = `
 uniform vec2 R;
 uniform float px;
@@ -8,6 +8,7 @@ uniform float rise;
 uniform float night;
 uniform float bloom;
 uniform float hr;
+uniform float morn;
 uniform float veil;
 uniform vec2 sun;
 uniform vec3 fade;
@@ -48,15 +49,15 @@ float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,m
 vec3 dawn=g3(vec3(.26,.48,1.10),vec3(1.75,.86,.80),vec3(3.3,1.50,.80),hz);
 vec3 noon=g3(vec3(.17,.50,1.30),vec3(.70,1.22,2.05),vec3(2.9,2.25,1.65),hz);
 vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.56,.72),hz);
-// after dusk (2) comes the deep of the night (3)
-float deep=clamp(hr-2.,0.,1.),hd=min(hr,2.),ev=max(hd-1.,0.)*(1.-nt);
-vec3 day=hd<1.?mix(dawn,noon,hd):mix(noon,dusk,hd-1.);
+// after dusk (2) comes the deep of the night (3). A story's own morning (morn) stands over any of them, and gives way straight to it
+float own=1.-morn,deep=clamp(hr-2.,0.,1.)*own,hd=min(hr,2.),ev=max(hd-1.,0.)*(1.-nt)*own;
+vec3 day=mix(hd<1.?mix(dawn,noon,hd):mix(noon,dusk,hd-1.),dawn,morn);
 // the hour of dawn (0) has a taller glow
-float em=smoothstep(mix(.54,.66,min(hr,1.)),1.05,y);
+float em=smoothstep(mix(.54,.66,min(hr,1.)*own),1.05,y);
 vec3 ngt=g3(vec3(.006,.013,.050),vec3(.022,.024,.092),vec3(.042,.020,.062),hz)+vec3(.50,.135,.030)*em*em*em*(1.-.9*deep);ngt*=mix(vec3(1.),vec3(.52,.80,1.02),deep);
 vec3 bef=g3(vec3(.020,.028,.090),vec3(.115,.060,.135),vec3(.62,.21,.115),hz)*mix(1.,.2,nt);
 vec3 full=mix(day,ngt,nt),c=mix(bef,full,up);
-vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),hd<1.?hd:2.-hd),mix(vec3(1.,.46,.17),vec3(.34,.44,.86),deep),nt);sc=mix(sc,vec3(1.,.60,.24),ev);
+vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),(hd<1.?hd:2.-hd)*own),mix(vec3(1.,.46,.17),vec3(.34,.44,.86),deep),nt);sc=mix(sc,vec3(1.,.60,.24),ev);
 float pw=mix(1.7,.42,nt)*up+.25*(1.-up);
 // clouds: brighter on the side that faces the sun, and thin edges glow
 vec2 to=-d/max(r,.001);float k=dens(p),k1=dens(p+to*.035),k2=dens(p+to*.085);
@@ -74,7 +75,7 @@ c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
 c+=mix(vec3(1.,.62,.20),mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt),smoothstep(.1,.9,disc))*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
 // by day it is white, with a warm edge and a little more sky around it
-{float dy=(1.-nt)*(1.-gold)*smoothstep(0.,.3,disc)*smoothstep(0.,.3,up);c*=1.-vec3(.11,.12,.13)*dy*exp(-r*r*60.);c=mix(c,vec3(2.1,1.25,.56),dy*.8*pow(4.*min(core,1.)*(1.-min(core,1.)),2.));}
+{float dy=(1.-nt)*(1.-gold)*smoothstep(0.,.3,disc)*smoothstep(0.,.3,up);c*=1.-vec3(.11,.12,.13)*dy*exp(-r*r*60.);c=mix(c,vec3(2.1,1.25,.56),dy*.65*pow(4.*min(core,1.)*(1.-min(core,1.)),2.));}
 // a verse was kept in it: gold all through, brighter at the top as a lamp is, in a warm round of light
 if(gold>.002){float gd=gold*smoothstep(0.,.3,disc)*smoothstep(0.,.3,up);c*=mix(vec3(1.),vec3(1.,.66,.36),gd*.9*exp(-r*r*40.));c=mix(c,mix(vec3(3.2,1.62,.46),vec3(2.4,.74,.09),smoothstep(-.05,.05,d.y)),gd*min(core*1.9,1.));}
 float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93-.09*deep,nt),q)*(1.-smoothstep(0.,.075,length(o)))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}

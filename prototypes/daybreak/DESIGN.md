@@ -56,14 +56,14 @@ The reader sees one sun all day. Where two are drawn, the page's and the sky's, 
 Night turns to morning once, in the middle of the reading, on all three screens and in both themes.
 
 - One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`). On the open Duo the night's paper goes back into the stars first (`NIGHT.lifts`), so the sky's own dawn crosses both pages as one.
-- On the open Duo the sun has a page of its own, so the words stay, and turn from the night's ink to the morning's line by line as the light reaches them.
-- On the other screens the words already read make way first, so the sun comes up through a clear page (`NIGHT.quiets`). They wake in the morning's ink once it is by (`NIGHT.wakes`), and only when they are whole does the promise begin. Old words and new never arrive together.
+- The words already read never leave. They turn from the night's ink to the morning's, line by line, as the light reaches them (`TURNS`). On the open Duo they lie on the sky itself, so they turn a little sooner, and a verse's place in the book is in the same ink as the verse.
 - The promise comes only when the light is up. It is the first thing to read in the new day.
-- With a screen reader every word stays within reach throughout. With reduced motion the words already read stay where they are and change their ink.
+- With a screen reader every word stays within reach throughout. With reduced motion they change their ink all at once.
 
 ## The hours
 
 The sky has four: dawn, noon, dusk and the deep of the night (21:00 to 4:00), which is moonlit and not gold. From 19:00 the ink is light because the sky is dark, unless the reader has picked a theme.
+- The morning in the reading is the story's own, at any hour (`morn`). As the question comes, most of it gives way to the reader's hour, and a little of it stays (`NIGHT.keeps`) until Amen.
 
 ## The week has one place
 

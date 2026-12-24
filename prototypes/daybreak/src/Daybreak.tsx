@@ -215,7 +215,7 @@ export function Daybreak() {
     const tops = PSALM.map((_, i) => at(`verse-${i}`));
     spots.modify((s) => { 'worklet'; tops.forEach((v, i) => { if (v !== undefined) s[i] = v + room.psalm; }); return s; });
   };
-  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: at > marks.value.gap ? hour.sky * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : hour.sky }; };
+  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: hour.sky, morn: at > marks.value.gap ? 1 - (1 - NIGHT.keeps) * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : 0 }; };
   /** They went back above the night without a morning. The promise is there again, for a jump straight past it. */
   const resets = useCallback(() => promise.current?.finish(), []);
   const dawns = useCallback((up: boolean) => {
@@ -326,7 +326,7 @@ export function Daybreak() {
   const [verseTop, setVerseTop] = useState(0);
   const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y, verseTop - AMEN.lamps - spot(f, 1).y);
   // The versions are read over a clear sky, with the sun just out of it.
-  useEffect(() => { if (studio) sky.to({ x: f.W / 2, y: -SPACE[10], rise: 1, bloom: 0, hr: 0 }, HOME.sky); }, [f.W, sky, studio]);
+  useEffect(() => { if (studio) sky.to({ x: f.W / 2, y: -SPACE[10], rise: 1, bloom: 0, hr: 0, morn: 0 }, HOME.sky); }, [f.W, sky, studio]);
   /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
   const finNow = useRef({ f, shift: finShift });
   finNow.current = { f, shift: finShift };
@@ -376,8 +376,8 @@ export function Daybreak() {
   const open = useCallback((below: boolean) => {
     stop();
     setDim(true);
-    if (below) sky.set({ ...at, hr: hour.sky, y: f.H * 1.09, rise: 0, bloom: 0 });
-    after(still || !below ? 0 : OPEN.wait, () => { sky.to({ ...atNow.current, hr: hour.sky, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
+    if (below) sky.set({ ...at, hr: hour.sky, morn: 0, y: f.H * 1.09, rise: 0, bloom: 0 });
+    after(still || !below ? 0 : OPEN.wait, () => { sky.to({ ...atNow.current, hr: hour.sky, morn: 0, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
     after(still ? 0 : OPEN.dayAt, () => { setDim(false); sky.to({ bloom: 0 }, OPEN.bloomOut); });
     if (still) feel.soft(); else after(OPEN.wait, () => feel.sunrise((OPEN.settles - OPEN.wait) / 1000));
     show(still ? 0 : below ? OPEN.wait + OPEN.wordsAt : FIRST_LIGHT.wordsAfter, OPEN.per);
@@ -395,7 +395,7 @@ export function Daybreak() {
     setKept([]);
     open(true);
   }, [askOn, open, stop, studio, y]);
-  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ ...firstSun(f), hr: hour.sky, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
+  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ ...firstSun(f), hr: hour.sky, morn: 0, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
   const wake = () => {
     setPlace('day');
     placeUI.value = 'day';
@@ -409,7 +409,7 @@ export function Daybreak() {
     dayOn.value = withTiming(0, { duration: still ? REDUCED : HOME.leave });
     placeUI.value = 'first';
     setPlace('first');
-    sky.to({ ...firstSun(f), hr: hour.sky, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
+    sky.to({ ...firstSun(f), hr: hour.sky, morn: 0, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
     after(still ? REDUCED : HOME.leave, () => { title.current?.hide(); passage.current?.hide(); setDim(true); setMorn(true); });
   };
 
@@ -543,7 +543,7 @@ export function Daybreak() {
       sky.to({ bloom: still ? 0 : AMEN.bloom }, AMEN.bloomIn);
     });
     amen.value = withTiming(1, { duration: still ? REDUCED : AMEN.button, easing: OUT });
-    sky.to({ hr: hour.sky }, AMEN.settle);
+    sky.to({ hr: hour.sky, morn: 0 }, AMEN.settle);
     after(still ? 0 : AMEN.sunAt, () => sky.to({ ...finSun(), gold: 1 }, AMEN.sun));
     after(still ? 0 : AMEN.dayAt, () => {
       dayOn.value = withTiming(0, { duration: REDUCED });
@@ -564,7 +564,7 @@ export function Daybreak() {
     finOn.value = 1;
     passed.current = true;
     sky.to({ ...finSun(), gold: 1, bloom: AMEN.rest }, SHIFT.quick);
-    sky.to({ hr: hour.sky }, AMEN.settle);
+    sky.to({ hr: hour.sky, morn: 0 }, AMEN.settle);
     done.current?.finish();
     carry.current?.finish();
     week.current?.finish();
@@ -593,7 +593,7 @@ export function Daybreak() {
       dayOn.value = 1;
       sky.to({ ...rest(f, 'after'), gold: mine === undefined ? 0 : 1, rise: 1, bloom: still ? 0 : HOME.bloom }, SHIFT.settle);
       // The hour comes back as slowly as after Amen, even when the reader leaves at once.
-      sky.to({ hr: hour.sky }, AMEN.settle);
+      sky.to({ hr: hour.sky, morn: 0 }, AMEN.settle);
       show(0, 2.6);
     });
   };
@@ -641,15 +641,13 @@ export function Daybreak() {
   const thins = reads ? turn : { ...turn, night: theme, day: theme };
   /** The reading in one theme. The night's copy ends where the promise begins, which only the morning tells. */
   const reading = (t: Theme, dark: boolean) => (dark ? BODY.slice(0, DAWN) : BODY).map((b, i) => {
-    // What was read at night comes back once the light has passed over it. Open, the sun has a page of its own, so the words stay and the light turns them, line by line.
-    const hushed = dark || fades || facing ? undefined : morning;
-    if ('text' in b) return <Told key={i} onLayout={dark || i > DAWN ? undefined : row(`${i}`)} told={i > DAWN ? told : hushed} comes={i > DAWN ? TOLD.after : NIGHT.wakes} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
+    if ('text' in b) return <Told key={i} onLayout={dark || i > DAWN ? undefined : row(`${i}`)} told={i > DAWN ? told : undefined} comes={TOLD.after} spoken={spoken} style={[styles.read, face('read', size - STEP.below, LEADING.read), { color: t.ink }]}>{b.text}</Told>;
     return (
       <View key={i} style={styles.inside} nativeID={b.dawn ? 'mark-dawn' : undefined} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : dark ? undefined : row(`${i}`)}>
         {b.dawn
           ? <Words ref={promise} shown={!dusky} text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={t.ink} {...share} />
-          : <Told onLayout={dark ? undefined : row(`${i}verse`)} told={hushed} comes={NIGHT.wakes} spoken={spoken} style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Told>}
-        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : hushed} comes={b.dawn ? TOLD.from : NIGHT.wakes} spoken={spoken} style={[styles.from, { color: t.accent }]}>{b.from}</Told>
+          : <Text onLayout={dark ? undefined : row(`${i}verse`)} style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Text>}
+        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={[styles.from, { color: facing && !b.dawn ? t.ink : t.accent }]}>{b.from}</Told>
       </View>
     );
   });
@@ -779,7 +777,7 @@ export function Daybreak() {
 
           <Animated.View nativeID="mark-body" style={bodyS} onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} bare={facing} style={{ height: BODY_TOP }} />
-            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} stays={facing} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
+            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
             <Animated.View style={endS}><Fade {...turn} plain bare={facing} up style={{ height: TAIL }} /></Animated.View>
           </Animated.View>
 
