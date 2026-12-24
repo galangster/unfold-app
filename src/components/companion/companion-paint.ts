@@ -88,6 +88,12 @@ function withAlpha(color: Float32Array, alpha: number): Float32Array {
   return Float32Array.of(color[0], color[1], color[2], color[3] * alpha);
 }
 
+/** Names the light a form gives off, so its shaders are made once. */
+function lightKeyOf(form: number, tone: number): string {
+  'worklet';
+  return FORM_MATERIALS[form] ? `gf${form}` : `gt${tone}`;
+}
+
 function bodyShader(kit: CompanionPaintKit, form: number, tone: number): SkShader {
   'worklet';
   const key = `b${FORM_MATERIALS[form] ? `f${form}` : `t${tone}`}`;
@@ -262,7 +268,7 @@ function eyeball(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, 
   canvas.translate(hx, hy);
   canvas.rotate(-24, 0, 0);
   canvas.scale(room, room);
-  canvas.drawOval(Skia.XYWHRect(-w * 0.125, -w * 0.165, w * 0.25, w * 0.33), flat(kit, GLINT, Math.min(1, 0.35 * room + shine) * seen));
+  canvas.drawOval(Skia.XYWHRect(-w * 0.125, -w * 0.165, w * 0.25, w * 0.33), flat(kit, GLINT, Math.min(1, 0.35 * room * seen + shine)));
   canvas.restore();
   canvas.drawCircle(w * 0.17 - life.gazeX * 0.2, h * 0.17, w * 0.055, flat(kit, GLINT, 0.6 * shine));
 }
@@ -466,7 +472,7 @@ export function paintCompanion(canvas: SkCanvas, life: CompanionLife, look: Comp
   const changing = life.change < 1;
   const whole = 1 - life.split;
   const own = FORM_MATERIALS[life.form] ? 1 : 0;
-  const lightKey = own ? `gf${life.form}` : `gt${tone}`;
+  const lightKey = lightKeyOf(life.form, tone);
   const flare = changing ? Math.sin(Math.PI * life.change) : 0;
   const flicker = life.form === FORM.flame ? 0.05 * Math.sin(life.time * 9.1) + 0.04 * Math.sin(life.time * 5.3) : 0;
   spot(canvas, kit, lightKey, now.glow, life.x, life.y, 52, 52, (look.glow * 0.2 + own * 0.2 + flare * 0.3 + life.voice * 0.12 + flicker) * (0.3 + 0.7 * whole));
@@ -606,7 +612,9 @@ export function paintCompanion(canvas: SkCanvas, life: CompanionLife, look: Comp
   // The face is part of the surface, so it goes around the edge with it.
   canvas.save();
   canvas.clipPath(path, ClipOp.Intersect, true);
-  faceOf(canvas, kit, life, look.talking && whole > 0.9, Math.max(0, 1 - life.split * 2.6), now, lightKey);
+  // It keeps its old colors until the halo is over its eyes, which are shut by then.
+  const worn = changing && life.hoopY < 0 ? life.before : life.form;
+  faceOf(canvas, kit, life, look.talking && whole > 0.9, Math.max(0, 1 - life.split * 2.6), materialOf(worn, tone), lightKeyOf(worn, tone));
   canvas.restore();
 
   const moon = present(life, FORM.moon);

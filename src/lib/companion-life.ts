@@ -455,7 +455,7 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   }
   // Eyes jump to what they look at. The head follows, a moment behind.
   life.gazeX = toward(life.gazeX, Math.max(-1.2, Math.min(1.2, life.lookX + life.dartX + lookX)), 30, dt);
-  life.gazeY = toward(life.gazeY, life.lookY + life.dartY + lookY, 30, dt);
+  life.gazeY = toward(life.gazeY, Math.max(-1.2, Math.min(1.2, life.lookY + life.dartY + lookY)), 30, dt);
   life.headX = toward(life.headX, life.lookX + lookX, 6.5, dt);
   life.headY = toward(life.headY, life.lookY + lookY, 6.5, dt);
 
@@ -473,6 +473,8 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   }
   // They open at their own pace, also when the halo turns back halfway.
   life.cover = Math.max(Math.min(1, passing * 1.4), toward(life.cover, 0, 18, dt));
+  // Open means open: a glance only brings a blink when the lids are fully up.
+  if (life.cover < 0.001) life.cover = 0;
   life.blink = Math.max(life.cover, blinked(into / blinkFor) * life.blinkDepth);
   life.blinkRight = Math.max(life.cover, blinked((into - BLINK_LAG) / blinkFor) * life.blinkDepth);
   // Pupils open for what it loves, and are never quite still.

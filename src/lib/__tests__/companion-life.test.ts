@@ -63,6 +63,17 @@ describe('its eyes', () => {
     expect(lids[17]).toEqual({ left: 0, right: 0 });
   });
 
+  it('open fully after a change of shape, shut while the halo passes them', () => {
+    const life = createCompanionLife(0, 0, false, 7);
+    let shut = 0;
+    for (let frame = 0; frame < 60 * 4; frame += 1) {
+      stepCompanionLife(life, wish({ form: 1 }), 1 / 60);
+      if (life.change < 1) shut = Math.max(shut, life.cover);
+    }
+    expect(shut).toBe(1);
+    expect(life.cover).toBe(0);
+  });
+
   it('keep up with something to do for minutes, some blinks only partway', () => {
     const life = createCompanionLife(0, 0, false, 7);
     const did = new Set<number>();
@@ -74,14 +85,14 @@ describe('its eyes', () => {
       highest = Math.max(highest, life.blink);
       if (life.blink === 0 && highest > 0) { depths.push(highest); highest = 0; }
     }
-    // Every one of its livelier habits comes up, the wink among them.
-    expect(did.size).toBeGreaterThanOrEqual(8);
-    expect(did.has(17)).toBe(true);
+    // All eight of its livelier habits come up, and moments with none.
+    expect(did.size).toBe(9);
+    expect(did.has(17)).toBe(true); // the wink
     expect(depths.some((depth) => depth < 0.6)).toBe(true);
     expect(depths.filter((depth) => depth > 0.95).length).toBeGreaterThan(20);
   });
 
-  it('stay shut in prayer, whatever it does', () => {
+  it('stay shut in prayer, whatever habit comes up', () => {
     const life = createCompanionLife(0, COMPANION_MOODS.indexOf('praying'), false, 7);
     for (let frame = 0; frame < 60 * 60; frame += 1) {
       stepCompanionLife(life, wish({ mood: COMPANION_MOODS.indexOf('praying') }), 1 / 60);
