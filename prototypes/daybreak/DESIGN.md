@@ -27,7 +27,8 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 | `Field` | Writing | A box with a border |
 | `Verse` | Scripture that can be kept | The reading's own paragraphs |
 | `Words` | Large words that light up, nearest the sun first | Paragraphs |
-| `Ink`, `Paper`, `Fade` | A page that changes from night to morning | Today and the prayer, which have no paper |
+| `Paper`, `Fade`, `Told` | A page that changes from night to morning, and words that wait for it | Today and the prayer, which have no paper |
+| `Spark` | The light that leaves a kept verse for the sun | Any other reward |
 | `Page`, `Under`, `Size` | A sheet: the page lifts and shows what lies under it | A panel that slides over the page |
 | `Week` | The days of a series, on the sun's path | Counting streaks |
 
@@ -37,7 +38,26 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 2. A lamp means done: a finished day, or a kept verse. Nothing else gets one.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
 4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today.
-5. With reduced motion everything still changes, in a short fade. Nothing travels.
+5. Morning comes up the page from the bottom, through plum and rose (`SUNRISE`). Each line's ink turns as the light reaches it, never all at once.
+6. The sun ends the day by going into that day's lamp. It has to be seen getting there.
+7. With reduced motion everything still changes, in a short fade. Nothing travels.
+
+## Three screens, one page
+
+| Screen | The page | The sky |
+|---|---|---|
+| Phone | Paper across the whole screen | A band above it, where the sun is |
+| Closed Duo | Paper that thins into the sky at its side | A strip beside it. The sun goes down it as the reader reads |
+| Open Duo | No paper: the sky itself lights up behind the words (`leaf`) | The whole left page, with a line worth resting on |
+
+The words, their order and the reader's place are the same on all three. Only the measures in `PAGE` differ.
+
+## What only a phone shows
+
+A browser forgives these. An iPhone doesn't, so they are handled once, in the part:
+
+- Letters taller than their line are cut off. `face('title')` leaves room above, and `Words` leaves room all around for its light. A style that sets its own `paddingTop` or `marginTop` after `face('title')` takes that room away.
+- Frames can be slow. Anything that moves the page by itself ends with one exact step to where it was going.
 
 ## Adding something
 
