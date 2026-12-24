@@ -25,6 +25,13 @@ describe('the life of the companion', () => {
     expect(life).toMatchObject({ form: 3, change: 1 });
   });
 
+  it('answers a press that came from no place on the screen', () => {
+    const life = createCompanionLife(0, 0, false, 7);
+    react(life, REACTION.poke, Number.NaN);
+    for (let frame = 0; frame < 12; frame += 1) stepCompanionLife(life, wish(), 0.05);
+    expect(notNumbers(life)).toEqual([]);
+  });
+
   it('holds one finished pose when it may not move', () => {
     const still = stillCompanionLife(wish({ form: 2 }));
     expect(still).toMatchObject({ form: 2, change: 1 });
