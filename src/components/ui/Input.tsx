@@ -268,7 +268,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginTop: Spacing['1'], // 4
-    paddingHorizontal: Spacing['0.5'], // 2
     gap: Spacing['2'],
   },
   footerText: {

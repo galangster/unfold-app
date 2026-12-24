@@ -34,7 +34,7 @@ src/components/home/TodayCompletionRive.tsx",
     },
     {
       "files": "src/components/ui/**",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Text","Animated.Text","TextInput","TouchableOpacity","Pressable","ActivityIndicator","Switch","Modal","BlurView"]}]}",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Text","Animated.Text","TextInput","TouchableOpacity","Pressable","Switch","Modal","BlurView"]}]}",
       "skips": "list 1",
     },
     {
