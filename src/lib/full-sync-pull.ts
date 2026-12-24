@@ -949,8 +949,10 @@ function applyMainStoreChanges(
           }
           const queuedAt = pendingLive('journal_entries', record.id);
           // Also while this device's own delete of the series is still queued: that
-          // took its pages, so one here now was typed since.
-          const unsent = mine && remote
+          // took its pages, so one here now was typed since. With no change queued,
+          // a row with the clock of the one here is that row coming back, after the
+          // server refused its delete, and holds nothing unsent.
+          const unsent = mine && remote && (queuedAt || localUpdatedAt(mine) !== recordUpdatedAt(record))
             ? unsentWriting('journal_entries', record, queuedAt, rejectedPushes)
             : null;
           if (mine && remote && unsent) {

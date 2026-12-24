@@ -256,6 +256,20 @@ describe('one day written on two phones', () => {
     }
   });
 
+  it('keeps both edits of a page dated ahead, which get the same clock', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    pass(10 * 60_000);
+    a.write(() => 'Shared.');
+    pass(-10 * 60_000);
+    await settle(a, b);
+    a.write((text) => `${text}\nFrom A.`);
+    b.write((text) => `${text}\nFrom B.`);
+    expect(a.entry?.updatedAt).toBe(b.entry?.updatedAt);
+    await settle(a, b);
+    for (const phone of [a, b]) expect(phone.entry?.content.split('\n').sort()).toEqual(['From A.', 'From B.', 'Shared.']);
+  });
+
   it('does not bring back words deleted after a push whose answer was lost', async () => {
     const a = new Phone('a');
     a.write(() => 'A sentence to keep.\nA sentence to regret.');
@@ -855,6 +869,26 @@ describe('the pages of a series that is deleted', () => {
       const all = [...phone.actions.journalEntries.map((entry) => entry.content), kept(phone)].join('\n');
       for (const line of ['Shared.', 'From A.', 'Typed after on B.']) expect(all).toContain(line);
     }
+  });
+
+  it.each(['pull first', 'push first'])('parks a page the other phone wrote on when the delete comes back online with a pull and a push together, %s', async (order) => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared.');
+    await settle(a, b);
+    b.actions.removeDevotional(SERIES);
+    pass(5_000);
+    a.write((text) => `${text}\nFrom A.`);
+    await a.sync();
+    await b.use(({ outbox, pull }) => {
+      outbox.resetDrainStateForTesting();
+      const starts = [() => pull.triggerUserDataPull('reconnect'), () => outbox.drainSyncOutbox()];
+      return Promise.all((order === 'pull first' ? starts : starts.reverse()).map((start) => start()));
+    });
+    await settle(b, a, b);
+    for (const phone of [a, b]) expect(phone.actions.journalEntries).toEqual([]);
+    expect(kept(a)).toContain('From A.');
+    expect(kept(b)).toContain('Shared.');
   });
 
   it('leaves no queued copy of a day behind', async () => {
